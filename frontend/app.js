@@ -1885,15 +1885,41 @@ const SHELL=(function(){
     byState.forEach((ds,sth)=>{let after=sth;ds.sort((a,b)=>a.dataset.cty.localeCompare(b.dataset.cty)).forEach(d=>{after.after(d);after=d});
       if(sth&&!sth.querySelector('.tc')){const n=new Set(ds.flatMap(d=>[...d.querySelectorAll('tr[data-rid]')].map(r=>r.dataset.rid))).size;
         sth.innerHTML=`<span class="an">${esc(sth.textContent.trim())}</span><span class="tc">${n}</span>`}})}
-  const _y=buildYearList;buildYearList=function(){_y.apply(this,arguments);areaTidy()};
-  const _t=buildTypeList;buildTypeList=function(){_t.apply(this,arguments);tabCounts()};
+  const _y=buildYearList;buildYearList=function(){_y.apply(this,arguments);areaTidy();distinguishArea()};
+  /* Rows that read the same in the compact view but are separate source entries (e.g. the same name
+     on tax lists for two townships) get the detail that tells them apart: the place, else the citation,
+     else "entry k of n with this text". Display only: no record is hidden, merged or changed, and the
+     By-year listing (read by the parity check) is left exactly as it is. */
+  /* In Browse by Location the label is drawn by CSS from data-dist (not part of the row's text, which the
+     parity check reads), and rows are compared only within their own heading. */
+  function distinguishArea(){document.querySelectorAll('#p-year [data-sec]').forEach(blk=>{const g=new Map();
+    blk.querySelectorAll('tr[data-rid]').forEach(r=>{const bd=r.querySelector('td.bd');if(!bd)return;delete bd.dataset.dist;
+      const k=[...r.cells].slice(0,4).map(c=>c.textContent.replace(/\s+/g,' ').trim()).join('|');if(!g.has(k))g.set(k,[]);g.get(k).push(r)});
+    g.forEach(rs=>{if(rs.length<2)return;rs.forEach((r,i)=>{r.querySelector('td.bd').dataset.dist='entry '+(i+1)+' of '+rs.length+' with this text'})})})}
+  function distinguish(sel){document.querySelectorAll(sel).forEach(panel=>{const g=new Map();
+    panel.querySelectorAll('tr[data-rid]').forEach(r=>{const bd=r.querySelector('td.bd');if(!bd)return;bd.querySelectorAll('.dist').forEach(x=>x.remove());
+      const k=[...r.cells].slice(0,4).map(c=>c.textContent.replace(/\s+/g,' ').trim()).join('|');if(!g.has(k))g.set(k,[]);g.get(k).push(r)});
+    g.forEach(rs=>{if(rs.length<2)return;const det=r=>{const d=r.nextElementSibling;return d&&d.classList.contains('det')?d:null};
+      const pl=r=>{const e=det(r)&&det(r).querySelector('.canon-p');return (e?((e.firstChild&&e.firstChild.nodeType===3?e.firstChild.textContent:e.textContent)||'').trim():'')||'no township given'};
+      const ci=r=>{const e=det(r)&&det(r).querySelector('.canon-c');return e?e.textContent.trim():''};
+      const P=rs.map(pl),C=rs.map(ci),showP=new Set(P).size>1;
+      /* within each place: the citation if it differs, else the entry's position among identical entries */
+      const lab=rs.map((r,i)=>{const same=rs.map((x,j)=>j).filter(j=>P[j]===P[i]);let t=showP?P[i]:'';
+        if(same.length>1){const cs=same.map(j=>C[j]);const u=new Set(cs).size===same.length;
+          t+=(t?' · ':'')+(u?C[i]:'entry '+(same.indexOf(i)+1)+' of '+same.length+' with this text')}
+        return t});
+      rs.forEach((r,i)=>{const t=lab[i];if(!t)return;
+        const sp=document.createElement('span');sp.className='dist';sp.textContent=' · '+t;r.querySelector('td.bd').appendChild(sp)})})})}
+  const TYPESEL='#p-deeds,#p-rat,#p-cen,#p-mil,#p-court,#p-bmd,#p-misc';
+  const _a=buildAllList;buildAllList=function(){_a.apply(this,arguments);distinguish('#p-all')};
+  const _t=buildTypeList;buildTypeList=function(){_t.apply(this,arguments);tabCounts();distinguish(TYPESEL)};
   const _o=setOrd;setOrd=function(o){_o.apply(this,arguments);sortVis();if(typeof SHELL!=='undefined'&&SHELL.refresh){if(SHELL.page==='records')SHELL.recBrowse=o;SHELL.refresh()}};
   document.addEventListener('click',e=>{if(e.target.closest('#ordtop .recsort button'))setTimeout(sortVis,0)});
   /* a change of browse mode is a new step in the browser history: the current view is kept as the step
      Back returns to, and the new mode is written into the new step */
   document.addEventListener('click',e=>{const b=e.target.closest('#ordtop .ordseg button[data-o]');
     if(b&&SHELL.page==='records'&&b.dataset.o!==ordMode)try{history.pushState(history.state,'',location.href)}catch(e){}},true);
-  areaTidy();tabCounts();sortVis();
+  areaTidy();distinguishArea();tabCounts();sortVis();distinguish('#p-all');distinguish(TYPESEL);
 })();
 /* Go to Location: a searchable, scrollable menu grouped by state and county, built from the existing
    place list (#tfsel), which stays the single source of the choice; picking an entry selects it there,
