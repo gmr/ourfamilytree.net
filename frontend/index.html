@@ -71,6 +71,15 @@ h4.idxL{font:700 16px var(--f-sans);color:var(--ink);margin:16px 0 4px;padding-b
 .idxintro{margin:0 0 8px}
 .aboutlead{font-size:15px;line-height:1.55;margin:0 0 12px;color:var(--body-ink)}
 #reference details.ref>summary{min-height:44px;display:flex;align-items:center}
+/* header: appearance settings in the upper-right; stronger navigation; prominent notice */
+body .ofhead{display:flex;justify-content:space-between;align-items:flex-start!important;gap:12px 24px;flex-wrap:wrap}
+body .ofhead .thm{align-self:flex-start;margin-left:auto}
+.pnav{margin-top:18px}
+.pnav a{font-size:15px;font-weight:700;min-height:48px;padding:0 22px}
+body .notice{border-left:4px solid var(--eyebrow)!important}
+.notice p{font-size:15px}
+@media (max-width:600px){body .ofhead .thm{margin-left:0}body .pnav a{padding:0 9px;font-size:13.5px}body .ofhead #avail{display:block!important}}
+@media (max-width:360px){body .pnav a{padding:0 7px;font-size:13px}}
 </style></head><body>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>try{var t=localStorage.getItem("oft-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -637,11 +646,11 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
   <div class="eyebrow">Working file</div>
   <h1>Known Kent/Kint/Kindt Records</h1>
   <p class="subttl">Northern New Jersey to New York City</p>
-  <p class="lede" id="avail"><b>Available records:</b> <span id="availcats">Land, Tax, Census, Military, Court, Births, marriages, deaths, and Miscellaneous</span>.<span id="availyrs"></span></p>
+  <p class="lede" id="avail">Land, tax, census, military, court, and vital records, 1720–1890.</p>
 </div>
   <div class="thm" id="thm" role="group" aria-label="Colour theme"><button type="button" data-t="">System</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></div>
 </header>
-<nav class="pnav" id="pnav" aria-label="Main"><a href="/" data-page="map">Map</a><a href="/records" data-page="records">Records</a><a href="/names" data-page="names">Name Index</a><a href="/about" data-page="about">About This Collection</a></nav>
+<nav class="pnav" id="pnav" aria-label="Main"><a href="/" data-page="map">Map</a><a href="/records" data-page="records">Records</a><a href="/names" data-page="names">Name Index</a><a href="/about" data-page="about">About</a></nav>
 <div class="notice" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg><div><p>Records were transcribed and organized with AI assistance and may contain errors. Source citations and links to original documents are still being added, so not every entry has complete source information. Researchers should verify entries against the original records whenever possible.</p><p>Names are presented as recorded and do not, by themselves, establish identity or family relationships. Map locations are approximate unless otherwise documented.</p></div></div>
 <details class="howbox" id="quick"><summary>How to Use This Website</summary>
     <h3 class="hw">How to Use the Map and Records</h3>
