@@ -741,6 +741,19 @@ button.vdb{min-height:28px}
 .tbg{color:color-mix(in srgb,var(--tc,var(--muted)) 82%,#000)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tbg{color:var(--tc,var(--muted))}}
 :root[data-theme="dark"] .tbg{color:var(--tc,var(--muted))}
+
+/* ---- filter panel: visible expand arrows, pressed feedback, one checkbox colour ---- */
+#filters .afl-h{margin:18px 0 6px;font:700 13px var(--f-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--sub-ink)}
+#filters details.afg>summary{list-style:none;display:flex;align-items:center;min-height:40px;font:600 15px var(--f-sans);color:var(--ink);cursor:pointer}
+#filters details.afg>summary::-webkit-details-marker{display:none}
+#filters details.afg>summary::before{content:'\25B8';display:inline-block;width:16px;margin-right:6px;color:var(--sub-ink);font-size:12px}
+#filters details.afg[open]>summary::before{content:'\25BE'}
+#filters details.afg>summary:hover{color:var(--sel-bg)}
+body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{accent-color:var(--sel-bg)}
+.chip,.seg button,.vseg button,.thm button,.zbar button,.sa-arr,.locbtn,button.vdb,#idxlist button.go,.azbar a,.pnav a{transition:transform .05s,box-shadow .05s,background-color .1s}
+.chip:hover,.zbar button:hover,.locbtn:hover{border-color:var(--sub-ink)}
+.chip:active,.seg button:active,.vseg button:active,.thm button:active,.zbar button:active,.locbtn:active,button.vdb:active,.azbar a:active,.pnav a:active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgba(0,0,0,.18);background-color:color-mix(in srgb,var(--paper) 80%,var(--ink))}
+.sa-arr:active,#idxlist button.go:active{transform:translateY(1px);opacity:.7}
 </style>
 
 <div class="wrap">
