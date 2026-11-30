@@ -1219,8 +1219,8 @@ function buildAllList(){
     : '<p class="why2">No record in the years and record types chosen in Filters.</p>';
   if(cnt)cnt.textContent=all.length+' '+(all.length===1?'record':'records');
 }
-document.addEventListener('click',e=>{const b=e.target.closest('#allbar .sortseg button');if(!b)return;
-  allSort=b.dataset.s;document.querySelectorAll('#allbar .sortseg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===allSort));
+document.addEventListener('click',e=>{const b=e.target.closest('.sortseg button[data-s]');if(!b)return;
+  allSort=b.dataset.s;document.querySelectorAll('.sortseg button[data-s]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===allSort));
   buildAllList()});
 
 /* ---- Screenshot: a PNG of the map exactly as it is on screen ----------------------- */
@@ -1306,10 +1306,10 @@ all();
 (function(){const q=document.getElementById('rsq'),x=document.getElementById('rsx'),n=document.getElementById('rsn'),box=document.getElementById('rsrch');if(!q)return;
   const panels=()=>[...document.querySelectorAll('#records .tp')].filter(p=>p.id!=='p-idx');
   function place(){/* keep the box in the bar that is showing: beside "Browse records" in either mode */
-    const yr=document.querySelector('#p-year .yrbar'),top=document.getElementById('ordtop');const tgt=ordMode==='year'?yr:top;if(tgt&&box.parentNode!==tgt)tgt.insertBefore(box,tgt.firstChild)}
+    const yr=document.querySelector('#p-year .yrbar'),top=document.getElementById('ordtop');const tgt=document.getElementById('recsearch')||(ordMode==='year'?yr:top);if(tgt&&box.parentNode!==tgt)tgt.insertBefore(box,tgt.firstChild)}
   let busy=false;
   function run(){if(busy)return;busy=true;try{place();
-    const idx=document.getElementById('p-idx');box.hidden=!!(idx&&!idx.hidden);/* the Index of individuals has its own Find a name box */
+    box.hidden=false;/* the Name Index is its own page now, with its own Find a name box */
     const words=q.value.toLowerCase().split(/[\s,;:()"“”]+/).map(w=>w.replace(/^[.'’]+|[.'’]+$/g,'')).filter(Boolean);x.hidden=!words.length;
     const hit=t=>{t=t.toLowerCase();return words.every(w=>t.includes(w))};const af=window.__asFilter?window.__asFilter():null,act=words.length||af;
     let shown=0,total=0;
@@ -1656,7 +1656,7 @@ const SHELL=(function(){
   const NJ=MUN_ORDER.filter(c=>munIds(c).length),NY=MUN_ORDER.filter(c=>!munIds(c).length);
   const r0=document.getElementById('y0'),r1=document.getElementById('y1');
   const YMIN=+r0.min,YMAX=+r0.max;
-  let page='map',applying=false;
+  let page='map',applying=false,recBrowse='all';
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const label=m=>MUN[m].n.replace(/ \((township|borough|city|town|village)\)$/,'');
 
@@ -1664,7 +1664,9 @@ const SHELL=(function(){
   function pageOf(el){if(!el)return null;if(el.closest('#names'))return 'names';if(el.closest('#reference'))return 'about';
     if(el.closest('#records'))return 'records';if(el.closest('.layout,.ctlrow,#mapsec'))return 'map';return null}
 
-  function showPage(p){page=p;document.body.dataset.page=p;
+  /* The Records page opens in its own browse mode (All Records unless chosen otherwise); the other pages
+     keep the By Area (By-year) listing built, as the page always has, which is what the parity check reads. */
+  function showPage(p){page=p;document.body.dataset.page=p;if(p==='records'&&ordMode!==recBrowse)setOrd(recBrowse);
     document.querySelectorAll('#pnav a').forEach(a=>{if(a.dataset.page===p)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
     document.title=TITLE[p]+' · Known Kent/Kint/Kindt Records';
     if(p==='map'&&typeof draw==='function')requestAnimationFrame(()=>{try{declutterSoon&&declutterSoon()}catch(e){}})}
@@ -1675,6 +1677,7 @@ const SHELL=(function(){
     if(nyOn.size)q.set('ny',NY.filter(c=>nyOn.has(c)).join(','));
     const a=Math.min(+r0.value,+r1.value),b=Math.max(+r0.value,+r1.value);if(a!==YMIN||b!==YMAX)q.set('years',a+'-'+b);
     const off=TYPES.filter(([id])=>!document.getElementById(id).checked).map(([,k])=>k);if(off.length)q.set('hide',off.join(','));
+    if(page==='records'&&ordMode!=='all')q.set('browse',ordMode==='year'?'area':'type');
     const s=q.toString();return s?'?'+s:''}
   function url(p,hash){return PATH_OF[p]+stateQuery()+(hash||'')}
   function syncURL(){if(applying)return;const u=url(page,location.hash);if(u!==location.pathname+location.search+location.hash)history.replaceState({page},'',u)}
@@ -1686,11 +1689,14 @@ const SHELL=(function(){
       const hide=new Set((q.get('hide')||'').split(','));
       TYPES.forEach(([id,k])=>{const c=document.getElementById(id),want=!hide.has(k);if(c.checked!==want){c.checked=want;c.dispatchEvent(new Event('change'))}});
       if(nyOn.size)nyShow=true;
+      const bw=q.get('browse');recBrowse=bw==='area'?'year':bw==='type'?'type':'all';
       buildCBtns();buildLandBox();yrs()}finally{applying=false}}
 
   /* geography changes made here never move the map (checking a place is a filter, not navigation) */
   function geoChanged(){buildCBtns();buildLandBox();all()}
 
+  /* the Records browse mode that holds an old link's target */
+  const modeFor=t=>!t?null:t.closest('#p-year')?'year':t.closest('#p-all')?'all':t.closest('#records .tp')?'type':null;
   function reveal(t){const tp=t&&t.closest('#records .tp');if(tp&&tp.hidden){const id=tp.id.slice(2);
       if(['deeds','rat','cen','mil','court','bmd','misc'].includes(id)){if(ordMode!=='type')setOrd('type');showTab(id)}else setOrd(id==='all'?'all':'year')}
     const d=t&&t.closest('details');if(d&&!d.open&&t.tagName!=='DETAILS')d.open=true}
@@ -1743,7 +1749,8 @@ const SHELL=(function(){
     el.innerHTML=ch===null?'<span class="sa-all">All locations</span>':ch.length?ch.map(([k,l])=>`<span class="sa-chip">${esc(l)}<button type="button" data-rm="${k}" aria-label="Remove ${esc(l)}">×</button></span>`).join(''):'<span class="sa-none">No areas selected</span>'})}
 
   function recCount(){const el=document.getElementById('reccount');if(!el)return;
-    const n=new Set([...document.querySelectorAll('#p-year tr[data-rid]')].map(r=>r.dataset.rid)).size;
+    const sel=ordMode==='all'?'#p-all':ordMode==='year'?'#p-year':'#p-deeds,#p-rat,#p-cen,#p-mil,#p-court,#p-bmd,#p-misc';
+    const n=new Set([...document.querySelectorAll(sel.split(',').map(x=>x+' tr[data-rid]').join(','))].map(r=>r.dataset.rid)).size;
     el.textContent='· '+n+(n===1?' record':' unique records')}
   function refresh(){renderTree();renderChips();recCount();syncURL()}
 
@@ -1765,12 +1772,14 @@ const SHELL=(function(){
         if(a.dataset.page){e.preventDefault();go(a.dataset.page,'',true);window.scrollTo(0,0);return}
         const h=a.getAttribute('href');
         if(h.length>1&&h[0]==='#'){const t=document.getElementById(decodeURIComponent(h.slice(1)));const p=pageOf(t);
-          if(t&&p&&p!==page){e.preventDefault();go(p,h,true);jump(h)}else if(t&&p){reveal(t)}}}
+          if(t&&p&&p!==page){e.preventDefault();if(p==='records')recBrowse=modeFor(t)||recBrowse;go(p,h,true);jump(h)}else if(t&&p){reveal(t)}}}
     },true);
     /* "open" buttons in the Name Index, the township panel and map pop-ups lead to the Records page */
-    document.addEventListener('click',e=>{const b=e.target.closest('button.go');if(b&&page!=='records'&&b.closest('#names,#tfout,#popb'))go('records','',true)},true);
+    /* (they open the By Area listing, where the township and shared blocks they point to are) */
+    document.addEventListener('click',e=>{const b=e.target.closest('button.go');if(b&&page!=='records'&&b.closest('#names,#tfout,#popb')){recBrowse='year';go('records','',true)}},true);
     const rf=document.getElementById('recfilt');if(rf)rf.onclick=()=>{const on=document.body.classList.toggle('fopen');rf.setAttribute('aria-expanded',on)};
-    window.addEventListener('popstate',()=>{const p=PAGE_OF_PATH[location.pathname]||'map';applyQuery(location.search);showPage(p);
+    window.addEventListener('popstate',()=>{const p=PAGE_OF_PATH[location.pathname]||'map';applyQuery(location.search);
+      if(p==='records'&&location.hash.length>1&&!new URLSearchParams(location.search).get('browse'))recBrowse=modeFor(document.getElementById(decodeURIComponent(location.hash.slice(1))))||recBrowse;showPage(p);
       jump(location.hash)});
     /* Go to Location: a search box narrows the list */
     const q=document.getElementById('tfq'),s=document.getElementById('tfsel');
@@ -1789,10 +1798,53 @@ const SHELL=(function(){
     countAreas();header();wire();
     const p=PAGE_OF_PATH[location.pathname]||'map';
     if(location.search)applyQuery(location.search);
-    let hp=null;if(location.hash.length>1){const t=document.getElementById(decodeURIComponent(location.hash.slice(1)));hp=pageOf(t)}
+    let hp=null;if(location.hash.length>1){const t=document.getElementById(decodeURIComponent(location.hash.slice(1)));hp=pageOf(t);
+      if(hp==='records'&&!new URLSearchParams(location.search).get('browse'))recBrowse=modeFor(t)||recBrowse}
     /* an old link such as /#records or /#tw-caldwell opens the page that holds it */
     const start=(p==='map'&&hp)?hp:p;
     showPage(start);history.replaceState({page:start},'',url(start,location.hash));refresh();if(location.hash.length>1)setTimeout(()=>jump(location.hash),50)}
-  return {init,go,showPage,get page(){return page},refresh,counts:CNT}
+  return {init,go,showPage,get page(){return page},refresh,counts:CNT,set recBrowse(o){recBrowse=o}}
+})();
+
+/* ourfamilytree.net Records page: one browse control (All Records, By Area, By Record Type), one search
+   row, one display/sort bar. By Area is the existing By-year listing (every row and its data-sec kept);
+   here it is only re-ordered so historical-jurisdiction blocks sit alphabetically among the townships
+   of their county, and their headings lose the long municipality/record-type lists (kept as a tooltip). */
+(function(){
+  const top=document.getElementById('ordtop');
+  /* browse control: All Records first, then By Area, then By Record Type */
+  const seg=top.querySelector('.ordseg');const bt=o=>seg.querySelector('button[data-o="'+o+'"]');
+  bt('all').textContent='All Records';bt('year').textContent='By Area';bt('type').textContent='By Record Type';
+  seg.append(bt('all'),bt('year'),bt('type'));
+  /* Oldest First / Newest First joins the top bar, shown for date order in All Records */
+  const ss=document.querySelector('#allbar .sortseg');if(ss){ss.querySelector('[data-s=old]').textContent='Oldest First';ss.querySelector('[data-s=new]').textContent='Newest First';top.appendChild(ss)}
+  /* the search row sits under Selected Areas, full width */
+  const rs=document.createElement('div');rs.id='recsearch';rs.className='recsearch';top.parentNode.insertBefore(rs,top);
+  const box=document.getElementById('rsrch');if(box)rs.appendChild(box);
+  /* record-type tab names follow the agreed categories */
+  const TN={deeds:'Land',rat:'Tax ratables and lists',cen:'Census',mil:'Military',court:'Court',bmd:'Births, marriages, deaths',misc:'Miscellaneous'};
+  function tabCounts(){document.querySelectorAll('#records .tabs [role=tab]').forEach(b=>{const p=document.getElementById('p-'+b.dataset.t);
+    const n=p?new Set([...p.querySelectorAll('tr[data-rid]')].map(r=>r.dataset.rid)).size:0;b.innerHTML=TN[b.dataset.t]+' <span class="tabn">'+n+'</span>'})}
+  function sortVis(){const date=top.querySelector('.recsort button[data-rs=date]');if(ss)ss.hidden=!(ordMode==='all'&&date&&date.getAttribute('aria-pressed')==='true')}
+  function areaTidy(){const L=document.getElementById('yrlist');if(!L)return;const segs=[];let sg=null;
+    document.querySelectorAll('#yrcty h4.gsec:not([id])').forEach(h=>h.classList.add('gsec-x'));
+    [...L.children].forEach(e=>{if(e.matches('h3.sub'))segs.push(sg=[e]);else if(sg)sg.push(e)});
+    segs.forEach(sg=>{sg.filter(e=>e.matches('h4.gsec:not([id])')).forEach(h=>h.classList.add('gsec-x'));
+      const items=sg.filter(e=>e.matches('details[id^="tw-"],details.shblk'));if(!items.length)return;
+      items.forEach(d=>{if(!d.classList.contains('shblk')||d.dataset.tidy)return;const sp=d.querySelector('summary span');if(!sp)return;
+        const m=sp.textContent.match(/^Historical (.+?) township-only records \((?:applies to [^;]+; )?(.+)\)\s*$/);if(!m)return;
+        d.dataset.tidy='1';sp.title=sp.textContent;sp.textContent=m[1]+' (historical township): jurisdiction only';
+        const tc=d.querySelector('summary .tc');if(tc)tc.textContent=tc.textContent.trim()+' · '+m[2]});
+      const key=d=>((d.querySelector('summary span')||{}).textContent||'').toLowerCase();
+      const after=sg[sg.length-1].nextSibling;items.sort((a,b)=>key(a).localeCompare(key(b))).forEach(d=>L.insertBefore(d,after))})}
+  const _y=buildYearList;buildYearList=function(){_y.apply(this,arguments);areaTidy()};
+  const _t=buildTypeList;buildTypeList=function(){_t.apply(this,arguments);tabCounts()};
+  const _o=setOrd;setOrd=function(o){_o.apply(this,arguments);sortVis();if(typeof SHELL!=='undefined'&&SHELL.refresh){if(SHELL.page==='records')SHELL.recBrowse=o;SHELL.refresh()}};
+  document.addEventListener('click',e=>{if(e.target.closest('#ordtop .recsort button'))setTimeout(sortVis,0)});
+  /* a change of browse mode is a new step in the browser history: the current view is kept as the step
+     Back returns to, and the new mode is written into the new step */
+  document.addEventListener('click',e=>{const b=e.target.closest('#ordtop .ordseg button[data-o]');
+    if(b&&SHELL.page==='records'&&b.dataset.o!==ordMode)history.pushState(history.state,'',location.href)},true);
+  areaTidy();tabCounts();sortVis();
 })();
 SHELL.init();
