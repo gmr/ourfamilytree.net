@@ -117,6 +117,30 @@ details.afg .sa-tools{display:flex;gap:6px;margin:4px 0 6px}
 .locpop{left:0;right:0;width:auto!important;min-width:260px}
 @media (max-width:600px){.locmenu{flex:1 1 0;min-width:0;max-width:none}.locpop{min-width:0}}
 #tfsel[hidden]{display:none!important}
+/* Step 3: By Area hierarchy */
+#yrlist h3.stsec{display:flex;justify-content:space-between;align-items:baseline;font:700 22px var(--f-sans);margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--rule)}
+#yrlist .tc{font:600 13px var(--f-sans);color:var(--sub-ink);min-width:4ch;text-align:right;font-variant-numeric:tabular-nums;margin-left:auto}
+#yrlist details.cty-d{margin:6px 0;border:1px solid var(--rule);border-radius:8px;background:var(--paper)}
+#yrlist details.cty-d>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;font:600 18px var(--f-sans);cursor:pointer;list-style:none;border-radius:8px}
+#yrlist details>summary::-webkit-details-marker{display:none}
+#yrlist details>summary::before{content:'\25B8';color:var(--sub-ink);font-size:.8em;width:1em;flex:none}
+#yrlist details[open]>summary::before{content:'\25BE'}
+#yrlist details.cty-d[open]>summary{background:var(--accent-soft);border-left:4px solid var(--eyebrow);border-radius:8px 8px 0 0}
+#yrlist .cty-b{padding:6px 10px 10px 22px}
+#yrlist .cty-b details:not(.cty-d){margin:4px 0;border-radius:6px}
+#yrlist .cty-b details:not(.cty-d)>summary{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;font:500 15px var(--f-sans);cursor:pointer}
+#yrlist .cty-b details:not(.cty-d)[open]>summary{background:var(--accent-soft);border-left:3px solid var(--eyebrow)}
+#yrlist .cty-b details:not(.cty-d)>summary .an{font-weight:600}
+#yrlist .shgrp-b{padding-left:18px}
+#yrlist .shgrp-b details>summary{font-size:14px!important}
+#yrlist .hjb{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:10px;font:600 11px var(--f-sans);color:var(--shared-ink);background:var(--shared-bg);border:1px solid var(--rule);vertical-align:middle}
+#yrlist h4.anchor-only{height:1px;margin:0;padding:0;border:0;overflow:hidden;opacity:0;scroll-margin-top:60px}
+#yrlist .gwrap{margin:0}
+#yrlist details>summary{flex-wrap:nowrap!important}
+#yrlist summary .an{flex:1 1 auto;min-width:0}
+#yrlist details.cty-d>summary{padding:8px 14px!important;margin:0!important;border:0!important;box-shadow:none!important;background:transparent}
+#yrlist details.cty-d[open]>summary{background:var(--accent-soft)!important;border-left:4px solid var(--eyebrow)!important}
+#yrlist details.cty-d{padding:0!important;box-shadow:none}
 </style></head><body>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>try{var t=localStorage.getItem("oft-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>

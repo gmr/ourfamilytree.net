@@ -1709,7 +1709,8 @@ const SHELL=(function(){
   const modeFor=t=>!t?null:t.closest('#p-year')?'year':t.closest('#p-all')?'all':t.closest('#records .tp')?'type':null;
   function reveal(t){const tp=t&&t.closest('#records .tp');if(tp&&tp.hidden){const id=tp.id.slice(2);
       if(['deeds','rat','cen','mil','court','bmd','misc'].includes(id)){if(ordMode!=='type')setOrd('type');showTab(id)}else setOrd(id==='all'?'all':'year')}
-    const d=t&&t.closest('details');if(d&&!d.open&&t.tagName!=='DETAILS')d.open=true}
+    for(let d=t&&t.parentElement&&t.parentElement.closest('details');d;d=d.parentElement&&d.parentElement.closest('details'))d.open=true;
+    if(t&&t.tagName==='DETAILS')t.open=true}
   function jump(h){const t=h&&h.length>1&&document.getElementById(decodeURIComponent(h.slice(1)));if(!t)return;reveal(t);requestAnimationFrame(()=>t.scrollIntoView({block:'start'}))}
   function go(p,hash,push){showPage(p);const u=url(p,hash);H(push?'pushState':'replaceState',{page:p},u)}
 
@@ -1831,17 +1832,57 @@ const SHELL=(function(){
   function tabCounts(){document.querySelectorAll('#records .tabs [role=tab]').forEach(b=>{const p=document.getElementById('p-'+b.dataset.t);
     const n=p?new Set([...p.querySelectorAll('tr[data-rid]')].map(r=>r.dataset.rid)).size:0;b.innerHTML=TN[b.dataset.t]+' <span class="tabn">'+n+'</span>'})}
   function sortVis(){const date=top.querySelector('.recsort button[data-rs=date]');if(ss)ss.hidden=!(ordMode==='all'&&date&&date.getAttribute('aria-pressed')==='true')}
-  function areaTidy(){const L=document.getElementById('yrlist');if(!L)return;const segs=[];let sg=null;
-    document.querySelectorAll('#yrcty h4.gsec:not([id])').forEach(h=>h.classList.add('gsec-x'));
-    [...L.children].forEach(e=>{if(e.matches('h3.sub'))segs.push(sg=[e]);else if(sg)sg.push(e)});
-    segs.forEach(sg=>{sg.filter(e=>e.matches('h4.gsec:not([id])')).forEach(h=>h.classList.add('gsec-x'));
-      const items=sg.filter(e=>e.matches('details[id^="tw-"],details.shblk'));if(!items.length)return;
-      items.forEach(d=>{if(!d.classList.contains('shblk')||d.dataset.tidy)return;const sp=d.querySelector('summary span');if(!sp)return;
-        const m=sp.textContent.match(/^Historical (.+?) township-only records \((?:applies to [^;]+; )?(.+)\)\s*$/);if(!m)return;
-        d.dataset.tidy='1';sp.title=sp.textContent;sp.textContent=m[1]+' (historical township): jurisdiction only';
-        const tc=d.querySelector('summary .tc');if(tc)tc.textContent=tc.textContent.trim()+' · '+m[2]});
-      const key=d=>((d.querySelector('summary span')||{}).textContent||'').toLowerCase();
-      const after=sg[sg.length-1].nextSibling;items.sort((a,b)=>key(a).localeCompare(key(b))).forEach(d=>L.insertBefore(d,after))})}
+  /* By Area: State > County > Township > Records. Each county becomes one expandable heading (alphabetical),
+     opening with its county-only records, then present-day townships and historical jurisdictions in one
+     alphabetical list. A historical jurisdiction keeps its "historical township" label, so records located
+     in a present-day municipality stay distinct from records naming only an old township. Every heading
+     shows one number: the unique records listed under it. Rows, ids and data-sec are untouched. */
+  const openCty=new Set();
+  const uniq=el=>new Set([...el.querySelectorAll('tr[data-rid]')].map(r=>r.dataset.rid)).size;
+  const T=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function head(sum,label,n,badge){sum.innerHTML=`<span class="an">${esc(label)}${badge?` <span class="hjb">${badge}</span>`:''}</span><span class="tc">${n}</span>`}
+  function areaTidy(){const L=document.getElementById('yrlist');if(!L||!L.children.length||L.querySelector('details.cty-d'))return;
+    const kids=[...L.children],segs=[];let sg=null,st=null;
+    kids.forEach(e=>{if(e.matches('h3.stsec')){st=e;sg=null}else if(e.matches('h3.sub'))segs.push(sg={st,h:e,els:[]});else if(sg)sg.els.push(e)});
+    const byState=new Map();
+    segs.forEach(sg=>{const name=sg.h.textContent.replace(/ County[\s\S]*$/,'').trim();
+      const d=T('details','cty-d');d.id='area-'+name.replace(/[^A-Za-z]/g,'');d.dataset.cty=name;if(openCty.has(name))d.open=true;
+      d.addEventListener('toggle',()=>{d.open?openCty.add(name):openCty.delete(name)});
+      const sum=T('summary');d.appendChild(sum);const body=T('div','cty-b');d.appendChild(body);
+      /* county-only records first: the anchor heading stays (old links), the blocks keep their rows */
+      const co=sg.els.filter(e=>e.matches('h4.gsec[id]')),wr=sg.els.filter(e=>e.matches('.gwrap'));
+      co.forEach(h=>{h.classList.add('anchor-only');body.appendChild(h)});
+      wr.forEach(w=>{w.querySelectorAll(':scope > details.ctyblk').forEach(b=>{const s=b.querySelector(':scope > summary');if(!s)return;
+        const nt=/no township given/i.test(s.textContent);head(s,nt?'No township given':'County only',uniq(b))});body.appendChild(w)});
+      sg.els.filter(e=>e.matches('h4.gsec:not([id])')).forEach(h=>h.remove());
+      /* townships: drop "(township)"/"(borough)" unless two present-day places share the name */
+      const tws=sg.els.filter(e=>e.matches('details[id^="tw-"]')),shs=sg.els.filter(e=>e.matches('details.shblk'));
+      const base=t=>t.replace(/\s*\((township|borough|city|town|village)\)\s*$/i,'').trim();
+      const names=tws.map(d=>(d.querySelector(':scope > summary span')||{}).textContent||'');
+      const items=[];
+      tws.forEach((d,k)=>{const full=names[k],b=base(full),dup=names.filter(n=>base(n)===b).length>1;const lab=dup?full:b;
+        head(d.querySelector(':scope > summary'),lab,uniq(d));d.title=full;items.push({key:b.toLowerCase()+' 0 '+lab.toLowerCase(),el:d})});
+      /* historical jurisdictions, grouped when the old township has more than one block */
+      const groups=new Map();
+      shs.forEach(d=>{const sp=d.querySelector(':scope > summary span'),orig=sp?(sp.title||sp.textContent):'';
+        /* "Historical X township-only records (applies to N modern municipalities; kinds)" or
+           "Shared township-only records: Place J (applies to ...; kinds)" */
+        const kinds=(orig.match(/\((?:applies to [^;]+; )?([^()]*)\)\s*$/)||[])[1]||'';
+        const m=orig.match(/^Historical (.+?) township-only records/),m2=orig.match(/^Shared township-only records:\s*(.+?)\s*\(applies/);
+        const nm=m?m[1]+' (historical township)':m2?m2[1]:orig.replace(/\s*\(applies[^)]*\)\s*$/,'');
+        if(!groups.has(nm))groups.set(nm,[]);groups.get(nm).push({d,kinds,orig})});
+      groups.forEach((bl,nm)=>{const badge='jurisdiction only';
+        if(bl.length===1){const {d,orig}=bl[0];head(d.querySelector(':scope > summary'),nm,uniq(d),badge);d.title=orig;items.push({key:nm.replace(/ \(historical township\)$/,'').toLowerCase()+' 1',el:d});return}
+        const g=T('details','shgrp');const gs=T('summary');g.appendChild(gs);const gb=T('div','shgrp-b');g.appendChild(gb);
+        bl.forEach(({d,kinds,orig})=>{head(d.querySelector(':scope > summary'),kinds||'Records',uniq(d));d.title=orig;gb.appendChild(d)});
+        head(gs,nm,uniq(g),badge);items.push({key:nm.replace(/ \(historical township\)$/,'').toLowerCase()+' 1',el:g})});
+      items.sort((a,b)=>a.key.localeCompare(b.key)).forEach(x=>body.appendChild(x.el));
+      head(sum,name,uniq(body));sg.h.remove();
+      if(!byState.has(sg.st))byState.set(sg.st,[]);byState.get(sg.st).push(d)});
+    byState.forEach((ds,sth)=>{let after=sth;ds.sort((a,b)=>a.dataset.cty.localeCompare(b.dataset.cty)).forEach(d=>{after.after(d);after=d});
+      if(sth&&!sth.querySelector('.tc')){const n=new Set(ds.flatMap(d=>[...d.querySelectorAll('tr[data-rid]')].map(r=>r.dataset.rid))).size;
+        sth.innerHTML=`<span class="an">${esc(sth.textContent.trim())}</span><span class="tc">${n}</span>`}})}
   const _y=buildYearList;buildYearList=function(){_y.apply(this,arguments);areaTidy()};
   const _t=buildTypeList;buildTypeList=function(){_t.apply(this,arguments);tabCounts()};
   const _o=setOrd;setOrd=function(o){_o.apply(this,arguments);sortVis();if(typeof SHELL!=='undefined'&&SHELL.refresh){if(SHELL.page==='records')SHELL.recBrowse=o;SHELL.refresh()}};
