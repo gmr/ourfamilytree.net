@@ -1709,12 +1709,14 @@ const SHELL=(function(){
   function geoChanged(){buildCBtns();buildLandBox();all()}
 
   /* the Records browse mode that holds an old link's target */
+  /* Some legacy ids (tw-…) exist twice on the page; prefer the Browse by Location copy, then a visible one. */
+  const byId=h=>{let id;try{id=decodeURIComponent(h)}catch(e){id=h}const all=[...document.querySelectorAll('[id="'+CSS.escape(id)+'"]')];return all.find(x=>x.closest('#p-year'))||all.find(x=>x.offsetParent)||all[0]||null};
   const modeFor=t=>!t?null:t.closest('#p-year')?'year':t.closest('#p-all')?'all':t.closest('#records .tp')?'type':null;
   function reveal(t){const tp=t&&t.closest('#records .tp');if(tp&&tp.hidden){const id=tp.id.slice(2);
       if(['deeds','rat','cen','mil','court','bmd','misc'].includes(id)){if(ordMode!=='type')setOrd('type');showTab(id)}else setOrd(id==='all'?'all':'year')}
     for(let d=t&&t.parentElement&&t.parentElement.closest('details');d;d=d.parentElement&&d.parentElement.closest('details'))d.open=true;
     if(t&&t.tagName==='DETAILS')t.open=true}
-  function jump(h){const t=h&&h.length>1&&document.getElementById(decodeURIComponent(h.slice(1)));if(!t)return;reveal(t);requestAnimationFrame(()=>t.scrollIntoView({block:'start'}))}
+  function jump(h){const t=h&&h.length>1&&byId(h.slice(1));if(!t)return;reveal(t);requestAnimationFrame(()=>t.scrollIntoView({block:'start'}))}
   function go(p,hash,push){showPage(p);const u=url(p,hash);H(push?'pushState':'replaceState',{page:p},u)}
 
   /* ---- record counts for Select Area: unique records, counted once with everything ticked ---- */
@@ -1793,8 +1795,8 @@ const SHELL=(function(){
     document.addEventListener('click',e=>{const b=e.target.closest('button.go');if(b&&page!=='records'&&b.closest('#names,#tfout,#popb')){recBrowse='year';go('records','',true)}},true);
     const rf=document.getElementById('recfilt');if(rf)rf.onclick=()=>{const on=document.body.classList.toggle('fopen');rf.setAttribute('aria-expanded',on)};
     window.addEventListener('popstate',()=>{const p=PAGE_OF_PATH[location.pathname]||'map';applyQuery(location.search);
-      if(p==='records'&&location.hash.length>1&&!new URLSearchParams(location.search).get('browse'))recBrowse=modeFor(document.getElementById(decodeURIComponent(location.hash.slice(1))))||recBrowse;showPage(p);
-      jump(location.hash)});
+      if(p==='records'&&location.hash.length>1&&!new URLSearchParams(location.search).get('browse'))recBrowse=(/^(tw|cosec|sh)-/.test(location.hash.slice(1))?'year':modeFor(byId(location.hash.slice(1))))||recBrowse;showPage(p);
+      jump(location.hash);setTimeout(()=>jump(location.hash),50)});
   }
 
   /* header: categories and date range taken from the records themselves */
