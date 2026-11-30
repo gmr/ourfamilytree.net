@@ -141,6 +141,14 @@ details.afg .sa-tools{display:flex;gap:6px;margin:4px 0 6px}
 #yrlist details.cty-d>summary{padding:8px 14px!important;margin:0!important;border:0!important;box-shadow:none!important;background:transparent}
 #yrlist details.cty-d[open]>summary{background:var(--accent-soft)!important;border-left:4px solid var(--eyebrow)!important}
 #yrlist details.cty-d{padding:0!important;box-shadow:none}
+/* Step 4: one compact control bar; no long explanations */
+#records .tp > p.zhint:first-child,#allcount,#records .tylist > p.zhint:first-child{display:none!important}
+#ordtop{gap:10px 20px!important;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);margin-bottom:12px}
+#ordtop .seg{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#ordtop .arrl{font:600 12px var(--f-sans);color:var(--sub-ink);margin-right:4px;min-width:auto}
+#ordtop .seg button{min-height:40px;padding:0 14px;font:600 13px var(--f-sans)}
+.recsearch{margin:8px 0 10px}
+#ordtop .seg button[aria-pressed=true]{background:var(--eyebrow)!important;border-color:var(--eyebrow)!important;color:#fff!important}
 </style></head><body>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>try{var t=localStorage.getItem("oft-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -724,11 +732,11 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
     </ul>
     <h4 class="hw">Explore the Records</h4>
     <ul>
-      <li><b>Browse records.</b> Choose All Records, By Area, or By Record Type.</li>
+      <li><b>Browse records.</b> Choose Browse by Location, All Records, or By Record Type.</li>
       <li><b>Search.</b> Find records by name, date, location, record type, or source.</li>
       <li><b>Choose a display.</b> Compact shows brief entries; Expanded displays additional information, including citations and document links when available.</li>
       <li><b>Sort records.</b> Arrange entries by date, name, or record type.</li>
-      <li><b>Explore geographic history.</b> Expand a township in By Area to read its history: historical names, boundaries, and jurisdictional changes.</li>
+      <li><b>Explore geographic history.</b> Expand a township in Browse by Location to read its history: historical names, boundaries, and jurisdictional changes.</li>
     </ul>
     <h4 class="hw">Understanding Locations</h4>
     <p>Historical township boundaries often differed from modern boundaries. A record naming a historical township does not necessarily identify the precise location of a person&rsquo;s residence or property.</p>
@@ -810,7 +818,7 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
       <span><i class="dot" style="background:var(--tag)"></i><b>Green</b> &mdash; approximate, placed from a description</span>
       <span><i class="dot" style="background:var(--twp)"></i><b>Brown</b> &mdash; historical jurisdiction only: the record names an old township, nothing closer</span>
       <span id="swleg">&#9671; Swine Field (a court case, not a deed)</span>
-      <span><b>County-only records</b> have no map marker. They are listed under their county on the Records page (By Area).</span>
+      <span><b>County-only records</b> have no map marker. They are listed under their county on the Records page (Browse by Location).</span>
       </details>
       <details class="lgg"><summary>Record Types</summary>
       <p class="lgn">Inside a pop-up window, a coloured dot marks each kind of record:</p>
@@ -861,7 +869,7 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
   <div class="tp" id="p-all" role="tabpanel" hidden><p class="zhint" style="margin:0 0 6px">Every record in one chronological list, whatever its kind and wherever it is placed, earliest first and records with no date last. Each record appears once here: a record shared by several modern municipalities is not repeated. What is listed follows Selected Areas, the record-type and year choices, and the search above. AI-assisted transcriptions; check the original.</p>
   <div class="yrbar" id="allbar"><div class="sortseg seg" role="group" aria-label="Sort all records"><span class="arrl">Sort:</span><button type="button" data-s="old" aria-pressed="true">Oldest first</button><button type="button" data-s="new" aria-pressed="false">Newest first</button></div><div class="viewseg seg" role="group" aria-label="Record detail"><span class="arrl">Records:</span><button type="button" data-v="compact" aria-pressed="true">Compact</button><button type="button" data-v="expanded" aria-pressed="false">Expanded</button></div><div class="recsort seg" role="group" aria-label="Sort records"><span class="arrl">Sort by:</span><button type="button" data-rs="date" aria-pressed="true">Date</button><button type="button" data-rs="name" aria-pressed="false">Name</button><button type="button" data-rs="type" aria-pressed="false">Type</button></div><span class="tc" id="allcount"></span></div>
   <div id="alllist"></div></div>
-  <div class="tp" id="p-year" role="tabpanel"><p class="zhint" style="margin:0 0 6px">By Area lists records under state, county and township, <b>in order of year</b> within each (records with no date last); a coloured badge shows the kind of record. Each county opens with the records that name only the county. Townships, municipalities and historical jurisdictions follow alphabetically. A block marked &ldquo;historical township: jurisdiction only&rdquo; holds records that give just an old township, so they are listed once there, and each present township they could lie in gives a cross-reference to the block. Nothing here shows which township a lot lay in on the ground. What is listed follows Selected Areas and the record-type and year choices. AI-assisted transcriptions; check the original.</p>
+  <div class="tp" id="p-year" role="tabpanel"><p class="zhint" style="margin:0 0 6px">Browse by Location lists records under state, county and township, <b>in order of year</b> within each (records with no date last); a coloured badge shows the kind of record. Each county opens with the records that name only the county. Townships, municipalities and historical jurisdictions follow alphabetically. A block marked &ldquo;historical township: jurisdiction only&rdquo; holds records that give just an old township, so they are listed once there, and each present township they could lie in gives a cross-reference to the block. Nothing here shows which township a lot lay in on the ground. What is listed follows Selected Areas and the record-type and year choices. AI-assisted transcriptions; check the original.</p>
   <div class="yrbar"><div class="rsrch" id="rsrch" role="search"><input type="search" id="rsq" placeholder="Search names, dates, record types, locations, or sources…" aria-label="Search names, dates, record types, locations, or sources" autocomplete="off"><button type="button" id="rsx" aria-label="Clear the search" hidden>×</button><span id="rsn" class="rsn" aria-live="polite"></span></div><div class="arr seg" role="group" aria-label="Arrange townships"><span class="arrl">Arrange townships:</span><button type="button" data-m="county" aria-pressed="true">By county</button><button type="button" data-m="az" aria-pressed="false">A–Z</button></div><div class="ordseg seg" role="group" aria-label="Browse records"><span class="arrl">Browse records:</span><button type="button" data-o="year" aria-pressed="true">Browse by Location</button><button type="button" data-o="all" aria-pressed="false">All Records</button><button type="button" data-o="type" aria-pressed="false">By record type</button></div><div class="viewseg seg" role="group" aria-label="Record detail"><span class="arrl">Records:</span><button type="button" data-v="compact" aria-pressed="true">Compact</button><button type="button" data-v="expanded" aria-pressed="false">Expanded</button></div><div class="recsort seg" role="group" aria-label="Sort records"><span class="arrl">Sort by:</span><button type="button" data-rs="date" aria-pressed="true">Date</button><button type="button" data-rs="name" aria-pressed="false">Name</button><button type="button" data-rs="type" aria-pressed="false">Type</button></div></div>
   <div id="yrlist"></div>
   <div id="yrcty"></div></div>

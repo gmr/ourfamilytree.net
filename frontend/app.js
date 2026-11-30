@@ -1820,12 +1820,14 @@ const SHELL=(function(){
   const top=document.getElementById('ordtop');
   /* browse control: All Records first, then By Area, then By Record Type */
   const seg=top.querySelector('.ordseg');const bt=o=>seg.querySelector('button[data-o="'+o+'"]');
-  bt('all').textContent='All Records';bt('year').textContent='By Area';bt('type').textContent='By Record Type';
-  seg.append(bt('all'),bt('year'),bt('type'));
+  bt('all').textContent='All Records';bt('year').textContent='Browse by Location';bt('type').textContent='By Record Type';
+  seg.append(bt('year'),bt('all'),bt('type'));
+  /* one set of short, consistent labels */
+  const lab=(sel,t)=>{const l=top.querySelector(sel+' .arrl');if(l)l.textContent=t};lab('.ordseg','Browse');lab('.viewseg','Display');lab('.recsort','Sort by');
   /* Oldest First / Newest First joins the top bar, shown for date order in All Records */
-  const ss=document.querySelector('#allbar .sortseg');if(ss){ss.querySelector('[data-s=old]').textContent='Oldest First';ss.querySelector('[data-s=new]').textContent='Newest First';top.appendChild(ss)}
+  const ss=document.querySelector('#allbar .sortseg');if(ss){ss.querySelector('[data-s=old]').textContent='Oldest First';ss.querySelector('[data-s=new]').textContent='Newest First';const sl=ss.querySelector('.arrl');if(sl)sl.textContent='Order';top.appendChild(ss)}
   /* the search row sits under Selected Areas, full width */
-  const rs=document.createElement('div');rs.id='recsearch';rs.className='recsearch';top.parentNode.insertBefore(rs,top);
+  const rs=document.createElement('div');rs.id='recsearch';rs.className='recsearch';const rh=document.getElementById('rech');rh.after(rs);
   const box=document.getElementById('rsrch');if(box)rs.appendChild(box);
   /* record-type tab names follow the agreed categories */
   const TN={deeds:'Land',rat:'Tax ratables and lists',cen:'Census',mil:'Military',court:'Court',bmd:'Births, marriages, deaths',misc:'Miscellaneous'};
