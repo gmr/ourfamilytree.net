@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub mod records;
 pub mod research;
 
 /// Writes the datasets and research as a classic script of `const` declarations. The page's

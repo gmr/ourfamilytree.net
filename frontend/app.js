@@ -112,8 +112,8 @@ const SWINE='NJ Supreme Court No. 29971, Parker v. Simon Kent (1766–1770): the
 /* Row-level records from the compiler's research notes and the Morris marriage index: [cat, group, source label, county, township, date, year, given, surname, note, url, citation, township key, county key] */
 /* data: served by /data.js */
 let cenOn=true,milOn=true;
-TLR.forEach(r=>{if(/^Timeline (row|workbook)/.test(r[11]))r[11]='';if(r[1]==='Wills and estates')r[0]='court'});
-TLR.forEach(r=>{if(r[0]!=='misc')return;if(r[1]==='Marriages'||r[1]==='Deaths and burials')r[0]='bmd';else if(r[1]==='Church records'&&/bapt|born|birth/i.test(r[9])){r[0]='bmd';r[1]='Births and baptisms'}});
+/* TLR entries arrive as the page shows them: the server normalized their types and citations
+   once, when they were stored (oft-domain records::normalize_tlr). */
 const tlVis=r=>(r[6]===0||(r[6]>=y0&&r[6]<=y1))&&(r[12]?ratTwOn(r[12]):cActive(r[13]));
 const tlTag=r=>r[4]?'township only':'county only';
 const tlRow=r=>`<tr><td class="y">${tipEsc(r[5])}</td><td>${tipEsc(r[7]+' '+r[8])}</td><td>${tipEsc([r[4],r[3]].filter(Boolean).join(', '))} <span class="kd tl">${tlTag(r)}</span></td><td>${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''}</td><td class="b">${tipEsc(r[11])||(r[10]?'':'—')}${r[10]?(r[11]?' &middot; ':'')+'<a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}</td></tr>`;
@@ -1007,15 +1007,11 @@ const preview=(h,n)=>{const t=stripTags(h);if(!t)return '';if(t.length<=n)return
   const cut=t.slice(0,n),sp=cut.lastIndexOf(' ');
   return (sp>n*0.55?cut.slice(0,sp):cut).replace(/[,;:.\-\s]+$/,'')+'…'};
 const nameCell=r=>r.nm||r.ti||preview(r.ds||r.d,64)||r.en||'—';
-/* Record ids. An id comes from the source entry (its list and its data), not from the text a table
-   shows, so a change to a table cannot change the id. A row that shows one entry in more than one
-   place has the same id each time. Identical entries in one list get "-2", "-3" in list order. */
+/* Record ids. Each record keeps the id it was given, stored with it on the server and sent in
+   RID (same shape: D, A, T, U, V lists and M by place, in list order), so editing a record never
+   changes its id. Ids of the original records were made from the source entry; new ones are UUIDs. */
 let SIDS=null;
-function sids(){if(SIDS)return SIDS;
-  const FN=s=>{let h=2166136261,g=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h^=c;h=Math.imul(h,16777619);g=((g<<5)+g+c)|0}const x=n=>(n>>>0).toString(16).padStart(8,'0');return x(h)+x(g)};
-  const seen=new Map(),id=(src,v)=>{const b=FN(src+'|'+JSON.stringify(v)),n=(seen.get(b)||0)+1;seen.set(b,n);return 's'+b+(n>1?'-'+n:'')};
-  return SIDS={D:D.map(x=>id('D',x)),A:RATS.map(x=>id('A',x)),T:TLR.map(x=>id('T',x)),U:UNPLACED.map(x=>id('U',x)),V:UNPLACED_M.map(x=>id('V',x)),
-    M:Object.fromEntries(R.map(r=>[r.k,r.items.map(i=>id('M'+r.k,i))]))}}
+function sids(){return SIDS||(SIDS=RID)}
 /* The county-only notice. Both counts are always stated: nc records name the county but no
    township, nn name no place at all. Neither can be placed in a township, so both keep their
    geographic uncertainty — nc "may be relevant to this location", nn cannot be located at all. */

@@ -81,6 +81,16 @@ pub struct Record {
     pub marker_keys: Vec<String>,
     pub sections: Vec<String>,
     pub status: String,
+    /// The list the entry lives in (TLR, D, RATS, UNPLACED, UNPLACED_M, R); None for records
+    /// removed before entries became rows.
+    pub source_list: Option<String>,
+    /// The place key of an R item.
+    pub source_group: Option<String>,
+    pub position: Option<i32>,
+    /// The source entry, exactly as the page reads it.
+    pub entry: Option<Value>,
+    /// Shown in the By-year list.
+    pub listed: bool,
 }
 
 impl Record {
@@ -95,7 +105,22 @@ impl Record {
     }
 }
 
-const RECORD_COLS: &str = "id, legacy_hash, text_hash, year_text, year, type_label, citation, details, place, marker_keys, sections, status";
+const RECORD_COLS: &str = "id, legacy_hash, text_hash, year_text, year, type_label, citation, details, place, marker_keys, sections, status,
+    source_list, source_group, position, entry, listed";
+
+/// The words a record is searched by (PRD §7.5).
+pub fn search_text(r: &Record) -> String {
+    oft_domain::words(&format!(
+        "{} {} {} {} {} {}",
+        r.year_text,
+        r.type_label,
+        r.citation,
+        r.details,
+        r.place,
+        r.sections.join(" ")
+    ))
+    .join(" ")
+}
 
 /// Inserts new records and refreshes existing ones (matched by the page id, so UUIDs never change).
 /// A record stored under its old text id takes the page id of the first row with that text id, so
@@ -104,16 +129,7 @@ const RECORD_COLS: &str = "id, legacy_hash, text_hash, year_text, year, type_lab
 pub async fn sync_records(c: &mut PgConnection, rows: &[Record]) -> Result<(u64, u64)> {
     let mut inserted = 0;
     for r in rows {
-        let search = oft_domain::words(&format!(
-            "{} {} {} {} {} {}",
-            r.year_text,
-            r.type_label,
-            r.citation,
-            r.details,
-            r.place,
-            r.sections.join(" ")
-        ))
-        .join(" ");
+        let search = search_text(r);
         if let Some(text_hash) = &r.text_hash {
             sqlx::query(
                 "UPDATE record SET legacy_hash=$1 WHERE legacy_hash=$2
@@ -194,6 +210,8 @@ pub struct RecordFilter {
     pub place: Option<String>,
     /// `assigned`, `unassigned`, or anything else for all.
     pub assignment: Option<String>,
+    /// Also records the By-year list does not show (on the map or in other views only).
+    pub include_unlisted: bool,
     pub limit: i64,
     pub offset: i64,
 }
@@ -211,7 +229,8 @@ pub async fn search_records(c: &mut PgConnection, f: &RecordFilter) -> Result<(V
           AND CASE $6::text
                 WHEN 'assigned' THEN EXISTS (SELECT 1 FROM assignment a WHERE a.record_id = record.id)
                 WHEN 'unassigned' THEN NOT EXISTS (SELECT 1 FROM assignment a WHERE a.record_id = record.id)
-                ELSE true END";
+                ELSE true END
+          AND (listed OR $7::bool)";
     let total: i64 = sqlx::query_scalar(&format!("SELECT count(*) FROM record WHERE {filter}"))
         .bind(&patterns)
         .bind(f.year_from)
@@ -219,11 +238,12 @@ pub async fn search_records(c: &mut PgConnection, f: &RecordFilter) -> Result<(V
         .bind(&f.types)
         .bind(&place)
         .bind(&f.assignment)
+        .bind(f.include_unlisted)
         .fetch_one(&mut *c)
         .await?;
     let rows = sqlx::query_as(&format!(
         "SELECT {RECORD_COLS} FROM record WHERE {filter}
-         ORDER BY year NULLS LAST, type_label, citation LIMIT $7 OFFSET $8"
+         ORDER BY year NULLS LAST, type_label, citation LIMIT $8 OFFSET $9"
     ))
     .bind(&patterns)
     .bind(f.year_from)
@@ -231,6 +251,7 @@ pub async fn search_records(c: &mut PgConnection, f: &RecordFilter) -> Result<(V
     .bind(&f.types)
     .bind(&place)
     .bind(&f.assignment)
+    .bind(f.include_unlisted)
     .bind(f.limit)
     .bind(f.offset)
     .fetch_all(&mut *c)
@@ -286,6 +307,425 @@ pub async fn record_by_snapshot(c: &mut PgConnection, s: &Snapshot) -> Result<Op
     } else {
         None
     })
+}
+
+// ---------- record entries ----------
+
+use oft_domain::records::{self as recs, Derived, Entry};
+
+fn proto(e: String) -> sqlx::Error {
+    sqlx::Error::Protocol(e)
+}
+
+/// Serializes record-entry and township-history writes (and position numbers).
+pub async fn lock_entries(c: &mut PgConnection) -> Result<()> {
+    sqlx::query("SELECT pg_advisory_xact_lock(7040128001)")
+        .execute(c)
+        .await?;
+    Ok(())
+}
+
+/// One dataset's value (key order kept).
+pub async fn dataset(c: &mut PgConnection, name: &str) -> Result<Option<Value>> {
+    let v: Option<String> = sqlx::query_scalar("SELECT value::text FROM dataset WHERE name=$1")
+        .bind(name)
+        .fetch_optional(c)
+        .await?;
+    v.map(|v| serde_json::from_str(&v).map_err(|e| sqlx::Error::Decode(Box::new(e))))
+        .transpose()
+}
+
+pub async fn set_dataset(c: &mut PgConnection, name: &str, value: &Value) -> Result<()> {
+    let n = sqlx::query("UPDATE dataset SET value=$2::json, updated_at=now() WHERE name=$1")
+        .bind(name)
+        .bind(value.to_string())
+        .execute(c)
+        .await?
+        .rows_affected();
+    if n == 0 {
+        return Err(proto(format!("no dataset {name}")));
+    }
+    Ok(())
+}
+
+/// True once the record lists are shells and their entries are rows.
+fn entries_are_rows(sets: &[(String, Value)]) -> bool {
+    sets.iter().all(|(n, v)| match n.as_str() {
+        "R" => v
+            .as_array()
+            .into_iter()
+            .flatten()
+            .all(|p| p["items"].as_array().is_none_or(Vec::is_empty)),
+        n if recs::is_list(n) => v.as_array().is_none_or(Vec::is_empty),
+        _ => true,
+    })
+}
+
+/// Active entries, in page order within each list.
+pub async fn active_entries(c: &mut PgConnection) -> Result<Vec<Entry>> {
+    let rows: Vec<(String, String, Option<String>, i32, String)> = sqlx::query_as(
+        "SELECT legacy_hash, source_list, source_group, position, entry::text FROM record
+         WHERE status='active' AND source_list IS NOT NULL ORDER BY source_list, source_group, position",
+    )
+    .fetch_all(c)
+    .await?;
+    rows.into_iter()
+        .map(|(id, list, group, position, v)| {
+            Ok(Entry {
+                list,
+                group,
+                position,
+                page_id: id,
+                value: serde_json::from_str(&v).map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
+            })
+        })
+        .collect()
+}
+
+/// The datasets as the page reads them: record lists filled from the active entries, plus RID.
+/// Before the entries are rows (a database not yet upgraded), they are taken from the datasets.
+pub async fn page_datasets(c: &mut PgConnection) -> Result<Vec<(String, Value)>> {
+    let mut sets = datasets(&mut *c).await?;
+    if !entries_are_rows(&sets) {
+        let entries = recs::split_seed(&mut sets).map_err(proto)?;
+        return Ok(recs::assemble(&sets, &entries));
+    }
+    let entries = active_entries(c).await?;
+    Ok(recs::assemble(&sets, &entries))
+}
+
+/// The derivation rules, read from the current datasets.
+pub async fn entry_ctx(c: &mut PgConnection) -> Result<recs::Ctx> {
+    recs::Ctx::new(&datasets(c).await?).map_err(proto)
+}
+
+fn apply_derived(r: &mut Record, d: &Derived) {
+    r.year_text = d.y.clone();
+    r.year = d.year;
+    r.type_label = d.t.clone();
+    r.citation = d.c.clone();
+    r.details = d.d.clone();
+    r.place = d.p.clone();
+    r.marker_keys = d.mk.clone();
+    r.listed = d.listed;
+}
+
+/// A new record row for an entry, with the fields the page would show for it. Sections are page
+/// groupings and stay empty until `import-sections` reads them from the running site.
+pub fn new_entry_record(
+    id: Uuid,
+    page_id: &str,
+    list: &str,
+    group: Option<&str>,
+    position: i32,
+    v: Value,
+    d: &Derived,
+) -> Record {
+    let mut r = Record {
+        id,
+        legacy_hash: page_id.to_string(),
+        text_hash: None,
+        year_text: String::new(),
+        year: None,
+        type_label: String::new(),
+        citation: String::new(),
+        details: String::new(),
+        place: String::new(),
+        marker_keys: vec![],
+        sections: vec![],
+        status: "active".into(),
+        source_list: Some(list.into()),
+        source_group: group.map(str::to_string),
+        position: Some(position),
+        entry: Some(v),
+        listed: false,
+    };
+    apply_derived(&mut r, d);
+    r
+}
+
+pub async fn insert_entry(c: &mut PgConnection, r: &Record) -> Result<()> {
+    sqlx::query(
+        "INSERT INTO record (id, legacy_hash, year_text, year, type_label, citation, details, place, marker_keys,
+                             sections, search_text, status, source_list, source_group, position, entry, listed)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::json,$17)",
+    )
+    .bind(r.id)
+    .bind(&r.legacy_hash)
+    .bind(&r.year_text)
+    .bind(r.year)
+    .bind(&r.type_label)
+    .bind(&r.citation)
+    .bind(&r.details)
+    .bind(&r.place)
+    .bind(&r.marker_keys)
+    .bind(&r.sections)
+    .bind(search_text(r))
+    .bind(&r.status)
+    .bind(&r.source_list)
+    .bind(&r.source_group)
+    .bind(r.position)
+    .bind(r.entry.as_ref().map(Value::to_string))
+    .bind(r.listed)
+    .execute(c)
+    .await?;
+    Ok(())
+}
+
+/// Stores a changed entry and the fields derived from it. The id and page id never change.
+pub async fn update_entry(
+    c: &mut PgConnection,
+    r: &mut Record,
+    v: Value,
+    d: &Derived,
+) -> Result<()> {
+    apply_derived(r, d);
+    r.entry = Some(v);
+    sqlx::query(
+        "UPDATE record SET entry=$2::json, year_text=$3, year=$4, type_label=$5, citation=$6, details=$7,
+           place=$8, marker_keys=$9, search_text=$10, listed=$11, updated_at=now() WHERE id=$1",
+    )
+    .bind(r.id)
+    .bind(r.entry.as_ref().map(Value::to_string))
+    .bind(&r.year_text)
+    .bind(r.year)
+    .bind(&r.type_label)
+    .bind(&r.citation)
+    .bind(&r.details)
+    .bind(&r.place)
+    .bind(&r.marker_keys)
+    .bind(search_text(r))
+    .bind(r.listed)
+    .execute(c)
+    .await?;
+    Ok(())
+}
+
+pub async fn set_record_status(c: &mut PgConnection, id: Uuid, status: &str) -> Result<()> {
+    sqlx::query("UPDATE record SET status=$2, updated_at=now() WHERE id=$1")
+        .bind(id)
+        .bind(status)
+        .execute(c)
+        .await?;
+    Ok(())
+}
+
+/// The next free position in a list (removed entries keep theirs).
+pub async fn next_position(c: &mut PgConnection, list: &str, group: Option<&str>) -> Result<i32> {
+    sqlx::query_scalar(
+        "SELECT coalesce(max(position), -1) + 1 FROM record WHERE source_list=$1 AND source_group IS NOT DISTINCT FROM $2",
+    )
+    .bind(list)
+    .bind(group)
+    .fetch_one(c)
+    .await
+}
+
+/// Profiles a record is assigned to (id, name).
+pub async fn record_assignees(c: &mut PgConnection, record: Uuid) -> Result<Vec<(Uuid, String)>> {
+    sqlx::query_as(
+        "SELECT p.id, p.full_name FROM assignment a JOIN profile p ON p.id = a.profile_id WHERE a.record_id=$1 ORDER BY p.full_name",
+    )
+    .bind(record)
+    .fetch_all(c)
+    .await
+}
+
+/// Moves the entries of the record datasets into record rows (idempotent). Each entry's page id
+/// is computed by the page's old rule, so it finds the record research already points to; new
+/// rows are made for entries the By-year list does not show. Every active record must be found,
+/// or nothing changes. Returns the number of entries moved (0 when already done).
+pub async fn upgrade_entries(c: &mut PgConnection) -> Result<usize> {
+    lock_entries(&mut *c).await?;
+    let mut sets = datasets(&mut *c).await?;
+    if entries_are_rows(&sets) {
+        return Ok(0);
+    }
+    let entries = recs::split_seed(&mut sets).map_err(proto)?;
+    let ctx = recs::Ctx::new(&sets).map_err(proto)?;
+    let ids: std::collections::HashSet<&str> = entries.iter().map(|e| e.page_id.as_str()).collect();
+    let active: Vec<String> =
+        sqlx::query_scalar("SELECT legacy_hash FROM record WHERE status='active'")
+            .fetch_all(&mut *c)
+            .await?;
+    let lost: Vec<&String> = active
+        .iter()
+        .filter(|h| !ids.contains(h.as_str()))
+        .collect();
+    if !lost.is_empty() {
+        return Err(proto(format!(
+            "{} active record(s) have no entry in the datasets; nothing was changed: {lost:?}",
+            lost.len()
+        )));
+    }
+    // Stale places of earlier imports must not collide with the new ones.
+    sqlx::query("UPDATE record SET position=NULL, source_list=NULL, source_group=NULL WHERE source_list IS NOT NULL")
+        .execute(&mut *c)
+        .await?;
+    for e in &entries {
+        let d = ctx.derive(&e.list, e.group.as_deref(), &e.value);
+        let n = sqlx::query(
+            "UPDATE record SET source_list=$2, source_group=$3, position=$4, entry=$5::json, listed=$6,
+               status='active', updated_at=now() WHERE legacy_hash=$1",
+        )
+        .bind(&e.page_id)
+        .bind(&e.list)
+        .bind(&e.group)
+        .bind(e.position)
+        .bind(e.value.to_string())
+        .bind(d.listed)
+        .execute(&mut *c)
+        .await?
+        .rows_affected();
+        if n == 0 {
+            let r = new_entry_record(
+                Uuid::new_v4(),
+                &e.page_id,
+                &e.list,
+                e.group.as_deref(),
+                e.position,
+                e.value.clone(),
+                &d,
+            );
+            insert_entry(&mut *c, &r).await?;
+        }
+    }
+    for (name, v) in &sets {
+        if recs::is_list(name) {
+            set_dataset(&mut *c, name, v).await?;
+        }
+    }
+    Ok(entries.len())
+}
+
+/// Audit rows for record or township-history edits made after the last seed import. A new seed
+/// import would undo them.
+pub async fn edits_since_seed(c: &mut PgConnection) -> Result<i64> {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM audit_log WHERE entity IN ('record', 'township_history')
+           AND id > coalesce((SELECT max(id) FROM audit_log WHERE entity='datasets' AND action='import'), 0)",
+    )
+    .fetch_one(c)
+    .await
+}
+
+/// Sets the sections the running site shows (from tools/extract/records.mjs). Returns how many changed.
+pub async fn set_sections(c: &mut PgConnection, page_id: &str, sections: &[String]) -> Result<u64> {
+    let Some(mut r) = record(&mut *c, page_id).await? else {
+        return Ok(0);
+    };
+    // The same sections in another order are the same (a record listed in several places).
+    let (mut a, mut b) = (r.sections.clone(), sections.to_vec());
+    a.sort();
+    b.sort();
+    if a == b {
+        return Ok(0);
+    }
+    r.sections = sections.to_vec();
+    Ok(
+        sqlx::query("UPDATE record SET sections=$2, search_text=$3, updated_at=now() WHERE id=$1")
+            .bind(r.id)
+            .bind(&r.sections)
+            .bind(search_text(&r))
+            .execute(c)
+            .await?
+            .rows_affected(),
+    )
+}
+
+// ---------- record backups ----------
+
+/// Every record entry (removed ones too) and the township histories, for a backup.
+pub async fn records_backup(c: &mut PgConnection) -> Result<Value> {
+    #[derive(FromRow)]
+    struct Row {
+        id: Uuid,
+        legacy_hash: String,
+        source_list: String,
+        source_group: Option<String>,
+        position: i32,
+        status: String,
+        entry: String,
+    }
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT id, legacy_hash, source_list, source_group, position, status, entry::text AS entry FROM record
+         WHERE source_list IS NOT NULL ORDER BY source_list, source_group, position, legacy_hash",
+    )
+    .fetch_all(&mut *c)
+    .await?;
+    let mut entries = vec![];
+    for r in rows {
+        let v: Value =
+            serde_json::from_str(&r.entry).map_err(|e| sqlx::Error::Decode(Box::new(e)))?;
+        entries.push(
+            serde_json::json!({"id": r.id, "page_id": r.legacy_hash, "list": r.source_list,
+            "group": r.source_group, "position": r.position, "status": r.status, "entry": v}),
+        );
+    }
+    Ok(serde_json::json!({"version": 1, "entries": entries, "OLDTW": dataset(c, "OLDTW").await?}))
+}
+
+/// Puts the record entries and township histories of a backup back: entries in the backup take
+/// its text, place and status; entries made since are marked removed. Ids never change.
+/// Research must already be cleared (restore replaces it), so no assignment is left on a removed record.
+pub async fn restore_records(c: &mut PgConnection, b: &Value) -> Result<(usize, u64)> {
+    lock_entries(&mut *c).await?;
+    if !entries_are_rows(&datasets(&mut *c).await?) {
+        upgrade_entries(&mut *c).await?;
+    }
+    let ctx = entry_ctx(&mut *c).await?;
+    let items = b["entries"]
+        .as_array()
+        .ok_or_else(|| proto("the backup has no record entries".into()))?;
+    let mut keep = vec![];
+    for it in items {
+        let id: Uuid = serde_json::from_value(it["id"].clone())
+            .map_err(|e| proto(format!("backup entry id: {e}")))?;
+        let list = it["list"].as_str().unwrap_or("");
+        let group = it["group"].as_str();
+        let position = it["position"].as_i64().unwrap_or(0) as i32;
+        let status = if it["status"] == "removed" {
+            "removed"
+        } else {
+            "active"
+        };
+        let v = it["entry"].clone();
+        ctx.check_entry(list, &v)
+            .map_err(|e| proto(format!("backup entry {id}: {e}")))?;
+        let d = ctx.derive(list, group, &v);
+        keep.push(id);
+        match record(&mut *c, &id.to_string()).await? {
+            Some(mut r) => {
+                // Out of the way first, so a moved entry cannot collide with itself.
+                sqlx::query("UPDATE record SET status='removed', source_list=$2, source_group=$3, position=$4 WHERE id=$1")
+                    .bind(id)
+                    .bind(list)
+                    .bind(group)
+                    .bind(position)
+                    .execute(&mut *c)
+                    .await?;
+                update_entry(&mut *c, &mut r, v, &d).await?;
+                set_record_status(&mut *c, id, status).await?;
+            }
+            None => {
+                let page_id = it["page_id"].as_str().unwrap_or_default();
+                let mut r = new_entry_record(id, page_id, list, group, position, v, &d);
+                r.status = status.into();
+                insert_entry(&mut *c, &r).await?;
+            }
+        }
+    }
+    let removed = sqlx::query(
+        "UPDATE record SET status='removed', updated_at=now() WHERE status='active' AND source_list IS NOT NULL AND NOT id = ANY($1)",
+    )
+    .bind(&keep)
+    .execute(&mut *c)
+    .await?
+    .rows_affected();
+    if let Some(o) = b.get("OLDTW").filter(|o| o.is_object()) {
+        set_dataset(&mut *c, "OLDTW", o).await?;
+    }
+    Ok((items.len(), removed))
 }
 
 // ---------- users ----------
@@ -741,18 +1181,21 @@ pub struct BackupRow {
     pub counts: Value,
 }
 
+/// `records` (entries and township histories) is stored as json, so key order is kept.
 pub async fn insert_backup(
     c: &mut PgConnection,
     kind: &str,
     user: Option<Uuid>,
     payload: &Value,
     counts: &Value,
+    records: Option<&Value>,
 ) -> Result<Uuid> {
-    sqlx::query_scalar("INSERT INTO research_backup (kind, taken_by, payload, counts) VALUES ($1,$2,$3,$4) RETURNING id")
+    sqlx::query_scalar("INSERT INTO research_backup (kind, taken_by, payload, counts, records) VALUES ($1,$2,$3,$4,$5::json) RETURNING id")
         .bind(kind)
         .bind(user)
         .bind(payload)
         .bind(counts)
+        .bind(records.map(Value::to_string))
         .fetch_one(c)
         .await
 }
@@ -766,11 +1209,23 @@ pub async fn backups(c: &mut PgConnection, limit: i64) -> Result<Vec<BackupRow>>
     .await
 }
 
-pub async fn backup_payload(c: &mut PgConnection, id: Uuid) -> Result<Option<Value>> {
-    sqlx::query_scalar("SELECT payload FROM research_backup WHERE id=$1")
-        .bind(id)
-        .fetch_optional(c)
-        .await
+/// A backup's research and, for backups taken since records became rows, its record entries.
+pub async fn backup_payload(
+    c: &mut PgConnection,
+    id: Uuid,
+) -> Result<Option<(Value, Option<Value>)>> {
+    let row: Option<(Value, Option<String>)> =
+        sqlx::query_as("SELECT payload, records::text FROM research_backup WHERE id=$1")
+            .bind(id)
+            .fetch_optional(c)
+            .await?;
+    row.map(|(p, r)| {
+        let r = r
+            .map(|r| serde_json::from_str(&r).map_err(|e| sqlx::Error::Decode(Box::new(e))))
+            .transpose()?;
+        Ok((p, r))
+    })
+    .transpose()
 }
 
 pub async fn last_backup_at(

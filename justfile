@@ -17,6 +17,10 @@ db-stop:
 seed:
     cargo run -p oft-api -- import-seed
 
+# Store the section names the running site shows (after `just parity`)
+sections:
+    cargo run -p oft-api -- import-sections --records data/records-site.json
+
 # Run the site and MCP server on :8080
 serve:
     cargo run -p oft-api -- serve

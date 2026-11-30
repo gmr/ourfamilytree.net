@@ -1,8 +1,10 @@
-//! MCP server: the administrators' only way to change research (PRD §4 through MCP).
+//! MCP server: the administrators' only way to change research (PRD §4 through MCP) and, with the
+//! record tools, the historical records and township histories.
 //! Every write runs in a transaction, writes the audit log and refreshes the public data.js.
 
 use http::request::Parts;
 use oft_db::sqlx::PgConnection;
+use oft_domain::records as recs;
 use oft_domain::research::{FamilyGroup, Member, Profile};
 use oft_domain::{Confidence, cut, living_person_risk, words};
 use rmcp::{
@@ -14,10 +16,13 @@ use rmcp::{
     tool, tool_handler, tool_router,
 };
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
 use crate::{AppState, auth::AuthUser};
+
+const LIVING: &str = "The record has a date after 1900. This site must not hold living people (PRD §11 #11). \
+    Ask the user to confirm nobody in it is living, then call again with confirm_not_living: true.";
 
 const PREVIEW_URI: &str = "ui://ourfamilytree/preview.html";
 const APP_MIME: &str = "text/html;profile=mcp-app";
@@ -73,6 +78,9 @@ pub struct SearchReq {
     /// Default 50, at most 200.
     limit: Option<i64>,
     offset: Option<i64>,
+    /// Also records the By-year list does not show (on the map or in other views only).
+    #[serde(default)]
+    include_unlisted: bool,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -194,8 +202,70 @@ pub struct RestoreReq {
 #[derive(Deserialize, JsonSchema)]
 pub struct AuditReq {
     limit: Option<i64>,
-    /// Only events for this profile, group or record id.
+    /// Only events for this profile, group or record UUID, or township key.
     entity_id: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct CreateRecordReq {
+    /// One of: Land; Tax ratables and lists; Census; Military; Court; Births, marriages, deaths;
+    /// Wills and probate estates; Miscellaneous.
+    category: String,
+    /// The record as written. Required: title (what the record is, e.g. "Deed", "1830 Census"),
+    /// surname, and a date (as written, e.g. "7 May 1811", or "n.d.") or year. Optional:
+    /// given_names, year (number, 0 if undated), place (as written), county (Essex, Morris,
+    /// Passaic, Bergen, Union, Sussex, …), township (old-township key such as caldwell, newark,
+    /// hanover, saddle; puts the record in that township's list), source_county, subcategory,
+    /// details, citation, url (link to the image or book).
+    fields: Map<String, Value>,
+    /// Set true only after the user confirms nobody in the record is living (dates after 1900).
+    #[serde(default)]
+    confirm_not_living: bool,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct UpdateRecordReq {
+    /// Record UUID or page id (legacy id). The ids never change.
+    id: String,
+    /// Only the fields to change. Names depend on the record's list (get_record shows them):
+    /// TLR: category, subcategory, title, source_county, place, date, year, given_names, surname,
+    /// details, url, citation, township, county. D (land deeds): place_key, year, citation,
+    /// details, acres. RATS (tax lists): name, year, entry, note, year_to, township.
+    /// UNPLACED, UNPLACED_M, R (written entries): text. Only <b> and <i> tags are allowed in
+    /// entry and text.
+    fields: Map<String, Value>,
+    /// Set true only after the user confirms nobody in the record is living (dates after 1900).
+    #[serde(default)]
+    confirm_not_living: bool,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct DeleteRecordReq {
+    /// Record UUID or page id.
+    id: String,
+    /// Why it is removed (kept in the audit log).
+    reason: Option<String>,
+    /// Must be true. Ask the user first, stating which record will be removed.
+    #[serde(default)]
+    confirm: bool,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct SourceReq {
+    /// The link text, e.g. "Saddle Brook".
+    label: String,
+    /// An http(s) link.
+    url: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct TownshipReq {
+    /// The old township's key, e.g. saddle, franklin, newtown, caldwell.
+    key: String,
+    /// The history text (only <b> and <i> tags). Omit to keep it.
+    history: Option<String>,
+    /// The sources, replacing all of them. Omit to keep them.
+    sources: Option<Vec<SourceReq>>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -248,6 +318,28 @@ async fn load_group(c: &mut PgConnection, id: Uuid) -> Result<Option<FamilyGroup
         .find(|g| g.id == id))
 }
 
+fn record_category(r: &oft_db::Record) -> &'static str {
+    match (&r.source_list, &r.entry) {
+        (Some(l), Some(v)) => recs::category(l, v, &r.type_label),
+        _ => recs::category("", &Value::Null, &r.type_label),
+    }
+}
+
+/// A record as the record tools show it: its ids, its entry as named fields, and what the page shows.
+fn record_json(r: &oft_db::Record) -> Value {
+    let list = r.source_list.as_deref().unwrap_or("");
+    json!({
+        "id": r.id, "page_id": r.legacy_hash, "list": r.source_list, "group": r.source_group,
+        "status": r.status, "listed": r.listed, "category": record_category(r),
+        "fields": r.entry.as_ref().map(|v| recs::entry_fields(list, v)),
+        "shown": {"year": r.year_text, "type": r.type_label, "citation": r.citation, "details": r.details,
+                  "place": r.place, "sections": r.sections, "marker_keys": r.marker_keys},
+    })
+}
+
+const SECTIONS_NOTE: &str = "The record list on the site updates at once. Section names in search results are \
+    read from the site with `oft-api import-sections` after `just parity`.";
+
 fn scope(s: Option<String>, current: &str) -> Result<String, String> {
     match s.as_deref() {
         None => Ok(current.to_string()),
@@ -291,6 +383,7 @@ impl Mcp {
             types: q.types,
             place: q.place.filter(|p| !p.trim().is_empty()),
             assignment: q.assignment,
+            include_unlisted: q.include_unlisted,
             limit: q.limit.unwrap_or(50).clamp(1, 200),
             offset: q.offset.unwrap_or(0).max(0),
         };
@@ -307,8 +400,8 @@ impl Mcp {
                     }))
                     .collect();
                 json!({"id": r.id, "legacy_id": r.legacy_hash, "year": r.year_text, "type": r.type_label,
-                       "citation": r.citation, "details": r.details, "place": r.place,
-                       "sections": r.sections, "assigned_to": assigned})
+                       "category": record_category(r), "citation": r.citation, "details": r.details, "place": r.place,
+                       "sections": r.sections, "listed": r.listed, "assigned_to": assigned})
             })
             .collect();
         ok(
@@ -318,7 +411,8 @@ impl Mcp {
     }
 
     #[tool(
-        description = "Get one record by UUID or legacy id, with every profile it is assigned to.",
+        description = "Get one record by UUID or legacy id, with every profile it is assigned to, its list, \
+        category and named fields (the names update_record takes).",
         annotations(read_only_hint = true)
     )]
     async fn get_record(&self, Parameters(q): Parameters<IdReq>) -> R {
@@ -337,7 +431,14 @@ impl Mcp {
                 json!({"profile_id": p.id, "profile": p.full_name, "confidence": a.confidence.as_str(), "explanation": a.explanation})
             }))
             .collect();
-        ok(json!({"record": r, "assigned_to": assigned}))
+        // The stored columns as before, plus the record tools' view (category, named fields, shown).
+        let mut rec = serde_json::to_value(&r).map_err(internal)?;
+        if let (Some(o), Value::Object(extra)) = (rec.as_object_mut(), record_json(&r)) {
+            for (k, v) in extra {
+                o.entry(k).or_insert(v);
+            }
+        }
+        ok(json!({"record": rec, "assigned_to": assigned}))
     }
 
     #[tool(
@@ -961,6 +1062,255 @@ impl Mcp {
         ok(json!({"id": id, "visibility": q.visibility}))
     }
 
+    #[tool(
+        description = "Add a historical record to the map (it appears in the record lists at once). Give its \
+        category and its fields as written in the source; never infer people or kinship. A new record gets a \
+        permanent id (its UUID) that never changes. Records with dates after 1900 need confirm_not_living."
+    )]
+    async fn create_record(
+        &self,
+        Parameters(q): Parameters<CreateRecordReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        let ctx = oft_db::entry_ctx(&mut tx).await.map_err(internal)?;
+        let v = match ctx.new_tlr(q.category.trim(), &q.fields) {
+            Ok(v) => v,
+            Err(e) => return fail(format!("Not created: {e}")),
+        };
+        if living_person_risk(&recs::Ctx::dates_text("TLR", &v)) && !q.confirm_not_living {
+            return fail(LIVING);
+        }
+        let d = ctx.derive("TLR", None, &v);
+        let id = Uuid::new_v4();
+        let position = oft_db::next_position(&mut tx, "TLR", None)
+            .await
+            .map_err(internal)?;
+        let r = oft_db::new_entry_record(id, &id.to_string(), "TLR", None, position, v, &d);
+        oft_db::insert_entry(&mut tx, &r).await.map_err(internal)?;
+        let after = record_json(&r);
+        oft_db::audit(
+            &mut tx,
+            Some(user.id),
+            "create",
+            "record",
+            Some(&id.to_string()),
+            None,
+            Some(&after),
+        )
+        .await
+        .map_err(internal)?;
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"created": after, "note": SECTIONS_NOTE}))
+    }
+
+    #[tool(
+        description = "Correct a historical record: only the fields given change. The record keeps its id and page \
+        id, so research assigned to it stays attached. get_record shows the record's list and field names."
+    )]
+    async fn update_record(
+        &self,
+        Parameters(q): Parameters<UpdateRecordReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        if q.fields.is_empty() {
+            return fail("fields is empty; give the fields to change");
+        }
+        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        let Some(mut r) = oft_db::record(&mut tx, q.id.trim())
+            .await
+            .map_err(internal)?
+        else {
+            return fail("no record with that id");
+        };
+        let (Some(list), Some(old)) = (r.source_list.clone(), r.entry.clone()) else {
+            return fail(
+                "this record was removed before records could be edited; it has no entry to change",
+            );
+        };
+        if r.status != "active" {
+            return fail("this record was removed from the map; nothing was changed");
+        }
+        let ctx = oft_db::entry_ctx(&mut tx).await.map_err(internal)?;
+        let mut v = old.clone();
+        if let Err(e) = ctx.apply(&list, &mut v, &q.fields) {
+            return fail(format!("Not changed: {e}"));
+        }
+        if v == old {
+            return ok(json!({"unchanged": true, "record": record_json(&r)}));
+        }
+        let dates = recs::Ctx::dates_text(&list, &v);
+        if dates != recs::Ctx::dates_text(&list, &old)
+            && living_person_risk(&dates)
+            && !q.confirm_not_living
+        {
+            return fail(LIVING);
+        }
+        let before = record_json(&r);
+        let d = ctx.derive(&list, r.source_group.as_deref(), &v);
+        oft_db::update_entry(&mut tx, &mut r, v, &d)
+            .await
+            .map_err(internal)?;
+        let after = record_json(&r);
+        oft_db::audit(
+            &mut tx,
+            Some(user.id),
+            "update",
+            "record",
+            Some(&r.id.to_string()),
+            Some(&before),
+            Some(&after),
+        )
+        .await
+        .map_err(internal)?;
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"updated": after, "note": SECTIONS_NOTE}))
+    }
+
+    #[tool(
+        description = "Remove a record from the map. It is marked removed, never deleted: its text, id and history \
+        stay in the database, the audit log and backups. A record with research assigned to it is refused until \
+        those assignments are moved or removed. Ask the user first and pass confirm: true.",
+        annotations(destructive_hint = true)
+    )]
+    async fn delete_record(
+        &self,
+        Parameters(q): Parameters<DeleteRecordReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        let Some(r) = oft_db::record(&mut tx, q.id.trim())
+            .await
+            .map_err(internal)?
+        else {
+            return fail("no record with that id");
+        };
+        if r.status != "active" || r.source_list.is_none() {
+            return fail("this record is already removed from the map");
+        }
+        let held = oft_db::record_assignees(&mut tx, r.id)
+            .await
+            .map_err(internal)?;
+        if !held.is_empty() {
+            let names: Vec<String> = held.iter().map(|(id, n)| format!("{n} ({id})")).collect();
+            return fail(format!(
+                "Not removed: the record is assigned to {}. Unassign or reassign it first.",
+                names.join(", ")
+            ));
+        }
+        if !q.confirm {
+            return fail(format!(
+                "Not removed. This takes \"{} {}: {}\" off the map (it is kept in the database and can be restored \
+                 from a backup). Ask the user, then call again with confirm: true.",
+                r.year_text,
+                r.type_label,
+                cut(&r.citation, 120)
+            ));
+        }
+        let before = record_json(&r);
+        oft_db::set_record_status(&mut tx, r.id, "removed")
+            .await
+            .map_err(internal)?;
+        let after =
+            json!({"status": "removed", "reason": q.reason.as_deref().map(|s| cut(s, 600))});
+        oft_db::audit(
+            &mut tx,
+            Some(user.id),
+            "delete",
+            "record",
+            Some(&r.id.to_string()),
+            Some(&before),
+            Some(&after),
+        )
+        .await
+        .map_err(internal)?;
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"removed": r.id, "page_id": r.legacy_hash}))
+    }
+
+    #[tool(
+        description = "Change an old township's history (the text and sources shown with its township-only records), \
+        by key, e.g. saddle, franklin, newtown. Only the parts given change; sources, when given, replace all of them."
+    )]
+    async fn update_township_history(
+        &self,
+        Parameters(q): Parameters<TownshipReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        if q.history.is_none() && q.sources.is_none() {
+            return fail("give history, sources or both");
+        }
+        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        let Some(mut all) = oft_db::dataset(&mut tx, "OLDTW").await.map_err(internal)? else {
+            return fail("the township histories are missing");
+        };
+        let key = q.key.trim();
+        let Some(cur) = all.get(key).cloned() else {
+            let keys: Vec<&String> = all
+                .as_object()
+                .map(|o| o.keys().collect())
+                .unwrap_or_default();
+            return fail(format!("no township history {key:?}; keys: {keys:?}"));
+        };
+        let history = q
+            .history
+            .unwrap_or_else(|| cur["h"].as_str().unwrap_or("").to_string());
+        let sources: Vec<(String, String)> = match q.sources {
+            Some(s) => s.into_iter().map(|s| (s.label, s.url)).collect(),
+            None => cur["s"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|p| {
+                    (
+                        p[0].as_str().unwrap_or("").into(),
+                        p[1].as_str().unwrap_or("").into(),
+                    )
+                })
+                .collect(),
+        };
+        let new = match recs::township_history(&history, &sources) {
+            Ok(v) => v,
+            Err(e) => return fail(format!("Not changed: {e}")),
+        };
+        // Keep any other keys of the entry, and the entry's place among the townships.
+        let mut next = cur.clone();
+        next["h"] = new["h"].clone();
+        next["s"] = new["s"].clone();
+        if next == cur {
+            return ok(json!({"unchanged": true, "key": key, "history": cur}));
+        }
+        all[key] = next.clone();
+        oft_db::set_dataset(&mut tx, "OLDTW", &all)
+            .await
+            .map_err(internal)?;
+        oft_db::audit(
+            &mut tx,
+            Some(user.id),
+            "update",
+            "township_history",
+            Some(key),
+            Some(&cur),
+            Some(&next),
+        )
+        .await
+        .map_err(internal)?;
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"updated": key, "history": next}))
+    }
+
     #[tool(description = "Export all research as version 2 JSON (also stored as a manual backup).")]
     async fn export_research(&self, Extension(parts): Extension<Parts>) -> R {
         let user = who(&parts)?;
@@ -998,7 +1348,8 @@ impl Mcp {
     }
 
     #[tool(
-        description = "List research backups (nightly, manual, pre_import, pre_restore), newest first.",
+        description = "List backups (nightly, manual, pre_import, pre_restore), newest first. Each holds the research, \
+        and backups taken since records became editable also hold the records and township histories.",
         annotations(read_only_hint = true)
     )]
     async fn list_backups(&self) -> R {
@@ -1007,8 +1358,8 @@ impl Mcp {
     }
 
     #[tool(
-        description = "Replace all research with a backup. A pre_restore backup is taken first. \
-        Ask the user first and pass confirm: true.",
+        description = "Replace all research with a backup, and the records and township histories too when the \
+        backup holds them (record ids never change). A pre_restore backup is taken first. Ask the user first and pass confirm: true.",
         annotations(destructive_hint = true)
     )]
     async fn restore_backup(
@@ -1023,7 +1374,8 @@ impl Mcp {
         };
         if !q.confirm {
             return fail(
-                "Not restored. Restoring replaces all current research. Ask the user, then call again with confirm: true.",
+                "Not restored. Restoring replaces all current research (and records and township histories, when the backup \
+                 holds them). Ask the user, then call again with confirm: true.",
             );
         }
         match crate::ops::restore(&self.st.pool, id, Some(user.id)).await {
@@ -1036,7 +1388,7 @@ impl Mcp {
     }
 
     #[tool(
-        description = "Read the audit log of research changes (who, when, before and after), newest first.",
+        description = "Read the audit log of research, record and township-history changes (who, when, before and after), newest first.",
         annotations(read_only_hint = true)
     )]
     async fn get_audit_log(&self, Parameters(q): Parameters<AuditReq>) -> R {
@@ -1119,10 +1471,12 @@ impl ServerHandler for Mcp {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().enable_resources().enable_extensions_with(ext).build())
             .with_instructions(
                 "Research tools for the Kent and Kint Records Map (ourfamilytree.net). Records are historical \
-                 transcriptions and are never changed; profiles, family groups and assignments are the researcher's \
-                 conclusions. Every assignment needs Proven or Probable and a one-sentence explanation. Never infer \
-                 that two records are one person, or any kinship, without the user saying so. New items are drafts; \
-                 publish only when the user asks. Ask before any delete, replace import or restore.",
+                 transcriptions: change them (create_record, update_record, delete_record, update_township_history) \
+                 only when the user asks, and only to match the source; research tools never change them. Record ids \
+                 never change. Profiles, family groups and assignments are the researcher's conclusions. Every \
+                 assignment needs Proven or Probable and a one-sentence explanation. Never infer that two records are \
+                 one person, or any kinship, without the user saying so. New research items are drafts; publish only \
+                 when the user asks; new records are public at once. Ask before any delete, replace import or restore.",
             )
     }
 
@@ -1157,3 +1511,7 @@ impl ServerHandler for Mcp {
         )))
     }
 }
+
+#[cfg(test)]
+#[path = "mcp_record_tests.rs"]
+mod record_tests;

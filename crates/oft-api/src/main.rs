@@ -43,6 +43,16 @@ enum Cmd {
         datasets: PathBuf,
         #[arg(long, default_value = "seed/records.json")]
         records: PathBuf,
+        /// Import even though records or township histories were edited through MCP since the
+        /// last seed import (those edits are undone; take a backup first).
+        #[arg(long)]
+        force: bool,
+    },
+    /// Store the section names the running site shows, read by tools/extract/records.mjs
+    /// (`just parity` writes data/records-site.json). New and moved records get theirs this way.
+    ImportSections {
+        #[arg(long, default_value = "data/records-site.json")]
+        records: PathBuf,
     },
     /// Import a research JSON file (v1 from the old page, or v2).
     ImportResearch {
@@ -113,7 +123,12 @@ async fn main() -> Result<(), Error> {
     let pool = oft_db::connect(&url, ca.as_deref()).await?;
     match cli.command.unwrap_or(Cmd::Serve) {
         Cmd::Serve => serve(pool).await,
-        Cmd::ImportSeed { datasets, records } => import_seed(&pool, &datasets, &records).await,
+        Cmd::ImportSeed {
+            datasets,
+            records,
+            force,
+        } => import_seed(&pool, &datasets, &records, force).await,
+        Cmd::ImportSections { records } => import_sections(&pool, &records).await,
         Cmd::ImportResearch {
             file,
             replace,
@@ -145,6 +160,12 @@ async fn main() -> Result<(), Error> {
 }
 
 async fn serve(pool: PgPool) -> Result<(), Error> {
+    match ops::upgrade_entries(&pool).await {
+        Ok(0) => {}
+        Ok(n) => tracing::info!("moved {n} record entries from the datasets into record rows"),
+        // data.js still works from the datasets; the next start tries again.
+        Err(e) => tracing::error!("record entries were not moved into rows: {e}"),
+    }
     let base_url = std::env::var("BASE_URL")
         .unwrap_or_else(|_| "http://localhost:8080".into())
         .trim_end_matches('/')
@@ -279,37 +300,62 @@ async fn shutdown() {
 }
 
 /// Loads seed/datasets.json and seed/records.json (written by tools/extract).
-async fn import_seed(pool: &PgPool, datasets: &PathBuf, records: &PathBuf) -> Result<(), Error> {
+async fn import_seed(
+    pool: &PgPool,
+    datasets: &PathBuf,
+    records: &PathBuf,
+    force: bool,
+) -> Result<(), Error> {
+    let (pairs, rows) = read_seed(datasets, records)?;
+    let n = (pairs.len(), rows.len());
+    let (inserted, removed, entries) = ops::import_seed(pool, pairs, rows, force).await?;
+    println!(
+        "{} datasets; {} records ({} new, {} marked removed); {} entries",
+        n.0, n.1, inserted, removed, entries
+    );
+    Ok(())
+}
+
+#[derive(serde::Deserialize)]
+struct Rec {
+    id: String,
+    legacy: Option<String>,
+    y: String,
+    t: String,
+    c: String,
+    d: String,
+    p: String,
+    mk: Vec<String>,
+    year: Option<String>,
+    sections: Vec<String>,
+}
+
+#[derive(serde::Deserialize)]
+struct RecFile {
+    errors: Vec<String>,
+    records: Vec<Rec>,
+}
+
+fn read_records(records: &PathBuf) -> Result<Vec<Rec>, Error> {
+    let rf: RecFile = serde_json::from_slice(&std::fs::read(records)?)?;
+    if !rf.errors.is_empty() {
+        return Err(format!("the records file lists page errors: {:?}", rf.errors).into());
+    }
+    Ok(rf.records)
+}
+
+/// The datasets and the record rows of the seed files.
+pub type Seed = (Vec<(String, Value)>, Vec<oft_db::Record>);
+
+/// The seed files as datasets and record rows (also used by the tests).
+pub fn read_seed(datasets: &PathBuf, records: &PathBuf) -> Result<Seed, Error> {
     #[derive(serde::Deserialize)]
     struct Ds {
         name: String,
         value: Value,
     }
-    #[derive(serde::Deserialize)]
-    struct Rec {
-        id: String,
-        legacy: Option<String>,
-        y: String,
-        t: String,
-        c: String,
-        d: String,
-        p: String,
-        mk: Vec<String>,
-        year: Option<String>,
-        sections: Vec<String>,
-    }
-    #[derive(serde::Deserialize)]
-    struct RecFile {
-        errors: Vec<String>,
-        records: Vec<Rec>,
-    }
     let sets: Vec<Ds> = serde_json::from_slice(&std::fs::read(datasets)?)?;
-    let rf: RecFile = serde_json::from_slice(&std::fs::read(records)?)?;
-    if !rf.errors.is_empty() {
-        return Err(format!("the records file lists page errors: {:?}", rf.errors).into());
-    }
-    let rows: Vec<oft_db::Record> = rf
-        .records
+    let rows = read_records(records)?
         .into_iter()
         .map(|r| oft_db::Record {
             id: uuid::Uuid::nil(),
@@ -324,19 +370,24 @@ async fn import_seed(pool: &PgPool, datasets: &PathBuf, records: &PathBuf) -> Re
             marker_keys: r.mk,
             sections: r.sections,
             status: "active".into(),
+            source_list: None,
+            source_group: None,
+            position: None,
+            entry: None,
+            listed: true,
         })
         .collect();
+    Ok((sets.into_iter().map(|d| (d.name, d.value)).collect(), rows))
+}
+
+async fn import_sections(pool: &PgPool, records: &PathBuf) -> Result<(), Error> {
+    let recs = read_records(records)?;
     let mut tx = pool.begin().await?;
-    let pairs: Vec<(String, Value)> = sets.into_iter().map(|d| (d.name, d.value)).collect();
-    oft_db::replace_datasets(&mut tx, &pairs).await?;
-    let (inserted, removed) = oft_db::sync_records(&mut tx, &rows).await?;
+    let mut changed = 0;
+    for r in &recs {
+        changed += oft_db::set_sections(&mut tx, &r.id, &r.sections).await?;
+    }
     tx.commit().await?;
-    println!(
-        "{} datasets; {} records ({} new, {} marked removed)",
-        pairs.len(),
-        rows.len(),
-        inserted,
-        removed
-    );
+    println!("{} records read; sections changed on {changed}", recs.len());
     Ok(())
 }

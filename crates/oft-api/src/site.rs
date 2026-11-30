@@ -19,7 +19,8 @@ pub const INDEX_HTML: &str = include_str!("../../../frontend/index.html");
 pub const APP_JS: &str = include_str!("../../../frontend/app.js");
 const SCRIPTS: &str = "<script src=\"data.js\"></script>\n<script src=\"app.js\"></script>";
 
-/// data.js for visitors: all datasets and the published research. Cached until research changes.
+/// data.js for visitors: all datasets (record lists built from the record rows, with RID) and the
+/// published research. Cached until research or records change.
 pub async fn data_js(State(st): State<AppState>, headers: HeaderMap) -> Response {
     let cached = st.data_js.read().await.clone();
     let (etag, body) = match cached {
@@ -67,7 +68,7 @@ pub async fn data_js(State(st): State<AppState>, headers: HeaderMap) -> Response
 
 async fn build_public_data_js(st: &AppState) -> Result<Cached, oft_db::sqlx::Error> {
     let mut c = st.pool.acquire().await?;
-    let sets = oft_db::datasets(&mut c).await?;
+    let sets = oft_db::page_datasets(&mut c).await?;
     let research = oft_db::research(&mut c).await?.published().to_page();
     let body = oft_domain::render_data_js(&sets, &research, "");
     let etag = format!("\"{:x}\"", Sha256::digest(body.as_bytes()));
@@ -100,7 +101,7 @@ pub async fn health(State(st): State<AppState>) -> StatusCode {
 /// starts with none, and the bridge hands it to the page's research code.
 pub async fn preview_html(st: &AppState) -> Result<String, oft_db::sqlx::Error> {
     let mut c = st.pool.acquire().await?;
-    let sets = oft_db::datasets(&mut c).await?;
+    let sets = oft_db::page_datasets(&mut c).await?;
     let data = oft_domain::render_data_js(
         &sets,
         &json!({"version": 1, "profiles": [], "familyGroups": []}),

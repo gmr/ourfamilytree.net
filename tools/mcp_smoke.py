@@ -208,4 +208,36 @@ r, log = call('get_audit_log', {'entity_id': pid})
 assert len(log['events']) >= 3, log
 public = urllib.request.urlopen(BASE + '/data.js').read().decode()
 assert 'Smoke Test Kent' not in public
+
+# 4. Record tools: create, correct (the id stays), township history, soft delete; all audited.
+data_js = lambda: urllib.request.urlopen(BASE + '/data.js').read().decode()
+r, out = call('create_record', {'category': 'Probate', 'fields': {'title': 'Will', 'surname': 'Kent'}})
+assert r.get('isError') and 'Wills and probate estates' in out, out
+r, out = call('create_record', {'category': 'Wills and probate estates', 'fields': {
+    'title': 'Will', 'surname': 'Smoketestkent', 'given_names': 'Jacob', 'date': '3 May 1801', 'year': 1801,
+    'county': 'Essex', 'township': 'caldwell', 'details': 'Smoke test entry.'}})
+assert not r.get('isError'), out
+new_id = out['created']['id']
+assert out['created']['page_id'] == new_id and 'Smoketestkent' in data_js() and new_id in data_js()
+r, out = call('update_record', {'id': new_id, 'fields': {'details': 'Smoke test entry, corrected.'}})
+assert out['updated']['page_id'] == new_id and out['updated']['id'] == new_id, out
+r, out = call('get_record', {'id': new_id})
+assert out['record']['fields']['details'] == 'Smoke test entry, corrected.' and out['record']['legacy_hash'] == new_id, out
+assert 'Smoke test entry, corrected.' in data_js()
+r, out = call('update_record', {'id': new_id, 'fields': {'url': 'javascript:alert(1)'}})
+assert r.get('isError'), 'a bad link is refused'
+r, out = call('update_township_history', {'key': 'saddle', 'history': 'Smoke test history.'})
+before_h = out['history']
+assert 'Smoke test history.' in data_js()
+r, log = call('get_audit_log', {'entity_id': 'saddle'})
+old_h = log['events'][0]['before']['h']
+call('update_township_history', {'key': 'saddle', 'history': old_h})
+r, out = call('delete_record', {'id': new_id})
+assert r.get('isError'), 'delete needs confirm'
+r, out = call('delete_record', {'id': new_id, 'confirm': True})
+assert 'Smoketestkent' not in data_js() and new_id not in data_js()
+r, out = call('get_record', {'id': new_id})
+assert out['record']['status'] == 'removed', 'kept, marked removed'
+r, log = call('get_audit_log', {'entity_id': new_id})
+assert [e['action'] for e in log['events']] == ['delete', 'update', 'create'], log
 print('MCP smoke test passed:', len(tools), 'tools')

@@ -6,8 +6,8 @@ Guidance for Claude Code in this repository.
 
 The Kent and Kint Records Map (ourfamilytree.net): a public map of about 1,040 historical Kent/Kint/Kindt
 records in northern New Jersey, plus research (profiles, family groups, record assignments) kept in
-PostgreSQL. The site is read-only. Administrators change research only through the MCP server, from
-Claude. PRD and design: `plans/` (local only, gitignored).
+PostgreSQL. The site is read-only. Administrators change research, records and township histories only
+through the MCP server, from Claude. PRD and design: `plans/` (local only, gitignored).
 
 ## Commands
 
@@ -18,6 +18,7 @@ just serve                   # site + MCP on :8080
 just ci                      # fmt-check, clippy -D warnings, unit tests
 just smoke                   # MCP end-to-end test (server must run with DEV_LOGIN_EMAIL set)
 just parity                  # By-year records of the running site vs seed/records.json
+just sections                # store the section names the running site shows (after just parity)
 ```
 
 ## Architecture
@@ -25,38 +26,53 @@ just parity                  # By-year records of the running site vs seed/recor
 - **The front end is the v114 page itself.** `tools/extract/split.mjs` cut the single-file page into
   `frontend/index.html` (markup and CSS) and `frontend/app.js` (its script without the data literals).
   The data literals live in the `dataset` table, and `/data.js` writes them back as `const X=...;`
-  plus `const RESEARCH=...` (published research only). Classic scripts share one global scope, so
+  plus `const RID=...` (record ids) and `const RESEARCH=...` (published research only). Classic scripts share one global scope, so
   `app.js` runs unchanged. This is what gives exact parity with the original page.
 - `frontend/app.js` and `frontend/index.html` are now source code (edited for: research from the
   server, no admin UI, the MCP App hook `window.__oftResearch`). Re-running `just split` overwrites them.
 - **Key order matters.** `dataset.value` is `json`, not `jsonb`, and serde_json has `preserve_order`;
   the page iterates object keys. Do not change either.
-- `record` holds one row per source entry, keyed by the page's own row id (`legacy_hash`), taken
-  from the rendered page (`tools/extract/records.mjs`). The page makes that id in `sids()` from the
-  source entry's data (`s…`, plus `-2`, `-3` for identical entries), never from the table text, so
-  a table change cannot change it. `just parity` fails if a table change alters an id or any
-  field the importer stores (year, type, citation, details, place, markers, sections). Section
-  names come from `data-sec` on each By-year block, not from its heading. `text_hash` keeps the old
-  text id (`r…`, PRD §7.1) for v1 exports. Research links to records by UUID.
-- Record entries live only in the datasets (D, RATS, TLR, UNPLACED, UNPLACED_M, R), never in `app.js`.
-  Correcting an entry changes its id, so `import-seed` refuses to remove a record that has
-  assignments: unassign (or move) them first. Research cannot be attached to a removed record.
+- **Records are rows.** `record` holds one row per entry of the record lists (TLR, D, RATS,
+  UNPLACED, UNPLACED_M and the items of R): `source_list`, `source_group` (R place key), `position`
+  and `entry` (json, as the page reads it). Those datasets keep only a shell; `oft_db::page_datasets`
+  fills them from the active rows in `position` order and adds `RID`, the id of each entry in the
+  shape `sids()` returns (D, A, T, U, V, M by place). `app.js` reads ids from `RID`; it computes none.
+- **A record id never changes.** `legacy_hash` is the page's row id (`data-rid`), stored, never
+  recomputed. Seeded entries got the id the page used to derive from the entry (`s…`,
+  `records::split_seed`, checked against all 900 in `seed/records.json`); new records use their
+  UUID. `text_hash` keeps the old text id (`r…`, PRD §7.1) for v1 exports. Research links to
+  records by UUID.
+- `records::Ctx::derive` mirrors what the By-year list shows for an entry (year, type, citation,
+  details, place, marker keys, `listed`); a test holds it to `seed/records.json`. Section names are
+  page groupings: `import-sections` reads them from the running site (`just parity` output).
+- TLR entries are stored as the page shows them (`records::normalize_tlr` runs at import; app.js no
+  longer rewrites them). `just parity` fails if an id or stored field changes.
+- `import-seed` loads the seed and refuses after MCP record edits unless `--force`. A record with
+  assignments cannot be removed (by the seed or `delete_record`): unassign or move them first.
 - **A deploy does not touch the data.** The database is the source of truth; nothing is wiped and
-  repopulated on a push. Research is changed through the MCP server, and `import-seed` is a manual
-  command (`just seed` locally), run only when the datasets themselves change.
+  repopulated on a push. Research, records and township histories (`OLDTW`) are changed through the
+  MCP server, and `import-seed` is a manual command (`just seed` locally), run only when the seed
+  itself changes.
 - Crates: `oft-domain` (data.js writer, research JSON v1/v2, validation), `oft-db` (sqlx runtime
   queries, migrations in `crates/oft-db/migrations`), `oft-api` (Axum server, CLI, OAuth, MCP).
 - MCP: `rmcp` streamable HTTP at `/mcp`, behind `auth::require_bearer`. The app is its own OAuth 2.1
   server (DCR + PKCE + refresh rotation), signs people in with Google, then shows a consent page
   naming the client. Only emails in `ADMIN_EMAILS` may sign in, and every MCP call re-checks it. `DEV_LOGIN_EMAIL` skips Google and is refused unless `BASE_URL` is localhost.
 - Every MCP write: one transaction, an `audit_log` row, then `AppState::invalidate()` so data.js is
-  rebuilt. Destructive tools require `confirm: true`.
+  rebuilt. Destructive tools require `confirm: true`. Record and township writes also take
+  `oft_db::lock_entries`. Backups (`research_backup.records`) hold every entry and `OLDTW`; restore
+  puts them back in the same transaction as the research.
 - The `preview` tool is an MCP App (`ui://ourfamilytree/preview.html`): the whole page inlined, with
   research (drafts included) delivered in the tool result.
 
 ## Rules
 
-- Records are never edited by research tools (PRD §4). `record.status` is soft delete only.
+- Records are never edited by research tools (PRD §4); only the record tools (`create_record`,
+  `update_record`, `delete_record`, `update_township_history`) change them. `record.status` is soft
+  delete only: never delete a record row.
+- Fields the page inserts as HTML (RATS entry, prose entries, R items, township histories) allow
+  only `<b>` and `<i>`; links must be http(s) (`records::check_markup`, `check_url`).
+- Record-tool tests (`crates/oft-api/src/mcp_record_tests.rs`) need `DATABASE_URL`; they skip without it.
 - Never infer kinship or identity in code. No living people (dates after 1900 need a confirmation).
 - Rust edition 2024.
 - Deployment: DigitalOcean App Platform from `.do/app.yaml` (validate with `doctl apps spec validate`).
