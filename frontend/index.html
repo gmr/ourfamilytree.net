@@ -80,6 +80,43 @@ body .notice{border-left:4px solid var(--eyebrow)!important}
 .notice p{font-size:15px}
 @media (max-width:600px){body .ofhead .thm{margin-left:0}body .pnav a{padding:0 9px;font-size:13.5px}body .ofhead #avail{display:block!important}}
 @media (max-width:360px){body .pnav a{padding:0 7px;font-size:13px}}
+/* Step 2: map controls */
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ctlrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 24px;margin:12px 0}
+.ctlrow .ctl{display:flex;flex-direction:column;gap:4px}
+.ctlrow .ctll,.ctljump .arrl{font:600 12px var(--f-sans);color:var(--sub-ink)}
+.ctlrow .vseg button{min-height:44px}
+body .ctljump .tftop:not(.rsselbar){display:flex!important;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px}
+body .ctljump .tftop label,body .ctljump .tftop>.arrl{flex:0 0 100%;margin:0}
+.locmenu{position:relative;flex:1 1 260px;max-width:420px}
+.locbtn{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border:1px solid var(--field);border-radius:8px;background:var(--paper);color:var(--ink);font:500 14px var(--f-sans);cursor:pointer;text-align:left}
+.locbtn::after{content:'\25BE';color:var(--sub-ink)}
+.locbtn:focus-visible{outline:2px solid var(--eyebrow);outline-offset:2px}
+.locpop{position:absolute;z-index:60;top:calc(100% + 4px);left:0;width:min(420px,calc(100vw - 32px));background:var(--paper);border:1px solid var(--field);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:8px}
+#locq{width:100%;min-height:40px;padding:0 10px;border:1px solid var(--field);border-radius:6px;background:var(--bg);color:var(--ink);font:400 14px var(--f-sans);margin-bottom:6px}
+.loclist{max-height:320px;overflow:auto}
+.loc-st{font:700 12px var(--f-sans);letter-spacing:.04em;text-transform:uppercase;color:var(--sub-ink);padding:8px 8px 2px}
+.loc-o{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px;padding:0 8px;border-radius:5px;cursor:pointer;font:400 14px var(--f-sans);color:var(--ink)}
+.loc-o.co{font-weight:600}.loc-o.tw{padding-left:24px}.loc-o.none{color:var(--muted)}
+.loc-o .n{font-size:12px;color:var(--muted)}
+.loc-o[aria-selected=true]{background:var(--accent-soft)}.loc-o.act{outline:2px solid var(--eyebrow);outline-offset:-2px}
+.loc-o:hover{background:var(--accent-soft)}
+.loc-empty{padding:8px;color:var(--muted);font-size:13px}
+/* Select Area: easier to expand */
+.sa-row{grid-template-columns:40px 28px 1fr auto;min-height:40px}
+.sa-arr{width:40px;height:40px}.sa-arr::before{font-size:15px}
+.sa-row input{width:20px;height:20px}
+#filters .flist .ck{display:flex;align-items:center;gap:8px;min-height:36px}
+#filters .flist .ck input{width:18px;height:18px;margin:0;accent-color:var(--eyebrow)}
+details.afg .sa-tools{display:flex;gap:6px;margin:4px 0 6px}
+#filters .yr{display:grid!important;grid-template-columns:3.2em minmax(0,1fr) 3em!important;align-items:center;gap:6px 10px}
+#filters .yr>*{grid-column:auto!important;grid-row:auto!important;width:auto;min-width:0;max-width:none!important;flex:none!important}
+#filters .yr output{text-align:right;font:600 14px var(--f-sans)}
+#filters .yr label{position:static!important;width:auto!important;height:auto!important;clip:auto!important;overflow:visible!important;white-space:nowrap!important;margin:0!important;font:600 13px var(--f-sans);color:var(--sub-ink)}
+#filters .yr input[type=range]{width:100%;min-width:0;margin:0}
+.locpop{left:0;right:0;width:auto!important;min-width:260px}
+@media (max-width:600px){.locmenu{flex:1 1 0;min-width:0;max-width:none}.locpop{min-width:0}}
+#tfsel[hidden]{display:none!important}
 </style></head><body>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>try{var t=localStorage.getItem("oft-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -680,7 +717,8 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
 
 
 <div class="ctlrow">
-  <div class="ctljump"><div class="tfbar tftop"><label for="tfsel" class="arrl">Go to Location:</label><input type="search" id="tfq" placeholder="Search places…" aria-label="Search places in Go to Location" autocomplete="off"><select id="tfsel" aria-label="Jump to a county or township"></select><button type="button" class="chip" id="tfgo" hidden>Select</button><button type="button" class="chip" id="tfprev" aria-label="Previous township">◀</button><button type="button" class="chip" id="tfnext" aria-label="Next township">▶</button></div><div class="tfbar tftop rsselbar"><label for="rssel" class="arrl">Individual / Family Group:</label><input type="search" id="rsselq" placeholder="Search names…" aria-label="Search individuals and family groups" autocomplete="off"><select id="rssel" aria-label="Show only the records linked to an individual or family group"><option value="">All Records</option></select></div></div>
+  <div class="ctl"><span class="ctll" id="vlab">Map view</span><div class="vseg" id="vbtns" role="group" aria-labelledby="vlab"><button type="button" data-v="core">Essex core</button><button type="button" data-v="morris">Morris and Highlands</button><button type="button" data-v="all">Whole corridor</button></div></div>
+  <div class="ctljump"><div class="tfbar tftop"><span class="arrl" id="tflab">Go to Location</span><div class="locmenu" id="locmenu"><button type="button" class="locbtn" id="locbtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tflab locbtn"><span id="loccur">Entire map</span></button><div class="locpop" id="locpop" hidden><input type="search" id="locq" placeholder="Search places…" aria-label="Search places" autocomplete="off" role="combobox" aria-controls="loclist" aria-expanded="true" aria-autocomplete="list"><div class="loclist" id="loclist" role="listbox" aria-label="Places"></div></div></div><select id="tfsel" hidden aria-hidden="true" tabindex="-1"></select><button type="button" class="chip" id="tfgo" hidden>Select</button><button type="button" class="chip" id="tfprev" aria-label="Previous township">◀</button><button type="button" class="chip" id="tfnext" aria-label="Next township">▶</button></div><div class="tfbar tftop rsselbar"><label for="rssel" class="arrl">Individual / Family Group:</label><input type="search" id="rsselq" placeholder="Search names…" aria-label="Search individuals and family groups" autocomplete="off"><select id="rssel" aria-label="Show only the records linked to an individual or family group"><option value="">All Records</option></select></div></div>
   <button type="button" class="fbtn" id="fbtn" aria-controls="filters" aria-expanded="false">Filters</button>
 </div>
   <div id="rscard" class="rscard" hidden aria-live="polite"></div>
@@ -695,7 +733,7 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
   <div class="frow fyr"><div class="yr"><label for="y0" class="arrl">From</label><input type="range" id="y0" min="1720" max="1890" value="1720"><output id="o0">1720</output>
         <label for="y1" class="arrl">To</label><input type="range" id="y1" min="1720" max="1890" value="1890"><output id="o1">1890</output></div></div>
   </details>
-  <details class="fgrp afg"><summary>Record Types</summary><div class="flist">
+  <details class="fgrp afg"><summary>Record Types</summary><div class="sa-tools"><button type="button" class="chip" data-rt="all">Select All</button><button type="button" class="chip" data-rt="none">Clear All</button></div><div class="flist">
     <label class="ck"><input type="checkbox" id="landall" checked><i class="dot" style="background:var(--c-land)" aria-hidden="true"></i><span>Land</span></label>
     <label class="ck"><input type="checkbox" id="ratall" checked><i class="dot" style="background:var(--c-tax)" aria-hidden="true"></i><span>Tax ratables and lists</span></label>
     <label class="ck"><input type="checkbox" id="cenall" checked><i class="dot" style="background:var(--c-cen)" aria-hidden="true"></i><span>Census</span></label>

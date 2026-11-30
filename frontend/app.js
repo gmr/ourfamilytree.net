@@ -1791,11 +1791,6 @@ const SHELL=(function(){
     window.addEventListener('popstate',()=>{const p=PAGE_OF_PATH[location.pathname]||'map';applyQuery(location.search);
       if(p==='records'&&location.hash.length>1&&!new URLSearchParams(location.search).get('browse'))recBrowse=modeFor(document.getElementById(decodeURIComponent(location.hash.slice(1))))||recBrowse;showPage(p);
       jump(location.hash)});
-    /* Go to Location: a search box narrows the list */
-    const q=document.getElementById('tfq'),s=document.getElementById('tfsel');
-    if(q)q.addEventListener('input',()=>{const w=q.value.trim().toLowerCase();let first=null;
-      s.querySelectorAll('option').forEach(o=>{const hit=!w||!o.value||o.textContent.toLowerCase().includes(w);o.hidden=!hit;o.disabled=!hit&&!!o.value;if(hit&&o.value&&!first)first=o});
-      s.querySelectorAll('optgroup').forEach(g=>{g.hidden=![...g.querySelectorAll('option')].some(o=>!o.hidden)})});
   }
 
   /* header: categories and date range taken from the records themselves */
@@ -1857,4 +1852,50 @@ const SHELL=(function(){
     if(b&&SHELL.page==='records'&&b.dataset.o!==ordMode)try{history.pushState(history.state,'',location.href)}catch(e){}},true);
   areaTidy();tabCounts();sortVis();
 })();
+/* Go to Location: a searchable, scrollable menu grouped by state and county, built from the existing
+   place list (#tfsel), which stays the single source of the choice; picking an entry selects it there,
+   so zooming and the township panel behave exactly as before. */
+(function(){const sel=document.getElementById('tfsel'),btn=document.getElementById('locbtn'),pop=document.getElementById('locpop'),q=document.getElementById('locq'),list=document.getElementById('loclist'),cur=document.getElementById('loccur');if(!sel||!btn)return;
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const clean=t=>t.replace(/ County\b/g,'').replace(/,? N\.Y\./g,'').replace(/ (Twp\.|Township)\b/g,'').replace(/\s+/g,' ').trim();
+  function split(t){const m=t.match(/^(.*?)\s*\((\d+|no records yet)\)\s*$/);return m?[clean(m[1]),m[2]]:[clean(t),'']}
+  function items(){const out=[{v:'',l:'Entire map',k:'all'}];const by=new Map();
+    [...sel.querySelectorAll('optgroup')].forEach(g=>{const L=g.label||'';
+      [...g.querySelectorAll('option')].forEach(o=>{if(!o.value)return;const [l,n]=split(o.textContent);
+        let st=/^New York/.test(L)?'New York':/^New Jersey/.test(L)?'New Jersey':'Other';
+        const cm=L.match(/— (.+?) County townships/);const cty=o.value.startsWith('c:')?o.value.slice(2):cm?cm[1]:'';
+        const key=st+'|'+(cty||'~');if(!by.has(key))by.set(key,{st,cty,co:null,tw:[]});
+        const e={v:o.value,l,n,k:o.value.startsWith('c:')?'co':cty?'tw':'ot'};if(e.k==='co')by.get(key).co=e;else by.get(key).tw.push(e)})});
+    const col=(a,b)=>a.l.localeCompare(b.l);
+    ['New Jersey','New York','Other'].forEach(st=>{const gs=[...by.values()].filter(g=>g.st===st).sort((a,b)=>(a.cty||'~').localeCompare(b.cty||'~'));
+      if(!gs.length)return;out.push({h:st});gs.forEach(g=>{if(g.co)out.push(g.co);g.tw.sort(col).forEach(t=>out.push(t))})});
+    return out}
+  let all=[],act=-1;
+  function render(){const w=q.value.trim().toLowerCase();let vis=all;
+    if(w){/* keep a state heading only when places under it match */
+      vis=all.filter(e=>e.h||e.l.toLowerCase().includes(w));
+      vis=vis.filter((e,i)=>!e.h||(vis[i+1]&&!vis[i+1].h))}
+    list.innerHTML=vis.length?vis.map(e=>e.h?`<div class="loc-st" role="presentation">${esc(e.h)}</div>`:
+      `<div class="loc-o ${e.k}${e.n==='no records yet'?' none':''}" role="option" id="loc-${esc(e.v||'all').replace(/[^a-zA-Z0-9_-]/g,'_')}" data-v="${esc(e.v)}" aria-selected="${sel.value===e.v}"><span>${esc(e.l)}</span><span class="n">${esc(e.n||"")}</span></div>`).join(''):'<div class="loc-empty">No place matches.</div>';
+    act=-1}
+  function open(){all=items();q.value='';render();pop.hidden=false;btn.setAttribute('aria-expanded','true');q.focus();
+    const s=list.querySelector('[aria-selected=true]');if(s)s.scrollIntoView({block:'nearest'})}
+  function close(back){pop.hidden=true;btn.setAttribute('aria-expanded','false');if(back)btn.focus()}
+  function pick(v){close(true);if(sel.value!==v||v===''){sel.value=v;sel.dispatchEvent(new Event('change'))}sync()}
+  function sync(){const o=[...sel.options].find(o=>o.value===sel.value);cur.textContent=o&&o.value?split(o.textContent)[0]:'Entire map'}
+  function move(d){const os=[...list.querySelectorAll('.loc-o')];if(!os.length)return;act=(act+d+os.length)%os.length;
+    os.forEach((o,i)=>o.classList.toggle('act',i===act));os[act].scrollIntoView({block:'nearest'});q.setAttribute('aria-activedescendant',os[act].id)}
+  btn.addEventListener('click',()=>pop.hidden?open():close(true));
+  q.addEventListener('input',render);
+  q.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();move(1)}else if(e.key==='ArrowUp'){e.preventDefault();move(-1)}
+    else if(e.key==='Enter'){e.preventDefault();const os=[...list.querySelectorAll('.loc-o')];const o=os[act>=0?act:0];if(o)pick(o.dataset.v)}
+    else if(e.key==='Escape'){e.preventDefault();close(true)}});
+  list.addEventListener('click',e=>{const o=e.target.closest('.loc-o');if(o)pick(o.dataset.v)});
+  document.addEventListener('click',e=>{if(!pop.hidden&&!e.target.closest('#locmenu'))close(false)});
+  sel.addEventListener('change',sync);
+  const _r=tfRender;tfRender=function(){_r.apply(this,arguments);sync()};sync();
+})();
+/* Record Types: select all / clear all */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rt]');if(!b)return;const on=b.dataset.rt==='all';
+  ['landall','ratall','cenall','milall','courtall','bmdall','miscall'].forEach(id=>{const c=document.getElementById(id);if(c&&c.checked!==on){c.checked=on;c.dispatchEvent(new Event('change'))}})});
 SHELL.init();
