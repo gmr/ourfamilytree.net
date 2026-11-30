@@ -1689,7 +1689,8 @@ const SHELL=(function(){
     if(page==='records'&&ordMode!=='all')q.set('browse',ordMode==='year'?'area':'type');
     const s=q.toString();return s?'?'+s:''}
   function url(p,hash){return PATH_OF[p]+stateQuery()+(hash||'')}
-  function syncURL(){if(applying)return;const u=url(page,location.hash);if(u!==location.pathname+location.search+location.hash)history.replaceState({page},'',u)}
+  const H=(m,st,u)=>{try{history[m](st,'',u)}catch(e){}};
+  function syncURL(){if(applying)return;const u=url(page,location.hash);if(u!==location.pathname+location.search+location.hash)H('replaceState',{page},u)}
 
   function applyQuery(search){applying=true;try{const q=new URLSearchParams(search);
       munOn.clear();const ar=q.get('areas');if(ar===null)Object.keys(MUN).forEach(m=>munOn.add(m));else if(ar!=='none')ar.split(',').forEach(m=>{if(MUN[m])munOn.add(m)});
@@ -1710,7 +1711,7 @@ const SHELL=(function(){
       if(['deeds','rat','cen','mil','court','bmd','misc'].includes(id)){if(ordMode!=='type')setOrd('type');showTab(id)}else setOrd(id==='all'?'all':'year')}
     const d=t&&t.closest('details');if(d&&!d.open&&t.tagName!=='DETAILS')d.open=true}
   function jump(h){const t=h&&h.length>1&&document.getElementById(decodeURIComponent(h.slice(1)));if(!t)return;reveal(t);requestAnimationFrame(()=>t.scrollIntoView({block:'start'}))}
-  function go(p,hash,push){showPage(p);const u=url(p,hash);if(push)history.pushState({page:p},'',u);else history.replaceState({page:p},'',u)}
+  function go(p,hash,push){showPage(p);const u=url(p,hash);H(push?'pushState':'replaceState',{page:p},u)}
 
   /* ---- record counts for Select Area: unique records, counted once with everything ticked ---- */
   const CNT={};
@@ -1811,7 +1812,7 @@ const SHELL=(function(){
       if(hp==='records'&&!new URLSearchParams(location.search).get('browse'))recBrowse=modeFor(t)||recBrowse}
     /* an old link such as /#records or /#tw-caldwell opens the page that holds it */
     const start=(p==='map'&&hp)?hp:p;
-    showPage(start);history.replaceState({page:start},'',url(start,location.hash));refresh();if(location.hash.length>1)setTimeout(()=>jump(location.hash),50)}
+    showPage(start);H('replaceState',{page:start},url(start,location.hash));refresh();if(location.hash.length>1)setTimeout(()=>jump(location.hash),50)}
   return {init,go,showPage,get page(){return page},refresh,counts:CNT,set recBrowse(o){recBrowse=o}}
 })();
 
@@ -1853,7 +1854,7 @@ const SHELL=(function(){
   /* a change of browse mode is a new step in the browser history: the current view is kept as the step
      Back returns to, and the new mode is written into the new step */
   document.addEventListener('click',e=>{const b=e.target.closest('#ordtop .ordseg button[data-o]');
-    if(b&&SHELL.page==='records'&&b.dataset.o!==ordMode)history.pushState(history.state,'',location.href)},true);
+    if(b&&SHELL.page==='records'&&b.dataset.o!==ordMode)try{history.pushState(history.state,'',location.href)}catch(e){}},true);
   areaTidy();tabCounts();sortVis();
 })();
 SHELL.init();
