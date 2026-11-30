@@ -224,6 +224,10 @@ async fn serve(pool: PgPool) -> Result<(), Error> {
     let app = Router::new()
         .route("/", get(site::index))
         .route("/index.html", get(site::index))
+        // The four public pages are one document; the page script shows the one named by the path.
+        .route("/records", get(site::index))
+        .route("/names", get(site::index))
+        .route("/about", get(site::index))
         .route("/app.js", get(site::app_js))
         .route("/data.js", get(site::data_js))
         .route("/health", get(site::health))

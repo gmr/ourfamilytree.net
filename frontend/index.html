@@ -1,4 +1,52 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* ---- site shell (four pages, Select Area, Selected Areas) ---- */
+.pnav{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 0;padding:0 2px;border-bottom:2px solid var(--eyebrow)}
+.pnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;font:600 14px var(--f-sans);color:var(--sub-ink);text-decoration:none;border:1px solid var(--rule);border-bottom:0;border-radius:8px 8px 0 0;background:var(--bg);margin-bottom:-2px}
+.pnav a:hover{color:var(--ink);background:var(--paper)}
+.pnav a[aria-current=page]{color:#fff;background:var(--eyebrow);border-color:var(--eyebrow)}
+.pnav a:focus-visible{outline:2px solid var(--eyebrow);outline-offset:2px}
+body:not([data-page=records]) #records,body:not([data-page=names]) #names,body:not([data-page=about]) #reference{display:none!important}
+body:not([data-page=map]) .ctlrow,body:not([data-page=map]) #rscard,body:not([data-page=map]) .mainc{display:none!important}
+body[data-page=names] .layout,body[data-page=about] .layout,body[data-page=names] #quick,body[data-page=about] #quick,body[data-page=records] #quick{display:none!important}
+body[data-page=records] .layout{display:none}
+body[data-page=records].fopen .layout{display:block}
+body[data-page=records].fopen .layout #filters{display:block;position:static;max-width:none}
+.notice p+p{margin-top:6px}
+#avail{margin:6px 0 0;font-size:14px;color:var(--sub-ink)}
+/* hidden but kept: screenshot export, county bar under the map, individual/family selector */
+#zshot,#cmbar,.rsselbar,#idxback{display:none!important}
+/* Select Area */
+#selarea .sa-tools{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.satree{max-height:420px;overflow:auto;border:1px solid var(--rule);border-radius:6px;padding:4px 0;background:var(--paper)}
+.sa-row{display:grid;grid-template-columns:28px 28px 1fr auto;align-items:center;min-height:36px;padding:0 8px 0 0}
+.sa-kids .sa-row{padding-left:18px}.sa-kids .sa-kids .sa-row{padding-left:36px}
+.sa-row.sa-on{background:var(--accent-soft)}
+.sa-st .sa-name{font:700 15px var(--f-sans)}.sa-co .sa-name{font:600 14px var(--f-sans)}.sa-tw .sa-name{font:400 13.5px var(--f-sans)}
+.sa-name{all:unset;cursor:pointer;color:var(--ink);padding:6px 4px;border-radius:4px}.sa-name:disabled{cursor:default}
+.sa-name:not(:disabled):hover{text-decoration:underline}.sa-name:focus-visible{outline:2px solid var(--eyebrow)}
+.sa-n{font:500 12px var(--f-sans);color:var(--muted);text-align:right;min-width:3ch}
+.sa-arr{all:unset;cursor:pointer;width:28px;height:36px;display:inline-flex;align-items:center;justify-content:center;color:var(--sub-ink)}
+.sa-arr::before{content:'\25B8';font-size:13px}.sa-arr[aria-expanded=true]::before{content:'\25BE'}
+.sa-arr:focus-visible{outline:2px solid var(--eyebrow)}
+.sa-row input{width:18px;height:18px;margin:0 5px;accent-color:var(--eyebrow)}
+.afl-h{margin:16px 0 6px}
+details.afg{border-top:1px solid var(--rule);padding:4px 0}details.afg>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font:600 14px var(--f-sans)}
+/* Selected Areas */
+.selareas{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;font-size:13px}
+.sa-lab{font:600 13px var(--f-sans);color:var(--sub-ink);margin-right:4px}
+.sa-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sa-chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--rule);border-radius:16px;padding:0 0 0 10px;background:var(--paper)}
+.sa-chip button{all:unset;cursor:pointer;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:16px}
+.sa-chip button:hover,.sa-chip button:focus-visible{background:var(--accent-soft);outline:none}
+.sa-all,.sa-none{color:var(--sub-ink)}
+.reccount{font:500 14px var(--f-sans);color:var(--muted);margin-left:6px}
+.ctljump .tftop{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ctljump .tftop label{flex:0 0 100%}
+#tfq{flex:0 1 200px;min-width:120px;min-height:44px;padding:0 10px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink);font:400 14px var(--f-sans)}
+#tfsel{flex:1 1 220px;max-width:420px}
+#tfprev,#tfnext{flex:none;width:44px}
+@media (max-width:600px){.pnav a{padding:0 12px;font-size:13px}#tfq{flex:1 1 100%}#tfsel{flex:1 1 0;min-width:0}}
+</style></head><body>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>try{var t=localStorage.getItem("oft-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -564,11 +612,11 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
   <div class="eyebrow">Working file</div>
   <h1>Known Kent/Kint/Kindt Records</h1>
   <p class="subttl">Northern New Jersey to New York City</p>
-  <p class="lede">Land, tax, census, military, court and vital records for the Kent, Kint and Kindt families of the Northern New Jersey and Southern New York corridor, 1720 to 1890.</p>
+  <p class="lede" id="avail"><b>Available records:</b> <span id="availcats">Land, Tax, Census, Military, Court, Births, marriages, deaths, and Miscellaneous</span>.<span id="availyrs"></span></p>
 </div>
   <div class="thm" id="thm" role="group" aria-label="Colour theme"><button type="button" data-t="">System</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></div>
 </header>
-<div class="notice" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg><p>Records were transcribed with AI assistance and may contain errors. Check each against the original. Names are as written, and one name may be several people; nothing here asserts kinship. Map positions are approximate, not to survey.</p></div>
+<div class="notice" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg><div><p>Records were transcribed and organized with AI assistance and may contain errors. Source citations and links to original documents are still being added, so not every entry has complete source information. Researchers should verify entries against the original records whenever possible.</p><p>Names are presented as recorded and do not, by themselves, establish identity or family relationships. Map locations are approximate unless otherwise documented.</p></div></div>
 <details class="howbox" id="quick"><summary>How to use this map</summary>
     <ul>
       <li><b>Choose what to see.</b> In Filters, pick counties or townships and tick the kinds of record. The map and every list follow that choice.</li>
@@ -582,25 +630,27 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
     </ul>
   </details>
 
-<nav class="toc" id="toc" aria-label="Page sections">
-  <a href="#mapsec">Map</a><a href="#records">Records</a><a href="#records" data-tab="idx">Index of individuals</a><a href="#reference">About this map</a>
-</nav>
+<nav class="pnav" id="pnav" aria-label="Main"><a href="/" data-page="map">Map</a><a href="/records" data-page="records">Records</a><a href="/names" data-page="names">Name Index</a><a href="/about" data-page="about">About This Collection</a></nav>
 
 
 
 <div class="ctlrow">
-  <div class="ctl"><span class="ctll" id="vlab">View</span><div class="vseg" id="vbtns" role="group" aria-labelledby="vlab"><button type="button" data-v="core">Essex core</button><button type="button" data-v="morris">Morris and Highlands</button><button type="button" data-v="all">Whole corridor</button></div></div>
-  <div class="ctljump"><div class="tfbar tftop"><label for="tfsel" class="arrl">Jump to place:</label><select id="tfsel" aria-label="Jump to a county or township"></select><button type="button" class="chip" id="tfgo" hidden>Select</button><button type="button" class="chip" id="tfprev" aria-label="Previous township">◀</button><button type="button" class="chip" id="tfnext" aria-label="Next township">▶</button></div><div class="tfbar tftop rsselbar"><label for="rssel" class="arrl">Individual / Family Group:</label><input type="search" id="rsselq" placeholder="Search names…" aria-label="Search individuals and family groups" autocomplete="off"><select id="rssel" aria-label="Show only the records linked to an individual or family group"><option value="">All Records</option></select></div></div>
+  <div class="ctljump"><div class="tfbar tftop"><label for="tfsel" class="arrl">Go to Location:</label><input type="search" id="tfq" placeholder="Search places…" aria-label="Search places in Go to Location" autocomplete="off"><select id="tfsel" aria-label="Jump to a county or township"></select><button type="button" class="chip" id="tfgo" hidden>Select</button><button type="button" class="chip" id="tfprev" aria-label="Previous township">◀</button><button type="button" class="chip" id="tfnext" aria-label="Next township">▶</button></div><div class="tfbar tftop rsselbar"><label for="rssel" class="arrl">Individual / Family Group:</label><input type="search" id="rsselq" placeholder="Search names…" aria-label="Search individuals and family groups" autocomplete="off"><select id="rssel" aria-label="Show only the records linked to an individual or family group"><option value="">All Records</option></select></div></div>
   <button type="button" class="fbtn" id="fbtn" aria-controls="filters" aria-expanded="false">Filters</button>
 </div>
   <div id="rscard" class="rscard" hidden aria-live="polite"></div>
 <div class="layout">
 <aside class="sheet" id="filters" aria-label="Filters">
-  <div class="fgrp"><h2>Years</h2>
-  <div class="frow fyr"><div class="yr"><span class="arrl">Years:</span><label for="y0" class="vh">From</label><input type="range" id="y0" min="1720" max="1890" value="1720"><output id="o0">1720</output>
-        <label for="y1">to</label><input type="range" id="y1" min="1720" max="1890" value="1890"><output id="o1">1890</output></div></div>
+  <div class="fgrp" id="selarea"><h2>Select Area</h2>
+    <div class="sa-tools"><button type="button" class="chip" data-sa="expand">Expand All</button><button type="button" class="chip" data-sa="collapse">Collapse All</button><button type="button" class="chip" data-sa="all">Select All</button><button type="button" class="chip" data-sa="clear">Clear All</button></div>
+    <div class="satree" id="satree" role="group" aria-label="Select Area: state, county and place"></div>
   </div>
-  <div class="fgrp"><h2>Record types</h2><div class="flist">
+  <h2 class="afl-h">Additional Filters &amp; Layers</h2>
+  <details class="fgrp afg" open><summary>Years</summary>
+  <div class="frow fyr"><div class="yr"><label for="y0" class="arrl">From</label><input type="range" id="y0" min="1720" max="1890" value="1720"><output id="o0">1720</output>
+        <label for="y1" class="arrl">To</label><input type="range" id="y1" min="1720" max="1890" value="1890"><output id="o1">1890</output></div></div>
+  </details>
+  <details class="fgrp afg"><summary>Record Types</summary><div class="flist">
     <label class="ck"><input type="checkbox" id="landall" checked><i class="dot" style="background:var(--c-land)" aria-hidden="true"></i><span>Land</span></label>
     <label class="ck"><input type="checkbox" id="ratall" checked><i class="dot" style="background:var(--c-tax)" aria-hidden="true"></i><span>Tax ratables and lists</span></label>
     <label class="ck"><input type="checkbox" id="cenall" checked><i class="dot" style="background:var(--c-cen)" aria-hidden="true"></i><span>Census</span></label>
@@ -608,8 +658,8 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
     <label class="ck"><input type="checkbox" id="courtall" checked><i class="dot" style="background:var(--c-court)" aria-hidden="true"></i><span>Court</span></label>
     <label class="ck"><input type="checkbox" id="bmdall" checked><i class="dot" style="background:var(--c-bmd)" aria-hidden="true"></i><span>Births, marriages, deaths</span></label>
     <label class="ck"><input type="checkbox" id="miscall" checked><i class="dot" style="background:var(--c-misc)" aria-hidden="true"></i><span>Miscellaneous</span></label>
-  </div></div>
-  <div class="fgrp"><h2>Counties</h2>
+  </div></details>
+  <div class="fgrp oldgeo" hidden><h2>Counties</h2>
   <div class="frow">
 <div class="fc">
       <div class="seg" id="cbtns" role="group" aria-label="New Jersey counties to show"><span class="arrl">Filter New Jersey:</span></div>
@@ -623,20 +673,21 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
   </details>
   </div>
   </div>
-  <div class="fgrp" id="morefilters"><h2>Map layers</h2><div class="flist">
+  <details class="fgrp afg" id="morefilters"><summary>Map Layers</summary><div class="flist">
 <div class="frow">
-    <label class="ck"><input type="checkbox" id="twpl">Township lines (c. 1830)</label>
+    <label class="ck"><input type="checkbox" id="twpl">Township boundaries</label>
     <label class="ck"><input type="checkbox" id="rds">Roads</label>
-    <label class="ck"><input type="checkbox" id="jl">East/West Jersey lines (approx.)</label>
-    <label class="ck"><input type="checkbox" id="wjs">Shade the proposed West Jersey side (1688 line)</label>
-    <label class="ck"><input type="checkbox" id="ter" checked>Terrain: mountains and valleys (schematic)</label>
+    <label class="ck"><input type="checkbox" id="jl">East/West Jersey lines</label>
+    <label class="ck"><input type="checkbox" id="wjs">West Jersey shading</label>
+    <label class="ck"><input type="checkbox" id="ter" checked>Terrain</label>
   </div>
-  </div></div>
+  </div></details>
 </aside>
 <div class="mainc">
 <div class="grid">
   <section class="sheet" id="mapsec" aria-label="Map">
     <div class="zbar" role="group" aria-label="Map controls"><button id="zout" aria-label="Zoom out">−</button><output id="zlvl">100%</output><button id="zin" aria-label="Zoom in">+</button><button id="pl" aria-label="Move left">◀</button><button id="pu" aria-label="Move up">▲</button><button id="pd" aria-label="Move down">▼</button><button id="pr" aria-label="Move right">▶</button><button id="zreset">Reset</button><button id="zwide" aria-pressed="false">Full width</button><button id="zshot" class="zshot" title="Save a PNG picture of the map exactly as it is shown now, at the current zoom and position" aria-label="Screenshot: save a picture of the current map view"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h3.2l1.4-2.2h8.8l1.4 2.2H21v10H3z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Screenshot</span></button></div>
+    <div class="selareas" aria-live="polite"><span class="sa-lab">Selected Areas</span><span class="sa-chips"></span><button type="button" class="chip" data-sa="clear">Clear All</button></div>
     <div class="mapbox">
     <div id="zmsg" aria-hidden="true">Hold Ctrl (or ⌘) and scroll to zoom the map</div><svg id="map" role="img" aria-label="Map of Kent and Kint records in northern New Jersey"></svg>
     </div>
@@ -693,8 +744,9 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
 </div>
 </div>
 
-<section class="sheet" id="records" aria-label="Records">
-  <h2>Records</h2>
+<section class="sheet" id="records" aria-labelledby="rech">
+  <h2 id="rech">Records <span class="reccount" id="reccount"></span></h2>
+  <div class="selareas" aria-live="polite"><span class="sa-lab">Selected Areas</span><span class="sa-chips"></span><button type="button" class="chip" id="recfilt" aria-controls="filters" aria-expanded="false">Change areas &amp; filters</button></div>
   <div class="ordbar" id="ordtop"><div class="ordseg seg" role="group" aria-label="Browse records"><span class="arrl">Browse records:</span><button type="button" data-o="year" aria-pressed="true">Browse by Location</button><button type="button" data-o="all" aria-pressed="false">All Records</button><button type="button" data-o="type" aria-pressed="false">By record type</button></div><div class="viewseg seg" role="group" aria-label="Record detail"><span class="arrl">Records:</span><button type="button" data-v="compact" aria-pressed="true">Compact</button><button type="button" data-v="expanded" aria-pressed="false">Expanded</button></div><div class="recsort seg" role="group" aria-label="Sort records"><span class="arrl">Sort by:</span><button type="button" data-rs="date" aria-pressed="true">Date</button><button type="button" data-rs="name" aria-pressed="false">Name</button><button type="button" data-rs="type" aria-pressed="false">Type</button></div></div>
   <div class="tabs" role="tablist" aria-label="Record types">
     <button type="button" role="tab" data-t="deeds" aria-selected="true">Land</button>
@@ -787,7 +839,10 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
     <p class="zhint" style="margin:0 0 6px"><b>Miscellaneous</b>: what does not fit the other tabs (church pledges and membership, poll and tax lists noted at a place, and other notes), grouped by kind. A letter is the Morris place the record belongs to; <span class="kd tl">township only</span> means the record names a township but no spot in it, and <span class="kd tl">no place</span> means it names no place at all; neither is on the map. Switch them on or off with the "Miscellaneous" box in Filters. <b><span id="miscn"></span></b></p>
     <div id="misclist"></div>
   </div>
-  <div class="tp" id="p-idx" role="region" aria-label="Index of individuals" hidden>
+</section>
+
+<section class="sheet page-names" id="names" aria-labelledby="namesh"><h2 id="namesh">Name Index</h2>
+  <div id="p-idx">
     <p style="margin:0 0 6px"><button type="button" class="chip" id="idxback">&larr; Back to the records</button></p>
     <p class="zhint" style="margin:0 0 8px">This tab has three parts. <a href="#idx-fam">1. Established family groups</a> and <a href="#idx-ind">2. Identified individual profiles</a> are conclusions worked out so far, each with how firmly it is established. <a href="#idx-all">3. The complete name appearance index</a> lists every name in every record on this page, whether or not it has been sorted into a person.</p>
     <h3 class="idxh" id="idx-fam">1. Established Family Groups</h3>
@@ -804,8 +859,7 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
     <div id="idxlist"></div>
   </div>
 </section>
-
-<section class="sheet" id="reference" aria-label="About this map">
+<section class="sheet" id="reference" aria-label="About This Collection">
   <h2>About this map and its sources</h2>
   <p class="zhint" style="margin:0 0 6px">Click a heading to open it.</p>
 <details class="ref" id="aisrc"><summary>How these records were transcribed, and their sources</summary>

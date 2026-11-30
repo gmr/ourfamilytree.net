@@ -1642,3 +1642,157 @@ const RS=(()=>{
     if(b.dataset.t)root.dataset.theme=b.dataset.t;else delete root.dataset.theme;
     try{if(b.dataset.t)localStorage.setItem('oft-theme',b.dataset.t);else localStorage.removeItem('oft-theme')}catch(e){}
     sync()});sync()})();
+
+/* ourfamilytree.net site shell: four pages with their own URLs (/, /records, /names, /about) served as
+   one document. The page shown follows the path; Back and Forward move between pages; the geographic,
+   year and record-type choices live in the query string so a copied link or a refresh keeps them.
+   Old in-page links (#tw-…, #rat-…, #cosec-…, #sh-…, #records, #mapsec, #reference and its sections)
+   still work: the page that holds the target is opened first. */
+const SHELL=(function(){
+  const PAGE_OF_PATH={'/':'map','/index.html':'map','/records':'records','/names':'names','/about':'about'};
+  const PATH_OF={map:'/',records:'/records',names:'/names',about:'/about'};
+  const TITLE={map:'Map',records:'Records',names:'Name Index',about:'About This Collection'};
+  const TYPES=[['landall','land'],['ratall','tax'],['cenall','census'],['milall','military'],['courtall','court'],['bmdall','bmd'],['miscall','misc']];
+  const NJ=MUN_ORDER.filter(c=>munIds(c).length),NY=MUN_ORDER.filter(c=>!munIds(c).length);
+  const r0=document.getElementById('y0'),r1=document.getElementById('y1');
+  const YMIN=+r0.min,YMAX=+r0.max;
+  let page='map',applying=false;
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const label=m=>MUN[m].n.replace(/ \((township|borough|city|town|village)\)$/,'');
+
+  /* which page holds an element */
+  function pageOf(el){if(!el)return null;if(el.closest('#names'))return 'names';if(el.closest('#reference'))return 'about';
+    if(el.closest('#records'))return 'records';if(el.closest('.layout,.ctlrow,#mapsec'))return 'map';return null}
+
+  function showPage(p){page=p;document.body.dataset.page=p;
+    document.querySelectorAll('#pnav a').forEach(a=>{if(a.dataset.page===p)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+    document.title=TITLE[p]+' · Known Kent/Kint/Kindt Records';
+    if(p==='map'&&typeof draw==='function')requestAnimationFrame(()=>{try{declutterSoon&&declutterSoon()}catch(e){}})}
+
+  /* ---- selections in the URL ---- */
+  function stateQuery(){const q=new URLSearchParams();
+    const all=Object.keys(MUN);if(munOn.size!==all.length)q.set('areas',munOn.size?all.filter(m=>munOn.has(m)).join(','):'none');
+    if(nyOn.size)q.set('ny',NY.filter(c=>nyOn.has(c)).join(','));
+    const a=Math.min(+r0.value,+r1.value),b=Math.max(+r0.value,+r1.value);if(a!==YMIN||b!==YMAX)q.set('years',a+'-'+b);
+    const off=TYPES.filter(([id])=>!document.getElementById(id).checked).map(([,k])=>k);if(off.length)q.set('hide',off.join(','));
+    const s=q.toString();return s?'?'+s:''}
+  function url(p,hash){return PATH_OF[p]+stateQuery()+(hash||'')}
+  function syncURL(){if(applying)return;const u=url(page,location.hash);if(u!==location.pathname+location.search+location.hash)history.replaceState({page},'',u)}
+
+  function applyQuery(search){applying=true;try{const q=new URLSearchParams(search);
+      munOn.clear();const ar=q.get('areas');if(ar===null)Object.keys(MUN).forEach(m=>munOn.add(m));else if(ar!=='none')ar.split(',').forEach(m=>{if(MUN[m])munOn.add(m)});
+      nyOn.clear();(q.get('ny')||'').split(',').forEach(c=>{if(NY.includes(c))nyOn.add(c)});
+      const y=(q.get('years')||'').match(/^(\d{3,4})-(\d{3,4})$/);r0.value=y?y[1]:YMIN;r1.value=y?y[2]:YMAX;
+      const hide=new Set((q.get('hide')||'').split(','));
+      TYPES.forEach(([id,k])=>{const c=document.getElementById(id),want=!hide.has(k);if(c.checked!==want){c.checked=want;c.dispatchEvent(new Event('change'))}});
+      if(nyOn.size)nyShow=true;
+      buildCBtns();buildLandBox();yrs()}finally{applying=false}}
+
+  /* geography changes made here never move the map (checking a place is a filter, not navigation) */
+  function geoChanged(){buildCBtns();buildLandBox();all()}
+
+  function reveal(t){const tp=t&&t.closest('#records .tp');if(tp&&tp.hidden){const id=tp.id.slice(2);
+      if(['deeds','rat','cen','mil','court','bmd','misc'].includes(id)){if(ordMode!=='type')setOrd('type');showTab(id)}else setOrd(id==='all'?'all':'year')}
+    const d=t&&t.closest('details');if(d&&!d.open&&t.tagName!=='DETAILS')d.open=true}
+  function jump(h){const t=h&&h.length>1&&document.getElementById(decodeURIComponent(h.slice(1)));if(!t)return;reveal(t);requestAnimationFrame(()=>t.scrollIntoView({block:'start'}))}
+  function go(p,hash,push){showPage(p);const u=url(p,hash);if(push)history.pushState({page:p},'',u);else history.replaceState({page:p},'',u)}
+
+  /* ---- record counts for Select Area: unique records, counted once with everything ticked ---- */
+  const CNT={};
+  function countAreas(){
+    const ridsIn=el=>el?[...el.querySelectorAll('tr[data-rid]')].map(r=>r.dataset.rid):[];
+    NJ.forEach(c=>{const cs=new Set();const co=document.getElementById('cosec-'+c);
+      ridsIn(co&&co.nextElementSibling).forEach(r=>cs.add(r));CNT['co:'+c]=cs.size;
+      munIds(c).forEach(m=>{const d=document.getElementById('tw-'+m),s=new Set(ridsIn(d));
+        if(d)d.querySelectorAll('a[href^="#sh-"]').forEach(a=>ridsIn(document.getElementById(a.getAttribute('href').slice(1))).forEach(r=>s.add(r)));
+        CNT[m]=s.size;s.forEach(r=>cs.add(r))});
+      CNT['c:'+c]=cs.size});
+    const nj=new Set();document.querySelectorAll('#p-year tr[data-rid]').forEach(r=>nj.add(r.dataset.rid));CNT['s:NJ']=nj.size;
+    NY.forEach(c=>{CNT['c:'+c]=nyCount(c)});CNT['s:NY']=NY.reduce((n,c)=>n+CNT['c:'+c],0)}
+
+  /* ---- Select Area: State → County → place, with checkboxes, disclosure arrows and counts ---- */
+  const open=new Set(['s:NJ']);
+  function boxState(ids){const n=ids.filter(m=>munOn.has(m)).length;return n===0?0:n===ids.length?2:1}
+  function cb(key,st,lab){return `<input type="checkbox" data-k="${key}" aria-label="Include ${esc(lab)}"${st===2?' checked':''}${st===1?' data-mixed="1"':''}>`}
+  function arrow(key,lab){const o=open.has(key);return `<button type="button" class="sa-arr" data-x="${key}" aria-expanded="${o}" aria-label="${o?'Collapse':'Expand'} ${esc(lab)}"></button>`}
+  function row(lvl,key,st,lab,goKey,n,hasKids){return `<div class="sa-row sa-${lvl}${st?' sa-on':''}">${hasKids?arrow(key,lab):'<span class="sa-sp"></span>'}${cb(key,st,lab)}<button type="button" class="sa-name" data-go="${goKey||''}"${goKey?'':' disabled'} title="${goKey?'Show '+esc(lab)+' on the map':esc(lab)}">${esc(lab)}</button><span class="sa-n">${n==null?'':n}</span></div>`}
+  function renderTree(){const el=document.getElementById('satree');if(!el)return;
+    const njAll=Object.keys(MUN),njSt=boxState(njAll),nySt=nyOn.size===0?0:nyOn.size===NY.length?2:1;
+    let h=row('st','s:NJ',njSt,'New Jersey','',CNT['s:NJ'],true);
+    if(open.has('s:NJ'))h+='<div class="sa-kids">'+NJ.slice().sort().map(c=>{const ids=munIds(c),st=boxState(ids);
+      return row('co','c:'+c,st,c,'c:'+c,CNT['c:'+c],true)+(open.has('c:'+c)?'<div class="sa-kids">'+ids.slice().sort((a,b)=>label(a).localeCompare(label(b))).map(m=>row('tw','m:'+m,munOn.has(m)?2:0,label(m),tfFor(m),CNT[m],false)).join('')+'</div>':'')}).join('')+'</div>';
+    h+=row('st','s:NY',nySt,'New York','',CNT['s:NY'],true);
+    if(open.has('s:NY'))h+='<div class="sa-kids">'+NY.slice().sort().map(c=>row('co','n:'+c,nyOn.has(c)?2:0,c,'',CNT['c:'+c],false)).join('')+'</div>';
+    el.innerHTML=h;el.querySelectorAll('input[data-mixed]').forEach(i=>i.indeterminate=true)}
+  const TFOPTS=()=>new Set([...document.querySelectorAll('#tfsel option')].map(o=>o.value));
+  function tfFor(m){const o=TFOPTS();if(o.has(m))return m;const k=TFKEYS_OF(m).find(k=>o.has(k));return k||''}
+  function setKey(k,on){const [t,v]=[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
+    const set=(ids,on)=>ids.forEach(m=>on?munOn.add(m):munOn.delete(m));
+    if(t==='s'&&v==='NJ')set(Object.keys(MUN),on);else if(t==='s'&&v==='NY'){NY.forEach(c=>on?nyOn.add(c):nyOn.delete(c));if(on)nyShow=true}
+    else if(t==='c')set(munIds(v),on);else if(t==='m')set([v],on);else if(t==='n'){on?nyOn.add(v):nyOn.delete(v);if(on)nyShow=true}}
+  function goTo(key){if(!key)return;const s=document.getElementById('tfsel');if(![...s.options].some(o=>o.value===key))return;
+    if(page!=='map')go('map','',true);s.value=key;s.dispatchEvent(new Event('change'))}
+
+  /* ---- Selected Areas: what the geographic filter really is now ---- */
+  function chips(){const out=[];const all=Object.keys(MUN);
+    if(munOn.size===all.length&&nyOn.size===NY.length)return null;
+    if(munOn.size===all.length&&!nyOn.size)out.push(['s:NJ','New Jersey (all)']);
+    else NJ.forEach(c=>{const ids=munIds(c),n=ids.filter(m=>munOn.has(m)).length;if(n===ids.length)out.push(['c:'+c,c]);else ids.filter(m=>munOn.has(m)).forEach(m=>out.push(['m:'+m,label(m)]))});
+    NY.filter(c=>nyOn.has(c)).forEach(c=>out.push(['n:'+c,c+', N.Y.']));return out}
+  function renderChips(){const ch=chips();document.querySelectorAll('.selareas .sa-chips').forEach(el=>{
+    el.innerHTML=ch===null?'<span class="sa-all">All locations</span>':ch.length?ch.map(([k,l])=>`<span class="sa-chip">${esc(l)}<button type="button" data-rm="${k}" aria-label="Remove ${esc(l)}">×</button></span>`).join(''):'<span class="sa-none">No areas selected</span>'})}
+
+  function recCount(){const el=document.getElementById('reccount');if(!el)return;
+    const n=new Set([...document.querySelectorAll('#p-year tr[data-rid]')].map(r=>r.dataset.rid)).size;
+    el.textContent='· '+n+(n===1?' record':' unique records')}
+  function refresh(){renderTree();renderChips();recCount();syncURL()}
+
+  function wire(){
+    document.addEventListener('change',e=>{const i=e.target.closest('#satree input[data-k]');if(!i)return;setKey(i.dataset.k,i.checked);geoChanged()});
+    document.addEventListener('click',e=>{
+      const x=e.target.closest('#satree .sa-arr');if(x){const k=x.dataset.x;open.has(k)?open.delete(k):open.add(k);renderTree();const nb=document.querySelector('#satree .sa-arr[data-x="'+CSS.escape(k)+'"]');if(nb)nb.focus();return}
+      const n=e.target.closest('#satree .sa-name');if(n){goTo(n.dataset.go);return}
+      const rm=e.target.closest('.selareas [data-rm]');if(rm){setKey(rm.dataset.rm,false);geoChanged();return}
+      const sb=e.target.closest('[data-sa]');if(sb){const a=sb.dataset.sa;
+        if(a==='expand'){open.add('s:NJ');open.add('s:NY');NJ.forEach(c=>open.add('c:'+c))}
+        else if(a==='collapse')open.clear();
+        else if(a==='all'){setKey('s:NJ',true);setKey('s:NY',true);geoChanged()}
+        else if(a==='clear'){setKey('s:NJ',false);setKey('s:NY',false);geoChanged()}
+        renderTree();return}
+      /* page navigation */
+      const a=e.target.closest('a[href]');
+      if(a&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!a.target){
+        if(a.dataset.page){e.preventDefault();go(a.dataset.page,'',true);window.scrollTo(0,0);return}
+        const h=a.getAttribute('href');
+        if(h.length>1&&h[0]==='#'){const t=document.getElementById(decodeURIComponent(h.slice(1)));const p=pageOf(t);
+          if(t&&p&&p!==page){e.preventDefault();go(p,h,true);jump(h)}else if(t&&p){reveal(t)}}}
+    },true);
+    /* "open" buttons in the Name Index, the township panel and map pop-ups lead to the Records page */
+    document.addEventListener('click',e=>{const b=e.target.closest('button.go');if(b&&page!=='records'&&b.closest('#names,#tfout,#popb'))go('records','',true)},true);
+    const rf=document.getElementById('recfilt');if(rf)rf.onclick=()=>{const on=document.body.classList.toggle('fopen');rf.setAttribute('aria-expanded',on)};
+    window.addEventListener('popstate',()=>{const p=PAGE_OF_PATH[location.pathname]||'map';applyQuery(location.search);showPage(p);
+      jump(location.hash)});
+    /* Go to Location: a search box narrows the list */
+    const q=document.getElementById('tfq'),s=document.getElementById('tfsel');
+    if(q)q.addEventListener('input',()=>{const w=q.value.trim().toLowerCase();let first=null;
+      s.querySelectorAll('option').forEach(o=>{const hit=!w||!o.value||o.textContent.toLowerCase().includes(w);o.hidden=!hit;o.disabled=!hit&&!!o.value;if(hit&&o.value&&!first)first=o});
+      s.querySelectorAll('optgroup').forEach(g=>{g.hidden=![...g.querySelectorAll('option')].some(o=>!o.hidden)})});
+  }
+
+  /* header: categories and date range taken from the records themselves */
+  function header(){const ys=[...document.querySelectorAll('#p-year tr[data-rid] td.y, #p-year tr[data-rid] td:first-child')].map(td=>(td.textContent.match(/\b(1[5-9]\d\d)\b/)||[])[1]).filter(Boolean).map(Number);
+    const el=document.getElementById('availyrs');if(el&&ys.length)el.textContent=' Dated records run from '+Math.min(...ys)+' to '+Math.max(...ys)+'.'}
+
+  function init(){
+    /* wrap draw so every filter change, from any control, refreshes the tree, the chips and the URL */
+    const _d=draw;draw=function(){_d.apply(this,arguments);refresh()};
+    countAreas();header();wire();
+    const p=PAGE_OF_PATH[location.pathname]||'map';
+    if(location.search)applyQuery(location.search);
+    let hp=null;if(location.hash.length>1){const t=document.getElementById(decodeURIComponent(location.hash.slice(1)));hp=pageOf(t)}
+    /* an old link such as /#records or /#tw-caldwell opens the page that holds it */
+    const start=(p==='map'&&hp)?hp:p;
+    showPage(start);history.replaceState({page:start},'',url(start,location.hash));refresh();if(location.hash.length>1)setTimeout(()=>jump(location.hash),50)}
+  return {init,go,showPage,get page(){return page},refresh,counts:CNT}
+})();
+SHELL.init();
