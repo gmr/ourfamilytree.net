@@ -1490,7 +1490,10 @@ const RS=(()=>{
     profs.forEach(p=>{p.assignedRecords.forEach(a=>add(a.ref&&a.ref.p));p.locations.forEach(add)});return [...m]}
   const profOf=key=>{if(!key)return[];if(key.startsWith('p:')){const p=db.profiles.find(x=>x.id===key.slice(2));return p?[p]:[]}
     const g=db.familyGroups.find(x=>x.id===key.slice(2));return g?g.members.map(m=>db.profiles.find(p=>p.id===m.profileId)).filter(Boolean):[]};
-  const exists=key=>key.startsWith('p:')?db.profiles.some(x=>x.id===key.slice(2)):db.familyGroups.some(x=>x.id===key.slice(2));
+  /* Family groups are withdrawn from the public site for now (Step 9). The data, the admin tools and
+     this code stay; set SHOW_FG to true to bring them back. */
+  const SHOW_FG=false;
+  const exists=key=>key.startsWith('p:')?db.profiles.some(x=>x.id===key.slice(2)):SHOW_FG&&db.familyGroups.some(x=>x.id===key.slice(2));
   const recSet=key=>{const s=new Set();profOf(key).forEach(p=>p.assignedRecords.forEach(a=>s.add(a.recordId)));return s};
   const bdg=c=>`<span class="cfb ${c==='Proven'?'pv':'pb'}">${esc(c)}</span>`;
   const mapBtns=(keys,sk)=>`<button type="button" class="chip rsmap" data-sm="${esc(sk)}">Show on Map</button>`;
@@ -1498,12 +1501,12 @@ const RS=(()=>{
   const groupsOf=p=>db.familyGroups.filter(g=>g.members.some(m=>m.profileId===p.id));
   const uniqRecs=profs=>{const m=new Map();profs.forEach(p=>p.assignedRecords.forEach(a=>{const o=m.get(a.recordId);if(!o||(a.confidence==='Proven'&&o.confidence!=='Proven'))m.set(a.recordId,a)}));return [...m.values()]};
   function buildSel(){const q=$('rsselq').value.trim().toLowerCase();
-    const gs=db.familyGroups.filter(g=>!q||('g:'+g.id)===selKey||(g.title+' '+g.members.map(m=>m.name).join(' ')).toLowerCase().includes(q));
+    const gs=(SHOW_FG?db.familyGroups:[]).filter(g=>!q||('g:'+g.id)===selKey||(g.title+' '+g.members.map(m=>m.name).join(' ')).toLowerCase().includes(q));
     const ps=db.profiles.filter(p=>!q||('p:'+p.id)===selKey||(p.fullName+' '+p.spellingVariants.join(' ')).toLowerCase().includes(q));
     let h='<option value="">All Records</option>';
     if(gs.length)h+='<optgroup label="Family Groups">'+gs.map(g=>`<option value="g:${esc(g.id)}">${esc(g.title||'(untitled)')}</option>`).join('')+'</optgroup>';
     if(ps.length)h+='<optgroup label="Identified Individuals">'+ps.map(p=>`<option value="p:${esc(p.id)}">${esc(p.fullName||'(unnamed)')}</option>`).join('')+'</optgroup>';
-    if(!db.profiles.length&&!db.familyGroups.length)h+='<option value="" disabled>(none published yet)</option>';
+    if(!db.profiles.length&&!gs.length&&!q)h+='<option value="" disabled>(none published yet)</option>';
     else if(q&&!gs.length&&!ps.length)h+='<option value="" disabled>(no match)</option>';
     $('rssel').innerHTML=h;$('rssel').value=selKey&&[...$('rssel').options].some(o=>o.value===selKey)?selKey:''}
   function card(){const el=$('rscard');if(!selKey||!exists(selKey)){el.hidden=true;el.innerHTML='';return}
@@ -1525,7 +1528,7 @@ const RS=(()=>{
   function refresh(){if(selKey&&!exists(selKey)){selKey='';curSet=null;hiMap=null}else if(selKey){curSet=recSet(selKey);hiMap=locsFor(selKey)}buildSel();applyHi();card();renderIdxRes();if(curSet||selKey)rerun()}
   function renderIdxRes(){const fg=$('famgrp'),ig=$('indgrp');if(!fg||!ig)return;
     const open=new Set([...document.querySelectorAll('#famgrp details[open],#indgrp details[open]')].map(d=>d.dataset.k));
-    fg.innerHTML=db.familyGroups.length?db.familyGroups.map(g=>{const profs=g.members.map(m=>db.profiles.find(p=>p.id===m.profileId)).filter(Boolean),n=uniqRecs(profs).length;
+    fg.innerHTML=!SHOW_FG?'':db.familyGroups.length?db.familyGroups.map(g=>{const profs=g.members.map(m=>db.profiles.find(p=>p.id===m.profileId)).filter(Boolean),n=uniqRecs(profs).length;
       return `<details class="rg" data-k="g:${esc(g.id)}"${open.has('g:'+g.id)?' open':''}><summary><span>${esc(g.title||'(untitled)')}</span> <span class="im">${esc(g.dates)}${g.dates?' &middot; ':''}${g.members.length} member${g.members.length===1?'':'s'} &middot; ${n} linked record${n===1?'':'s'}</span></summary><div class="rgb">${g.summary?`<p>${esc(g.summary)}</p>`:''}${g.locations.length?`<p class="zhint">Locations: ${esc(g.locations.join(', '))}</p>`:''}
         <ul>${g.members.map(m=>`<li><b>${esc(m.name||'?')}</b> ${m.relationship?'&mdash; '+esc(m.relationship):''} ${bdg(m.confidence)} <span class="ex">Citation: ${esc(m.citation)}</span></li>`).join('')}</ul>
         <div class="rgf"><button type="button" class="chip prim" data-ra="g:${esc(g.id)}">View Family Group</button>${mapBtns(0,'g:'+g.id)}</div></div></details>`}).join(''):'<p class="zhint">No published family groups yet.</p>';
@@ -1536,7 +1539,7 @@ const RS=(()=>{
       return `<details class="rg" data-k="p:${esc(p.id)}"${open.has('p:'+p.id)?' open':''}><summary><span>${esc(p.fullName||'(unnamed)')}</span> <span class="im">${esc(p.birthDeathDates)}${p.birthDeathDates?' &middot; ':''}${n} linked record${n===1?'':'s'} (${pv} Proven, ${n-pv} Probable)</span></summary><div class="rgb">
         ${p.spellingVariants.length?`<p class="zhint">Also written: ${esc(p.spellingVariants.join(', '))}</p>`:''}${p.locations.length?`<p class="zhint">Locations: ${esc(p.locations.join(', '))}</p>`:''}${p.bioSummary?`<p>${esc(p.bioSummary)}</p>`:''}
         ${n?`<ul>${p.assignedRecords.map(recLi).join('')}</ul>`:'<p class="zhint">No records assigned yet.</p>'}
-        <p class="zhint">Family groups: ${gs.length?gs.map(g=>esc(g.title||'(untitled)')).join('; '):'none'}</p>
+        ${SHOW_FG?`<p class="zhint">Family groups: ${gs.length?gs.map(g=>esc(g.title||'(untitled)')).join('; '):'none'}</p>`:''}
         <div class="rgf"><button type="button" class="chip prim" data-ra="p:${esc(p.id)}">View Records</button>${mapBtns(0,'p:'+p.id)}</div></div></details>`}).join(''):(db.profiles.length?'<p class="zhint">No profile matches that search.</p>':'<p class="zhint">No published individual profiles yet.</p>');
     $('indn').textContent=words.length?shown.length+' of '+db.profiles.length:''}
   function wireP2(){
