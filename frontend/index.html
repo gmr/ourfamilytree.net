@@ -61,6 +61,14 @@ body .ctljump .tftop:not(.rsselbar){display:flex!important;max-width:none!import
 .recsearch{margin:0 0 10px}.recsearch .rsrch{display:flex;width:100%;max-width:none}.recsearch #rsq{flex:1;min-height:44px}
 #records h4.gsec.gsec-x{display:none!important}
 #ordtop .sortseg[hidden]{display:none!important}
+/* Name Index */
+.azbar{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0 10px}
+.azbar a,.azbar span{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:36px;font:600 13px var(--f-sans);border-radius:4px}
+.azbar a{color:var(--eyebrow);text-decoration:none;border:1px solid var(--rule);background:var(--paper)}.azbar a:hover,.azbar a:focus-visible{background:var(--accent-soft)}
+.azbar span{color:var(--muted);opacity:.45}
+h4.idxL{font:700 16px var(--f-sans);color:var(--ink);margin:16px 0 4px;padding-bottom:2px;border-bottom:1px solid var(--rule);scroll-margin-top:12px}
+#idxlist details{border-bottom:1px solid var(--rule)}#idxlist summary{padding:6px 0 6px 12px}
+.idxintro{margin:0 0 8px}
 </style></head><body>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>try{var t=localStorage.getItem("oft-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -864,8 +872,10 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
 <section class="sheet page-names" id="names" aria-labelledby="namesh"><h2 id="namesh">Name Index</h2>
   <div id="p-idx">
     <p style="margin:0 0 6px"><button type="button" class="chip" id="idxback">&larr; Back to the records</button></p>
-    <p class="zhint" style="margin:0 0 8px">This tab has three parts. <a href="#idx-fam">1. Established family groups</a> and <a href="#idx-ind">2. Identified individual profiles</a> are conclusions worked out so far, each with how firmly it is established. <a href="#idx-all">3. The complete name appearance index</a> lists every name in every record on this page, whether or not it has been sorted into a person.</p>
-    <h3 class="idxh" id="idx-fam">1. Established Family Groups</h3>
+    <p class="zhint idxintro">An index of the names written in the records, like the index at the back of a published genealogy. Spellings Kent, Kint, Kindt and Kintt are grouped under Kent; each record keeps the spelling it was written with. <b>One entry may stand for several different people, and one person may appear under more than one entry.</b> Record dates are the earliest and latest dated records naming the entry, not a lifespan.</p>
+
+    <div class="idx-unpub" hidden><p class="zhint" style="margin:0 0 8px">This tab has three parts. <a href="#idx-fam">1. Established family groups</a> and <a href="#idx-ind">2. Identified individual profiles</a> are conclusions worked out so far, each with how firmly it is established. <a href="#idx-all">3. The complete name appearance index</a> lists every name in every record on this page, whether or not it has been sorted into a person.</p>
+<h3 class="idxh" id="idx-fam">1. Established Family Groups</h3>
     <p class="zhint" style="margin:0 0 6px">Confidence: <span class="cfb pv">Proven</span> a record states it directly; <span class="cfb pb">Probable</span> indirect evidence only; <span class="cfb pp">Proposed</span> a candidate, not established; <span class="cfb hy">Hypothesis</span> a working idea. Kinship is never inferred from a shared name alone. &ldquo;Show on map&rdquo; zooms the map to the township.</p>
     <div id="famgrp"></div>
     <h4 class="idxh2">Compiler&rsquo;s research notes (built in)</h4>
@@ -873,8 +883,9 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
     <h3 class="idxh" id="idx-ind">2. Identified Individual Profiles</h3>
     <div class="idxbar"><label for="indq">Search profiles:</label><input type="search" id="indq" placeholder="name, place, explanation…" autocomplete="off"><b id="indn"></b></div>
     <div id="indgrp"></div>
-    <h3 class="idxh" id="idx-all">3. Complete Name Appearance Index (all records)</h3>
-    <p class="zhint idxnote"><b>Read this first.</b> This index is built automatically from the names as written in every record on this page. Entries group identical given names, with the surname spellings Kent, Kint, Kindt and Kintt shown together under &ldquo;Kent&rdquo;, so <b>one entry may stand for several different people</b> (there are several Jacob, Elias and John Kents here), and one man may appear under two entries (Henry and Hendrick, Simon and Simeon are kept apart as written). A married woman whose maiden name is not recorded is shown as &ldquo;Kent, Elizabeth (____), wife of Alexander Kent&rdquo;; a wife or widow with no given name is shown as &ldquo;Kent, [Wife of Jacob]&rdquo; or &ldquo;Kent, [Widow of Daniel]&rdquo;. The husband is matched by given name only. Click a name to open its records; &ldquo;open&rdquo; goes to the tab that holds the record. It covers all records, whatever is chosen in Filters.</p>
+    </div>
+    <h3 class="idxh" id="idx-all">Kent, Kint, Kindt, Kintt</h3><nav class="azbar" id="azbar" aria-label="Given names A to Z"></nav>
+    <p class="zhint idxnote"><b>Read this first.</b> This index is built automatically from the names as written in every record on this page. Entries group identical given names, with the surname spellings Kent, Kint, Kindt and Kintt shown together under &ldquo;Kent&rdquo;, so <b>one entry may stand for several different people</b> (there are several Jacob, Elias and John Kents here), and one man may appear under two entries (Henry and Hendrick, Simon and Simeon are kept apart as written). A married woman whose maiden name is not recorded is shown as &ldquo;Kent, Elizabeth (____), wife of Alexander Kent&rdquo;; a wife or widow with no given name is shown as &ldquo;Kent, [Wife of Jacob]&rdquo; or &ldquo;Kent, [Widow of Daniel]&rdquo;. The husband is matched by given name only. Click a name to open its records; &ldquo;open&rdquo; goes to the record on the Records page. The index covers all records, whatever areas or filters are selected.</p>
     <div class="idxbar"><label for="idxq">Find a name:</label><input type="search" id="idxq" placeholder="e.g. Jacob" autocomplete="off"><button type="button" class="chip" id="idxopen">Open all</button><button type="button" class="chip" id="idxclose">Close all</button><b id="idxn"></b></div>
     <div id="idxlist"></div>
   </div>

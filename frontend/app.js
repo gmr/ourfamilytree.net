@@ -815,11 +815,20 @@ const IDX=(()=>{
 })();
 function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
   const norm=t=>t.toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ');
-  const es=IDX.filter(e=>!q||q.split(' ').every(w=>norm(e.label).includes(w)));
+  const es=IDX.filter(e=>!q||q.split(' ').every(w=>norm(e.label+' '+[...e.sp].join(' ')).includes(w)));/* spellings as written (Kint, Kindt, Kintt) are searchable too */
   document.getElementById('idxn').textContent=es.length+(es.length===1?' name':' names')+(q?' matching':'')+', '+es.reduce((n,e)=>n+e.refs.length,0)+' references';
-  document.getElementById('idxlist').innerHTML=es.length?es.map(e=>{const ys=e.refs.map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=vs.length===1&&vs[0]==='surname not given'||!vs.length;
-    const refs=e.refs.slice().sort((a,b)=>(a.y||9999)-(b.y||9999));
-    return `<details${q&&es.length<4?' open':''}><summary><span>${tipEsc(e.label)}</span><span class="im">${nos?'surname not written &middot; ':wr.length?'written '+wr.join(', ')+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}${ys.length?' &middot; '+Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):''}</span></summary><ul>${refs.map(r=>`<li><b>${r.k}.</b> ${tipEsc(r.t)} <button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}">open</button></li>`).join('')}</ul></details>`}).join(''):'<p class="zhint">No name matches.</p>'}
+  /* book-style index: entries under their given name's first letter, with an A-Z bar; "Record dates" are
+     the earliest and latest dated records naming the entry (not a lifespan); the count is unique records */
+  const letter=e=>((e.sk.replace(/^Kent,\s*/,'').match(/[A-Za-z]/)||['#'])[0]).toUpperCase();
+  const uniq=refs=>{const seen=new Set();return refs.filter(r=>{const k=r.k+'|'+r.t;if(seen.has(k))return false;seen.add(k);return true})};
+  let cur='';const used=new Set();
+  const html=es.map(e=>{const ys=e.refs.map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=vs.length===1&&vs[0]==='surname not given'||!vs.length;
+    const refs=uniq(e.refs).sort((a,b)=>(a.y||9999)-(b.y||9999));const L=letter(e);let head='';
+    if(L!==cur){cur=L;used.add(L);head=`<h4 class="idxL" id="idx-L-${L}">${L}</h4>`}
+    const yr=ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):'';
+    return head+`<details${q&&es.length<4?' open':''}><summary><span>${tipEsc(e.label)}</span><span class="im">${nos?'surname not written &middot; ':wr.length?'written '+wr.join(', ')+' &middot; ':''}${yr?'Record dates '+yr+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}</span></summary><ul>${refs.map(r=>`<li><b>${r.k}.</b> ${tipEsc(r.t)} <button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}">open</button></li>`).join('')}</ul></details>`}).join('');
+  document.getElementById('idxlist').innerHTML=es.length?html:'<p class="zhint">No name matches.</p>';
+  const az=document.getElementById('azbar');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')}
 document.getElementById('idxq').addEventListener('input',renderIdx);
 document.getElementById('idxopen').onclick=()=>document.querySelectorAll('#idxlist details').forEach(d=>d.open=true);
 document.getElementById('idxclose').onclick=()=>document.querySelectorAll('#idxlist details').forEach(d=>d.open=false);
