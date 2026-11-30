@@ -151,6 +151,11 @@ details.afg .sa-tools{display:flex;gap:6px;margin:4px 0 6px}
 #ordtop .seg button[aria-pressed=true]{background:var(--eyebrow)!important;border-color:var(--eyebrow)!important;color:#fff!important}
 td.bd .dist{color:var(--sub-ink);font-style:italic}
 #p-year td.bd[data-dist]::after{content:' · ' attr(data-dist);color:var(--sub-ink);font-style:italic}
+details.lgg>.lgsub{padding-left:18px}
+.lstrip{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 4px;font-size:13px}
+.legend .sqk{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--twp);margin-right:6px;vertical-align:-1px}
+details.lgg>summary{list-style:none}details.lgg>summary::-webkit-details-marker{display:none}
+details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink);font-size:12px}details.lgg[open]>summary::before{content:'\25BE'}
 </style></head><body>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>try{var t=localStorage.getItem("oft-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -809,18 +814,19 @@ body .twt td.b,body .twt th:nth-child(3){white-space:normal;overflow-wrap:anywhe
     <div id="zmsg" aria-hidden="true">Hold Ctrl (or ⌘) and scroll to zoom the map</div><svg id="map" role="img" aria-label="Map of Kent and Kint records in northern New Jersey"></svg>
     </div>
     <div id="cmbar" class="cmbar" role="group" aria-label="County-level records"></div>
-    <div class="lstrip" aria-hidden="true"><span><i class="dot" style="background:var(--accent)"></i>Place named in the record</span><span><i class="dot" style="background:var(--tag)"></i>Approximate locality</span><span><i class="dot" style="background:var(--twp)"></i>Township only</span><span><i class="ring"></i>Township circle with record count</span><span><i class="sqk"></i>Tax list square</span></div>
+    <div class="lstrip" aria-hidden="true"><span><i class="dot" style="background:var(--accent)"></i>Place named in the record</span><span><i class="dot" style="background:var(--tag)"></i>Approximate locality</span><span><i class="dot" style="background:var(--twp)"></i>Historical township only</span><span><i class="ring"></i>Township, with record count</span><span><i class="sqk"></i>Tax ratables &amp; lists</span></div>
     <details class="legd" id="legd"><summary>Map Legend &amp; Marker Key</summary>
     <div class="legend">
       <p class="lgn">Marker colour shows how confidently a <b>place</b> has been located. It says nothing about how reliable a <b>record</b> is.</p>
-      <details class="lgg" open><summary>Map Markers</summary>
-      <span><i class="tmk">12</i><b>Numbered circle</b> &mdash; a township, and how many records name it. Placed roughly in the middle of the township, not at a specific property.</span>
-      <span><i class="dot" style="background:var(--accent)"></i><b>Lettered marker</b> &mdash; one particular place named in the records. Letters appear from 125% zoom and their names and dates from 200%; Go to Location reaches any of them at any zoom.</span>
-      <span><i class="dot" style="background:var(--accent)"></i><b>Red</b> &mdash; the record names this place</span>
-      <span><i class="dot" style="background:var(--tag)"></i><b>Green</b> &mdash; approximate, placed from a description</span>
-      <span><i class="dot" style="background:var(--twp)"></i><b>Brown</b> &mdash; historical jurisdiction only: the record names an old township, nothing closer</span>
-      <span id="swleg">&#9671; Swine Field (a court case, not a deed)</span>
-      <span><b>County-only records</b> have no map marker. They are listed under their county on the Records page (Browse by Location).</span>
+      <details class="lgg"><summary>Map Markers</summary>
+      <span><i class="tmk">12</i><b>Numbered circle</b> &mdash; a township; the number is how many records name it. Placed roughly in the middle of the township, not at a property.</span>
+      <span><i class="sqk"></i><b>Square</b> &mdash; tax ratables and tax lists for an old township; click it for the list.</span>
+      <span><b>Lettered marker</b> &mdash; one particular place named in the records, shown from 125% zoom (names and dates from 200%). Its colour says how closely the place is located:</span>
+      <span class="lgsub"><i class="dot" style="background:var(--accent)"></i><b>Red</b> &mdash; the record names this place</span>
+      <span class="lgsub"><i class="dot" style="background:var(--tag)"></i><b>Green</b> &mdash; approximate, placed from a description</span>
+      <span class="lgsub"><i class="dot" style="background:var(--twp)"></i><b>Brown</b> &mdash; historical township only, nothing closer</span>
+      <span id="swleg">&#9671; <b>Swine Field</b> &mdash; a court case, not a deed</span>
+      <span><b>County-only records</b> have no map marker; they are listed under their county on the Records page.</span>
       </details>
       <details class="lgg"><summary>Record Types</summary>
       <p class="lgn">Inside a pop-up window, a coloured dot marks each kind of record:</p>
