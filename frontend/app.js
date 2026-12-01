@@ -149,7 +149,7 @@ function renderCM(){
 /* data: served by /data.js */
 /* data: served by /data.js */
 const svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
-const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);p.appendChild(e);return e};
 let view='core',y0=1000,y1=2100,showLbl=true,showTwp=false,showRds=false,showJL=false,showWJ=false,showTer=true,sel=null,layer='all',grpSet=new Set(),P;
 /* data: served by /data.js */
 /* data: served by /data.js */
@@ -159,6 +159,12 @@ let view='core',y0=1000,y1=2100,showLbl=true,showTwp=false,showRds=false,showJL=
 function proj(v){const{lat,lon,W,H}=VIEWS[v],K=Math.cos(40.85*Math.PI/180);
   const s=Math.min(W/((lon[1]-lon[0])*K),H/(lat[1]-lat[0]));
   return (a,b)=>[((b-lon[0])*K)*s,H-(a-lat[0])*s];}
+/* The map opens on the whole region (OVBOX, lat/lon) as an overview; the detailed historical map is drawn in the
+   same projection and fades in once the view is narrower than about 1.25 times the historical map's frame. */
+const OVBOX={lat:[40.35,41.62],lon:[-75.20,-73.10]},OVBOX_S={lat:[40.50,41.36],lon:[-74.90,-73.62]};
+/* phones get a closer overview (the collection's counties), so names stay readable */
+const ovSmall=()=>window.innerWidth<600;
+function ovBox(){const B=ovSmall()?OVBOX_S:OVBOX,[x0,y0]=P(B.lat[1],B.lon[0]),[x1,y1]=P(B.lat[0],B.lon[1]);return[x0,y0,x1-x0,y1-y0]}
 const path=pts=>pts.map((p,i)=>(i?'L':'M')+P(...p).map(n=>n.toFixed(1)).join(',')).join(' ');
 const txt=(x,y,t,c,anchor='start')=>{const e=el('text',{x,y,class:c,'text-anchor':anchor});e.textContent=t;return e};
 /* Visual hierarchy of the geographic background, kept in one place so it stays consistent.
@@ -365,7 +371,7 @@ function drawNY(L){if(!nyOn.size)return;const on=c=>nyOn.has(c);drawNYTer(L);
 /* data: served by /data.js */
 
 function draw(){tipHide();
-  svg.innerHTML='';setFrame();P=proj(view);const{W,H}=VIEWS[view];svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML='';setFrame();P=proj(view);const{W,H}=VIEWS[view];svg.setAttribute('viewBox',ovBox().map(n=>+n.toFixed(2)).join(' '));
   const core=view==='core';
   const inb=(a,b,m=0)=>{const[x,y]=P(a,b);return x>m&&x<W-m&&y>m&&y<H-m};
   const L=(a,b,t,c,an,dx=0,dy=0)=>{const[x,y]=P(a,b);if(x>0&&x<W&&y>0&&y<H)return txt(x+dx,y+dy,t,c,an)};
@@ -507,7 +513,7 @@ const seg=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.oncl
 
 const r0=document.getElementById('y0'),r1=document.getElementById('y1');
 function yrs(){y0=Math.min(+r0.value,+r1.value);y1=Math.max(+r0.value,+r1.value);
-  document.getElementById('o0').textContent=y0;document.getElementById('o1').textContent=y1;all()}
+  document.getElementById('o0').textContent=y0;document.getElementById('o1').textContent=y1;if(window.yrSync)yrSync();all()}
 r0.oninput=r1.oninput=yrs;
 document.getElementById('twpl').onchange=e=>{showTwp=e.target.checked;draw()};
 document.getElementById('rds').onchange=e=>{showRds=e.target.checked;draw()};
@@ -528,14 +534,16 @@ const Z=(()=>{
      T3 sits at 200% so the second press of + (225%) and a pick from the place list (which zooms to 220%) both reach it.
      H is a hysteresis margin: a tier is only left once the zoom passes the far side of the boundary, so a slow
      pinch or wheel zoom that sits on a threshold cannot flicker between tiers. */
-  const T2=1.245,T3=2,T4=3.5,H=.06;let tier=1;
+  const T2=1.245,T3=2,T4=3.5,H=.06,TOV=.8;let tier=1,ov=true;
+  /* ke: zoom relative to the historical map's own frame (1 = the whole historical map), which the tiers use */
+  const ke=v=>VIEWS[view].W/v[2];
   function tierFor(k){
     const up=t=>t===1?(k<T2+H?1:(k<T3+H?2:(k<T4+H?3:4))):t===2?(k<T2-H?1:(k<T3+H?2:(k<T4+H?3:4))):
       t===3?(k<T2-H?1:(k<T3-H?2:(k<T4+H?3:4))):(k<T2-H?1:(k<T3-H?2:(k<T4-H?3:4)));
     return up(tier)}
   function render(v){svg.setAttribute('viewBox',v.map(n=>+n.toFixed(3)).join(' '));
-    const k=base[2]/v[2];
-    lvl.textContent=Math.round(k*100)+'%';document.getElementById('zout').disabled=!vb;svg.classList.toggle('zoomed',!!vb);
+    const k=ke(v);ov=ov?k<TOV+.03:k<TOV-.03;svg.classList.toggle('zov',ov);
+    lvl.textContent=Math.round(base[2]/v[2]*100)+'%';document.getElementById('zout').disabled=!vb;svg.classList.toggle('zoomed',!!vb);
     const was=tier;tier=tierFor(k);svg.classList.toggle('zlo',tier===1);svg.classList.toggle('zmid',tier<3);svg.classList.toggle('zfar',tier>=4);
     /* a new tier means a different set of labels is on the map, so lay them out again */
     if(was!==tier&&typeof declutterSoon==='function')declutterSoon()}
@@ -544,7 +552,7 @@ const Z=(()=>{
     render([0,1,2,3].map(i=>aFrom[i]+(aTo[i]-aFrom[i])*e));
     if(t<1)animId=requestAnimationFrame(tick);else{animId=null;render(aTo)}}
   function animateTo(target,dur){stopAnim();aFrom=rd();aTo=target;aStart=0;aDur=dur||220;animId=requestAnimationFrame(tick)}
-  function set(n,anim,dur){const[bx,by,bw,bh]=base;let[x,y,w]=n;w=Math.max(bw/40,Math.min(bw,w));const h=w*bh/bw;const mx=w*.45,my=h*.45;
+  function set(n,anim,dur){const[bx,by,bw,bh]=base;let[x,y,w]=n;w=Math.max(VIEWS[view].W/40,Math.min(bw,w));const h=w*bh/bw;const mx=w*.45,my=h*.45;
     x=Math.max(bx-mx,Math.min(bx+bw-w+mx,x));y=Math.max(by-my,Math.min(by+bh-h+my,y));
     vb=(Math.abs(w-bw)<.5&&Math.abs(x-bx)<.5&&Math.abs(y-by)<.5)?null:[x,y,w,h];
     if(anim===false){stopAnim();render(vb||base)}else animateTo(vb||base,dur)}
@@ -601,7 +609,7 @@ const Z=(()=>{
     wb.setAttribute('aria-pressed',wide);wb.textContent=wide?'Side by side':'Full width';wb.hidden=!cur};
   wb.onclick=()=>{wideUser=!document.querySelector('.grid').classList.contains('wide');sideSync()};
   function focus(x,y){const[bx,by,bw,bh]=base;const w=Math.min((vb||base)[2],bw/2.2);set([x-w/2,y-w*bh/bw/2,w],true,280)}
-  function zoomTo(x,y,f){const[bx,by,bw,bh]=base;const w=bw*f;set([x-w/2,y-w*bh/bw/2,w],true,280)}
+  function zoomTo(x,y,f){const[bx,by,bw,bh]=base;const w=Math.min(bw,VIEWS[view].W*f);set([x-w/2,y-w*bh/bw/2,w],true,280)}
   return{sync,focus,zoomTo,reset:()=>{vb=null;animateTo(base,280)}};
 })();
 
@@ -843,7 +851,7 @@ document.getElementById('resgrp').addEventListener('click',e=>{const m=e.target.
   if(m){if(typeof tfGo==='function')tfGo(m.dataset.tf);const mp=document.getElementById('map');if(mp)window.scrollTo({top:mp.getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'})}
   if(f){const q=document.getElementById('idxq');q.value=f.dataset.q;renderIdx();document.getElementById('idx-all').scrollIntoView({behavior:'smooth',block:'start'})}});
 
-document.getElementById('morefilters').open=true;
+/* Map Layers is one of the Map settings bars below the map: it starts closed, like the mockup */
 (()=>{const q=document.getElementById('quick');let seen=false;try{seen=localStorage.getItem('kentmap-quick')==='closed'}catch(e){}
   if(seen||window.innerWidth<=760)q.open=false;
   q.addEventListener('toggle',()=>{try{localStorage.setItem('kentmap-quick',q.open?'open':'closed')}catch(e){}})})();
@@ -887,7 +895,7 @@ function tfGo(k,zoom){tfCur=k||'';
     tfMark();tfRender();return}
   {const t=TF[tfCur];if(t&&t.ny&&!nyOn.has(t.c)){nyOn.add(t.c);buildCBtns();view='all';draw();renderList()}}if(tfCur&&zoom!==false){const ll=tfLL(tfCur);if(ll){const fits=v=>{const{lat:a,lon:o}=VIEWS[v];return ll[0]>=a[0]+.02&&ll[0]<=a[1]-.02&&ll[1]>=o[0]+.02&&ll[1]<=o[1]-.02};const nv=['core','morris'].find(fits)||'all';
     if(nv!==view){view=nv;draw();renderList()}const[x,y]=P(ll[0],ll[1]);Z.zoomTo(x,y,view==='core'?.55:.5)}}
-  if(!tfCur&&zoom!==false){const NJX={Bergen:[[40.78,-74.25],[41.13,-73.91]],Essex:[[40.70,-74.38],[40.91,-74.12]],Passaic:[[40.84,-74.50],[41.20,-74.11]],Morris:[[40.67,-74.79],[41.08,-74.27]],Union:[[40.60,-74.47],[40.77,-74.20]],Sussex:[[41.09,-74.66],[41.14,-74.54]]},pts=MUN_ORDER.filter(c=>cActive(c)||nyOn.has(c)).flatMap(c=>NJX[c]||NYEXT[c]||[]);if(view!=='all'){view='all';draw();renderList()}if(pts.length)fitTo(pts);else Z.reset()}
+  if(!tfCur&&zoom!==false){const NJX={Bergen:[[40.78,-74.25],[41.13,-73.91]],Essex:[[40.70,-74.38],[40.91,-74.12]],Passaic:[[40.84,-74.50],[41.20,-74.11]],Morris:[[40.67,-74.79],[41.08,-74.27]],Union:[[40.60,-74.47],[40.77,-74.20]],Sussex:[[41.09,-74.66],[41.14,-74.54]]},pts=MUN_ORDER.filter(c=>cActive(c)||nyOn.has(c)).flatMap(c=>NJX[c]||NYEXT[c]||[]);if(view!=='all'){view='all';draw();renderList()}/* Entire map: the whole-region overview (pts kept for reference) */void pts;Z.reset()}
   tfMark();tfRender()}
 (()=>{const sel=document.getElementById('tfsel'),PSC={acquackanonk:'(then Essex Co.)',saddle:'(part; Bergen Co.)'};
   /* grouped: entire map; NJ counties; NJ townships with records, by county; NY counties (their towns have no records yet, so are left out) */
@@ -1668,6 +1676,19 @@ const RS=(()=>{
 (function(){const ys=allRecordRows().map(r=>+r.n).filter(n=>n>1000&&n<2100);if(!ys.length)return;
   const a=Math.min(...ys),b=Math.max(...ys);[r0,r1].forEach(r=>{r.min=a;r.max=b});r0.value=a;r1.value=b;y0=a;y1=b;
   document.getElementById('o0').textContent=a;document.getElementById('o1').textContent=b})();
+/* Step 2, Record years: From and To boxes kept in step with the two handles of one slider */
+(function(){const f0=document.getElementById('yf0'),f1=document.getElementById('yf1'),tr=document.querySelector('.yr2');if(!f0||!f1)return;
+  const lo=+r0.min,hi=+r0.max;[f0,f1].forEach(f=>{f.min=lo;f.max=hi});
+  window.yrSync=()=>{const a=Math.min(+r0.value,+r1.value),b=Math.max(+r0.value,+r1.value);
+    if(document.activeElement!==f0)f0.value=a;if(document.activeElement!==f1)f1.value=b;
+    if(tr){tr.style.setProperty('--a',((a-lo)/(hi-lo)*100).toFixed(2)+'%');tr.style.setProperty('--b',((b-lo)/(hi-lo)*100).toFixed(2)+'%')}};
+  const put=(f,r)=>{let v=Math.round(+f.value);if(!f.value||isNaN(v))v=+r.value;v=Math.max(lo,Math.min(hi,v));
+    if(f===f0)v=Math.min(v,Math.max(+r0.value,+r1.value));else v=Math.max(v,Math.min(+r0.value,+r1.value));
+    if(f===f0){if(+r0.value<=+r1.value)r0.value=v;else r1.value=v}else{if(+r1.value>=+r0.value)r1.value=v;else r0.value=v}
+    f.value=v;r0.dispatchEvent(new Event('input'))};
+  f0.addEventListener('change',()=>put(f0,r0));f1.addEventListener('change',()=>put(f1,r1));
+  [f0,f1].forEach(f=>f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();f.blur();f.dispatchEvent(new Event('change'))}}));
+  yrSync()})();
 
 /* ---- Overview map (Step 5): what the map shows at 100% -------------------------------------
    A simplified regional map drawn in the SAME projection (P) as the detailed historical map, so
@@ -1680,49 +1701,57 @@ const RS=(()=>{
 const OVW=(function(){
   const NJC=new Set(['Essex','Morris','Passaic','Bergen','Union','Sussex']);
   const NYC=new Set(typeof NYSET!=='undefined'?NYSET:[]);
-  const RW={Hudson:4,Passaic:3,Delaware:3};
+  /* New York City boroughs are too small for a name inside: a pill in open water, joined by a leader line */
+  const PILL={Bronx:[40.985,-73.705,'Bronx'],'New York':[40.905,-73.545,'New York','(Manhattan)'],Queens:[40.545,-73.60,'Queens'],
+    Kings:[40.50,-73.80,'Kings','(Brooklyn)'],Richmond:[40.485,-74.035,'Richmond','(Staten Island)']};
+  const STL=[[41.56,-74.70,'NEW YORK'],[40.405,-74.67,'NEW JERSEY']];
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const rng=r=>'M'+r.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L')+'Z';
-  const isF0=()=>{const A=VIEWS.all;return A.lat[0]>=FRAME0.lat[0]-1e-6&&A.lat[1]<=FRAME0.lat[1]+1e-6&&A.lon[1]<=FRAME0.lon[1]+1e-6};
+  const line=pts=>'M'+pts.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L');
   function goCounty(c){const s=document.getElementById('tfsel');if(!s||![...s.options].some(o=>o.value==='c:'+c))return;s.value='c:'+c;s.dispatchEvent(new Event('change'))}
+  const isOurs=c=>(c.s==='NJ'&&NJC.has(c.n))||(c.s==='NY'&&NYC.has(c.n));
+  const isOn=c=>c.s==='NJ'?(typeof cActive!=='function'||cActive(c.n)):nyOn.has(c.n);
   function render(){if(typeof OVG==='undefined'||!P)return;
     const old=svg.querySelector(':scope > g.ovw');if(old)old.remove();
-    const{W,H}=VIEWS[view],g=el('g',{class:'ovw'});
-    /* text and markers keep a readable size on small screens: k = viewBox units per screen pixel */
-    const k=Math.min(2.6,Math.max(1,W/(svg.clientWidth||W)));g.style.setProperty('--ok',k.toFixed(3));
-    el('rect',{x:-W,y:-H,width:3*W,height:3*H,class:'ov-water'},g);
+    const[bx,by,bw,bh]=ovBox(),sm=ovSmall(),g=el('g',{class:'ovw'+(sm?' ov-sm':'')});
+    /* k = viewBox units per screen pixel at 100%, so text and lines keep one on-screen size on every screen */
+    const k=bw/(svg.clientWidth||1000);g.style.setProperty('--ok',k.toFixed(3));
+    el('rect',{x:bx-bw,y:by-bh,width:3*bw,height:3*bh,class:'ov-water'},g);
     const lands=el('g',{class:'ov-land'},g);
-    OVG.c.forEach(c=>{const d=c.r.map(rng).join('');
-      const on=NJC.has(c.n)&&c.s==='NJ'?(typeof cActive!=='function'||cActive(c.n)):(c.s==='NY'&&NYC.has(c.n)?nyOn.has(c.n):false);
-      const ours=(c.s==='NJ'&&NJC.has(c.n))||(c.s==='NY'&&NYC.has(c.n));
-      const e=el('path',{d,class:'ov-c ov-'+c.s.toLowerCase()+(ours?' ov-ours':'')+(ours&&!on?' ov-off':'')},lands);
+    OVG.c.forEach(c=>{const ours=isOurs(c),on=ours&&isOn(c);
+      const e=el('path',{d:c.r.map(rng).join(''),class:'ov-c ov-'+c.s.toLowerCase()+(ours?' ov-ours':'')+(ours&&!on?' ov-off':'')},lands);
       if(ours){e.dataset.c=c.n;const t=el('title',{},e);t.textContent=c.n+' County'+(c.s==='NY'?', N.Y.':'')+' (present-day outline): show on the map'}});
-    /* state lines; south of Yonkers the New Jersey–New York line runs down the Hudson and the bays, so it is drawn as water */
-    const seg=(pts,cls,sw)=>{if(pts.length>1){const e=el('path',{d:'M'+pts.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L'),class:cls},g);if(sw)e.setAttribute('stroke-width',sw)}};
-    OVG.sl.forEach(l=>{let run=[],wet=null;l.forEach(p=>{const w=p[0]<40.99&&p[1]>-74.27;if(wet!==null&&w!==wet){run.push(p);seg(run,wet?'ov-riv':'ov-state',wet?4:0);run=[]}wet=w;run.push(p)});seg(run,wet?'ov-riv':'ov-state',wet?4:0)});
-    (OVG.rv||[]).forEach(r=>el('path',{d:path(r.p),class:'ov-riv','stroke-width':RW[r.n]||2},g));
-    /* one name per river, at the first point of its course that is well inside the map */
-    const named=new Set();(OVG.rv||[]).forEach(r=>{if(named.has(r.n))return;const pts=r.p.map(q=>P(q[0],q[1]));
-      const i=pts.findIndex(([x,y],j)=>j>=Math.floor(pts.length*.35)&&x>60&&x<W-(r.n.length*7+30)*k&&y>40&&y<H-40);if(i<0)return;named.add(r.n);
-      const e=el('text',{x:pts[i][0]+8,y:pts[i][1]+4,class:'ov-rivl'},g);e.textContent=r.n+' R.'});
-    /* state names along the New Jersey–New York line */
-    const sl=[[41.0,-73.907],[41.357,-74.694]].map(p=>P(p[0],p[1])),ang=Math.atan2(sl[1][1]-sl[0][1],sl[1][0]-sl[0][0])*180/Math.PI+180;
-    const lab=(la,lo,t)=>{const[x,y]=P(la,lo),m=50*k;if(x<m||x>W-m||y<m||y>H-m)return;const e=el('text',{x,y,class:'ov-st','text-anchor':'middle',transform:`rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})`},g);e.textContent=t};
-    lab(41.115,-73.985,'NEW YORK');lab(41.035,-74.115,'NEW JERSEY');
-    /* county names and record counts */
-    let cnt={};try{cnt=SHELL.counts||{}}catch(e){}const key=isF0()?'f0':'fm';
-    OVG.c.forEach(c=>{const ours=(c.s==='NJ'&&NJC.has(c.n))||(c.s==='NY'&&NYC.has(c.n));const pt=c.l[key]||c.l.fm||c.l.f0;if(!pt)return;
-      const[x,y]=P(pt[0],pt[1]),hw=c.n.length*5.2*k+6;if(x-hw<0||x+hw>W||y<24*k||y>H-12*k)return;
-      const n=ours?cnt['c:'+c.n]:null,on=c.s==='NJ'?(typeof cActive!=='function'||cActive(c.n)):nyOn.has(c.n);
-      if(ours){const b=el('g',{class:'ov-cty'+(on?'':' ov-off'),tabindex:0,role:'button','data-c':c.n,'aria-label':`${c.n} County${c.s==='NY'?', New York':''}: ${n?n+' records':'no records yet'}. Show on the map`},g);
-        if(n){el('circle',{cx:x,cy:y-9*k,r:(n>99?17:14)*k,class:'ov-n'},b);const t=el('text',{x,y:y-5*k,class:'ov-nt','text-anchor':'middle'},b);t.textContent=n}
-        const t=el('text',{x,y:y+(n?22:4)*k,class:'ov-cn','text-anchor':'middle'},b);t.textContent=c.n.toUpperCase()}
-      else if(k<1.6&&x>40&&x<W-40){const t=el('text',{x,y,class:'ov-cn ov-other','text-anchor':'middle'},g);t.textContent=c.n.toUpperCase()}});
-    if(k<1.4){const ft=el('text',{x:W-8,y:H-8,class:'ov-src','text-anchor':'end'},g);ft.textContent='Present-day county lines (U.S. Census Bureau) and rivers (Natural Earth). Zoom in for the historical map.'}}
-  svg.addEventListener('click',e=>{if(!svg.classList.contains('zlo'))return;const t=e.target.closest&&e.target.closest('.ovw [data-c]');if(t){e.stopPropagation();goCounty(t.dataset.c)}});
+    /* state lines; the New Jersey–New York line south of Yonkers runs down the Hudson and the bays, and the lines
+       with Pennsylvania follow the Delaware, so those parts are drawn as water */
+    const seg=(pts,wet)=>{if(pts.length>1)el('path',{d:line(pts),class:wet?'ov-riv':'ov-state','stroke-width':wet?3*k:null},g)};
+    OVG.sl.forEach(l=>{if(l.w){seg(l.p,true);return}let run=[],wet=null;l.p.forEach(p=>{const w=p[0]<40.99&&p[1]>-74.27;if(wet!==null&&w!==wet){run.push(p);seg(run,wet);run=[]}wet=w;run.push(p)});seg(run,wet)});
+    (OVG.rv||[]).forEach(r=>el('path',{d:line(r.p),class:'ov-riv','stroke-width':(r.n==='Hudson'?4:2.6)*k},g));
+    const rl=(la,lo,t,rot)=>{const[x,y]=P(la,lo);const e=el('text',{x,y,class:'ov-rivl','text-anchor':'middle',transform:rot?`rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})`:null},g);e.textContent=t};
+    rl(41.36,-73.965,'Hudson R.',-80);rl(40.905,-74.175,'Passaic R.',0);rl(40.80,-75.155,'Delaware R.',-80);
+    STL.forEach(([la,lo,t])=>{const[x,y]=P(la,lo);const e=el('text',{x,y,class:'ov-st','text-anchor':'middle'},g);e.textContent=t});
+    /* county names (present-day), with the number of records for the counties this collection covers */
+    let cnt={};try{cnt=SHELL.counts||{}}catch(e){}
+    OVG.c.forEach(c=>{if(!c.l)return;const ours=isOurs(c),on=ours&&isOn(c),n=ours?cnt['c:'+c.n]:null;
+      const[x,y]=P(c.l[0],c.l[1]),hw=(c.n.length*4+4)*k;if(x-hw<bx||x+hw>bx+bw||y<by+14*k||y>by+bh-(ours?10:26)*k)return;
+      /* the zoom box covers the top-left corner on wider screens: no neighbouring-county name under it */
+      if(!ours&&svg.clientWidth>720&&x-hw<bx+150*k&&y<by+240*k)return;
+      const pill=sm?null:PILL[c.n];if(sm&&!ours)return;if(sm&&PILL[c.n]&&!n)return;
+      const b=ours?el('g',{class:'ov-cty'+(on?'':' ov-off'),tabindex:0,role:'button','data-c':c.n,'aria-label':`${c.n} County${c.s==='NY'?', New York':''}: ${n?n+' record'+(n>1?'s':''):'no records yet'}. Show on the map`},g):g;
+      if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?30:18)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6.6*k+(n?26:16)*k;
+        el('path',{d:`M${x.toFixed(1)},${y.toFixed(1)}L${px.toFixed(1)},${py.toFixed(1)}`,class:'ov-lead'},b);el('circle',{cx:x,cy:y,r:2.6*k,class:'ov-dot'},b);
+        el('rect',{x:px-ww/2,y:py-hh/2,width:ww,height:hh,rx:7*k,class:'ov-pill'},b);
+        const tx=px-(n?8*k:0);const t=el('text',{x:tx,y:py+(lines.length?-2.5:4.2)*k,class:'ov-pt','text-anchor':'middle'},b);t.textContent=pill[2];
+        lines.forEach((l,i)=>{const s=el('text',{x:tx,y:py+(10.5+i*11)*k,class:'ov-ps','text-anchor':'middle'},b);s.textContent=l});
+        if(n){const nt=el('text',{x:px+ww/2-9*k,y:py+4*k,class:'ov-pn','text-anchor':'middle'},b);nt.textContent=n}
+        return}
+      const t=el('text',{x,y:y+5*k,class:'ov-cn'+(ours?'':' ov-other'),'text-anchor':'middle'},b);t.textContent=c.n;
+      if(n){const tw=c.n.length*7.4*k,w=(String(n).length*7+12)*k;el('rect',{x:x-w/2,y:y+11*k,width:w,height:17*k,rx:8.5*k,class:'ov-n'},b);
+        const nt=el('text',{x,y:y+23.5*k,class:'ov-nt','text-anchor':'middle'},b);nt.textContent=n;void tw}});
+    svg.insertBefore(g,svg.firstChild)}
+  svg.addEventListener('click',e=>{if(!svg.classList.contains('zov'))return;const t=e.target.closest&&e.target.closest('.ovw [data-c]');if(t){e.stopPropagation();goCounty(t.dataset.c)}});
   svg.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('.ovw g.ov-cty');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();goCounty(t.dataset.c)}},true);
-  const _d=draw;draw=function(){_d.apply(this,arguments);render()};
-  let lastW=0;try{new ResizeObserver(()=>{const w=svg.clientWidth;if(w&&Math.abs(w-lastW)>40){lastW=w;render()}}).observe(svg)}catch(e){}
+  let drawnSm=null;const _d=draw;draw=function(){_d.apply(this,arguments);drawnSm=ovSmall();render()};
+  let lastW=0;try{new ResizeObserver(()=>{const w=svg.clientWidth;if(w&&Math.abs(w-lastW)>40){lastW=w;if(ovSmall()!==drawnSm)draw();else render()}}).observe(svg)}catch(e){}
   return{render};
 })();
 draw();
@@ -1807,18 +1836,26 @@ const SHELL=(function(){
     NY.forEach(c=>{CNT['c:'+c]=nyCount(c)});CNT['s:NY']=NY.reduce((n,c)=>n+CNT['c:'+c],0)}
 
   /* ---- Select Area: State → County → place, with checkboxes, disclosure arrows and counts ---- */
-  const open=new Set(['s:NJ','c:Essex']);
+  const open=new Set();
   function boxState(ids){const n=ids.filter(m=>munOn.has(m)).length;return n===0?0:n===ids.length?2:1}
   function cb(key,st,lab){return `<input type="checkbox" data-k="${key}" aria-label="Include ${esc(lab)}"${st===2?' checked':''}${st===1?' data-mixed="1"':''}>`}
   function arrow(key,lab){const o=open.has(key);return `<button type="button" class="sa-arr" data-x="${key}" aria-expanded="${o}" aria-label="${o?'Collapse':'Expand'} ${esc(lab)}"></button>`}
   function row(lvl,key,st,lab,goKey,n,hasKids){return `<div class="sa-row sa-${lvl}${st?' sa-on':''}">${hasKids?arrow(key,lab):'<span class="sa-sp"></span>'}${cb(key,st,lab)}<button type="button" class="sa-name" data-go="${goKey||''}"${goKey?'':' disabled'} title="${goKey?'Show '+esc(lab)+' on the map':esc(lab)}">${esc(lab)}</button><span class="sa-n">${n==null?'':n}</span></div>`}
+  /* Step 1, Choose Location: one block per state (tick box, a plain-words status, and "Choose counties"
+     opening the county → place list with its own tick boxes and counts) */
+  function stStatus(st){if(st==='NJ'){const on=NJ.filter(c=>munIds(c).some(m=>munOn.has(m)));
+      if(on.length===NJ.length&&munOn.size===Object.keys(MUN).length)return 'All available counties selected';if(!on.length)return 'No counties selected';
+      const nm=on.map(c=>munIds(c).every(m=>munOn.has(m))?c:c+' (some places)');return (nm.length>3?on.length+' of '+NJ.length+' counties':nm.join(', '))+' selected'}
+    const on=NY.filter(c=>nyOn.has(c));if(on.length===NY.length)return 'All available counties selected';if(!on.length)return 'No counties selected';
+    return (on.length>3?on.length+' of '+NY.length+' counties':on.join(', '))+' selected'}
+  function stBlock(code,name,st,kids){const k='s:'+code,o=open.has(k);
+    return `<div class="sa-stb${st?' sa-on':''}"><label class="sa-sth">${cb(k,st,name)}<span class="sa-stn">${esc(name)}</span><span class="sa-n">${CNT[k]==null?'':CNT[k]}</span></label>`+
+      `<p class="sa-status">${esc(stStatus(code))}</p><button type="button" class="sa-arr sa-choose" data-x="${k}" aria-expanded="${o}">Choose counties</button>`+(o?'<div class="sa-kids">'+kids()+'</div>':'')+'</div>'}
   function renderTree(){const el=document.getElementById('satree');if(!el)return;
     const njAll=Object.keys(MUN),njSt=boxState(njAll),nySt=nyOn.size===0?0:nyOn.size===NY.length?2:1;
-    let h=row('st','s:NJ',njSt,'New Jersey','',CNT['s:NJ'],true);
-    if(open.has('s:NJ'))h+='<div class="sa-kids">'+NJ.slice().sort().map(c=>{const ids=munIds(c),st=boxState(ids);
-      return row('co','c:'+c,st,c,'c:'+c,CNT['c:'+c],true)+(open.has('c:'+c)?'<div class="sa-kids">'+ids.slice().sort((a,b)=>label(a).localeCompare(label(b))).map(m=>row('tw','m:'+m,munOn.has(m)?2:0,label(m),tfFor(m),CNT[m],false)).join('')+'</div>':'')}).join('')+'</div>';
-    h+=row('st','s:NY',nySt,'New York','',CNT['s:NY'],true);
-    if(open.has('s:NY'))h+='<div class="sa-kids">'+NY.slice().sort().map(c=>row('co','n:'+c,nyOn.has(c)?2:0,c,'',CNT['c:'+c],false)).join('')+'</div>';
+    let h=stBlock('NJ','New Jersey',njSt,()=>NJ.slice().sort().map(c=>{const ids=munIds(c),st=boxState(ids);
+      return row('co','c:'+c,st,c,'c:'+c,CNT['c:'+c],true)+(open.has('c:'+c)?'<div class="sa-kids">'+ids.slice().sort((a,b)=>label(a).localeCompare(label(b))).map(m=>row('tw','m:'+m,munOn.has(m)?2:0,label(m),tfFor(m),CNT[m],false)).join('')+'</div>':'')}).join(''));
+    h+=stBlock('NY','New York',nySt,()=>NY.slice().sort().map(c=>row('co','n:'+c,nyOn.has(c)?2:0,c,'',CNT['c:'+c],false)).join(''));
     el.innerHTML=h;el.querySelectorAll('input[data-mixed]').forEach(i=>i.indeterminate=true)}
   const TFOPTS=()=>new Set([...document.querySelectorAll('#tfsel option')].map(o=>o.value));
   function tfFor(m){const o=TFOPTS();if(o.has(m))return m;const k=TFKEYS_OF(m).find(k=>o.has(k));return k||''}
