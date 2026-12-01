@@ -1922,14 +1922,17 @@ const SHELL=(function(){
       `<p class="sa-status">${esc(stStatus(code))}</p><button type="button" class="sa-arr sa-choose" data-x="${k}" aria-expanded="${o}">Choose counties</button>`+(o?'<div class="sa-kids">'+kids()+'</div>':'')+'</div>'}
   const xRow=c=>row('co','x:'+c,XON.has(c)?2:0,c,'',CNT['c:'+c]||0,false);
   const mix=(a,b)=>a===b?a:1;
+  /* a state with no records is not listed (its counties stay on the map and in the record tools) */
+  const hasRec=k=>(CNT['s:'+k]||0)>0;
   function renderTree(){const el=document.getElementById('satree');if(!el)return;
     const njAll=Object.keys(MUN),xst=l=>l.length?(l.every(c=>XON.has(c))?2:l.some(c=>XON.has(c))?1:0):null;
     const njSt=XC.NJ.length?mix(boxState(njAll),xst(XC.NJ)):boxState(njAll),nySt=nyOn.size===0?0:NY.every(c=>nyOn.has(c))?2:1;
     let h=stBlock('NJ','New Jersey',njSt,()=>NJ.concat(XC.NJ).sort().map(c=>{if(!munIds(c).length)return xRow(c);const ids=munIds(c),st=boxState(ids);
       return row('co','c:'+c,st,c,'c:'+c,CNT['c:'+c],true)+(open.has('c:'+c)?'<div class="sa-kids">'+ids.slice().sort((a,b)=>label(a).localeCompare(label(b))).map(m=>row('tw','m:'+m,munOn.has(m)?2:0,label(m),tfFor(m),CNT[m],false)).join('')+'</div>':'')}).join(''));
-    h+=stBlock('NY','New York',nySt,()=>NY.slice().sort().map(c=>row('co','n:'+c,nyOn.has(c)?2:0,c,'',CNT['c:'+c],false)).join(''));
-    if(XC.PA.length)h+=stBlock('PA','Pennsylvania',xst(XC.PA),()=>XC.PA.slice().sort().map(xRow).join(''));
-    if(XC.CT.length)h+=stBlock('CT','Connecticut',xst(XC.CT),()=>XC.CT.slice().sort().map(xRow).join(''));
+    if(hasRec('NY'))h+=stBlock('NY','New York',nySt,()=>NY.slice().sort().map(c=>row('co','n:'+c,nyOn.has(c)?2:0,c,'',CNT['c:'+c],false)).join(''));
+    /* Pennsylvania and Connecticut are listed only once a record names one of their counties */
+    if(XC.PA.length&&hasRec('PA'))h+=stBlock('PA','Pennsylvania',xst(XC.PA),()=>XC.PA.slice().sort().map(xRow).join(''));
+    if(XC.CT.length&&hasRec('CT'))h+=stBlock('CT','Connecticut',xst(XC.CT),()=>XC.CT.slice().sort().map(xRow).join(''));
     el.innerHTML=h;el.querySelectorAll('input[data-mixed]').forEach(i=>i.indeterminate=true)}
   const TFOPTS=()=>new Set([...document.querySelectorAll('#tfsel option')].map(o=>o.value));
   function tfFor(m){const o=TFOPTS();if(o.has(m))return m;const k=TFKEYS_OF(m).find(k=>o.has(k));return k||''}
@@ -1943,12 +1946,13 @@ const SHELL=(function(){
 
   /* ---- Selected Areas: what the geographic filter really is now ---- */
   function chips(){const out=[];const all=Object.keys(MUN),xAll=l=>l.every(c=>XON.has(c));
-    if(munOn.size===all.length&&nyOn.size===NY.length&&xAll(XALL))return null;
+    const shown=XC.NJ.concat(['PA','CT'].filter(hasRec).flatMap(k=>XC[k]));
+    if(munOn.size===all.length&&nyOn.size===NY.length&&xAll(shown))return null;
     if(munOn.size===all.length&&xAll(XC.NJ))out.push(['s:NJ','New Jersey (all)']);
     else{NJ.forEach(c=>{const ids=munIds(c),n=ids.filter(m=>munOn.has(m)).length;if(n&&n===ids.length)out.push(['c:'+c,c]);else ids.filter(m=>munOn.has(m)).forEach(m=>out.push(['m:'+m,label(m)]))});
       XC.NJ.filter(c=>XON.has(c)).forEach(c=>out.push(['x:'+c,c]))}
     NY.filter(c=>nyOn.has(c)).forEach(c=>out.push(['n:'+c,c+', N.Y.']));
-    [['PA','Pennsylvania','Pa.'],['CT','Connecticut','Conn.']].forEach(([k,n,ab])=>{if(!XC[k].length)return;if(xAll(XC[k]))out.push(['s:'+k,n+' (all)']);else XC[k].filter(c=>XON.has(c)).forEach(c=>out.push(['x:'+c,c+', '+ab]))});
+    [['PA','Pennsylvania','Pa.'],['CT','Connecticut','Conn.']].forEach(([k,n,ab])=>{if(!XC[k].length||!hasRec(k))return;if(xAll(XC[k]))out.push(['s:'+k,n+' (all)']);else XC[k].filter(c=>XON.has(c)).forEach(c=>out.push(['x:'+c,c+', '+ab]))});
     return out}
   function renderChips(){const ch=chips();document.querySelectorAll('.selareas .sa-chips').forEach(el=>{
     el.innerHTML=ch===null?'<span class="sa-all">All locations</span>':ch.length?ch.map(([k,l])=>`<span class="sa-chip">${esc(l)}<button type="button" data-rm="${k}" aria-label="Remove ${esc(l)}">×</button></span>`).join(''):'<span class="sa-none">No areas selected</span>'})}
@@ -1988,14 +1992,9 @@ const SHELL=(function(){
       jump(location.hash);setTimeout(()=>jump(location.hash),50)});
   }
 
-  /* header: categories and date range taken from the records themselves */
+  /* header: the "Records last updated" line */
   function header(){
-    /* categories that have at least one record, in the agreed order, and the dated range */
-    const rows=allRecordRows(),has=new Set(rows.map(r=>r.q==='court'&&WILLS.has(r.id)?'wills':r.q));
-    const CAT=[['deeds','Land'],['rat','Tax ratables and lists'],['cen','Census'],['mil','Military'],['court','Court'],['wills','Wills and probate estates'],['bmd','Births, marriages, deaths'],['misc','Miscellaneous']].filter(([q])=>has.has(q)).map(c=>c[1]);
-    const ys=rows.map(r=>r.n).filter(n=>n>1000);
-    const el=document.getElementById('avail');
-    if(el&&CAT.length)el.textContent='Available records: '+CAT.slice(0,-1).join('; ')+(CAT.length>1?'; and ':'')+CAT[CAT.length-1]+(ys.length?', '+Math.min(...ys)+'\u2013'+Math.max(...ys):'')+'.';
+    /* the collection description under the title is fixed text in index.html (#avail) */
     /* "Last updated": the latest record or township-history change in the database, never a code change */
     const u=document.getElementById('updated'),d=typeof UPDATED==='string'&&UPDATED.match(/^(\d{4})-(\d\d)-(\d\d)$/);
     if(u&&d){const M=['January','February','March','April','May','June','July','August','September','October','November','December'];

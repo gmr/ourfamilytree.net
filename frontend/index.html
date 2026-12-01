@@ -693,7 +693,6 @@ body #records .sub{font:600 18px var(--f-head);margin:20px 0 10px}
   body .wrap{padding:0 16px 32px;gap:14px}
   body .ofhead{padding-top:18px}
   body .ofhead h1{font-size:24px}
-  body .ofhead .lede{display:none}
   .ctl{flex:1 1 100%}
   .vseg{display:flex}.vseg button{flex:1;padding:0 6px;font-size:13px}
   body .ctlrow .tfbar{flex:1 1 100%;max-width:none}
@@ -833,7 +832,6 @@ body .pnav a[aria-current=page]{color:var(--ink);font-weight:700;background:none
 body .pnav a[aria-current=page]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;background:var(--eyebrow);border-radius:2px 2px 0 0}
 /* notice bar */
 body .notice.nbar{display:flex;align-items:center;gap:14px;margin:16px 0 0;padding:10px 16px;border:1px solid var(--rule)!important;border-radius:8px;background:var(--panel-alt)}
-.nbar .nb-h{flex:none;font:700 16px var(--f-serif);color:var(--ink);padding-right:14px;border-right:1px solid var(--rule)}
 .nbar .nb-t{flex:1;min-width:0}.nbar .nb-t p{margin:0;font-size:13.5px;line-height:1.45;color:var(--body-ink)}
 .nbar .nb-t p+p{margin-top:2px}
 body .howbox{margin-top:10px}
@@ -905,7 +903,7 @@ body details.mset .frow{display:flex;flex-wrap:wrap;gap:4px 18px}
 body details.mset label.ck{min-height:44px;display:inline-flex;align-items:center;gap:8px}
 /* phones and tablets: the zoom controls stay a row above the map so they never cover it */
 @media (max-width:720px){
-  body .notice.nbar{display:grid;grid-template-columns:auto 1fr;gap:6px 10px}.nbar .nb-h{border-right:0;padding-right:0}.nbar .nb-t{grid-column:1/-1}
+  body .notice.nbar{gap:10px;padding:10px 12px}
   #map .ovw.ov-sm .ov-cn{font-size:calc(13px * var(--ok,1))}#map .ovw.ov-sm .ov-st,#map .ovw.ov-sm .ov-rivl{display:none}
   body .mapbox>.zbar{position:static;display:flex;flex-wrap:wrap;box-shadow:none;border-radius:8px 8px 0 0;border-width:0 0 1px;background:var(--panel-alt)}
   body .mapbox>.zbar button,body .mapbox>.zbar output{width:auto;min-width:44px;height:44px}
@@ -913,6 +911,10 @@ body details.mset label.ck{min-height:44px;display:inline-flex;align-items:cente
   body .pnav a{font-size:15.5px;padding:0 9px}
   .mapttl{font-size:20px}
 }
+/* intro text under the title: one body style for the collection description and the notice */
+body .ofhead .lede,body .ofhead #avail,.nbar .nb-t p{font:400 15px/1.55 var(--f-body);color:var(--body-ink);max-width:75ch;text-wrap:pretty}
+body .ofhead #avail{margin:8px 0 0}
+body .notice.nbar{align-items:flex-start}.nbar>svg{flex:none;margin-top:2px}
 </style>
 
 <div class="wrap">
@@ -920,13 +922,13 @@ body details.mset label.ck{min-height:44px;display:inline-flex;align-items:cente
   <div class="eyebrow">Working file</div>
   <h1>Known Kent/Kint/Kindt Records</h1>
   <p class="subttl">Northern New Jersey to New York City</p>
-  <p class="lede" id="avail">Available records: Land, Tax ratables and lists, Census, Military, Court, Wills and probate estates, Births, marriages, deaths, and Miscellaneous.</p>
+  <p class="lede" id="avail">A growing collection of historical records, 1721–1890. Only records collected and entered to date are included; this is not a comprehensive inventory of Kent, Kint, or Kindt records.</p>
   <p class="updated" id="updated" hidden></p>
 </div>
   <div class="thm" id="thm" role="group" aria-label="Colour theme"><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button><button type="button" data-t="system">System</button></div>
 </header>
 <nav class="pnav" id="pnav" aria-label="Main"><a href="/" data-page="map">Map</a><a href="/records" data-page="records">Records</a><a href="/names" data-page="names">Name Index</a><a href="/about" data-page="about">About</a></nav>
-<div class="notice nbar" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg><b class="nb-h">About these records</b><div class="nb-t"><p>AI-assisted transcriptions may contain errors. Verify entries against original records.</p><p>Citations are being added. Names alone do not establish relationships. Map locations are approximate unless documented.</p></div></div>
+<div class="notice nbar" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg><div class="nb-t"><p>AI-assisted transcriptions may contain errors. Verify entries against original records. Citations are being added. Names alone do not establish relationships. Map locations are approximate unless documented.</p></div></div>
 <details class="howbox" id="quick"><summary>How to use this website</summary>
     <h3 class="hw">How to Use the Map and Records</h3>
     <h4 class="hw">Explore the Map</h4>
