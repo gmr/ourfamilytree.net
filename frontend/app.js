@@ -2318,10 +2318,11 @@ const tsel=el('select',{id:'fpthm','aria-label':'Colour theme'});
 [['light','Light'],['dark','Dark'],['system','System']].forEach(([v,t])=>tsel.append(el('option',{value:v},t)));
 tsel.value=cur();tsel.onchange=()=>{const b=thm.querySelector(`[data-t="${tsel.value}"]`);b&&b.click()};
 
-/* header: title block (with the collection sentence) left, page tabs and theme right */
+/* header: title block (with the collection sentence) left, theme right */
 const idb=el('div',{class:'fp-id'});[...head.firstElementChild.children].forEach(c=>idb.append(c));
 lede.classList.add('fp-lede');if(upd)upd.classList.add('fp-upd');
-head.replaceChildren(el('div',{class:'fp-top'},idb,el('div',{class:'fp-right'},nav,el('label',{class:'fp-thm'},el('span',{},'Theme'),tsel))));
+/* the page tabs keep their own full-width row and look, as on the earlier site */
+head.replaceChildren(el('div',{class:'fp-top'},idb,el('div',{class:'fp-right'},el('label',{class:'fp-thm'},el('span',{},'Theme'),tsel))));
 
 /* disclaimer, word for word, with the how-to link; a second copy shows on the other pages */
 const ntext=notice.querySelector('.nb-t').textContent.trim();

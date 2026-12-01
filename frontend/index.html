@@ -1001,20 +1001,15 @@ html.fp input[type=checkbox]{accent-color:var(--m-burg)}
 
 /* header */
 html.fp body .ofhead{display:block;padding:0;margin:0}
-html.fp .fp-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 32px;flex-wrap:wrap;padding:26px 0 0;border-bottom:1px solid var(--m-rule)}
-html.fp .fp-id{padding-bottom:18px;max-width:640px}
+html.fp .fp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px 32px;flex-wrap:wrap;padding:26px 0 0}
+html.fp .fp-id{padding-bottom:0;max-width:640px}
 html.fp body .ofhead .eyebrow{font:700 11.5px/1 var(--m-sans);letter-spacing:.14em;color:var(--m-burg-ink);margin:0 0 8px}
 html.fp body .ofhead h1{font:700 32px/1.1 var(--m-serif);color:var(--m-ink);margin:0}
 html.fp body .ofhead .subttl{font:400 18px/1.3 var(--m-serif);color:var(--m-sub);margin:4px 0 0}
 html.fp body .ofhead .fp-lede{margin:10px 0 0;max-width:78ch;font:400 15px/1.55 var(--m-sans);color:var(--m-sub)}
 html.fp body .ofhead .fp-upd{margin:4px 0 0;font:500 12.5px var(--m-sans);color:var(--m-muted)}
 html.fp .fp-right{display:flex;align-items:flex-end;gap:20px}
-html.fp body .pnav{border:0;margin:0;gap:0}
-html.fp body .pnav a{font:500 16px var(--m-serif);color:var(--m-sub);padding:0 14px;min-height:48px}
-html.fp body .pnav a+a::before{display:none}
-html.fp body .pnav a[aria-current=page]{color:var(--m-ink);font-weight:700}
-html.fp body .pnav a[aria-current=page]::after{height:3px;background:var(--m-burg);bottom:0}
-html.fp .fp-thm{display:flex;align-items:center;gap:8px;padding-bottom:6px;font:500 13px var(--m-sans);color:var(--m-muted)}
+html.fp .fp-thm{display:flex;align-items:center;gap:8px;padding-bottom:0;font:500 13px var(--m-sans);color:var(--m-muted)}
 html.fp .fp-thm select{min-height:44px;padding:0 30px 0 12px;border:1px solid var(--m-field);border-radius:8px;background:var(--m-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235c6675' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center;color:var(--m-ink);font:500 14px var(--m-sans);appearance:none;cursor:pointer}
 html.fp #thm{display:none!important}
 
@@ -1113,7 +1108,6 @@ html.fp body:not([data-page=map]) .fp-goto,html.fp body:not([data-page=map]) .fp
 /* tablet */
 @media (max-width:960px){
   html.fp body .wrap{padding:0 20px 40px}
-  html.fp .fp-right{width:100%;justify-content:space-between}
   html.fp body .layout{grid-template-columns:1fr;gap:16px;margin-top:16px}
   html.fp .fp-col{position:static}
   html.fp .fp-colh,html.fp .fp-colp{display:none}
@@ -1131,8 +1125,6 @@ html.fp body:not([data-page=map]) .fp-goto,html.fp body:not([data-page=map]) .fp
   html.fp .fp-right{flex-direction:column-reverse;align-items:stretch;gap:0}
   html.fp .fp-thm{position:absolute;top:10px;right:0;padding:0}
   html.fp .fp-thm span{display:none}
-  html.fp body .pnav{justify-content:space-between}
-  html.fp body .pnav a{padding:0 6px;font-size:15px}
   html.fp details.fp-step>summary{min-height:52px;padding:0 12px;gap:10px}
   html.fp .fp-col{gap:8px}
   html.fp body #map{aspect-ratio:.8!important}
