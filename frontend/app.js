@@ -779,16 +779,16 @@ const IDX=(()=>{
   const yr=t=>{const y=(t.replace(/<[^>]+>/g,'').match(/\b1[78]\d\d\b/)||[])[0];return y?+y:0};
   const cut=t=>{t=t.replace(/<[^>]+>/g,'');return t.length>230?t.slice(0,228).replace(/\s+\S*$/,'')+' …':t};
   // deeds
-  D.forEach(d=>{const p=PL[d[0]];scan(d[3],{k:'Land deed',tab:'deeds',y:d[1],t:(p?p[0]:'')+', '+d[1]+', '+d[2]+': '+d[3]+(d[4]?' ('+d[4]+' ac)':'')})});
-  UNPLACED.forEach(u=>scan(u,{k:'Land deed, no township',tab:'deeds',a:'nodeeds',y:yr(u),t:cut(u)}));
+  D.forEach((d,ix)=>{const p=PL[d[0]];scan(d[3],{rid:RID.D[ix],k:'Land deed',tab:'deeds',y:d[1],t:(p?p[0]:'')+', '+d[1]+', '+d[2]+': '+d[3]+(d[4]?' ('+d[4]+' ac)':'')})});
+  UNPLACED.forEach((u,ix)=>scan(u,{rid:RID.U[ix],k:'Land deed, no township',tab:'deeds',a:'nodeeds',y:yr(u),t:cut(u)}));
   // Morris lettered places
-  R.forEach(r=>{r.items.forEach(i=>{const c=isRatItem(i)?['Tax ratable','rat']:isCourt(i)?['Court record','court']:isMisc(i)?(isBMD(i)?['B/M/D record','bmd']:['Miscellaneous','misc']):['Morris place record','deeds'];
-    scan(i,{k:c[0],tab:c[1],y:yr(i),t:'Place '+r.k+' ('+r.t+'): '+cut(i)})})});
-  UNPLACED_M.forEach(u=>{const c=UCAT(u);scan(u,{k:c==='court'?'Court record, no place':c==='misc'?(isBMD(u)?'B/M/D record':'Miscellaneous, no place'):'Land record, no place',tab:c==='court'?'court':c==='misc'?(isBMD(u)?'bmd':'misc'):'deeds',a:c==='deed'?'nodeeds':'',y:yr(u),t:cut(u)})});
+  R.forEach(r=>{r.items.forEach((i,ix)=>{const c=isRatItem(i)?['Tax ratable','rat']:isCourt(i)?['Court record','court']:isMisc(i)?(isBMD(i)?['B/M/D record','bmd']:['Miscellaneous','misc']):['Morris place record','deeds'];
+    scan(i,{rid:(RID.M[r.k]||[])[ix],k:c[0],tab:c[1],y:yr(i),t:'Place '+r.k+' ('+r.t+'): '+cut(i)})})});
+  UNPLACED_M.forEach((u,ix)=>{const c=UCAT(u);scan(u,{rid:RID.V[ix],k:c==='court'?'Court record, no place':c==='misc'?(isBMD(u)?'B/M/D record':'Miscellaneous, no place'):'Land record, no place',tab:c==='court'?'court':c==='misc'?(isBMD(u)?'bmd':'misc'):'deeds',a:c==='deed'?'nodeeds':'',y:yr(u),t:cut(u)})});
   scan(SWINE,{k:'Court record',tab:'court',y:1766,t:SWINE});
   const TK={cen:'Census record',mil:'Military record',court:'Court record',misc:'Miscellaneous',bmd:'B/M/D record'};
-  TLR.forEach(r=>{const sp=(r[8].match(/K[ei]n(?:t|et)t?/g)||['Kent']);
-    const ref={k:TK[r[0]]+' ('+r[1]+')',tab:r[0],y:r[6],t:r[5]+': '+r[7]+' '+r[8]+([r[4],r[3]].filter(Boolean).length?', '+[r[4],r[3]].filter(Boolean).join(', '):'')+'. '+r[2]+(r[9]?'. '+r[9]:'')+(r[11]?' ('+r[11]+')':'')};
+  TLR.forEach((r,ix)=>{const sp=(r[8].match(/K[ei]n(?:t|et)t?/g)||['Kent']);
+    const ref={rid:RID.T[ix],k:TK[r[0]]+' ('+r[1]+')',tab:r[0],y:r[6],t:r[5]+': '+r[7]+' '+r[8]+([r[4],r[3]].filter(Boolean).length?', '+[r[4],r[3]].filter(Boolean).join(', '):'')+'. '+r[2]+(r[9]?'. '+r[9]:'')+(r[11]?' ('+r[11]+')':'')};
     const skipW=new Set(),c7=r[7].replace(/\s+/g,' ').trim();let cm;
     if(/^Sarah \(widow of David\)$|^Sarah \(Shipman\) \(Ellis\)$/.test(c7)){addW('David','Sarah','Shipman',sp,ref,true);skipW.add('Sarah')}
     else if((cm=c7.match(/^([A-Z][a-z]+(?: [A-Z]\.?)?),? (?:&|and) (?:wife )?([A-Z][a-z]+)(?: \(([A-Z][a-z]+)\)| ([A-Z][a-z]+))?$/))&&!FEM.has(cm[1])&&FEM.has(cm[2])){addW(cm[1],cm[2],cm[3]||cm[4]||'',sp,ref);skipW.add(cm[2])}
@@ -796,15 +796,15 @@ const IDX=(()=>{
     r[7].replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/,\s*(Jr|Sr)\b\.?/g,' $1.').replace(/\b(dec'd|Dec'd|decd|ux|wife|mother|Sgt)\b/g,' ').split(/,|&|\/| and /).forEach(p=>{p=p.replace(/\s+/g,' ').trim().replace(/\b(Jr|Sr)$/,'$1.');
       if(/^[A-Z][a-z]+( [A-Z]\.?)*( (Jr|Sr)\.)?$/.test(p)&&!STOP.has(p)&&!skipW.has(p))add(p,sp,ref)})});
   // ratables and tax lists: the name is its own field
-  RATS.forEach(r=>{let n=r[0];const sp=[];n.replace(/\b(Kent|Kintt|Kint|Kindt)\b/g,(a)=>{sp.push(a);return a});
+  RATS.forEach((r,ix)=>{let n=r[0];const sp=[];n.replace(/\b(Kent|Kintt|Kint|Kindt)\b/g,(a)=>{sp.push(a);return a});
     let g=n.replace(/\([^)]*\)/g,' ').replace(/\b(Kent|Kintt|Kint|Kindt)\b/g,' ').replace(/[\/,]/g,' ').replace(/& brother/,' ').replace(/\s+/g,' ').trim();
     const w=/^Widow /.test(g);if(w)g=g.replace(/^Widow /,'')+' (widow of)';
     if(/^Sarah \(widow of\)$/.test(g))g='Sarah (widow)';
     if(!sp.length)sp.push('surname not given');
     const tl=isTL(r),isW=/^Widow /.test(r[0].trim())||/\(widow\)/i.test(r[0]),g0=g.replace(/ \(widow(?: of)?\)$/,'');
-    const rref={k:tl?'Tax list':'Tax ratable',tab:'rat',a:'rat-'+r[5],y:r[1],t:RTW[r[5]].n+', '+(r[1]||'n.d.')+(r[4]?'–'+r[4]:'')+': '+r[0]+', '+r[2].replace(/^tax list, /,'')+(r[3]?' ('+r[3]+')':'')};
+    const rref={rid:RID.A[ix],k:tl?'Tax list':'Tax ratable',tab:'rat',a:'rat-'+r[5],y:r[1],t:RTW[r[5]].n+', '+(r[1]||'n.d.')+(r[4]?'–'+r[4]:'')+': '+r[0]+', '+r[2].replace(/^tax list, /,'')+(r[3]?' ('+r[3]+')':'')};
     if(isW){if(FEM.has(g0))addW('',g0,'',sp,rref,true);else addW(g0,'','',sp,rref,true);return}
-    add(g,sp,{k:tl?'Tax list':'Tax ratable',tab:'rat',a:'rat-'+r[5],y:r[1],t:RTW[r[5]].n+', '+(r[1]||'n.d.')+(r[4]?'–'+r[4]:'')+': '+r[0]+', '+r[2].replace(/^tax list, /,'')+(r[3]?' ('+r[3]+')':'')})});
+    add(g,sp,{rid:RID.A[ix],k:tl?'Tax list':'Tax ratable',tab:'rat',a:'rat-'+r[5],y:r[1],t:RTW[r[5]].n+', '+(r[1]||'n.d.')+(r[4]?'–'+r[4]:'')+': '+r[0]+', '+r[2].replace(/^tax list, /,'')+(r[3]?' ('+r[3]+')':'')})});
   const all=[...m.values()].map(e=>({g:e.g,sp:e.sp,refs:e.refs,label:'Kent, '+e.g,sk:'Kent, '+e.g}));
   wm.forEach(e=>{const hus=e.h?e.h+' Kent':'';let label,sk;
     if(e.w){label='Kent, '+e.w+' ('+(e.maid||'____')+')'+(hus?', '+(e.widow?'widow':'wife')+' of '+hus:(e.widow?', widow':''));sk='Kent, '+e.w}
@@ -826,7 +826,7 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
     const refs=uniq(e.refs).sort((a,b)=>(a.y||9999)-(b.y||9999));const L=letter(e);let head='';
     if(L!==cur){cur=L;used.add(L);head=`<h4 class="idxL" id="idx-L-${L}">${L}</h4>`}
     const yr=ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):'';
-    return head+`<details${q&&es.length<4?' open':''}><summary><span>${tipEsc(e.label)}</span><span class="im">${nos?'surname not written &middot; ':wr.length?'written '+wr.join(', ')+' &middot; ':''}${yr?'Record dates '+yr+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}</span></summary><ul>${refs.map(r=>`<li><b>${r.k}.</b> ${tipEsc(r.t)} <button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}">open</button></li>`).join('')}</ul></details>`}).join('');
+    return head+`<details${q&&es.length<4?' open':''}><summary><span>${tipEsc(e.label)}</span><span class="im">${nos?'surname not written &middot; ':wr.length?'written '+wr.join(', ')+' &middot; ':''}${yr?'Record dates '+yr+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}</span></summary><ul>${refs.map(r=>`<li><b>${r.k}.</b> ${tipEsc(r.t)} <button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`).join('')}</ul></details>`}).join('');
   document.getElementById('idxlist').innerHTML=es.length?html:'<p class="zhint">No name matches.</p>';
   const az=document.getElementById('azbar');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')}
 document.getElementById('idxq').addEventListener('input',renderIdx);
@@ -1011,6 +1011,10 @@ const nameCell=r=>r.nm||r.ti||preview(r.ds||r.d,64)||r.en||'—';
    RID (same shape: D, A, T, U, V lists and M by place, in list order), so editing a record never
    changes its id. Ids of the original records were made from the source entry; new ones are UUIDs. */
 let SIDS=null;
+/* Wills and probate estates: court records whose category is "Wills and probate estates" (sub-category
+   "Wills and estates"). They stay Court records for the map and filters; the Records page lists them
+   under their own category. */
+const WILLS=new Set(TLR.map((r,i)=>r[1]==='Wills and estates'?RID.T[i]:null).filter(Boolean));
 function sids(){return SIDS||(SIDS=RID)}
 /* The county-only notice. Both counts are always stated: nc records name the county but no
    township, nn name no place at all. Neither can be placed in a township, so both keep their
@@ -1034,7 +1038,7 @@ const dRow=r=>{const bits=[];
   bits.push(`<div class="df"><dt>Place</dt><dd class="canon-p">${r.p||'\u2014'}</dd></div>`);
   if(r.ur)bits.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
   return `<tr class="det" hidden><td colspan="5"><dl class="dets">${bits.join('')}</dl></td></tr>`};
-const tr=r=>`<tr class="rec" data-rid="${r.id}" data-mk="${mkOf(r)}"><td class="y">${r.dt||r.y}</td><td class="nm">${nameCell(r)}</td><td class="t">${tbg(r.q)}</td><td class="bd">${r.ds||r.d||'\u2014'}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRow(r);
+const tr=r=>`<tr class="rec${WILLS.has(r.id)?' will':''}" data-rid="${r.id}" data-mk="${mkOf(r)}"><td class="y">${r.dt||r.y}</td><td class="nm">${nameCell(r)}</td><td class="t">${tbg(r.q)}</td><td class="bd">${r.ds||r.d||'\u2014'}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRow(r);
 /* County-only and no-township records. Same controls and expansion as every other row.
    canon-c holds the record exactly as the importer has always stored it, and canon-d and
    canon-p are present but empty, because these records carry no separate details or place
@@ -1046,7 +1050,7 @@ const dRowCo=r=>{const bits=[];
   if(r.ur)bits.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
   bits.push(`<dd class="canon-d" hidden></dd><dd class="canon-p" hidden></dd>`);
   return `<tr class="det" hidden><td colspan="5"><dl class="dets">${bits.join('')}</dl></td></tr>`};
-const trCo=r=>`<tr class="rec co" data-rid="${r.id}"><td class="y">${r.y}</td><td class="nm">${nameCell(r)}</td><td class="t">${tbg(r.q)}</td><td class="bd">${r.ds||'\u2014'}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRowCo(r);
+const trCo=r=>`<tr class="rec co${WILLS.has(r.id)?' will':''}" data-rid="${r.id}"><td class="y">${r.y}</td><td class="nm">${nameCell(r)}</td><td class="t">${tbg(r.q)}</td><td class="bd">${r.ds||'\u2014'}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRowCo(r);
 let recSort='date';
 const rsTxt=h=>String(h||'').replace(/<[^>]*>/g,'').replace(/&[a-z]+;/g,' ').trim().toLowerCase();
 const sortRows=a=>a.sort((p,q)=>{
@@ -1200,12 +1204,18 @@ function buildTypeList(){
     let box=pane.querySelector('.tylist');
     if(!on){if(box)box.remove();return}
     if(!box){box=document.createElement('div');box.className='tylist';pane.appendChild(box)}
-    const mine=sortRows(rows.filter(r=>r.q===q));
+    const mine=sortRows(rows.filter(r=>r.q===q&&!WILLS.has(r.id)));
     box.innerHTML=mine.length
       ? `<p class="zhint" style="margin:6px 0"><b>${mine.length} ${mine.length===1?'record':'records'}</b> of this type in the years and record types chosen in Filters, each listed once.</p>`
         +th+mine.map(rowHtml).join('')+'</tbody></table>'
       : '<p class="why2">No record of this type in the years and record types chosen in Filters.</p>';
   });
+  /* Wills and probate estates: their own list, taken out of Court */
+  const wp=document.getElementById('p-wills');
+  if(wp){if(!on)wp.innerHTML='';else{const w=sortRows(rows.filter(r=>WILLS.has(r.id)));
+    wp.innerHTML='<p class="zhint" style="margin:0 0 6px"><b>Wills and probate estates</b>: wills, inventories, administrations, guardianships and other probate and estate entries. They are court records, so on the map and in Filters they are counted with Court.</p><div class="tylist">'+(w.length
+      ? `<p class="zhint" style="margin:6px 0"><b>${w.length} ${w.length===1?'record':'records'}</b> of this type in the years and record types chosen in Filters, each listed once.</p>`+th+w.map(rowHtml).join('')+'</tbody></table>'
+      : '<p class="why2">No record of this type in the years and record types chosen in Filters.</p>')+'</div>'}}
   applyView(document.getElementById('records'));
 }
 function buildAllList(){
@@ -1642,13 +1652,15 @@ const RS=(()=>{
   const fb=document.getElementById('fbtn');
   if(fb)fb.onclick=()=>{const on=document.body.classList.toggle('fopen');fb.setAttribute('aria-expanded',on);fb.textContent=on?'Hide filters':'Filters'}})();
 
-/* ourfamilytree.net: colour theme switch (System follows the device). The choice is kept in this
-   browser only; map colours are CSS variables, so nothing is redrawn. */
+/* ourfamilytree.net: colour theme switch. Light is the default for every new visitor; Dark and
+   System are remembered in this browser when chosen (System then follows the device). Map colours
+   are CSS variables, so nothing is redrawn. The <head> script applies the choice before first paint. */
 (function(){const box=document.getElementById('thm');if(!box)return;const root=document.documentElement;
-  const sync=()=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(root.dataset.theme||'')===b.dataset.t));
-  box.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;
-    if(b.dataset.t)root.dataset.theme=b.dataset.t;else delete root.dataset.theme;
-    try{if(b.dataset.t)localStorage.setItem('oft-theme',b.dataset.t);else localStorage.removeItem('oft-theme')}catch(e){}
+  const cur=()=>root.dataset.theme||'system';
+  const sync=()=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',cur()===b.dataset.t));
+  box.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const t=b.dataset.t;
+    if(t==='system')delete root.dataset.theme;else root.dataset.theme=t;
+    try{if(t==='light')localStorage.removeItem('oft-theme');else localStorage.setItem('oft-theme',t)}catch(e){}
     sync()});sync()})();
 
 /* ourfamilytree.net site shell: four pages with their own URLs (/, /records, /names, /about) served as
@@ -1709,11 +1721,13 @@ const SHELL=(function(){
   const byId=h=>{let id;try{id=decodeURIComponent(h)}catch(e){id=h}const all=[...document.querySelectorAll('[id="'+CSS.escape(id)+'"]')];return all.find(x=>x.closest('#p-year'))||all.find(x=>x.offsetParent)||all[0]||null};
   const modeFor=t=>!t?null:t.closest('#p-year')?'year':t.closest('#p-all')?'all':t.closest('#records .tp')?'type':null;
   function reveal(t){const tp=t&&t.closest('#records .tp');if(tp&&tp.hidden){const id=tp.id.slice(2);
-      if(['deeds','rat','cen','mil','court','bmd','misc'].includes(id)){if(ordMode!=='type')setOrd('type');showTab(id)}else setOrd(id==='all'?'all':'year')}
+      if(['deeds','rat','cen','mil','court','wills','bmd','misc'].includes(id)){if(ordMode!=='type')setOrd('type');showTab(id)}else setOrd(id==='all'?'all':'year')}
     for(let d=t&&t.parentElement&&t.parentElement.closest('details');d;d=d.parentElement&&d.parentElement.closest('details'))d.open=true;
     if(t&&t.tagName==='DETAILS')t.open=true}
   function jump(h){const t=h&&h.length>1&&byId(h.slice(1));if(!t)return;reveal(t);requestAnimationFrame(()=>t.scrollIntoView({block:'start'}))}
-  function go(p,hash,push){showPage(p);const u=url(p,hash);H(push?'pushState':'replaceState',{page:p},u)}
+  /* a new history step is made before the page is shown: showing it can rewrite the current step's
+     address (syncURL), which must not overwrite the step Back returns to */
+  function go(p,hash,push){if(push)H('pushState',{page:p},location.href);showPage(p);H('replaceState',{page:p},url(p,hash))}
 
   /* ---- record counts for Select Area: unique records, counted once with everything ticked ---- */
   const CNT={};
@@ -1729,7 +1743,7 @@ const SHELL=(function(){
     NY.forEach(c=>{CNT['c:'+c]=nyCount(c)});CNT['s:NY']=NY.reduce((n,c)=>n+CNT['c:'+c],0)}
 
   /* ---- Select Area: State → County → place, with checkboxes, disclosure arrows and counts ---- */
-  const open=new Set(['s:NJ']);
+  const open=new Set(['s:NJ','c:Essex']);
   function boxState(ids){const n=ids.filter(m=>munOn.has(m)).length;return n===0?0:n===ids.length?2:1}
   function cb(key,st,lab){return `<input type="checkbox" data-k="${key}" aria-label="Include ${esc(lab)}"${st===2?' checked':''}${st===1?' data-mixed="1"':''}>`}
   function arrow(key,lab){const o=open.has(key);return `<button type="button" class="sa-arr" data-x="${key}" aria-expanded="${o}" aria-label="${o?'Collapse':'Expand'} ${esc(lab)}"></button>`}
@@ -1761,7 +1775,7 @@ const SHELL=(function(){
     el.innerHTML=ch===null?'<span class="sa-all">All locations</span>':ch.length?ch.map(([k,l])=>`<span class="sa-chip">${esc(l)}<button type="button" data-rm="${k}" aria-label="Remove ${esc(l)}">×</button></span>`).join(''):'<span class="sa-none">No areas selected</span>'})}
 
   function recCount(){const el=document.getElementById('reccount');if(!el)return;
-    const sel=ordMode==='all'?'#p-all':ordMode==='year'?'#p-year':'#p-deeds,#p-rat,#p-cen,#p-mil,#p-court,#p-bmd,#p-misc';
+    const sel=ordMode==='all'?'#p-all':ordMode==='year'?'#p-year':'#p-deeds,#p-rat,#p-cen,#p-mil,#p-court,#p-wills,#p-bmd,#p-misc';
     const n=new Set([...document.querySelectorAll(sel.split(',').map(x=>x+' tr[data-rid]').join(','))].map(r=>r.dataset.rid)).size;
     el.textContent='· '+n+(n===1?' record':' unique records')}
   function refresh(){renderTree();renderChips();recCount();syncURL()}
@@ -1796,8 +1810,18 @@ const SHELL=(function(){
   }
 
   /* header: categories and date range taken from the records themselves */
-  function header(){const ys=[...document.querySelectorAll('#p-year tr[data-rid] td.y, #p-year tr[data-rid] td:first-child')].map(td=>(td.textContent.match(/\b(1[5-9]\d\d)\b/)||[])[1]).filter(Boolean).map(Number);
-    const el=document.getElementById('availyrs');if(el&&ys.length)el.textContent=' Dated records run from '+Math.min(...ys)+' to '+Math.max(...ys)+'.'}
+  function header(){
+    /* categories that have at least one record, in the agreed order, and the dated range */
+    const rows=allRecordRows(),has=new Set(rows.map(r=>r.q==='court'&&WILLS.has(r.id)?'wills':r.q));
+    const CAT=[['deeds','Land'],['rat','Tax ratables and lists'],['cen','Census'],['mil','Military'],['court','Court'],['wills','Wills and probate estates'],['bmd','Births, marriages, deaths'],['misc','Miscellaneous']].filter(([q])=>has.has(q)).map(c=>c[1]);
+    const ys=rows.map(r=>r.n).filter(n=>n>1000);
+    const el=document.getElementById('avail');
+    if(el&&CAT.length)el.textContent='Available records: '+CAT.slice(0,-1).join('; ')+(CAT.length>1?'; and ':'')+CAT[CAT.length-1]+(ys.length?', '+Math.min(...ys)+'\u2013'+Math.max(...ys):'')+'.';
+    /* "Last updated": the latest record or township-history change in the database, never a code change */
+    const u=document.getElementById('updated'),d=typeof UPDATED==='string'&&UPDATED.match(/^(\d{4})-(\d\d)-(\d\d)$/);
+    if(u&&d){const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+      u.textContent='Records last updated '+(+d[3])+' '+M[d[2]-1]+' '+d[1];u.hidden=false;
+      const cu=document.getElementById('cupd');if(cu)cu.innerHTML='<b>'+(+d[3])+' '+M[d[2]-1]+' '+d[1]+'.</b> Latest change to the historical records or township histories, from the site&rsquo;s change log. Design and code changes are not counted.'}}
 
   function init(){
     /* wrap draw so every filter change, from any control, refreshes the tree, the chips and the URL */
@@ -1821,8 +1845,8 @@ const SHELL=(function(){
   const top=document.getElementById('ordtop');
   /* browse control: All Records first, then By Area, then By Record Type */
   const seg=top.querySelector('.ordseg');const bt=o=>seg.querySelector('button[data-o="'+o+'"]');
-  bt('all').textContent='All Records';bt('year').textContent='Browse by Location';bt('type').textContent='By Record Type';
-  seg.append(bt('year'),bt('all'),bt('type'));
+  bt('all').textContent='All Records';bt('year').textContent='By Area';bt('type').textContent='By Record Type';
+  seg.append(bt('all'),bt('year'),bt('type'));
   /* one set of short, consistent labels */
   const lab=(sel,t)=>{const l=top.querySelector(sel+' .arrl');if(l)l.textContent=t};lab('.ordseg','Browse');lab('.viewseg','Display');lab('.recsort','Sort by');
   /* Oldest First / Newest First joins the top bar, shown for date order in All Records */
@@ -1831,7 +1855,7 @@ const SHELL=(function(){
   const rs=document.createElement('div');rs.id='recsearch';rs.className='recsearch';const rh=document.getElementById('rech');rh.after(rs);
   const box=document.getElementById('rsrch');if(box)rs.appendChild(box);
   /* record-type tab names follow the agreed categories */
-  const TN={deeds:'Land',rat:'Tax ratables and lists',cen:'Census',mil:'Military',court:'Court',bmd:'Births, marriages, deaths',misc:'Miscellaneous'};
+  const TN={deeds:'Land',rat:'Tax ratables and lists',cen:'Census',mil:'Military',court:'Court',wills:'Wills and probate estates',bmd:'Births, marriages, deaths',misc:'Miscellaneous'};
   function tabCounts(){document.querySelectorAll('#records .tabs [role=tab]').forEach(b=>{const p=document.getElementById('p-'+b.dataset.t);
     const n=p?new Set([...p.querySelectorAll('tr[data-rid]')].map(r=>r.dataset.rid)).size:0;b.innerHTML=TN[b.dataset.t]+' <span class="tabn">'+n+'</span>'})}
   function sortVis(){const date=top.querySelector('.recsort button[data-rs=date]');if(ss)ss.hidden=!(ordMode==='all'&&date&&date.getAttribute('aria-pressed')==='true')}
@@ -1911,7 +1935,7 @@ const SHELL=(function(){
         return t});
       rs.forEach((r,i)=>{const t=lab[i];if(!t)return;
         const sp=document.createElement('span');sp.className='dist';sp.textContent=' · '+t;r.querySelector('td.bd').appendChild(sp)})})})}
-  const TYPESEL='#p-deeds,#p-rat,#p-cen,#p-mil,#p-court,#p-bmd,#p-misc';
+  const TYPESEL='#p-deeds,#p-rat,#p-cen,#p-mil,#p-court,#p-wills,#p-bmd,#p-misc';
   const _a=buildAllList;buildAllList=function(){_a.apply(this,arguments);distinguish('#p-all')};
   const _t=buildTypeList;buildTypeList=function(){_t.apply(this,arguments);tabCounts();distinguish(TYPESEL)};
   const _o=setOrd;setOrd=function(o){_o.apply(this,arguments);sortVis();if(typeof SHELL!=='undefined'&&SHELL.refresh){if(SHELL.page==='records')SHELL.recBrowse=o;SHELL.refresh()}};
@@ -1965,6 +1989,19 @@ const SHELL=(function(){
   sel.addEventListener('change',sync);
   const _r=tfRender;tfRender=function(){_r.apply(this,arguments);sync()};sync();
 })();
+/* Name Index "Open record": opens the Records page (All Records) at that record, with its details
+   shown. If the current filters hide it, the filters are cleared to All first. */
+window.addEventListener('click',e=>{const b=e.target.closest('#idxlist button.go[data-rid]');if(!b||!b.dataset.rid)return;
+  e.preventDefault();e.stopImmediatePropagation();const rid=b.dataset.rid;
+  const find=()=>document.querySelector('#p-all tr[data-rid="'+CSS.escape(rid)+'"]');
+  SHELL.recBrowse='all';SHELL.go('records','',true);if(ordMode!=='all')setOrd('all');
+  if(!find()){document.querySelectorAll('[data-sa="all"]').forEach((x,i)=>{if(!i)x.click()});document.querySelectorAll('[data-rt="all"]').forEach((x,i)=>{if(!i)x.click()});
+    const r0=document.getElementById('y0'),r1=document.getElementById('y1');if(r0&&r1){r0.value=r0.min;r1.value=r1.max;r0.dispatchEvent(new Event('input'))}}
+  const q=document.getElementById('rsq');if(q&&q.value){q.value='';q.dispatchEvent(new Event('input'))}
+  requestAnimationFrame(()=>{const t=find();if(!t)return;const d=t.nextElementSibling;
+    if(d&&d.classList.contains('det')&&d.hidden){const vb=t.querySelector('button.vdb');if(vb)vb.click()}
+    t.scrollIntoView({block:'center'});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2400);
+    const f=t.querySelector('button.vdb');if(f)f.focus({preventScroll:true})})},true);
 /* Record Types: select all / clear all */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rt]');if(!b)return;const on=b.dataset.rt==='all';
   ['landall','ratall','cenall','milall','courtall','bmdall','miscall'].forEach(id=>{const c=document.getElementById(id);if(c&&c.checked!==on){c.checked=on;c.dispatchEvent(new Event('change'))}})});

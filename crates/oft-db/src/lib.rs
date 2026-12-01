@@ -609,6 +609,18 @@ pub async fn edits_since_seed(c: &mut PgConnection) -> Result<i64> {
     .await
 }
 
+/// The date (New York time, YYYY-MM-DD) of the latest change to the historical content: a record
+/// or township history created, edited or removed through the MCP tools. Code deploys, research,
+/// exports and seed imports do not count. None when no such change has been made.
+pub async fn content_updated(c: &mut PgConnection) -> Result<Option<String>> {
+    sqlx::query_scalar(
+        "SELECT to_char(max(at) AT TIME ZONE 'America/New_York', 'YYYY-MM-DD') FROM audit_log
+          WHERE entity IN ('record', 'township_history') AND action IN ('create', 'update', 'delete')",
+    )
+    .fetch_one(c)
+    .await
+}
+
 /// Sets the sections the running site shows (from tools/extract/records.mjs). Returns how many changed.
 pub async fn set_sections(c: &mut PgConnection, page_id: &str, sections: &[String]) -> Result<u64> {
     let Some(mut r) = record(&mut *c, page_id).await? else {

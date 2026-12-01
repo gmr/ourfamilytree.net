@@ -158,7 +158,7 @@ details.lgg>summary{list-style:none}details.lgg>summary::-webkit-details-marker{
 details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink);font-size:12px}details.lgg[open]>summary::before{content:'\25BE'}
 </style></head><body>
 <title>Known Kent/Kint/Kindt Records</title>
-<script>try{var t=localStorage.getItem("oft-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
@@ -363,6 +363,7 @@ p.shref{font-size:13px;margin:6px 0 2px;color:var(--muted)}p.shref a{color:var(-
 #twplist summary,#yrlist summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font:600 14px var(--f-body)}
 #twplist .tc,#yrlist .tc{font:500 12px var(--f-mono);color:var(--muted)}
 .tbg{font:600 10.5px var(--f-mono);color:var(--tc,var(--muted));white-space:nowrap}.tbg::before{content:"\25CF\00a0"}
+tr.will td.t .tbg{font-size:0}tr.will td.t .tbg::before{content:"\25CF\00a0Wills";font-size:10.5px}
 ul.chrono{list-style:none;padding-left:0;margin:6px 0}
 ul.chrono li{display:grid;grid-template-columns:4.2em 6em 1fr;gap:4px 8px;padding:5px 0;border-top:1px solid var(--rule);font-size:14px;margin:0}
 ul.chrono .cy{font:600 12.5px var(--f-mono)}
@@ -754,6 +755,35 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
 .chip:hover,.zbar button:hover,.locbtn:hover{border-color:var(--sub-ink)}
 .chip:active,.seg button:active,.vseg button:active,.thm button:active,.zbar button:active,.locbtn:active,button.vdb:active,.azbar a:active,.pnav a:active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgba(0,0,0,.18);background-color:color-mix(in srgb,var(--paper) 80%,var(--ink))}
 .sa-arr:active,#idxlist button.go:active{transform:translateY(1px);opacity:.7}
+
+/* ---- Redesign, Dec 2026 ---- */
+body .ofhead .updated{margin:4px 0 0;font:500 12.5px var(--f-sans);color:var(--muted)}
+tr.rec.flash>td{animation:recflash 2.4s ease-out}
+@keyframes recflash{0%,40%{background:color-mix(in srgb,var(--accent) 18%,var(--paper))}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){tr.rec.flash>td{animation:none;background:color-mix(in srgb,var(--accent) 12%,var(--paper))}}
+.rnotes{margin:4px 0 18px;padding:12px 16px;border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:8px;background:var(--paper)}
+#p-idx .rnotes h3.idxh{margin-top:0;border-top:0;padding-top:0}
+.rnlist{margin:8px 0 0;display:grid;gap:10px}
+.rnlist dt{font:600 15px var(--f-sans);color:var(--ink)}
+.rnlist dd{margin:2px 0 0;font-size:14px;color:var(--body-ink)}
+.rnlist .rnsrc{margin:3px 0 0;font-size:12.5px;color:var(--muted);font-style:italic}
+#idxlist button.go{white-space:nowrap}
+details.ref.sub-x{margin:12px 0 0;border:1px solid var(--rule);border-radius:8px;padding:0 12px;background:var(--bg)}details.ref.sub-x>summary{font-size:14.5px;min-height:44px;display:flex;align-items:center}
+/* tap targets: at least 44 px (inline text links excepted) */
+body .thm button,body #recfilt,body [data-sa],body .chip,body .sa-chip button,body #idxlist button.go,body .pnav a{min-height:44px}
+body .sa-chip button{min-width:44px}
+button.vdb{position:relative}
+button.vdb::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+/* theme selector stays in the upper-right at every width */
+@media (min-width:601px){body .ofhead{flex-wrap:nowrap}body .ofhead>div:first-child{min-width:0;flex:1 1 auto}body .ofhead .thm{flex:none}}
+@media (max-width:600px){body .ofhead{position:relative;display:block}body .ofhead .thm{position:absolute;top:-6px;right:0;margin:0}body .ofhead .thm button{padding:0 10px}body .ofhead .eyebrow{min-height:32px}}
+/* tablet: the map comes first, Select Area and filters open from the Filters button (as on phones) */
+@media (min-width:721px) and (max-width:960px){
+  .fbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid var(--field);border-radius:8px;background:var(--paper);font:600 14px var(--f-sans);color:var(--ink)}
+  body aside#filters{display:none;max-width:none;flex-basis:100%}
+  body.fopen aside#filters{display:flex}
+  .mainc{flex-basis:100%}}
+@media (max-width:720px){body .zbar button{min-width:44px;min-height:44px}}
 </style>
 
 <div class="wrap">
@@ -761,9 +791,10 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
   <div class="eyebrow">Working file</div>
   <h1>Known Kent/Kint/Kindt Records</h1>
   <p class="subttl">Northern New Jersey to New York City</p>
-  <p class="lede" id="avail">Land, tax, census, military, court, and vital records, 1720–1890.</p>
+  <p class="lede" id="avail">Available records: Land, Tax ratables and lists, Census, Military, Court, Wills and probate estates, Births, marriages, deaths, and Miscellaneous.</p>
+  <p class="updated" id="updated" hidden></p>
 </div>
-  <div class="thm" id="thm" role="group" aria-label="Colour theme"><button type="button" data-t="">System</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></div>
+  <div class="thm" id="thm" role="group" aria-label="Colour theme"><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button><button type="button" data-t="system">System</button></div>
 </header>
 <nav class="pnav" id="pnav" aria-label="Main"><a href="/" data-page="map">Map</a><a href="/records" data-page="records">Records</a><a href="/names" data-page="names">Name Index</a><a href="/about" data-page="about">About</a></nav>
 <div class="notice" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg><div><p>Records were transcribed and organized with AI assistance and may contain errors. Source citations and links to original documents are still being added, so not every entry has complete source information. Researchers should verify entries against the original records whenever possible.</p><p>Names are presented as recorded and do not, by themselves, establish identity or family relationships. Map locations are approximate unless otherwise documented.</p></div></div>
@@ -778,11 +809,11 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
     </ul>
     <h4 class="hw">Explore the Records</h4>
     <ul>
-      <li><b>Browse records.</b> Choose Browse by Location, All Records, or By Record Type.</li>
+      <li><b>Browse records.</b> Choose All Records, By Area, or By Record Type.</li>
       <li><b>Search.</b> Find records by name, date, location, record type, or source.</li>
       <li><b>Choose a display.</b> Compact shows brief entries; Expanded displays additional information, including citations and document links when available.</li>
       <li><b>Sort records.</b> Arrange entries by date, name, or record type.</li>
-      <li><b>Explore geographic history.</b> Expand a township in Browse by Location to read its history: historical names, boundaries, and jurisdictional changes.</li>
+      <li><b>Explore geographic history.</b> Expand a township in By Area to read its history: historical names, boundaries, and jurisdictional changes.</li>
     </ul>
     <h4 class="hw">Understanding Locations</h4>
     <p>Historical township boundaries often differed from modern boundaries. A record naming a historical township does not necessarily identify the precise location of a person&rsquo;s residence or property.</p>
@@ -795,7 +826,7 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
 
 
 <div class="ctlrow">
-  <div class="ctl"><span class="ctll" id="vlab">Map view</span><div class="vseg" id="vbtns" role="group" aria-labelledby="vlab"><button type="button" data-v="core">Essex core</button><button type="button" data-v="morris">Morris and Highlands</button><button type="button" data-v="all">Whole corridor</button></div></div>
+  <div class="ctl" hidden><span class="ctll" id="vlab">Map view</span><div class="vseg" id="vbtns" role="group" aria-labelledby="vlab"><button type="button" data-v="core">Essex core</button><button type="button" data-v="morris">Morris and Highlands</button><button type="button" data-v="all">Whole corridor</button></div></div>
   <div class="ctljump"><div class="tfbar tftop"><span class="arrl" id="tflab">Go to Location</span><div class="locmenu" id="locmenu"><button type="button" class="locbtn" id="locbtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tflab locbtn"><span id="loccur">Entire map</span></button><div class="locpop" id="locpop" hidden><input type="search" id="locq" placeholder="Search places…" aria-label="Search places" autocomplete="off" role="combobox" aria-controls="loclist" aria-expanded="true" aria-autocomplete="list"><div class="loclist" id="loclist" role="listbox" aria-label="Places"></div></div></div><select id="tfsel" hidden aria-hidden="true" tabindex="-1"></select><button type="button" class="chip" id="tfgo" hidden>Select</button><button type="button" class="chip" id="tfprev" aria-label="Previous township">◀</button><button type="button" class="chip" id="tfnext" aria-label="Next township">▶</button></div><div class="tfbar tftop rsselbar"><label for="rssel" class="arrl">Individual / Family Group:</label><input type="search" id="rsselq" placeholder="Search names…" aria-label="Search individuals and family groups" autocomplete="off"><select id="rssel" aria-label="Show only the records linked to an individual or family group"><option value="">All Records</option></select></div></div>
   <button type="button" class="fbtn" id="fbtn" aria-controls="filters" aria-expanded="false">Filters</button>
 </div>
@@ -816,7 +847,7 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
     <label class="ck"><input type="checkbox" id="ratall" checked><i class="dot" style="background:var(--c-tax)" aria-hidden="true"></i><span>Tax ratables and lists</span></label>
     <label class="ck"><input type="checkbox" id="cenall" checked><i class="dot" style="background:var(--c-cen)" aria-hidden="true"></i><span>Census</span></label>
     <label class="ck"><input type="checkbox" id="milall" checked><i class="dot" style="background:var(--c-mil)" aria-hidden="true"></i><span>Military</span></label>
-    <label class="ck"><input type="checkbox" id="courtall" checked><i class="dot" style="background:var(--c-court)" aria-hidden="true"></i><span>Court</span></label>
+    <label class="ck"><input type="checkbox" id="courtall" checked><i class="dot" style="background:var(--c-court)" aria-hidden="true"></i><span>Court, including wills and probate estates</span></label>
     <label class="ck"><input type="checkbox" id="bmdall" checked><i class="dot" style="background:var(--c-bmd)" aria-hidden="true"></i><span>Births, marriages, deaths</span></label>
     <label class="ck"><input type="checkbox" id="miscall" checked><i class="dot" style="background:var(--c-misc)" aria-hidden="true"></i><span>Miscellaneous</span></label>
   </div></details>
@@ -910,6 +941,7 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
     <button type="button" role="tab" data-t="cen" aria-selected="false" tabindex="-1">Census</button>
     <button type="button" role="tab" data-t="mil" aria-selected="false" tabindex="-1">Military</button>
     <button type="button" role="tab" data-t="court" aria-selected="false" tabindex="-1">Court</button>
+    <button type="button" role="tab" data-t="wills" aria-selected="false" tabindex="-1">Wills and probate estates</button>
     <button type="button" role="tab" data-t="bmd" aria-selected="false" tabindex="-1">B/M/D Records</button>
     <button type="button" role="tab" data-t="misc" aria-selected="false" tabindex="-1">Miscellaneous</button>
   </div>
@@ -987,6 +1019,7 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
     <p class="zhint" style="margin:0 0 6px">The tables below come from the compiler’s research notes and were transcribed with AI assistance. The Source column names the source, with an image or book link where the notes have one. Check the original record before relying on an entry. They follow the counties, townships and years chosen in Filters, and are not on the map: <span class="kd tl">township only</span> means the record names a township but no spot in it, <span class="kd tl">county only</span> that it names only the county.</p>
     <div id="courttl"></div>
   </div>
+  <div class="tp" id="p-wills" role="tabpanel" hidden></div>
   <div class="tp" id="p-bmd" role="tabpanel" hidden>
     <p class="zhint" style="margin:0 0 6px"><b>Birth, marriage and death records</b>: births and baptisms from church registers, marriages (church records, the Morris County marriage index and published abstracts), and deaths and burials. A letter is the Morris place the record belongs to; <span class="kd tl">township only</span>, <span class="kd tl">county only</span> and <span class="kd tl">no place</span> records are not on the map. Table rows come from the compiler’s research notes and marriage index and were transcribed with AI assistance; the Source column names the workbook, or the liber and page for the marriage index. Check the original record before relying on an entry. Death dates marked FindaGrave are from that site as the compiler recorded them, not from a death record. Switch them on or off with the "B/M/D Records" box in Filters. <b><span id="bmdn"></span></b></p>
     <div id="bmdlist"></div>
@@ -1013,9 +1046,17 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
     <div class="idxbar"><label for="indq">Search profiles:</label><input type="search" id="indq" placeholder="name, place, explanation…" autocomplete="off"><b id="indn"></b></div>
     <div id="indgrp"></div>
     </div>
+    <section class="rnotes" id="idx-notes" aria-labelledby="rnh"><h3 class="idxh" id="rnh">Compiler&rsquo;s research notes</h3>
+      <p class="zhint">Research descriptions of selected individuals, kept separate from the index of names below. They are the compiler&rsquo;s conclusions, not identifications of every record that names someone of the same name.</p>
+      <dl class="rnlist">
+        <div><dt>David D. Kent of Caldwell</dt><dd>Born about 1757, probably in Essex County, New Jersey; died 12 January 1833 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.<p class="rnsrc">Sources: not yet added.</p></dd></div>
+        <div><dt>Elias Kent (multiple individuals)</dt><dd>Several individuals named Elias Kent appear in records from the late eighteenth and early nineteenth centuries in northern New Jersey and southern New York. Their individual identities and lifespans have not all been established.<p class="rnsrc">Sources: not yet added.</p></dd></div>
+        <div><dt>Jacob Kent of Second Mountain</dt><dd>Born 1 October 1752 or 1757 in Newark, Essex County, New Jersey (both reported years are kept until the question is resolved); died 2 June 1840 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.<p class="rnsrc">Sources: not yet added.</p></dd></div>
+      </dl>
+    </section>
     <h3 class="idxh" id="idx-all">Kent, Kint, Kindt, Kintt</h3><nav class="azbar" id="azbar" aria-label="Given names A to Z"></nav>
     <p class="zhint idxnote"><b>How entries are built.</b> The index is made automatically from the names as written in every record on this page. There are several Jacob, Elias and John Kents here, and Henry and Hendrick, Simon and Simeon are kept apart as written. A married woman whose maiden name is not recorded is shown as &ldquo;Kent, Elizabeth (____), wife of Alexander Kent&rdquo;; a wife or widow with no given name is shown as &ldquo;Kent, [Wife of Jacob]&rdquo; or &ldquo;Kent, [Widow of Daniel]&rdquo;. The husband is matched by given name only. Click a name to open its records; &ldquo;open&rdquo; goes to the record on the Records page. The index covers all records, whatever areas or filters are selected.</p>
-    <div class="idxbar"><label for="idxq">Find a name:</label><input type="search" id="idxq" placeholder="e.g. Jacob" autocomplete="off"><button type="button" class="chip" id="idxopen">Open all</button><button type="button" class="chip" id="idxclose">Close all</button><b id="idxn"></b></div>
+    <div class="idxbar"><label for="idxq">Find a name:</label><input type="search" id="idxq" placeholder="e.g. Jacob" autocomplete="off"><button type="button" class="chip" id="idxopen">Expand All</button><button type="button" class="chip" id="idxclose">Collapse All</button><b id="idxn"></b></div>
     <div id="idxlist"></div>
   </div>
 </section>
@@ -1023,6 +1064,7 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
   <h2 id="abouth">About This Collection</h2>
   <p class="aboutlead">This ongoing research collection brings together historical records concerning Kent, Kint, and Kindt families in northern New Jersey and neighboring New York. Its purpose is to make records easier to locate, compare, and evaluate while investigating possible family connections.</p>
 <details class="ref" id="purpose"><summary>Research Purpose and Scope</summary>
+  <p class="notes" style="padding-left:0">This website brings together historical Kent, Kint and Kindt records from northern New Jersey and neighboring New York to support geographical, documentary and genealogical research. Each entry reports what an original source says; the compiler&rsquo;s interpretations and proposed relationships are kept separate and labelled as such.</p>
   <p class="notes" style="padding-left:0">The collection is a working research file, not a completed family tree. It gathers records naming Kent, Kint, Kindt and similar spellings, chiefly from the northern New Jersey and southern New York corridor, so that they can be located, compared and evaluated together. The collection is not limited to the area shown on the map: a record from elsewhere belongs here too, listed on the Records page with its location identified, and a record whose location is unknown stays accessible there.</p>
   <p class="notes" style="padding-left:0">Names are presented as recorded. The collection does not, by itself, establish identity or family relationships.</p>
 </details>
@@ -1060,11 +1102,11 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
   <h3 class="sub">Morris County</h3>
   <table class="ht"><thead><tr><th>Place</th><th>Earlier names, changes and dates</th><th>Now</th></tr></thead><tbody><tr><td><b>Morris County</b></td><td>Created 15 Mar 1739 (1738 Old Style) from the northern part of Hunterdon Co., which had been formed in 1714; named for Gov. Lewis Morris. It then included present Sussex and Warren. Sussex was set off in 1753 (NJ State Archives; the Morris County Historical Society page says 1750) and Warren from Sussex in 1824. Townships of 25 Mar 1740: Hanover, Morris and Pequannock (and Greenwich, now in Warren Co.); Roxbury followed on 24 Dec 1740 and New Town (Newton, now Sussex) on 27 Mar 1751. Several were incorporated again under the Township Act of 21 Feb 1798.</td><td>&mdash;</td></tr><tr><td><b>Pequannock Twp.</b></td><td>A precinct called <b>Poquanick</b> by 1720; formed as <b>Poquanock Twp.</b> 25 Mar 1740 (Snyder), then the county&rsquo;s largest (about 176 sq mi); incorporated as <b>Pequanack</b> 21 Feb 1798 (Snyder). Set off: Jefferson 1804, Rockaway Twp. 1844, Boonton and Montville 1867, Butler 1901, Kinnelon and Lincoln Park 1922, Riverdale 1923.</td><td>Pequannock Twp. (Pompton Plains is its main community)</td></tr><tr><td><b>Hanover Twp.</b></td><td>A precinct by 1720, before Morris Co. existed; re-formed as a township of Morris Co. 25 Mar 1740 (Snyder), at first covering most of the county. Set off: Mendham 1749, Chatham 1806, Rockaway Twp. 1844, Boonton town 1866, Mountain Lakes 1924, Morris Plains 1926, East Hanover and Parsippany-Troy Hills 1928.</td><td>Hanover Twp. (Whippany is a community in it)</td></tr><tr><td><b>Morris Twp.</b></td><td>Formed 25 Mar 1740 (Snyder). Set off: Roxbury 24 Dec 1740, Mendham 1749, Chatham 1806, Passaic Twp. 1866. Morristown was formed within it on 6 Apr 1865 and set off fully in 1895 (Snyder).</td><td>Morris Twp. and Morristown; Passaic Twp. is now Long Hill Twp.</td></tr><tr><td><b>Roxbury Twp.</b></td><td>Formed 24 Dec 1740 from Morris Twp. (Snyder). Set off: Mendham 1749, Washington 1798, Chester 1799, Jefferson 1804, Mount Olive 1871.</td><td>Roxbury Twp.</td></tr><tr><td><b>Mendham Twp.</b></td><td>Formed 29 Mar 1749 from Hanover, Morris and Roxbury Twps. (Snyder). Randolph was taken from it in 1806 and Mendham Borough on 15 May 1906.</td><td>Mendham Twp. and Mendham Borough</td></tr><tr><td><b>Jefferson Twp.</b></td><td>Formed 11 Feb 1804 from Roxbury and Pequannock Twps. (Snyder).</td><td>Jefferson Twp.</td></tr><tr><td><b>Randolph Twp.</b></td><td>Formed 1 Jan 1806 from Mendham Twp., under a law of 1805 (Snyder). Named for Hartshorne Fitz-Randolph, who bought 1,000 acres at Mine Hill in 1753. Dover, Port Oram (now Wharton) and Mine Hill separated later.</td><td>Randolph Twp.</td></tr><tr><td><b>Chester Twp.</b></td><td>Formed 1 Apr 1799 from Roxbury and Washington Twps. (Snyder); named for a place in England. Chester Borough was set off in 1930.</td><td>Chester Twp. and Chester Borough</td></tr><tr><td><b>Chatham Twp.</b></td><td>Formed 12 Feb 1806 from Hanover and Morris Twps. (Snyder).</td><td>Chatham Twp.</td></tr><tr><td><b>Rockaway Twp.</b></td><td>Formed 8 Apr 1844 from Hanover and Pequannock Twps. (Snyder). Before then the Rockaway village and Beaver Brook areas were in Hanover and Pequannock.</td><td>Rockaway Twp.</td></tr></tbody></table>
   <p class="notes" style="padding-left:0;margin-top:10px">Sources: <a href="https://www.nj.gov/dep/njgs/enviroed/oldpubs/bulletin67.pdf" target="_blank" rel="noopener">Snyder, <i>The Story of New Jersey&rsquo;s Civil Boundaries, 1606&ndash;1968</i> (NJ Geological Survey Bulletin 67)</a>; <a href="https://nj.gov/state/archives/catctytable.html" target="_blank" rel="noopener">NJ State Archives, county formation table</a>; <a href="https://njpostalhistory.org/media/pdf/NJCtyformation.pdf" target="_blank" rel="noopener">NJ Postal History Society, county formation dates</a>; <a href="https://www.morriscountynj.gov/Morris-County-News/Happy-Birthday-Morris-County" target="_blank" rel="noopener">Morris County, Happy Birthday Morris County (Old Style date)</a>; <a href="https://montclair.hosted.civiclive.com/montclair150/a_brief_history_of_montclair" target="_blank" rel="noopener">Montclair history</a>; <a href="https://en.wikipedia.org/wiki/Horseneck_Tract" target="_blank" rel="noopener">Horseneck Tract</a>; <a href="https://en.wikipedia.org/wiki/Bloomfield,_New_Jersey" target="_blank" rel="noopener">Bloomfield</a>; <a href="https://en.wikipedia.org/wiki/Nutley,_New_Jersey" target="_blank" rel="noopener">Nutley</a>; <a href="https://wikiwand.com/en/articles/Belleville,_New_Jersey" target="_blank" rel="noopener">Belleville</a>; <a href="https://wikiwand.com/en/articles/Glen_Ridge,_New_Jersey" target="_blank" rel="noopener">Glen Ridge (Newark, 1666)</a>; <a href="https://www.wikiwand.com/en/articles/Livingston,_NJ" target="_blank" rel="noopener">Livingston</a>; <a href="https://en.wikipedia.org/wiki/Acquackanonk_Township,_New_Jersey" target="_blank" rel="noopener">Acquackanonk Twp.</a>; <a href="https://www.usgenwebsites.org/NJPassaic/boundaries.html" target="_blank" rel="noopener">Passaic Co. boundary history</a>; <a href="https://en.wikipedia.org/wiki/Manchester_Township,_Passaic_County,_New_Jersey" target="_blank" rel="noopener">Manchester Twp.</a>; <a href="https://en.wikipedia.org/wiki/New_Providence,_New_Jersey" target="_blank" rel="noopener">New Providence</a>; <a href="https://ucnj.org/county-history/" target="_blank" rel="noopener">Union County history</a>; <a href="https://en.wikipedia.org/wiki/Hardyston_Township,_New_Jersey" target="_blank" rel="noopener">Hardyston Twp.</a>; <a href="https://morriscountyhistory.org/the-making-of-morris/" target="_blank" rel="noopener">The Making of Morris</a>; <a href="https://en.wikipedia.org/wiki/Pequannock_Township,_New_Jersey" target="_blank" rel="noopener">Pequannock Twp.</a>; <a href="https://en.wikipedia.org/wiki/Hanover_Township,_New_Jersey" target="_blank" rel="noopener">Hanover Twp.</a>; <a href="https://bafybeiemxf5abjwjbikoz4mc3a3dla6ual3jsgpdr4cjr3oz3evfyavhwq.ipfs.4everland.io/wiki/Morris_Township%2C_New_Jersey.html" target="_blank" rel="noopener">Morris Twp. (mirror)</a>; <a href="https://www.wikiwand.com/en/articles/Roxbury,_New_Jersey" target="_blank" rel="noopener">Roxbury</a>; <a href="https://wikiwand.com/en/articles/Mendham_Township,_New_Jersey" target="_blank" rel="noopener">Mendham Twp.</a>; <a href="https://www.doc.surf/wiki/randolph-new-jersey" target="_blank" rel="noopener">Randolph (mirror)</a>; <a href="https://wikiwand.com/en/articles/Chester,_NJ" target="_blank" rel="noopener">Chester</a>; <a href="https://en.wikipedia.org/wiki/Newark,_New_Jersey" target="_blank" rel="noopener">Newark</a>; <a href="https://en.wikipedia.org/wiki/West_Orange,_New_Jersey" target="_blank" rel="noopener">West Orange</a>; <a href="https://en.wikipedia.org/wiki/Westfield,_New_Jersey" target="_blank" rel="noopener">Westfield</a>; <a href="https://en.wikipedia.org/wiki/Saddle_Brook,_New_Jersey" target="_blank" rel="noopener">Saddle Brook</a>; <a href="https://en.wikipedia.org/wiki/Newton_Township,_Sussex_County,_New_Jersey" target="_blank" rel="noopener">Newton Twp.</a>; <a href="https://en.wikipedia.org/wiki/Rockland_County,_New_York" target="_blank" rel="noopener">Rockland County</a>. Dates without (Snyder) are as those pages give them. Several are Wikipedia pages or mirrors of them.</p>
-</details>
-<details class="ref" id="howto"><summary>Reading townships and places in the records</summary>
+<details class="ref sub-x" id="howto"><summary>Notes on places, sources and map coverage</summary>
   <ul class="notes">
     <li>The township shown is the one the record gives for the property, as it stood at the record&rsquo;s date. For when each township was formed and what it became, see <a href="#histsec">Historical Geography</a>.</li>
-    <li>Old Pequannock Township reached from the Pompton River west into the Green Pond and Newfoundland highlands. Hendrick (A), Elias (B) and Simeon (C) all lived in those highlands. That they were one family group is a hypothesis.</li>
+    <li>Old Pequannock Township reached from the Pompton River west into the Green Pond and Newfoundland highlands.</li>
+    <li hidden data-withdrawn="family-groups">Hendrick (A), Elias (B) and Simeon (C) all lived in those highlands. That they were one family group is a hypothesis.</li>
     <li>Hendrick's and Elias's houses stood on land surveyed to Abraham Ogden. They were occupants, not owners of record, as far as these surveys show.</li>
     <li>Acreage marked † comes from the compiler’s research notes, matched to the deed by date and parties. It was not read from the deed.</li>
     <li>F 2 31 appears twice: once as Jacob &amp; Polly Kent to Vreeland (Bloomfield, Nutley) and once as Ephraim Vangieson to Jacob Kent (Acquackanonk). One citation is probably wrong.</li>
@@ -1079,6 +1121,8 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
     <li>Record sources: Genealogy project files <i>deeds/Deeds_for_David_Kent_or_any_E-M2s.md</i>, <i>timelines/Timeline_of_Kent_Essex_Morris_NJ_1746-1820s.md</i>, the Morris deed and court transcriptions under <i>deeds/</i> and <i>court/</i>, and <i>court/Morris_Orphans_Court_1795_Helmer_Kent_estate_division.md</i>. Deed images: Essex Co. deeds, FamilySearch catalog <a href="https://www.familysearch.org/search/catalog/215486" target="_blank" rel="noopener">215486</a>; Bergen and Passaic deeds, catalog <a href="https://www.familysearch.org/search/catalog/479019" target="_blank" rel="noopener">479019</a>.</li>
   </ul>
 </details>
+</details>
+
 <details class="ref" id="jlsec"><summary>East Jersey and West Jersey</summary>
   <p class="notes" style="padding-left:0">New Jersey was divided into East and West Jersey in 1676, but disputed boundary surveys led to competing proprietary claims. The lines below are described as the sources give them; their depiction on the map is approximate.</p>
   <p class="notes" style="padding-left:0">None of the lines was surveyed to modern coordinates in the sources I found, so every line on the map is approximate. Switch them off with the "East/West Jersey lines" box above the map. Confidence is given for each.</p>
@@ -1101,13 +1145,8 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
   <p class="notes" style="padding-left:0"><b>Research qualification.</b> A property&rsquo;s location alone does not establish which proprietors granted the land. That determination requires examination of its individual land records.</p>
 </details>
 <details class="ref" id="tersec"><summary>Terrain and Historical Features</summary>
-  <h3 class="sub">Terrain: Mountains, Ridges, and Valleys</h3>
-  <p class="notes" style="padding-left:0">The Terrain layer illustrates selected mountains, ridges, valleys, and other natural features associated with the historical geography of northern New Jersey and southeastern New York.</p>
-  <p class="notes" style="padding-left:0">These features provide geographic context for interpreting historical records, particularly land descriptions, settlement patterns, and neighboring properties.</p>
-  <p class="notes" style="padding-left:0">The map is schematic, not a surveyed topographic map. Feature boundaries and locations are approximate and should not be used to establish precise property locations.</p>
-  <p class="notes" style="padding-left:0">The terrain includes features of the New Jersey Highlands, Watchung Mountains, Ramapo Mountains and Valley, Hudson Highlands, and other geographic regions within the map&rsquo;s coverage.</p>
-  <p class="notes" style="padding-left:0">Historical descriptions and geological sources are cited where available. Features whose locations have not been independently verified are identified as approximate.</p>
-  <h3 class="sub">Terrain reference</h3>
+  <p class="notes" style="padding-left:0">The Terrain layer illustrates selected mountains, ridges, valleys, and other natural features associated with the historical geography of northern New Jersey and southeastern New York. These features provide geographic context for interpreting historical records. The map is schematic, not a surveyed topographic map, and locations and boundaries are approximate.</p>
+  <details class="ref sub-x" id="terref"><summary>Terrain reference: features, sources and what the map shows</summary>
   <p class="notes" style="padding-left:0">There was no elevation data or surveyed relief for this map, so the Terrain layer draws only the named ridges, uplands and valleys that the sources describe, and its shapes are not contours. Switch it on with Terrain under Map Layers.</p>
   <table class="ht"><thead><tr><th>Feature</th><th>What the sources say</th><th>On this map</th></tr></thead><tbody>
   <tr><td><b>Highlands</b></td><td>"Discontinuous rounded ridges separated by deep narrow valleys." Summits to about 1,500 ft (Wawayanda Mtn 1,496 ft, Bearfort Mtn 1,490 ft, Ramapo Mtn 1,171 ft); valleys under 400 to over 800 ft. The boundary with the Piedmont follows the Ramapo Fault southwest from the New York line to just south of Peapack (NJ Geological Survey).</td><td>Brown tint north and west of a dashed line. <i>Proposed position: I placed the line from town positions, not from a mapped fault trace.</i></td></tr>
@@ -1120,6 +1159,7 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
     <li>Not drawn: Schooley's Mountain, German Valley, Succasunna Plains, Mount Paul and the Mendham valley, which Munsell names but which I could not place from the sources.</li>
     <li>Sources: <a href="https://usgenwebsites.org/NJMorris/history/munsellhistory/h-chpt21.htm">Munsell, History of Morris County, ch. 21</a>; <a href="https://nj.gov/dep/njgs/enviroed/infocirc/provinces.pdf">NJ Geological Survey, Physiographic Provinces</a>; <a href="https://en.wikipedia.org/wiki/Watchung_Mountains">Watchung Mountains</a>; <a href="https://en.wikipedia.org/wiki/Lake_Passaic">Lake Passaic</a> (Wikipedia); <a href="https://www.nj.gov/dep/njgs/enviroed/newsletter/v3n2.pdf" target="_blank" rel="noopener">Stanford, &ldquo;Glacial Lake Passaic,&rdquo; <i>Unearthing New Jersey</i> 3:2 (2007)</a>; <a href="https://www.hmdb.org/m.asp?m=18700" target="_blank" rel="noopener">Moggy Hollow historical marker</a>.</li>
   </ul>
+  </details>
 </details>
 <details class="ref" id="evidence"><summary>Evaluating the Evidence</summary>
   <ul class="notes">
@@ -1128,11 +1168,13 @@ body aside#filters input[type=checkbox],.sa-row input,#filters .flist .ck input{
     <li>Original records and transcriptions must be distinguished; the entries here are transcriptions.</li>
     <li>Research hypotheses are identified as hypotheses.</li>
     <li>Conflicting evidence remains visible until it has been evaluated.</li>
-    <li>Proven and Probable classifications require supporting explanations and citations.</li>
+    <li>Proposed relationships are distinguished from documented facts.</li>
+    <li>Proven and Probable classifications require supporting explanations and citations, and are not assigned without adequate evidence. Identifications here are not claimed to meet the Genealogical Proof Standard.</li>
   </ul>
 </details>
 <details class="ref" id="updates"><summary>Collection Updates</summary>
-  <p class="notes" style="padding-left:0">No verified publication dates for the historical records have been recorded yet. Dates and meaningful changes to the records will be listed here once they can be confirmed.</p>
+  <p class="notes" style="padding-left:0" id="cupd">No change to the historical records has been recorded in the site&rsquo;s change log yet.</p>
+  <p class="notes" style="padding-left:0">The date shown is the latest change to the historical records or township histories. Changes to the website&rsquo;s design or code are not counted.</p>
 </details>
 </section>
 </div>

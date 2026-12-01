@@ -70,9 +70,16 @@ async fn build_public_data_js(st: &AppState) -> Result<Cached, oft_db::sqlx::Err
     let mut c = st.pool.acquire().await?;
     let sets = oft_db::page_datasets(&mut c).await?;
     let research = oft_db::research(&mut c).await?.published().to_page();
-    let body = oft_domain::render_data_js(&sets, &research, "");
+    let updated = oft_db::content_updated(&mut c).await?;
+    let body = oft_domain::render_data_js(&sets, &research, &updated_js(updated.as_deref()));
     let etag = format!("\"{:x}\"", Sha256::digest(body.as_bytes()));
     Ok((etag.into(), body.into()))
+}
+
+/// `const UPDATED="YYYY-MM-DD";` (or null): the latest record or township-history change, shown
+/// as the page's "Last updated" date.
+fn updated_js(date: Option<&str>) -> String {
+    format!("const UPDATED={};\n", json!(date))
 }
 
 pub async fn index() -> Html<&'static str> {
@@ -102,10 +109,11 @@ pub async fn health(State(st): State<AppState>) -> StatusCode {
 pub async fn preview_html(st: &AppState) -> Result<String, oft_db::sqlx::Error> {
     let mut c = st.pool.acquire().await?;
     let sets = oft_db::page_datasets(&mut c).await?;
+    let updated = oft_db::content_updated(&mut c).await?;
     let data = oft_domain::render_data_js(
         &sets,
         &json!({"version": 1, "profiles": [], "familyGroups": []}),
-        "",
+        &updated_js(updated.as_deref()),
     );
     let inline = format!(
         "<script>{data}</script>\n<script>{APP_JS}</script>\n<script>{PREVIEW_BRIDGE}</script>"
