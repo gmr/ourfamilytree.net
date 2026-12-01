@@ -303,8 +303,7 @@ pub struct Ctx {
 
 /// Counties shown on the site's overview map that are not in MUN_ORDER (the counties the map data was
 /// drawn for). A record may name one of them as its county; the site lists such records under that
-/// county. Keep in step with EXTRA_COUNTIES in frontend/app.js. The New York ones start unticked on
-/// the site like the other New York counties; the rest start ticked.
+/// county. Keep in step with EXTRA_COUNTIES in frontend/app.js. All locations start ticked on the site.
 pub const EXTRA_COUNTIES: &[(&str, &str)] = &[
     ("Hudson", "NJ"),
     ("Hunterdon", "NJ"),
@@ -578,11 +577,10 @@ impl Ctx {
         }
     }
 
-    /// Whether a county's records are listed with the site's default choices: counties with townships,
-    /// and the extra counties outside New York (those start ticked).
+    /// Whether a county's records are listed with the site's default choices: every location starts
+    /// ticked, so every county the site knows (MUN_ORDER and EXTRA_COUNTIES).
     fn county_active(&self, c: &str) -> bool {
-        self.counties.iter().any(|x| x == c)
-            || EXTRA_COUNTIES.iter().any(|(x, st)| *x == c && *st != "NY")
+        self.counties.iter().any(|x| x == c) || self.mun_order.iter().any(|x| x == c)
     }
 
     /// What the By-year list shows for an entry; mirrors coll(), cmData() and ctyOnlyRows() in app.js.

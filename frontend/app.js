@@ -5,8 +5,8 @@
 /* Counties on the overview map that the map data does not cover yet (no townships drawn). Records may
    name them as their county (the record tools accept the same list: EXTRA_COUNTIES in
    crates/oft-domain/src/records.rs). They are added to the county list here, in the website code; the stored
-   data is not changed. New Jersey, Pennsylvania and Connecticut ones start ticked (XON); the New York
-   ones behave like the other New York counties. */
+   data is not changed. Every location starts ticked (XON here; the New York
+   ones use nyOn like the other New York counties). */
 const EXTRA_COUNTIES={NJ:['Hudson','Hunterdon','Mercer','Middlesex','Monmouth','Somerset','Warren'],NY:['Dutchess','Sullivan','Ulster'],
   PA:['Bucks','Monroe','Northampton','Pike','Wayne'],CT:['Fairfield','Litchfield','New Haven']};
 const ST_ABBR={NY:'N.Y.',PA:'Pa.',CT:'Conn.'},XON=new Set();
@@ -383,7 +383,8 @@ function drawTerrain(g,w,h){
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
-const nyOn=new Set();
+/* New York counties shown: all of them to begin with (every location starts ticked) */
+const nyOn=new Set(MUN_ORDER.filter(c=>stateOf(c)==='NY'&&!munIds(c).length));
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
@@ -581,7 +582,8 @@ const Z=(()=>{
      pinch or wheel zoom that sits on a threshold cannot flicker between tiers. */
   const T2=1.245,T3=2,T4=3.5,H=.06,TOV=.8;let tier=1,ov=true;
   /* ke: zoom relative to the historical map's own frame (1 = the whole historical map), which the tiers use */
-  const ke=v=>VIEWS[view].W/v[2];
+  /* measured against the original historical frame (FRAME0), whatever the frame grew to for New York */
+  const ke=v=>{const a=P(FRAME0.lat[0],FRAME0.lon[0]),b=P(FRAME0.lat[0],FRAME0.lon[1]);return (b[0]-a[0])/v[2]};
   function tierFor(k){
     const up=t=>t===1?(k<T2+H?1:(k<T3+H?2:(k<T4+H?3:4))):t===2?(k<T2-H?1:(k<T3+H?2:(k<T4+H?3:4))):
       t===3?(k<T2-H?1:(k<T3-H?2:(k<T4+H?3:4))):(k<T2-H?1:(k<T3-H?2:(k<T4-H?3:4)));
@@ -1785,9 +1787,9 @@ const OVW=(function(){
     /* county names (present-day), with the number of records for the counties this collection covers */
     let cnt={};try{cnt=SHELL.counts||{}}catch(e){}
     OVG.c.forEach(c=>{if(!c.l)return;const ours=isOurs(c),on=ours&&isOn(c),n=ours?cnt['c:'+c.n]:null;
-      const[x,y]=P(c.l[0],c.l[1]),hw=(c.n.length*4+4)*k;if(x-hw<bx||x+hw>bx+bw||y<by+14*k||y>by+bh-(ours?10:26)*k)return;
-      /* the zoom box covers the top-left corner on wider screens: no neighbouring-county name under it */
-      if(!ours&&svg.clientWidth>720&&x-hw<bx+150*k&&y<by+240*k)return;
+      const[x,y]=P(c.l[0],c.l[1]),hw=(c.n.length*4+4)*k;if(x-hw<bx||x+hw>bx+bw||y<by+14*k||y>by+bh-(n?10:26)*k)return;
+      /* the zoom box covers the top-left corner on wider screens: no county name under it */
+      if(svg.clientWidth>720&&x-hw<bx+150*k&&y<by+240*k)return;
       const pill=sm?null:PILL[c.n];if(sm&&!ours)return;if(sm&&PILL[c.n]&&!n)return;
       const b=ours?el('g',{class:'ov-cty'+(on?'':' ov-off'),tabindex:0,role:'button','data-c':c.n,'aria-label':`${c.n} County${c.s==='NY'?', New York':''}: ${n?n+' record'+(n>1?'s':''):'no records yet'}. Show on the map`},g):g;
       if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?30:18)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6.6*k+(n?26:16)*k;
@@ -1844,7 +1846,8 @@ const SHELL=(function(){
   /* ---- selections in the URL ---- */
   function stateQuery(){const q=new URLSearchParams();
     const all=Object.keys(MUN);if(munOn.size!==all.length)q.set('areas',munOn.size?all.filter(m=>munOn.has(m)).join(','):'none');
-    if(nyOn.size)q.set('ny',NY.filter(c=>nyOn.has(c)).join(','));
+    /* every location starts ticked; the address lists only what was unticked */
+    {const no=NY.filter(c=>!nyOn.has(c));if(no.length)q.set('nyoff',no.length===NY.length?'all':no.join(','))}
     {const xo=XALL.filter(c=>!XON.has(c));if(xo.length)q.set('xoff',xo.length===XALL.length?'all':xo.join(','))}
     const a=Math.min(+r0.value,+r1.value),b=Math.max(+r0.value,+r1.value);if(a!==YMIN||b!==YMAX)q.set('years',a+'-'+b);
     const off=TYPES.filter(([id])=>!document.getElementById(id).checked).map(([,k])=>k);if(off.length)q.set('hide',off.join(','));
@@ -1856,7 +1859,8 @@ const SHELL=(function(){
 
   function applyQuery(search){applying=true;try{const q=new URLSearchParams(search);
       munOn.clear();const ar=q.get('areas');if(ar===null)Object.keys(MUN).forEach(m=>munOn.add(m));else if(ar!=='none')ar.split(',').forEach(m=>{if(MUN[m])munOn.add(m)});
-      nyOn.clear();(q.get('ny')||'').split(',').forEach(c=>{if(NY.includes(c))nyOn.add(c)});
+      nyOn.clear();if(q.get('ny')!==null)q.get('ny').split(',').forEach(c=>{if(NY.includes(c))nyOn.add(c)});/* older links list the ticked counties */
+      else{const no=q.get('nyoff')||'';if(no!=='all'){NY.forEach(c=>nyOn.add(c));no.split(',').forEach(c=>nyOn.delete(c))}}
       {const xo=q.get('xoff')||'';XON.clear();XALL.forEach(c=>XON.add(c));if(xo==='all')XON.clear();else xo.split(',').forEach(c=>XON.delete(c))}
       const y=(q.get('years')||'').match(/^(\d{3,4})-(\d{3,4})$/);r0.value=y?y[1]:YMIN;r1.value=y?y[2]:YMAX;
       const hide=new Set((q.get('hide')||'').split(','));
