@@ -243,6 +243,41 @@ na('Huntington','Suffolk','Babylon town')
 nu(['Huntington','Oyster Bay'],'Suffolk','Huntington town')   # 1886 Lloyd's Neck from Oyster Bay
 nu(['?Poospatuck'],'Suffolk','Poospatuck Reservation');nu(['?Shinnecock'],'Suffolk','Shinnecock Reservation')
 NYC={'005':'Bronx','061':'New York','047':'Kings','081':'Queens','085':'Richmond','059':'Nassau','103':'Suffolk','071':'Orange','087':'Rockland','079':'Putnam','119':'Westchester','027':'Dutchess','111':'Ulster','105':'Sullivan'}
+
+# ---- Connecticut (Fairfield, Hartford, Litchfield, Middlesex, New Haven). Shapes: Census 2020 county subdivisions
+# (cb_2020_09_cousub_500k). Sources: CT State Library, "CT Towns & Counties" (https://portal.ct.gov/csl/research/ct-towns-counties)
+# and the State Register and Manual, "Connecticut Towns in the Order of their Establishment"; see docs/townships-1830.md.
+def ca(twp,county,*m):
+    for x in m:T['CT:%s:%s town'%(county,x)]=twp+' (CT)';PAR[twp+' (CT)']={twp+' (CT)'}
+def cu(parents,county,*m):
+    for x in m:k='U:CT:%s:%s town'%(county,x);T['CT:%s:%s town'%(county,x)]=k;PAR[k]={p if p.startswith('?') else p+' (CT)' for p in parents}
+for x in ['Brookfield','Danbury','Darien','Fairfield','Greenwich','Monroe','New Canaan','New Fairfield','Newtown','Norwalk','Redding','Ridgefield','Sherman','Stamford','Stratford','Trumbull','Weston','Wilton']:ca(x,'Fairfield',x)
+ca('Huntington','Fairfield','Shelton');ca('Danbury','Fairfield','Bethel');ca('Weston','Fairfield','Easton')
+cu(['Fairfield','Norwalk','Weston'],'Fairfield','Westport')
+cu(['Bridgeport','?Bridgeport'],'Fairfield','Bridgeport')   # later annexations (e.g. Black Rock from Fairfield, 1870) not fully sourced
+for x in ['Avon','Berlin','Bristol','Burlington','Canton','East Hartford','East Windsor','Enfield','Farmington','Glastonbury','Granby','Hartford','Hartland','Manchester','Marlborough','Simsbury','Southington','Suffield','Wethersfield','Windsor']:ca(x,'Hartford',x)
+ca('Wethersfield','Hartford','Newington','Rocky Hill');ca('Farmington','Hartford','Plainville');ca('East Windsor','Hartford','South Windsor')
+ca('Hartford','Hartford','West Hartford');ca('Windsor','Hartford','Windsor Locks')
+cu(['Windsor','Farmington','Simsbury'],'Hartford','Bloomfield')   # CSL parent column names all three; its history says Windsor
+cu(['Granby','Windsor'],'Hartford','East Granby')                 # 1858 from Granby and Windsor Locks
+cu(['Berlin','Farmington'],'Hartford','New Britain')              # CSL: Berlin; Wikipedia: Berlin and Farmington
+for x in ['Barkhamsted','Bethlehem','Canaan','Colebrook','Cornwall','Goshen','Harwinton','Kent','Litchfield','New Hartford','New Milford','Norfolk','Plymouth','Roxbury','Salisbury','Sharon','Torrington','Warren','Washington','Watertown','Winchester','Woodbury']:ca(x,'Litchfield',x)
+ca('New Milford','Litchfield','Bridgewater');ca('Litchfield','Litchfield','Morris');ca('Canaan','Litchfield','North Canaan');ca('Plymouth','Litchfield','Thomaston')
+for x in ['Durham','East Haddam','Haddam','Killingworth','Middletown']:ca(x,'Middlesex',x)
+ca('Saybrook','Middlesex','Deep River','Chester','Westbrook','Essex','Old Saybrook');ca('Killingworth','Middlesex','Clinton')
+ca('Middletown','Middlesex','Cromwell','Middlefield');ca('Chatham','Middlesex','East Hampton','Portland')
+for x in ['Branford','Cheshire','Derby','East Haven','Guilford','Hamden','Madison','Meriden','Middlebury','Milford','New Haven','North Haven','Orange','Oxford','Prospect','Southbury','Wallingford','Waterbury','Wolcott','Woodbridge']:ca(x,'New Haven',x)
+ca('Branford','New Haven','North Branford');ca('Woodbridge','New Haven','Bethany');ca('Derby','New Haven','Seymour','Ansonia');ca('Orange','New Haven','West Haven')
+cu(['Waterbury','Woodbridge','Oxford'],'New Haven','Naugatuck')            # 1844 from Waterbury, Bethany, Oxford
+cu(['Woodbridge','Oxford','Derby','Waterbury'],'New Haven','Beacon Falls')  # 1871 from Bethany, Seymour, Oxford, Naugatuck
+# fresh review 1 Dec 2026: land moved between existing towns after 1830
+cu(['New Haven','East Haven'],'New Haven','New Haven')    # 1881 Fair Haven East from East Haven (History of New Haven County I)
+cu(['Guilford','Branford'],'New Haven','Guilford')        # 1860, 1885 acts annexing Branford land
+cu(['Derby','Oxford'],'New Haven','Seymour')              # 1854 small part of Oxford
+cu(['Avon','Burlington'],'Hartford','Avon')               # 1845 Burlington east of Farmington River (Memorial History of Hartford County)
+cu(['Canton','Burlington'],'Hartford','Canton')           # 1845 block of about 80 rods square
+cu(['Bristol','Southington'],'Hartford','Bristol')        # 1875 one Southington farm
+CTC={'001':'Fairfield','003':'Hartford','005':'Litchfield','007':'Middlesex','009':'New Haven'}
 ALL={'PASSAIC','BERGEN','UNION','SUSSEX','ESSEX','MORRIS','WARREN','SOMERSET','HUNTERDON','MERCER','MIDDLESEX','MONMOUTH'}
 GENERIC=set()   # neighbours drawn only as "the county" (their own townships are not drawn)
 NEW={'Pompton','Hackensack','New Barbadoes','Harrington','Franklin','Saddle River','Lodi','Elizabeth','Union','Rahway','Westfield','Springfield','New Providence',
@@ -254,7 +289,7 @@ NEW={'Pompton','Hackensack','New Barbadoes','Harrington','Franklin','Saddle Rive
      'Alexandria','Amwell','Bethlehem','Kingwood','Lebanon','Readington','Tewksbury','Hopewell','Lawrence','Trenton','Nottingham',
      'East Windsor','West Windsor','Woodbridge','Piscataway','Perth Amboy','New Brunswick','North Brunswick','South Brunswick','South Amboy',
      'Middletown','Freehold','Upper Freehold','Howell','Shrewsbury'}
-NEW|={x for v in PAR.values() for x in v if x.endswith(' (NY)')}
+NEW|={x for v in PAR.values() for x in v if x.endswith(' (NY)') or x.endswith(' (CT)')}
 # labels drawn by TWX (Morris and Essex names are already on the map as TWPL; some phase-1 names ride on record circles)
 LABEL={'Pompton','Hackensack','New Barbadoes','Harrington','Lodi','Elizabeth','Union','Rahway','Newton','Frankford','Byram',
        'Montague','Sandyston','Stillwater','Vernon','Walpack','Wantage','Bergen','Washington',
@@ -299,12 +334,21 @@ if os.environ.get('NYSHP'):
         k='NY:%s:%s'%(NYC[p['COUNTYFP']],p['NAMELSAD'])
         if k not in T:raise SystemExit('unassigned '+k)
         t=T[k];G.setdefault(t,[]).append(shape(sr.shape.__geo_interface__).buffer(0));NYK.add(t);UCO.setdefault(t,set()).add(NYC[p['COUNTYFP']])
+CTK=set()
+if os.environ.get('CTSHP'):
+    r=shapefile.Reader(os.environ['CTSHP']);fl=[x[0] for x in r.fields[1:]]
+    for sr in r.iterShapeRecords():
+        p=dict(zip(fl,sr.record))
+        if p['COUNTYFP'] not in CTC:continue
+        k='CT:%s:%s'%(CTC[p['COUNTYFP']],p['NAMELSAD'])
+        if k not in T:raise SystemExit('unassigned '+k)
+        t=T[k];G.setdefault(t,[]).append(shape(sr.shape.__geo_interface__).buffer(0));CTK.add(t)
 U={t:unary_union(v).buffer(0) for t,v in G.items()}
 riv=[LineString([(q[1],q[0]) for q in r]) for r in json.load(open(rivf))]
 RIV=unary_union(riv).buffer(0.0028)          # about 300 m: an edge this close to a drawn river is the river
 def blocked(A,B):
     PA,PB=PAR[A],PAR[B]
-    if (A in NYK)!=(B in NYK):return True      # state line: drawn by the map itself
+    if (A in NYK)!=(B in NYK) or (A in CTK)!=(B in CTK):return True      # state lines: drawn by the map itself
     if A in NYK and B in NYK:                  # lines in open water: the Hudson, East and Harlem Rivers, Peconic Bay
         ca,cb=UCO[A],UCO[B];E,W={'Dutchess','Putnam','Westchester','Bronx','New York'},{'Ulster','Orange','Rockland'}
         if (ca<=E and cb<=W) or (ca<=W and cb<=E):return True
@@ -343,12 +387,12 @@ NYPT={'Brooklyn':(40.693,-73.990),'Bushwick':(40.705,-73.925),'Flatbush':(40.645
       'New Utrecht':(40.615,-74.010),'Newtown':(40.735,-73.880),'Flushing':(40.760,-73.810),'Jamaica':(40.695,-73.790),'Castleton':(40.630,-74.105),
       'Northfield':(40.620,-74.165),'Southfield':(40.585,-74.090),'Westfield':(40.525,-74.200),'Westchester':(40.845,-73.855)}   # approximate places
 LAB_UNIT['Huntington (NY)']='U:NY:Suffolk:Huntington town'
-for t in sorted({x for v in PAR.values() for x in v if x.endswith(' (NY)')}):
+for t in sorted({x for v in PAR.values() for x in v if x.endswith(' (NY)') or x.endswith(' (CT)')}):
     b=t[:-5];LABEL.add(t)
     if t in U or t in LAB_UNIT:continue
     if b in NYPT:
         k=[k for k in U if k.startswith('U:') and t in PAR[k]][0];LAB_UNIT[t]=k;LAB_AT[t]=NYPT[b];continue
-    k=[k for k in U if k.startswith('U:NY:') and t in PAR[k] and k.split(':')[-1].rsplit(' ',1)[0]==b]
+    k=[k for k in U if k.startswith(('U:NY:','U:CT:')) and t in PAR[k] and k.split(':')[-1].rsplit(' ',1)[0]==b]
     if k:LAB_UNIT[t]=k[0]
     elif b=='South Salem':LAB_UNIT[t]='U:NY:Westchester:Lewisboro town'
     else:print('no label place for',t)

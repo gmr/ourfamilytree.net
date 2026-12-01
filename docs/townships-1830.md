@@ -340,3 +340,32 @@ Not drawn: the Kings–Queens line (moved 1915 and 1925: https://forgotten-ny.co
 towns have no parent in French; they were towns before 1830, so only changes after 1830 matter here.
 
 Fresh review (1 Dec 2026): confirmed the Orange, Sullivan, Dutchess, Putnam and Westchester assignments against French; found the Kings–Queens line had moved (now left out) and Delaware's parent (Cochecton). Wikipedia says Stony Point came from Haverstraw; the Hudson Valley timeline's table layout suggests Orangetown, but the article text does not say so.
+
+## Connecticut (Fairfield, Hartford, Litchfield, Middlesex, New Haven; added 1 Dec 2026)
+
+Shapes: U.S. Census Bureau 2020 county subdivisions, `cb_2020_09_cousub_500k`
+(https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_09_cousub_500k.zip); run with `CTSHP=<path>`. Which town:
+CT State Library, "CT Towns & Counties" (https://portal.ct.gov/csl/research/ct-towns-counties), checked against the State
+Register and Manual, "Connecticut Towns in the Order of their Establishment"
+(https://portal.ct.gov/sots/register-manual/section-vii/connecticut-towns-in-the-order-of-their-establishment). Both
+list when each town was made and from which towns; neither lists later land moved between existing towns.
+
+| County | Towns made after 1830 (from) | Left undivided |
+|---|---|---|
+| Fairfield | Bethel 1855 (Danbury); Easton 1845 (Weston). Shelton = Huntington (renamed 1919) | Westport 1835 (Fairfield, Norwalk, Weston); Bridgeport (later annexations, e.g. Black Rock from Fairfield 1870, not fully sourced) |
+| Hartford | Avon (1830, Farmington); Newington 1871, Rocky Hill 1843 (Wethersfield); Plainville 1869 (Farmington); South Windsor 1845 (East Windsor); West Hartford 1854 (Hartford); Windsor Locks 1854 (Windsor) | Bloomfield 1835 (CSL lists Windsor, Farmington, Simsbury); East Granby 1858 (Granby, Windsor Locks); New Britain 1850 (Berlin; Wikipedia adds Farmington) |
+| Litchfield | Bridgewater 1856 (New Milford); Morris 1859 (Litchfield); North Canaan 1858 (Canaan); Thomaston 1875 (Plymouth) | none |
+| Middlesex | Chester 1836, Westbrook 1840, Essex 1852, Old Saybrook 1854 (Saybrook; the rest of Saybrook is Deep River); Clinton 1838 (Killingworth); Cromwell 1851, Middlefield 1866 (Middletown); Portland 1841 (Chatham, now East Hampton) | none |
+| New Haven | North Branford 1831 (Branford); Bethany 1832 (Woodbridge); Seymour 1850, Ansonia 1889 (Derby); West Haven 1921 (Orange) | Naugatuck 1844 (Waterbury, Bethany, Oxford); Beacon Falls 1871 (Bethany, Seymour, Oxford, Naugatuck) |
+
+Lines with New York and with the Connecticut counties not on the map are not drawn.
+
+Fresh review (1 Dec 2026) found land moved between existing towns after 1830, so these are also left undivided:
+New Haven (1881, Fair Haven East from East Haven: https://ldsgenealogy.com/CT/books/History-of-New-Haven-County-Connecticut-Volume-I-part-23.htm );
+Guilford (1860 and 1885 acts annexing Branford land: https://ecode360.com/8893711 ); Seymour (1854, part of Oxford:
+https://ldsgenealogy.com/CT/books/History-of-New-Haven-County-Connecticut-Volume-II-part-65.htm ); Avon and Canton (1845,
+Burlington land) and Bristol (1875, a Southington farm), *Memorial History of Hartford County* (1886):
+https://prdext3.cga.ct.gov/hco/books/Memorial_History_of_Hartford_County_1886.pdf . County lines: no changes after 1825
+(Newberry Atlas, https://publications.newberry.org/ahcb/documents/CT_Individual_County_Chronologies.htm ). Bloomfield
+(about seven-tenths Windsor, two-tenths Simsbury, the rest Farmington: https://bloomfieldcthistory.org/?p=106 ). Not yet
+checked for later land moves: several town pairs, listed in the review notes; Connecticut special acts may hold more.
