@@ -156,6 +156,15 @@ details.lgg>.lgsub{padding-left:18px}
 .legend .sqk{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--twp);margin-right:6px;vertical-align:-1px}
 details.lgg>summary{list-style:none}details.lgg>summary::-webkit-details-marker{display:none}
 details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink);font-size:12px}details.lgg[open]>summary::before{content:'\25BE'}
+
+/* Ramapo layer (USGS data) */
+:root{--ram:#3f6b4f;--ram-riv:#2c6a9e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ram:#9cc9aa;--ram-riv:#7fb6e0}}
+:root[data-theme="dark"]{--ram:#9cc9aa;--ram-riv:#7fb6e0}
+#map .ram-area{fill:var(--ram);fill-opacity:.11;stroke:var(--ram);stroke-width:1;stroke-dasharray:4 3;stroke-opacity:.7}
+#map .ram-riv{fill:none;stroke:var(--ram-riv);stroke-linecap:round;stroke-linejoin:round}
+#map text.ramlab{fill:var(--ram);font-style:italic}
+#map text.rivlabel.ramlab{fill:var(--ram-riv)}
 </style></head><body>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";</script>
@@ -1072,6 +1081,7 @@ i.tmk{background:var(--tmk);border-color:var(--tmk);color:var(--tmk-ink)}
     <label class="ck"><input type="checkbox" id="jl">East/West Jersey lines</label>
     <label class="ck"><input type="checkbox" id="wjs">West Jersey shading</label>
     <label class="ck"><input type="checkbox" id="ter" checked>Terrain</label>
+    <label class="ck"><input type="checkbox" id="ram">Ramapo Valley/Mountains/River</label>
     <label class="ck"><input type="checkbox" id="pnames">Property Names (A&ndash;Z)</label>
   </div>
   </div></details>
@@ -1348,6 +1358,15 @@ i.tmk{background:var(--tmk);border-color:var(--tmk);color:var(--tmk-ink)}
   <ul class="notes">
     <li>Not drawn: Schooley's Mountain, German Valley, Succasunna Plains, Mount Paul and the Mendham valley, which Munsell names but which I could not place from the sources.</li>
     <li>Sources: <a href="https://usgenwebsites.org/NJMorris/history/munsellhistory/h-chpt21.htm">Munsell, History of Morris County, ch. 21</a>; <a href="https://nj.gov/dep/njgs/enviroed/infocirc/provinces.pdf">NJ Geological Survey, Physiographic Provinces</a>; <a href="https://en.wikipedia.org/wiki/Watchung_Mountains">Watchung Mountains</a>; <a href="https://en.wikipedia.org/wiki/Lake_Passaic">Lake Passaic</a> (Wikipedia); <a href="https://www.nj.gov/dep/njgs/enviroed/newsletter/v3n2.pdf" target="_blank" rel="noopener">Stanford, &ldquo;Glacial Lake Passaic,&rdquo; <i>Unearthing New Jersey</i> 3:2 (2007)</a>; <a href="https://www.hmdb.org/m.asp?m=18700" target="_blank" rel="noopener">Moggy Hollow historical marker</a>.</li>
+  </ul>
+  </details>
+  <details class="ref sub-x" id="ramref"><summary>Ramapo Valley/Mountains/River layer: sources</summary>
+  <p class="notes" style="padding-left:0">Off by default; switch it on with <b>Ramapo Valley/Mountains/River</b> under Map Layers. Unlike the Terrain layer, these shapes come from present-day U.S. Geological Survey data, not from historical maps.</p>
+  <ul class="notes">
+    <li><b>Ramapo River</b> (darker blue line): USGS National Hydrography Dataset, region 0203, December 2023, the stream lines named Ramapo River (GNIS 879599), lightly simplified. <a href="https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHD/HU4/Shape/NHD_H_0203_HU4_Shape.zip" target="_blank" rel="noopener">Download</a>. It differs in places from the approximate Ramapo line drawn for the New York counties, which is kept as it was.</li>
+    <li><b>Ramapo River drainage area</b> (green shading): USGS and NRCS Watershed Boundary Dataset, unit 0203010302 &ldquo;Ramapo River&rdquo; (417 sq km, New Jersey and New York), lightly simplified. <a href="https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/WBD/HU2/Shape/WBD_02_HU2_Shape.zip" target="_blank" rel="noopener">Download</a>. This is the modern area that drains to the river, not a historical boundary.</li>
+    <li><b>Ramapo Mountains</b> (label): USGS Geographic Names Information System, feature 962157, class Range, at its recorded point. <a href="https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_NJ_Text.zip" target="_blank" rel="noopener">Download</a>.</li>
+    <li><b>Ramapo Valley</b>: the Geographic Names Information System has no feature of that name, and no source gives the valley a boundary, so none is drawn. The river and its drainage area show where the valley lies.</li>
   </ul>
   </details>
 </details>
