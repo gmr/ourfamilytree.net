@@ -1156,54 +1156,61 @@ html.fp body:not([data-page=map]) .fp-goto,html.fp body:not([data-page=map]) .fp
 .rgloc .lst{fill:var(--ov-land);stroke:var(--ov-edge);stroke-width:.6}
 .rgloc .lbx{fill:none;stroke:var(--muted);stroke-width:1.2}
 .rgloc .lbx.on{stroke:var(--sel-bg,var(--accent));stroke-width:2.2;fill:color-mix(in srgb,var(--sel-bg,var(--accent)) 18%,transparent)}
-#map2{display:none}
-body[data-region="susq"] #map{display:none!important}
-body[data-region="susq"] #map2{display:block;width:100%;height:auto;aspect-ratio:1.2;max-height:calc(100vh - 32px);touch-action:pan-x pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
-body[data-region="susq"] #map2.zoomed{touch-action:none}
-body[data-region="susq"] #map2.grabbing{cursor:grabbing}
-#map2:focus:not(:focus-visible){outline:none}
-@media (max-width:960px){body[data-region="susq"] #map2{aspect-ratio:1.15}}
-@media (max-width:720px){body[data-region="susq"] #map2{aspect-ratio:.8}}
-body[data-region="susq"] #mapsec .maploc,body[data-region="susq"] #mapsec .selareas,body[data-region="susq"] #cmbar,body[data-region="susq"] #mapsec .lstrip,
-body[data-region="susq"] #mapsec .msh,body[data-region="susq"] #morefilters,body[data-region="susq"] #legd,body[data-region="susq"] #mapsec .mapsrc:not(.r2src),
-body[data-region="susq"] #zshot,body[data-region="susq"] #zwide,
-body[data-region="susq"] .fp-col .fp-goto,body[data-region="susq"] .fp-col details.fp-step:has(#twpl){display:none!important}
 #mapsec .r2src{display:none}
 body[data-region="susq"] #mapsec .r2src{display:block}
-#map2 .r2-water{fill:var(--ov-water)}
-#map2 .r2-c{fill:var(--ov-other);stroke:var(--ov-edge);stroke-width:.9px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-#map2 .r2-ours{fill:var(--ov-land);stroke-width:1.2px;cursor:pointer}
-#map2 .r2-ours:hover{fill:color-mix(in srgb,var(--accent) 12%,var(--ov-land))}
-#map2 .r2-lake{fill:var(--ov-water);stroke:var(--ov-river);stroke-width:.8px;vector-effect:non-scaling-stroke}
-#map2 .r2-riv{fill:none;stroke:var(--ov-river);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
-#map2 .r2-w3{stroke-width:3.2px}#map2 .r2-w2{stroke-width:2.1px}#map2 .r2-w1{stroke-width:1.2px}
-#map2 .r2-state{fill:none;stroke:var(--ink);stroke-opacity:.6;stroke-width:1.6px;stroke-dasharray:9 4;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
-#map2 .r2-lab{transform-box:view-box;transform-origin:0 0}
-#map2 text{paint-order:stroke;stroke-linejoin:round}
-#map2 .r2-tl{fill:none;stroke:var(--twp);stroke-width:1.4px;stroke-dasharray:1 3.5;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
-#map2 .r2-cl{fill:none;stroke:var(--twp);stroke-width:2.4px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
-#map2 .r2-kn text{font:600 10.5px var(--f-sans);letter-spacing:.12em;fill:var(--twp);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;pointer-events:none}
-#map2 .r2-tnames{display:none}
-#map2.r2-far .r2-knames{display:none}
-#map2.r2-far .r2-tnames{display:inline}
-#map2 .r2-tn text{font:italic 500 11.5px var(--f-serif);fill:var(--twp);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke}
-#map2 .r2-names{display:none}
-#map2.r2-near .r2-names{display:inline}
-#map2 .r2-rivl text{font:italic 400 12px var(--f-serif);fill:color-mix(in srgb,var(--river) 80%,var(--ink));stroke:var(--ov-land);stroke-width:3px;pointer-events:none}
-#map2 .r2-lakel text{font:italic 400 12px var(--f-serif);fill:color-mix(in srgb,var(--river) 80%,var(--ink));stroke:var(--ov-water);stroke-width:3px;pointer-events:none}
-#map2 .r2-st text{font:600 13px var(--f-serif);letter-spacing:.18em;fill:var(--ink);opacity:.62;stroke:none;pointer-events:none}
-#map2 .r2-other text{font:400 12.5px var(--f-serif);fill:var(--muted);stroke:var(--ov-other);stroke-width:3px;pointer-events:none}
-#map2 g.r2-cty{cursor:pointer}
-#map2 .r2-cn{font:600 15px var(--f-serif);fill:color-mix(in srgb,var(--ink) 62%,var(--ov-land));stroke:var(--ov-land);stroke-width:3px}
-#map2 g.r2-cty:hover .r2-cn,#map2 g.r2-cty:focus-visible .r2-cn{fill:var(--accent);text-decoration:underline}
-#map2 g.r2-cty:focus-visible{outline:none}
-#map2 g.r2-cty:focus-visible .r2-cn{stroke:var(--ov-land);stroke-width:4px}
-#map2 .r2-n{fill:var(--tmk,var(--accent))}
-#map2 .r2-nt{font:700 11px var(--f-sans);fill:#fff;stroke:none;pointer-events:none}
-@media (prefers-color-scheme:dark){html:not([data-theme="light"]) #map2 .r2-n{fill:#dbe5f1}html:not([data-theme="light"]) #map2 .r2-nt{fill:#11161d}}
-html[data-theme="dark"] #map2 .r2-n{fill:#dbe5f1}
-html[data-theme="dark"] #map2 .r2-nt{fill:#11161d}
-@media (max-width:720px){#map2:not(.r2-near) .r2-knames{display:none}#map2 .r2-cn{font-size:13px}#map2 .r2-other,#map2 .r2-st{display:none}.rgsw{flex-wrap:nowrap;gap:6px}.rgsw .rgl,.rgsw svg.rgloc{display:none}.rgsw button{flex:1 1 0;justify-content:center;text-align:center;font-size:14px;line-height:1.2;padding:6px 8px}}
+#map .r2 .r2-water{fill:var(--ov-water)}
+#map .r2 .r2-c{fill:var(--ov-other);stroke:var(--ov-edge);stroke-width:.9px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#map .r2 .r2-ours{fill:var(--ov-land);stroke-width:1.2px;cursor:pointer}
+#map .r2 .r2-ours:hover{fill:color-mix(in srgb,var(--accent) 12%,var(--ov-land))}
+#map .r2 .r2-lake{fill:var(--ov-water);stroke:var(--ov-river);stroke-width:.8px;vector-effect:non-scaling-stroke}
+#map .r2 .r2-riv{fill:none;stroke:var(--ov-river);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+#map .r2 .r2-w3{stroke-width:3.2px}#map .r2 .r2-w2{stroke-width:2.1px}#map .r2 .r2-w1{stroke-width:1.2px}
+#map .r2 .r2-state{fill:none;stroke:var(--ink);stroke-opacity:.6;stroke-width:1.6px;stroke-dasharray:9 4;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+#map .r2 .r2-lab{transform-box:view-box;transform-origin:0 0}
+#map .r2 text{paint-order:stroke;stroke-linejoin:round}
+#map .r2 .r2-tl{fill:none;stroke:var(--twp);stroke-width:1.4px;stroke-dasharray:1 3.5;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
+#map .r2 .r2-cl{fill:none;stroke:var(--twp);stroke-width:2.4px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+#map .r2 .r2-kn text{font:600 10.5px var(--f-sans);letter-spacing:.12em;fill:var(--twp);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;pointer-events:none}
+#map .r2 .r2-tnames{display:none}
+#map.r2-far .r2-knames{display:none}
+#map.r2-far .r2-tnames{display:inline}
+#map .r2 .r2-tn text{font:italic 500 11.5px var(--f-serif);fill:var(--twp);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke}
+#map .r2 .r2-names{display:none}
+#map.r2-near .r2-names{display:inline}
+#map .r2 .r2-rivl text{font:italic 400 12px var(--f-serif);fill:color-mix(in srgb,var(--river) 80%,var(--ink));stroke:var(--ov-land);stroke-width:3px;pointer-events:none}
+#map .r2 .r2-lakel text{font:italic 400 12px var(--f-serif);fill:color-mix(in srgb,var(--river) 80%,var(--ink));stroke:var(--ov-water);stroke-width:3px;pointer-events:none}
+#map .r2 .r2-st text{font:600 13px var(--f-serif);letter-spacing:.18em;fill:var(--ink);opacity:.62;stroke:none;pointer-events:none}
+#map .r2 .r2-other text{font:400 12.5px var(--f-serif);fill:var(--muted);stroke:var(--ov-other);stroke-width:3px;pointer-events:none}
+#map .r2 g.r2-cty{cursor:pointer}
+#map .r2 .r2-cn{font:600 15px var(--f-serif);fill:color-mix(in srgb,var(--ink) 62%,var(--ov-land));stroke:var(--ov-land);stroke-width:3px}
+#map .r2 g.r2-cty:hover .r2-cn,#map .r2 g.r2-cty:focus-visible .r2-cn{fill:var(--accent);text-decoration:underline}
+#map .r2 g.r2-cty:focus-visible{outline:none}
+#map .r2 g.r2-cty:focus-visible .r2-cn{stroke:var(--ov-land);stroke-width:4px}
+#map .r2 .r2-n{fill:var(--tmk,var(--accent))}
+#map .r2 .r2-nt{font:700 11px var(--f-sans);fill:#fff;stroke:none;pointer-events:none}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) #map .r2 .r2-n{fill:#dbe5f1}html:not([data-theme="light"]) #map .r2 .r2-nt{fill:#11161d}}
+html[data-theme="dark"] #map .r2 .r2-n{fill:#dbe5f1}
+html[data-theme="dark"] #map .r2 .r2-nt{fill:#11161d}
+@media (max-width:720px){#map:not(.r2-near) .r2-knames{display:none}#map .r2 .r2-cn{font-size:13px}#map .r2 .r2-other,#map .r2 .r2-st{display:none}.rgsw{flex-wrap:nowrap;gap:6px}.rgsw .rgl,.rgsw svg.rgloc{display:none}.rgsw button{flex:1 1 0;justify-content:center;text-align:center;font-size:14px;line-height:1.2;padding:6px 8px}}
+/* ---- One continuous map (1 Dec 2026): the base map (basemap-map.js, MapLibre) sits under the SVG and shows land, water
+   and county lines everywhere; while it is there, the SVG's own water and county fills step aside (the county shapes stay
+   as click targets). Without it the map looks as before. ---- */
+.mapbox>.basemap{position:absolute;z-index:0;pointer-events:none;overflow:hidden}
+.mapbox>.basemap canvas{outline:none}
+.mapbox.hasbase>#map{position:relative;z-index:1;background:transparent!important}
+#map.hasbase .ovw .ov-water,#map.hasbase .r2 .r2-water{fill:none}
+#map.hasbase .ovw .ov-c,#map.hasbase .r2 .r2-c{fill:transparent;stroke:none}
+#map.hasbase .ovw .ov-c.ov-off{fill:var(--ov-other);fill-opacity:.55}
+#map.hasbase .ovw .ov-ours:hover,#map.hasbase .r2 .r2-ours:hover{fill:color-mix(in srgb,var(--accent) 14%,transparent)}
+/* the second region and the Ramapo layer show at every zoom, the overview included */
+#map.zov>g.r2,#map.zov>g.ram{opacity:1;pointer-events:auto}
+/* the Ramapo layer at the overview zoom: its names keep a readable size on screen */
+#map.zov g.ram text{font-size:calc(11px * var(--ok,1));stroke-width:calc(3px * var(--ok,1))}
+#map.zov g.ram text.ramd,#map:not(.zov) g.ram text.ramz,#map.zout g.ram text{display:none}
+/* the second region, zoomed far out: only its county names and record counts */
+#map.r2-wide .r2-knames,#map.r2-wide .r2-other,#map.r2-wide .r2-st{display:none}
+#map>g.ram{pointer-events:none!important}
+
 </style>
 
 <div class="wrap">
@@ -1313,7 +1320,7 @@ html[data-theme="dark"] #map2 .r2-nt{fill:#11161d}
     <label class="ck"><input type="checkbox" id="jl">East/West Jersey lines</label>
     <label class="ck"><input type="checkbox" id="wjs">West Jersey shading</label>
     <label class="ck"><input type="checkbox" id="ter" checked>Terrain</label>
-    <label class="ck"><input type="checkbox" id="ram">Ramapo Valley/Mountains/River</label>
+    <label class="ck"><input type="checkbox" id="ram" checked>Ramapo Valley/Mountains/River</label>
     <label class="ck"><input type="checkbox" id="pnames">Property Names (A&ndash;Z)</label>
   </div>
   </div></details>
@@ -1637,6 +1644,7 @@ html[data-theme="dark"] #map2 .r2-nt{fill:#11161d}
 
 <div id="tip" role="tooltip"></div>
 <div id="pop" role="dialog" aria-modal="false" aria-labelledby="poph" hidden><div class="popin"><button type="button" id="popz" aria-pressed="false" aria-label="Expand the window">⤢ Expand</button><button type="button" id="popx" aria-label="Close">×</button><h3 id="poph"></h3><div id="popb"></div><div class="popf"><button type="button" class="chip" id="popgo">Open the full list</button><button type="button" class="chip" id="popc">Close</button></div></div></div>
+<script id="mljs" src="maplibre-gl.js" async></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 

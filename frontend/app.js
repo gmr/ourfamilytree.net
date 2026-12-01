@@ -166,17 +166,28 @@ function renderCM(){
 /* data: served by /data.js */
 const svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
 const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);p.appendChild(e);return e};
-let view='core',y0=1000,y1=2100,showLbl=true,showTwp=false,showRds=false,showJL=false,showWJ=false,showTer=true,showRam=false,showCty=false,sel=null,layer='all',grpSet=new Set(),P;
+let view='all',y0=1000,y1=2100,showLbl=true,showTwp=false,showRds=false,showJL=false,showWJ=false,showTer=true,showRam=true,showCty=false,sel=null,layer='all',grpSet=new Set(),P;
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
 
-function proj(v){const{lat,lon,W,H}=VIEWS[v],K=Math.cos(40.85*Math.PI/180);
-  const s=Math.min(W/((lon[1]-lon[0])*K),H/(lat[1]-lat[0]));
-  return (a,b)=>[((b-lon[0])*K)*s,H-(a-lat[0])*s];}
+/* One map, one projection (approved by Michelle, 1 Dec 2026: one continuous map on a web-map engine). Every place is
+   stored as latitude and longitude; this turns them into map units with the Web Mercator projection, the one the base map
+   engine (MapLibre) uses, so the drawings and the base map line up everywhere, in both research regions. The scale and
+   the origin are those of the opening view the map has always had (the frame FRAMEMAX, 743.5 map units per degree of
+   longitude, origin at its north-west corner), so the opening view and every hand-set label nudge keep their size.
+   Nothing stored is changed; positions differ from the old flat projection by under 1% inside New Jersey. */
+const MERC_S=1000/1.345*360,MERC_LON0=-74.745,MERC_LAT1=41.52;
+const mercY=a=>{const f=a*Math.PI/180;return(1-Math.log(Math.tan(Math.PI/4+f/2))/Math.PI)/2};
+const MERC_Y0=mercY(MERC_LAT1);
+function proj(){return(a,b)=>[(b-MERC_LON0)/360*MERC_S,(mercY(a)-MERC_Y0)*MERC_S]}
+/* map units back to latitude and longitude (for the base map) */
+function unproj(x,y){const lon=x/MERC_S*360+MERC_LON0,my=y/MERC_S+MERC_Y0;return[Math.atan(Math.sinh(Math.PI*(1-2*my)))*180/Math.PI,lon]}
 /* The map opens on the whole region (OVBOX, lat/lon) as an overview; the detailed historical map is drawn in the
    same projection and fades in once the view is narrower than about 1.25 times the historical map's frame. */
+/* the whole map (both research regions and the land between them), lat/lon; the map can be moved anywhere inside it */
+const WORLDLL={lat:[40.05,43.75],lon:[-78.05,-72.55]};
 const OVBOX={lat:[40.35,41.62],lon:[-75.20,-73.10]},OVBOX_S={lat:[40.50,41.36],lon:[-74.90,-73.62]};
 /* phones get a closer overview (the collection's counties), so names stay readable */
 const ovSmall=()=>window.innerWidth<600;
@@ -248,7 +259,7 @@ function syncCounty(){updTwCount();document.querySelectorAll('input[data-c]').fo
 document.addEventListener('click',e=>{const b=e.target.closest('.arr button');if(b)setMode(b.dataset.m)});
 const cActive=c=>{const ids=munIds(c);return ids.length?ids.some(m=>munOn.has(m)):(XON.has(c)||nyOn.has(c))};
 function autoView(){const a=MUN_ORDER.filter(cActive),hasM=a.includes('Morris'),hasE=a.some(c=>['Essex','Passaic','Bergen','Union'].includes(c));
-  if(!a.length)return;view=(a.includes('Sussex')||(hasM&&hasE))?'all':hasM?'morris':'core'}
+  void a;void hasM;void hasE;view='all'}
 let cAdd=false;
 let nyShow=false;
 const nyCount=c=>{try{return TFK.filter(k=>TF[k].c===c).reduce((n,k)=>n+Object.values(tfData(k,true)).reduce((a,b)=>a+b.length,0),0)}catch(e){return 0}};
@@ -363,7 +374,8 @@ const RAM_MTN=[41.1209,-74.2004];
 /* County boundaries layer: present-day outlines (U.S. Census 2010, the same shapes as the overview map
    in overview.js), drawn over the historical map. Historical county lines differed; see #ctyref. */
 function drawCounties(L){if(typeof OVG==='undefined')return;const g=el('g',{class:'ctylay','pointer-events':'none'});
-  OVG.c.forEach(c=>c.r.forEach(r=>el('path',{class:'cty-line',d:path(r)+'Z'},g)));
+  /* with the base map, it draws the lines (complete counties, everywhere); without it, the lines are drawn here */
+  if(!svg.classList.contains('hasbase'))OVG.c.forEach(c=>c.r.forEach(r=>el('path',{class:'cty-line',d:path(r)+'Z'},g)));
   OVG.c.forEach(c=>{if(c.l)L(c.l[0],c.l[1],c.n+(c.s==='NJ'?'':', '+c.s),'ctynow','middle')})}
 /* Township lines about 1830 (TWX, frontend/townships.js, built by tools/township_geo.py; method and sources in
    #twpref and docs/townships-1830.md): Essex, Morris, Passaic, Bergen (with Hudson), Union, Sussex, Warren and Somerset.
@@ -380,9 +392,22 @@ const twLL=(a,b,t)=>{const m=typeof TWX!=='undefined'&&TWX.m&&TWX.m[t];return m?
 function drawRamapo(L){const g=el('g',{class:'ram','pointer-events':'none'});
   el('path',{class:'ram-area',d:path(RAM_AREA)+'Z'},g);
   RAM_RIV.forEach(p=>el('path',{class:'ram-riv',d:path(p),'stroke-width':1.6*G_RIV_W},g));
-  L(41.085,-74.145,'Ramapo River drainage area','terlabel ramlab ramarea','middle');
-  L(RAM_MTN[0],RAM_MTN[1],'Ramapo Mountains','terlabel ramlab','middle',0,-8);
-  L(41.035,-74.243,'Ramapo River','rivlabel ramlab','end',-6,0)}
+  /* the labels go in the layer's own group, so the layer (on from the start) shows at every zoom, the opening view included */
+  const put=t=>{if(t)g.appendChild(t);return t};
+  put(L(41.085,-74.145,'Ramapo River drainage area','terlabel ramlab ramarea ramd','middle'));
+  put(L(RAM_MTN[0],RAM_MTN[1],'Ramapo Mountains','terlabel ramlab ramd','middle',0,-8));
+  put(L(41.035,-74.243,'Ramapo River','rivlabel ramlab ramd','end',-6,0));
+  /* at the opening (county) zoom: two short names either side of the area, clear of the county names */
+  put(L(41.215,-74.262,'Ramapo Mts.','terlabel ramlab ramz','end',0,0));
+  put(L(41.215,-74.118,'Ramapo R. & Valley','rivlabel ramlab ramz','start',0,0));
+  /* Ramapo Valley (Michelle's choice, 1 Dec 2026): GNIS names no "Ramapo Valley", so no outline is drawn; the name is
+     set along the river between Pompton Lakes and Sloatsburg and marked approximate */
+  {const a=P(41.0,-74.27),b=P(41.13,-74.167),ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,[x,y]=P(41.07,-74.198);
+    const t=put(L(41.07,-74.198,'Ramapo Valley (approx.)','terlabel ramlab ramval ramd','middle',0,0));
+    if(t)t.setAttribute('transform',`rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}) translate(0 ${(-9).toFixed(1)})`)}}
+/* With the Ramapo layer on, the river is drawn from USGS data, so the older sketched Ramapo (New Jersey and New York
+   parts) is not drawn as well; the stored sketch is unchanged */
+const isRamapoSketch=pts=>pts.length&&Math.abs(pts[pts.length-1][0]-41.14)<.005&&Math.abs(pts[pts.length-1][1]+74.165)<.005&&Math.abs(pts[0][0]-40.99)<.005
 /* terrain layer, schematic: ridges, Highlands upland, former Lake Passaic basin and meadows (sources in #tersec) */
 /* data: served by /data.js */
 function drawTerrain(g,w,h){
@@ -431,23 +456,26 @@ const nyOn=new Set(MUN_ORDER.filter(c=>stateOf(c)==='NY'&&!munIds(c).length));
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
-function setFrame(){let la=[...FRAME0.lat],lo=[...FRAME0.lon];nyOn.forEach(c=>(NYEXT[c]||[]).forEach(p=>{la=[Math.min(la[0],p[0]),Math.max(la[1],p[0])];lo=[Math.min(lo[0],p[1]),Math.max(lo[1],p[1])]}));
-  la=[Math.max(FRAMEMAX.lat[0],la[0]),Math.min(FRAMEMAX.lat[1],la[1])];lo=[Math.max(FRAMEMAX.lon[0],lo[0]),Math.min(FRAMEMAX.lon[1],lo[1])];
-  const K=Math.cos(40.85*Math.PI/180);VIEWS.all={lat:la,lon:lo,W:1000,H:Math.round(1000*(la[1]-la[0])/((lo[1]-lo[0])*K))}}
+/* The frame of the detailed historical map is fixed (it used to widen and narrow as New York counties were ticked, which
+   redrew the whole map at a new scale); ticking a county now only shows or hides it. */
+function setFrame(){const la=[...FRAMEMAX.lat],lo=[...FRAMEMAX.lon];if(!P)P=proj();const p=proj(),c=p(la[0],lo[1]);
+  VIEWS.all={lat:la,lon:lo,W:c[0],H:c[1]}}
 function fitTo(pts){if(!pts.length)return;const A=VIEWS.all,xy=pts.map(p=>P(Math.min(A.lat[1],Math.max(A.lat[0],p[0])),Math.min(A.lon[1],Math.max(A.lon[0],p[1])))),xs=xy.map(q=>q[0]),ys=xy.map(q=>q[1]),{W,H}=VIEWS[view];
   const f=Math.min(1,Math.max(.25,1.1*Math.max((Math.max(...xs)-Math.min(...xs))/W,(Math.max(...ys)-Math.min(...ys))/H)));Z.zoomTo((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,f)}
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
 function drawNYTer(L){const any=cs=>cs.some(c=>nyOn.has(c));
-  NYRIV.forEach(r=>{if(!any(r.c))return;if(!(r.n==='Delaware R.'&&typeof TWX!=='undefined'&&TWX.r))el('path',{d:path(r.p),fill:'none',stroke:'var(--river)','stroke-width':r.w*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'});L(r.la[0],r.la[1],r.n,'rivlabel','start',6,-4)});
+  NYRIV.forEach(r=>{if(!any(r.c)||(showRam&&r.n==='Ramapo R.'))return;if(!(r.n==='Delaware R.'&&typeof TWX!=='undefined'&&TWX.r))el('path',{d:path(r.p),fill:'none',stroke:'var(--river)','stroke-width':r.w*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'});L(r.la[0],r.la[1],r.n,'rivlabel','start',6,-4)});
   if(!showTer)return;
   NYRIDGE.forEach(r=>{if(!any(r.c))return;el('path',{d:path(r.p),fill:'none',stroke:'var(--ridge)','stroke-width':11,'stroke-opacity':G_RIDGE_O,'stroke-linecap':'round','stroke-linejoin':'round'});
     const q=r.p.map(p=>P(p[0],p[1]));let carry=7;
     for(let i=0;i<q.length-1;i++){const[x0,y0]=q[i],[x1,y1]=q[i+1],d=Math.hypot(x1-x0,y1-y0);let t=carry;
       while(t<d){const x=x0+(x1-x0)*t/d,y=y0+(y1-y0)*t/d;el('path',{d:`M${(x-5).toFixed(1)},${(y+3.5).toFixed(1)}L${x.toFixed(1)},${(y-5).toFixed(1)}L${(x+5).toFixed(1)},${(y+3.5).toFixed(1)}Z`,fill:'var(--ridge)','fill-opacity':G_CHEV_O});t+=16}
       carry=t-d}
-    if(r.n)L(r.la[0],r.la[1],r.n,'terlabel','start',10,0)});
+    /* the sketched ridge once labelled "Ramapo Mts" crosses the river and runs into the Hudson Highlands; it is kept,
+       named as part of the Highlands (Michelle's choice, 1 Dec 2026), and the Ramapo Mountains are named from GNIS */
+    if(r.n)L(r.la[0],r.la[1],r.n==='Ramapo Mts'?'Highlands (approx.)':r.n,'terlabel','start',10,0)});
   NYVAL.forEach(v=>{if(any(v.c))L(v.la[0],v.la[1],v.n,'terlabel','middle')})}
 function drawNY(L){if(!nyOn.size)return;const on=c=>nyOn.has(c);drawNYTer(L);
   el('path',{d:path([[41.357,-74.694],[41.000,-73.894]]),fill:'none',stroke:'var(--bound)','stroke-width':2,'stroke-dasharray':'10 4 2 4'});if(on('Orange')||on('Rockland'))L(41.215,-74.380,'NEW JERSEY – NEW YORK LINE (approx.)','maplabel','middle');
@@ -466,7 +494,7 @@ function draw(){tipHide();
   if(showWJ)el('path',{d:path(WJPOLY)+'Z',fill:'var(--jline)','fill-opacity':.1,stroke:'none'});
   if(showRam)drawRamapo(L);
   if(showCty)drawCounties(L);
-  RIVERS.forEach(([w,pts])=>el('path',{d:path(pts),fill:'none',stroke:'var(--river)','stroke-width':(core?w:w*.85)*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'}));
+  RIVERS.forEach(([w,pts])=>(showRam&&isRamapoSketch(pts))||el('path',{d:path(pts),fill:'none',stroke:'var(--river)','stroke-width':(core?w:w*.85)*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'}));
   /* The Delaware (state line with Pennsylvania), drawn from present-day boundaries by tools/township_geo.py (TWX.r).
      While it is drawn, the schematic Delaware stored in NYRIV is not (NYRIV itself is unchanged). */
   if(typeof TWX!=='undefined'&&TWX.r){TWX.r.forEach(pts=>el('path',{d:path(pts),fill:'none',stroke:'var(--river)','stroke-width':(core?2.5:2.5*.85)*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'}));
@@ -599,7 +627,7 @@ function pick(key,scroll){sel=scroll?(sel===key?null:key):key;
 /* a click in the place register centres and zooms the map on that place (switching to the Essex or Morris view if the place is off the current view) */
 function focusKey(key){const isE=key[0]==='e',id=key.slice(2),pl=isE?TGP[id]:R.find(r=>r.k===id);if(!pl)return;
   const lat=isE?pl[1]:pl.lat,lon=isE?pl[2]:pl.lon;let[x,y]=P(lat,lon);const{W,H}=VIEWS[view];
-  if(x<0||x>W||y<0||y>H){const fits=v=>{const{lat:a,lon:o}=VIEWS[v];return lat>=a[0]&&lat<=a[1]&&lon>=o[0]&&lon<=o[1]};view=['core','morris'].find(fits)||'all';document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));draw();renderList();[x,y]=P(lat,lon)}
+  void W;void H;
   Z.focus(x,y);
   document.getElementById('map').scrollIntoView({block:window.innerWidth<=900?'center':'nearest',behavior:'smooth'})}
 function all(){draw();renderList();renderRatList();renderCM()}
@@ -637,6 +665,10 @@ const Z=(()=>{
   /* ZMAX: the closest zoom, as a multiple of the starting view. EDGE: how far past its edge the map may be
      moved, as a share of the view (a little, so an edge place can still be brought toward the middle). */
   const ZMAX=15,EDGE=.12;
+  /* The whole map: both research regions and the land between them. The map opens on Northern New Jersey & New York
+     (base, 100%) and can be zoomed out past it, and moved anywhere inside this box. */
+  const WORLD=()=>{const a=P(WORLDLL.lat[1],WORLDLL.lon[0]),b=P(WORLDLL.lat[0],WORLDLL.lon[1]);return[a[0],a[1],b[0]-a[0],b[1]-a[1]]};
+  const maxW=()=>{const[,,ww,wh]=WORLD();return Math.max(base[2],ww,wh*base[2]/base[3])};
   /* Detail levels. Tier 1 is the county overview; tier 2 (the detailed historical map with its lettered markers)
      begins exactly when the overview gives way, so the markers arrive with the detailed map; tier 3 adds each
      place's name and dates, one press of + further in; tier 4 lets record labels search further for room.
@@ -649,12 +681,16 @@ const Z=(()=>{
   /* Markers and labels keep one size on screen once the map is magnified past MARK_PX (screen pixels per map
      unit): the map grows beneath them, so neighbouring places separate as you zoom in. Only the drawn size is
      changed (a CSS scale about each marker's own centre); no position is altered. */
-  const MARK_PX=1.33;let zsLast=1,settleT=0;
+  const MARK_PX=1.33;let zsLast=1,settleT=0,ovLast=1;
+  /* the map's size can settle after the first drawing (a phone's layout): draw the view again at the new size */
+  try{new ResizeObserver(()=>{if(base&&svg.clientWidth)render(vb||base)}).observe(svg)}catch(e){}
   function zsFor(v){const w=svg.clientWidth||1000,h=svg.clientHeight||773;const ppu=Math.min(w/v[2],h/v[3]);return Math.min(1,MARK_PX/ppu)}
   function render(v){svg.setAttribute('viewBox',v.map(n=>+n.toFixed(3)).join(' '));
     const k=ke(v);ov=ov?k<TOV+.03:k<TOV-.03;svg.classList.toggle('zov',ov);
     const zs=zsFor(v);window.ZS=zs;svg.style.setProperty('--zs',zs.toFixed(4));
-    lvl.textContent=Math.round(base[2]/v[2]*100)+'%';document.getElementById('zout').disabled=!vb;document.getElementById('zin').disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01;svg.classList.toggle('zoomed',!!vb);
+    lvl.textContent=Math.round(base[2]/v[2]*100)+'%';document.getElementById('zout').disabled=v[2]>=maxW()-.5;
+    {const cw=svg.clientWidth,ch=svg.clientHeight;if(cw&&ch)svg.style.setProperty('--ok',(1/Math.min(cw/v[2],ch/v[3])).toFixed(4))}svg.classList.toggle('zout',v[2]>base[2]*1.12);
+    if(window.BASEMAP)BASEMAP.sync(v);if(typeof window.onMapView==='function')window.onMapView(v,base);document.getElementById('zin').disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01;svg.classList.toggle('zoomed',!!vb);
     const was=tier;tier=tierFor(k);svg.classList.toggle('zlo',tier===1);svg.classList.toggle('zmid',tier<3);svg.classList.toggle('zfar',tier>=4);
     /* a new tier means a different set of labels is on the map, so lay them out again */
     if(was!==tier&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}
@@ -664,16 +700,19 @@ const Z=(()=>{
   function settle(){if(animId||drag||pinch)return;
     if(view!=='all'&&base){const v=vb||base,{W,H:HH}=VIEWS[view],m=.04*v[2];
       if(v[0]<-m||v[1]<-m||v[0]+v[2]>W+m||v[1]+v[3]>HH+m){view='all';draw();if(typeof renderList==='function')renderList();return}}
-    const zs=window.ZS||1;if(Math.abs(Math.log(zs/zsLast))>.1&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}}
+    const zs=window.ZS||1;if(Math.abs(Math.log(zs/zsLast))>.1&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}
+    /* zoomed out past the opening view: the overview's names are laid out again for the new scale */
+    const ow=Math.max(base[2],(vb||base)[2]);if(Math.abs(Math.log(ow/ovLast))>.05&&typeof OVW!=='undefined'&&OVW){ovLast=ow;OVW.render()}}
   function show(){stopAnim();render(vb||base)}
   function tick(ts){if(!aStart)aStart=ts;const t=Math.min(1,(ts-aStart)/aDur),e=1-Math.pow(1-t,3);
     render([0,1,2,3].map(i=>aFrom[i]+(aTo[i]-aFrom[i])*e));
     if(t<1)animId=requestAnimationFrame(tick);else{animId=null;render(aTo)}}
   function animateTo(target,dur){stopAnim();aFrom=rd();aTo=target;aStart=0;aDur=dur||220;animId=requestAnimationFrame(tick)}
-  const clampW=w=>Math.max(base[2]/ZMAX,Math.min(base[2],w));
-  /* the one place a view is limited: width first, then position for that width; the full width is the start view */
-  function fit(x,y,w){const[bx,by,bw,bh]=base;w=clampW(w);if(w>=bw-.5)return null;const h=w*bh/bw,mx=w*EDGE,my=h*EDGE;
-    return[Math.max(bx-mx,Math.min(bx+bw-w+mx,x)),Math.max(by-my,Math.min(by+bh-h+my,y)),w,h]}
+  const clampW=w=>Math.max(base[2]/ZMAX,Math.min(maxW(),w));
+  /* the one place a view is limited: width first, then position for that width, inside the whole map; null = the start view */
+  function fit(x,y,w){const[bx,by,bw,bh]=base;w=clampW(w);const h=w*bh/bw,[wx,wy,ww,wh]=WORLD(),mx=w*EDGE,my=h*EDGE;
+    x=w>=ww?wx+(ww-w)/2:Math.max(wx-mx,Math.min(wx+ww-w+mx,x));y=h>=wh?wy+(wh-h)/2:Math.max(wy-my,Math.min(wy+wh-h+my,y));
+    if(Math.abs(w-bw)<.5&&Math.abs(x-bx)<.5&&Math.abs(y-by)<.5)return null;return[x,y,w,h]}
   let autoAt=0;
   function set(n,anim,dur){vb=fit(n[0],n[1],n[2]);if(anim===false){stopAnim();render(vb||base)}else animateTo(vb||base,dur)}
   function nudge(fx,fy){const[x,y,w,h]=vb||base;set([x+fx*w,y+fy*h,w],false)}
@@ -759,7 +798,10 @@ const Z=(()=>{
   function zoomTo(x,y,f){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=Math.min(bw,VIEWS[view].W*f);set([x-w/2,y-w*bh/bw/2,w],true,280)}
   /* zoom to a place at a given zoom % (of the starting view), the same in every frame */
   function zoomToPct(x,y,pct){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=bw*100/pct;set([x-w/2,y-w*bh/bw/2,w],true,280)}
-  return{sync,focus,zoomTo,zoomToPct,reset:()=>{vb=null;animateTo(base,280)}};
+  /* show a lat/lon box (a region shortcut), as large as fits the map's shape */
+  function goBox(lat,lon,dur){const a=P(lat[1],lon[0]),b=P(lat[0],lon[1]),[,,bw,bh]=base;let w=b[0]-a[0],h=b[1]-a[1];
+    if(w/h<bw/bh)w=h*bw/bh;const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;autoAt=performance.now();set([cx-w/2,cy-w*bh/bw/2,w],dur!==0,dur||520)}
+  return{sync,focus,zoomTo,zoomToPct,goBox,view:()=>vb||base,home:()=>base,reset:()=>{vb=null;animateTo(base,280)}};
 })();
 
 /* ---- Label declutter -------------------------------------------------------
@@ -1432,7 +1474,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.sortseg button[
    original and the computed value of the properties the map actually uses is written onto
    each node, which also preserves what is hidden at the current zoom. The viewBox, the
    coordinates and the data are untouched: this only photographs what is already drawn. */
-const SHOT_PROPS=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','display','visibility','font-family','font-size','font-weight','font-style','text-anchor','dominant-baseline','letter-spacing','paint-order'];
+const SHOT_PROPS=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','display','visibility','font-family','font-size','font-weight','font-style','text-anchor','dominant-baseline','letter-spacing','paint-order','transform','transform-origin','transform-box'];
 function mapShot(){
   const svg=document.getElementById('map');if(!svg)return;
   const btn=document.getElementById('zshot'),was=btn?btn.querySelector('span').textContent:'';
@@ -1442,7 +1484,7 @@ function mapShot(){
     const src=[svg,...svg.querySelectorAll('*')],dst=[clone,...clone.querySelectorAll('*')];
     for(let i=0;i<src.length;i++){
       const cs=getComputedStyle(src[i]);let out='';
-      SHOT_PROPS.forEach(k=>{const v=cs.getPropertyValue(k);if(v&&v!=='none'||k==='display'&&v==='none')out+=k+':'+v+';'});
+      SHOT_PROPS.forEach(k=>{const v=cs.getPropertyValue(k);if(v&&v!=='none'||(k==='display'||k==='fill')&&v==='none')out+=k+':'+v+';'});
       dst[i].setAttribute('style',out);
     }
     const r=svg.getBoundingClientRect(),w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));
@@ -1453,14 +1495,18 @@ function mapShot(){
     const vb=(svg.getAttribute('viewBox')||'0 0 1000 773').split(/[\s,]+/).map(Number);
     bg.setAttribute('x',vb[0]);bg.setAttribute('y',vb[1]);bg.setAttribute('width',vb[2]);bg.setAttribute('height',vb[3]);
     bg.setAttribute('fill',getComputedStyle(document.body).getPropertyValue('--paper').trim()||'#fff');
-    clone.insertBefore(bg,clone.firstChild);
+    /* with the base map, its picture goes under the SVG's instead of the plain backdrop */
+    const baseCv=window.BASEMAP&&BASEMAP.canvas&&BASEMAP.canvas();
+    /* copied now, while the engine's last frame is on its canvas */
+    let baseCopy=null;if(baseCv){try{baseCopy=document.createElement('canvas');baseCopy.width=baseCv.width;baseCopy.height=baseCv.height;baseCopy.getContext('2d').drawImage(baseCv,0,0)}catch(e){baseCopy=null}}
+    if(!baseCopy)clone.insertBefore(bg,clone.firstChild);
     const xml=new XMLSerializer().serializeToString(clone);
     const url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'}));
     const img=new Image();
     img.onload=()=>{
       const sc=Math.min(2,window.devicePixelRatio||1);
       const cv=document.createElement('canvas');cv.width=w*sc;cv.height=h*sc;
-      const cx=cv.getContext('2d');cx.scale(sc,sc);cx.drawImage(img,0,0,w,h);
+      const cx=cv.getContext('2d');cx.scale(sc,sc);if(baseCopy){try{cx.drawImage(baseCopy,0,0,w,h)}catch(e){}}cx.drawImage(img,0,0,w,h);
       URL.revokeObjectURL(url);
       cv.toBlob(b=>{
         if(!b){say('Could not save');setTimeout(()=>say(was),2500);return}
@@ -1902,7 +1948,11 @@ const OVW=(function(){
   const isOn=c=>c.s==='NY'?nyOn.has(c.n):(typeof cActive!=='function'||cActive(c.n));
   function render(){if(typeof OVG==='undefined'||!P)return;
     const old=svg.querySelector(':scope > g.ovw');if(old)old.remove();
-    const[bx,by,bw,bh]=ovBox(),sm=ovSmall(),g=el('g',{class:'ovw'+(sm?' ov-sm':'')});
+    let[bx,by,bw,bh]=ovBox();const sm=ovSmall(),g=el('g',{class:'ovw'+(sm?' ov-sm':'')});
+    /* zoomed out past the opening view (the whole map): names keep their size on screen and are placed for that view */
+    const bw0=bw;{const v=typeof Z!=='undefined'&&Z&&Z.view?Z.view():null;if(v&&v[2]>bw*1.02)[bx,by,bw,bh]=v}
+    /* far out, only the counties with records are named, and further out only their counts are shown */
+    const far=bw>bw0*1.3,vfar=bw>bw0*2.2;
     /* k = viewBox units per screen pixel at 100%, so text and lines keep one on-screen size on every screen */
     const k=bw/(svg.clientWidth||1000);g.style.setProperty('--ok',k.toFixed(3));
     el('rect',{x:bx-bw,y:by-bh,width:3*bw,height:3*bh,class:'ov-water'},g);
@@ -1917,14 +1967,14 @@ const OVW=(function(){
     (OVG.rv||[]).forEach(r=>el('path',{d:line(r.p),class:'ov-riv','stroke-width':(r.n==='Hudson'?4:2.6)*k},g));
     const rl=(la,lo,t,rot)=>{const[x,y]=P(la,lo);const e=el('text',{x,y,class:'ov-rivl','text-anchor':'middle',transform:rot?`rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})`:null},g);e.textContent=t};
     rl(41.36,-73.965,'Hudson R.',-80);rl(40.905,-74.175,'Passaic R.',0);rl(40.80,-75.155,'Delaware R.',-80);
-    STL.forEach(([la,lo,t])=>{const[x,y]=P(la,lo);const e=el('text',{x,y,class:'ov-st','text-anchor':'middle'},g);e.textContent=t});
+    if(!far)STL.forEach(([la,lo,t])=>{const[x,y]=P(la,lo);const e=el('text',{x,y,class:'ov-st','text-anchor':'middle'},g);e.textContent=t});
     /* county names (present-day), with the number of records for the counties this collection covers */
     let cnt={};try{cnt=SHELL.counts||{}}catch(e){}
-    OVG.c.forEach(c=>{if(!c.l)return;const ours=isOurs(c),on=ours&&isOn(c),n=ours?cnt['c:'+c.n]:null;
+    OVG.c.forEach(c=>{if(!c.l)return;const ours=isOurs(c),on=ours&&isOn(c),n=ours?cnt['c:'+c.n]:null;if(far&&!n)return;
       const[x,y]=P(c.l[0],c.l[1]),hw=(c.n.length*4+4)*k;if(x-hw<bx||x+hw>bx+bw||y<by+14*k||y>by+bh-(n?10:26)*k)return;
       /* the zoom box covers the top-left corner on wider screens: no county name under it */
       if(svg.clientWidth>720&&x-hw<bx+150*k&&y<by+240*k)return;
-      const pill=sm?null:PILL[c.n];if(sm&&!ours)return;if(sm&&PILL[c.n]&&!n)return;
+      const pill=sm||far?null:PILL[c.n];if(sm&&!ours)return;if(sm&&PILL[c.n]&&!n)return;
       const b=ours?el('g',{class:'ov-cty'+(on?'':' ov-off'),tabindex:0,role:'button','data-c':c.n,'aria-label':`${c.n} County${c.s==='NY'?', New York':''}: ${n?n+' record'+(n>1?'s':''):'no records yet'}. Show on the map`},g):g;
       if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?30:18)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6.6*k+(n?26:16)*k;
         el('path',{d:`M${x.toFixed(1)},${y.toFixed(1)}L${px.toFixed(1)},${py.toFixed(1)}`,class:'ov-lead'},b);el('circle',{cx:x,cy:y,r:2.6*k,class:'ov-dot'},b);
@@ -1933,7 +1983,7 @@ const OVW=(function(){
         lines.forEach((l,i)=>{const s=el('text',{x:tx,y:py+(10.5+i*11)*k,class:'ov-ps','text-anchor':'middle'},b);s.textContent=l});
         if(n){const nt=el('text',{x:px+ww/2-9*k,y:py+4*k,class:'ov-pn','text-anchor':'middle'},b);nt.textContent=n}
         return}
-      const t=el('text',{x,y:y+5*k,class:'ov-cn'+(ours?'':' ov-other'),'text-anchor':'middle'},b);t.textContent=c.n;
+      const t=el('text',{x,y:y+5*k,class:'ov-cn'+(ours?'':' ov-other'),'text-anchor':'middle'},b);t.textContent=vfar?'':c.n;
       if(n){const tw=c.n.length*7.4*k,w=(String(n).length*7+12)*k;el('rect',{x:x-w/2,y:y+11*k,width:w,height:17*k,rx:8.5*k,class:'ov-n'},b);
         const nt=el('text',{x,y:y+23.5*k,class:'ov-nt','text-anchor':'middle'},b);nt.textContent=n;void tw}});
     svg.insertBefore(g,svg.firstChild)}

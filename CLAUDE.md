@@ -30,9 +30,12 @@ just sections                # store the section names the running site shows (a
   `app.js` runs unchanged. This is what gives exact parity with the original page.
 - `frontend/app.js` and `frontend/index.html` are now source code (edited for: research from the
   server, no admin UI, the MCP App hook `window.__oftResearch`). Re-running `just split` overwrites them.
-- **Two map regions.** Northern NJ & NY (`#map`, everything above) and the Upper Susquehanna & Southern Finger Lakes
-  (`frontend/region2.js` + `frontend/region2-map.js`, its own `#map2`; see `docs/region2.md`). Region 2 code must not
-  change what `#map` draws.
+- **One continuous map.** `#map` is drawn in Web Mercator (`proj`/`unproj`, `MERC_S` in `app.js`) over a fixed frame
+  (FRAMEMAX). Under it, `frontend/basemap-map.js` draws a MapLibre GL JS base map (vendored at `frontend/vendor/`, served
+  as `/maplibre-gl.js`; no key, no other host) from `frontend/basemap.js` (Census 2020 counties, `tools/basemap_geo.py`).
+  The base takes no input; it follows the SVG's viewBox. Without WebGL the map is drawn as before. The Upper Susquehanna
+  region (`frontend/region2.js`, `region2-lines.js`, `region2-map.js`; see `docs/region2.md`) is drawn into `g.r2` of
+  the same `#map`; the region buttons are shortcuts to views.
 - **Key order matters.** `dataset.value` is `json`, not `jsonb`, and serde_json has `preserve_order`;
   the page iterates object keys. Do not change either.
 - **Records are rows.** `record` holds one row per entry of the record lists (TLR, D, RATS,

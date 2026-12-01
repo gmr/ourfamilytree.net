@@ -251,6 +251,7 @@ async fn serve(pool: PgPool) -> Result<(), Error> {
         .route("/about", get(site::index))
         .route("/app.js", get(site::app_js))
         .route("/data.js", get(site::data_js))
+        .route("/maplibre-gl.js", get(site::maplibre_js))
         .route("/health", get(site::health))
         .route(
             "/.well-known/oauth-protected-resource",

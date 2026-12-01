@@ -16,15 +16,18 @@ use crate::AppState;
 pub type Cached = (Arc<str>, Arc<str>);
 
 pub const INDEX_HTML: &str = include_str!("../../../frontend/index.html");
-/// The page script: the overview map geometry (frontend/overview.js, `const OVG`), the township lines
+/// The page script: the overview map geometry (frontend/overview.js, `const OVG`), the base map under both regions
+/// (frontend/basemap.js, `const BASEG`), the township lines
 /// about 1830 for Passaic, Bergen, Union and Sussex (frontend/townships.js, `const TWX`), the second region's
 /// base map (frontend/region2.js, `const R2G`) and its lines about 1830 (frontend/region2-lines.js, `const R2L`), app.js, then the second region's map (frontend/region2-map.js).
 pub const APP_JS: &str = concat!(
     include_str!("../../../frontend/overview.js"),
+    include_str!("../../../frontend/basemap.js"),
     include_str!("../../../frontend/townships.js"),
     include_str!("../../../frontend/region2.js"),
     include_str!("../../../frontend/region2-lines.js"),
     include_str!("../../../frontend/app.js"),
+    include_str!("../../../frontend/basemap-map.js"),
     include_str!("../../../frontend/region2-map.js")
 );
 const SCRIPTS: &str = "<script src=\"data.js\"></script>\n<script src=\"app.js\"></script>";
@@ -103,6 +106,20 @@ pub async fn app_js() -> impl IntoResponse {
             (header::CACHE_CONTROL, "no-cache"),
         ],
         APP_JS,
+    )
+}
+
+/// The map engine (MapLibre GL JS 4.7.1, 3-Clause BSD, frontend/vendor/), served from this site so no other host is
+/// needed. If it cannot load or the browser has no WebGL, the map is drawn as before, without the base map.
+const MAPLIBRE_JS: &str = include_str!("../../../frontend/vendor/maplibre-gl.js");
+
+pub async fn maplibre_js() -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+            (header::CACHE_CONTROL, "public, max-age=86400"),
+        ],
+        MAPLIBRE_JS,
     )
 }
 
