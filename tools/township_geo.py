@@ -184,6 +184,65 @@ a('Shrewsbury',*O('Shrewsbury Township','Shrewsbury Borough','Tinton Falls Borou
 u(['Freehold','Middletown','Shrewsbury'],*O('Colts Neck Township'))
 u(['Freehold','Upper Freehold','East Windsor'],*O('Millstone Township'))   # Snyder p. 182: 1847 Monroe land
 u(['Freehold','Upper Freehold'],*O('Roosevelt Borough'))
+
+# ---- New York (14 counties). Shapes: Census 2020 county subdivisions (cb_2020_36_cousub_500k). Keys 'NY:<County>:<name>'.
+# Sources: French, Gazetteer of the State of New York (1860), via genealogy.bio page transcriptions, and Wikipedia
+# (secondary) for changes after 1860; see docs/townships-1830.md. 1830 town keys carry ' (NY)'.
+NYT={}
+def na(twp,county,*m):
+    for x in m:T['NY:%s:%s'%(county,x)]=twp+' (NY)';PAR[twp+' (NY)']={twp+' (NY)'};NYT[twp+' (NY)']=1
+def nu(parents,county,*m):
+    for x in m:k='U:NY:%s:%s'%(county,x);T['NY:%s:%s'%(county,x)]=k;PAR[k]={p if p.startswith('?') else p+' (NY)' for p in parents}
+# Orange (French pp. 504-511; Wikipedia for Highlands, Tuxedo, Woodbury, Palm Tree, Newburgh city)
+for x in ['Blooming Grove','Cornwall','Crawford','Deerpark','Goshen','Hamptonburgh','Minisink','Monroe','Montgomery','Mount Hope','New Windsor','Newburgh','Wallkill','Warwick']:na(x,'Orange',x+' town')
+na('Newburgh','Orange','Newburgh city');na('Minisink','Orange','Greenville town','Wawayanda town');na('Cornwall','Orange','Highlands town')
+na('Monroe','Orange','Tuxedo town','Woodbury town','Palm Tree town');na('Deerpark','Orange','Port Jervis city')   # French p. 506: Port Jervis village in Deerpark
+nu(['Goshen','Warwick','Blooming Grove','Monroe'],'Orange','Chester town')   # French p. 505
+nu(['Wallkill','?Middletown'],'Orange','Middletown city')   # city 1888; land beyond the 1860 village (Wallkill) not given
+# Rockland (Wikipedia: Stony Point 1865 from Haverstraw)
+for x in ['Clarkstown','Haverstraw','Orangetown','Ramapo']:na(x,'Rockland',x+' town')
+na('Haverstraw','Rockland','Stony Point town')
+# Putnam (French pp. 540-543: Putnam Valley 1839 from Philipstown)
+for x in ['Carmel','Kent','Patterson','Philipstown','Southeast']:na(x,'Putnam',x+' town')
+na('Philipstown','Putnam','Putnam Valley town')
+# Dutchess (French pp. 269-277; Wikipedia: Wappinger 1875 and Beacon 1913 from Fishkill)
+for x in ['Amenia','Beekman','Clinton','Dover','Fishkill','Hyde Park','LaGrange','Milan','North East','Pawling','Pine Plains','Pleasant Valley','Poughkeepsie','Red Hook','Rhinebeck','Stanford','Union Vale','Washington']:na(x,'Dutchess',x+' town')
+na('Fishkill','Dutchess','East Fishkill town','Wappinger town','Beacon city');na('Poughkeepsie','Dutchess','Poughkeepsie city')
+# Ulster (French pp. 662-668; Wikipedia: Ulster town 1879 from Kingston)
+for x in ['Hurley','Kingston','Marbletown','Marlborough','Plattekill','Rochester','Shandaken','Shawangunk','Wawarsing']:na(x,'Ulster',x+' town')
+na('Kingston','Ulster','Kingston city','Ulster town')   # French p. 663: Kingston and Rondout villages in Kingston town
+na('Shandaken','Ulster','Denning town','Hardenburgh town');na('New Paltz','Ulster','Lloyd town')
+nu(['Saugerties','Kingston'],'Ulster','Saugerties town')                # 1832 part of Kingston annexed
+nu(['Esopus','New Paltz'],'Ulster','Esopus town','New Paltz town')       # 1842 exchange, direction unclear
+nu(['Olive','Woodstock','Hurley'],'Ulster','Olive town','Woodstock town')  # 1853 exchanges
+nu(['Marbletown','New Paltz','Hurley'],'Ulster','Rosendale town')
+nu(['Rochester','New Paltz','Shawangunk'],'Ulster','Gardiner town')
+# Sullivan (French pp. 642-648)
+for x in ['Bethel','Cochecton','Lumberland','Mamakating','Neversink','Rockland']:na(x,'Sullivan',x+' town')
+na('Fallsburgh','Sullivan','Fallsburg town');na('Lumberland','Sullivan','Highland town','Tusten town')
+nu(['Liberty','Thompson'],'Sullivan','Liberty town','Thompson town','Callicoon town','Fremont town')   # 1842: "Callicoon and a part of Thompson were taken off"
+nu(['Thompson','Mamakating'],'Sullivan','Forestburgh town')
+na('Cochecton','Sullivan','Delaware town')   # 1869 from Cochecton (Wikipedia, secondary)
+# Westchester (French pp. 697-708; Wikipedia for the cities and Mount Kisco)
+for x in ['Bedford','Cortlandt','Eastchester','Greenburgh','Harrison','Mamaroneck','Mount Pleasant','New Rochelle','North Castle','North Salem','Pelham','Pound Ridge','Rye','Scarsdale','Somers','White Plains','Yonkers','Yorktown']:na(x,'Westchester',x+' town')
+for t,c in [('Mount Pleasant','Ossining town'),('Eastchester','Mount Vernon city'),('New Rochelle','New Rochelle city'),('Rye','Rye city'),('Cortlandt','Peekskill city'),('Yonkers','Yonkers city'),('White Plains','White Plains city')]:na(t,'Westchester',c)
+nu(['South Salem','North Salem'],'Westchester','Lewisboro town')   # 1844 part of North Salem annexed; 1830 name South Salem
+nu(['New Castle','Somers'],'Westchester','New Castle town')        # 1846 part of Somers annexed
+nu(['Bedford','New Castle'],'Westchester','Mount Kisco town')
+# New York City: one shape per borough, so no line is drawn inside them
+nu(['Westchester','Yonkers','Eastchester','Pelham'],'Bronx','Bronx borough')   # 1874, 1895 annexations
+na('New York','New York','Manhattan borough')
+nu(['Brooklyn','Bushwick','Flatbush','Flatlands','Gravesend','New Utrecht'],'Kings','Brooklyn borough')
+nu(['Newtown','Flushing','Jamaica','Hempstead'],'Queens','Queens borough')     # 1898: Rockaway part of Hempstead
+nu(['Castleton','Northfield','Southfield','Westfield'],'Richmond','Staten Island borough')
+# Long Island: Nassau formed 1899 from Hempstead, North Hempstead, Oyster Bay
+for x in ['Hempstead','North Hempstead','Oyster Bay']:na(x,'Nassau',x+' town')
+nu(['?Glen Cove'],'Nassau','Glen Cove city');nu(['?Long Beach'],'Nassau','Long Beach city')   # parents not stated in the sources read
+for x in ['Brookhaven','East Hampton','Islip','Riverhead','Shelter Island','Smithtown','Southampton','Southold']:na(x,'Suffolk',x+' town')
+na('Huntington','Suffolk','Babylon town')
+nu(['Huntington','Oyster Bay'],'Suffolk','Huntington town')   # 1886 Lloyd's Neck from Oyster Bay
+nu(['?Poospatuck'],'Suffolk','Poospatuck Reservation');nu(['?Shinnecock'],'Suffolk','Shinnecock Reservation')
+NYC={'005':'Bronx','061':'New York','047':'Kings','081':'Queens','085':'Richmond','059':'Nassau','103':'Suffolk','071':'Orange','087':'Rockland','079':'Putnam','119':'Westchester','027':'Dutchess','111':'Ulster','105':'Sullivan'}
 ALL={'PASSAIC','BERGEN','UNION','SUSSEX','ESSEX','MORRIS','WARREN','SOMERSET','HUNTERDON','MERCER','MIDDLESEX','MONMOUTH'}
 GENERIC=set()   # neighbours drawn only as "the county" (their own townships are not drawn)
 NEW={'Pompton','Hackensack','New Barbadoes','Harrington','Franklin','Saddle River','Lodi','Elizabeth','Union','Rahway','Westfield','Springfield','New Providence',
@@ -195,6 +254,7 @@ NEW={'Pompton','Hackensack','New Barbadoes','Harrington','Franklin','Saddle Rive
      'Alexandria','Amwell','Bethlehem','Kingwood','Lebanon','Readington','Tewksbury','Hopewell','Lawrence','Trenton','Nottingham',
      'East Windsor','West Windsor','Woodbridge','Piscataway','Perth Amboy','New Brunswick','North Brunswick','South Brunswick','South Amboy',
      'Middletown','Freehold','Upper Freehold','Howell','Shrewsbury'}
+NEW|={x for v in PAR.values() for x in v if x.endswith(' (NY)')}
 # labels drawn by TWX (Morris and Essex names are already on the map as TWPL; some phase-1 names ride on record circles)
 LABEL={'Pompton','Hackensack','New Barbadoes','Harrington','Lodi','Elizabeth','Union','Rahway','Newton','Frankford','Byram',
        'Montague','Sandyston','Stillwater','Vernon','Walpack','Wantage','Bergen','Washington',
@@ -228,11 +288,28 @@ for f in d['features']:
         else:t='?'+c;PAR[t]={t}
     G.setdefault(t,[]).append(g)
     if c in COUNTY_LAB:CG.setdefault(c,[]).append(g)
+import os
+NYK=set();UCO={}
+if os.environ.get('NYSHP'):
+    import shapefile
+    r=shapefile.Reader(os.environ['NYSHP']);fl=[x[0] for x in r.fields[1:]]
+    for sr in r.iterShapeRecords():
+        p=dict(zip(fl,sr.record))
+        if p['COUNTYFP'] not in NYC:continue
+        k='NY:%s:%s'%(NYC[p['COUNTYFP']],p['NAMELSAD'])
+        if k not in T:raise SystemExit('unassigned '+k)
+        t=T[k];G.setdefault(t,[]).append(shape(sr.shape.__geo_interface__).buffer(0));NYK.add(t);UCO.setdefault(t,set()).add(NYC[p['COUNTYFP']])
 U={t:unary_union(v).buffer(0) for t,v in G.items()}
 riv=[LineString([(q[1],q[0]) for q in r]) for r in json.load(open(rivf))]
 RIV=unary_union(riv).buffer(0.0028)          # about 300 m: an edge this close to a drawn river is the river
 def blocked(A,B):
     PA,PB=PAR[A],PAR[B]
+    if (A in NYK)!=(B in NYK):return True      # state line: drawn by the map itself
+    if A in NYK and B in NYK:                  # lines in open water: the Hudson, East and Harlem Rivers, Peconic Bay
+        ca,cb=UCO[A],UCO[B];E,W={'Dutchess','Putnam','Westchester','Bronx','New York'},{'Ulster','Orange','Rockland'}
+        if (ca<=E and cb<=W) or (ca<=W and cb<=E):return True
+        if ca|cb in ({'Bronx','Queens'},{'New York','Kings'},{'New York','Queens'},{'New York','Bronx'},{'Kings','Queens'}):return True   # Kings-Queens line redrawn 1915, 1925
+        if 'Shelter Island (NY)' in (A,B):return True
     if PA&PB:return True                      # the line could run through land whose 1830 township is unknown
     if not (PA|PB)&NEW:return True
     if any(p.startswith('?') for p in PA|PB):return True
@@ -256,12 +333,25 @@ for i,A in enumerate(names):
 # label points moved off the map's own labels (Highlands note, New Jersey - New York line); each must stay inside
 CLAB_AT={'SOMERSET':(40.585,-74.70),'MONMOUTH':(40.33,-74.24),'HUDSON':(40.70,-74.085)}   # clear of the map's own notes and rivers
 MOVE={}
-LAB_AT={'Franklin (Somerset)':(40.545,-74.535),'Hillsborough':(40.475,-74.66),'Newton':(41.115,-74.765),'Vernon':(41.165,-74.53),'Stillwater':(41.04,-74.87)}
+LAB_AT={'Monroe (NY)':(41.33,-74.17),'Franklin (Somerset)':(40.545,-74.535),'Hillsborough':(40.475,-74.66),'Newton':(41.115,-74.765),'Vernon':(41.165,-74.53),'Stillwater':(41.04,-74.87)}
 from shapely.geometry import Point
 labs=[]
 LAB_UNIT={'Frankford':'U:SUSSEX:Frankford Township','Walpack':'U:SUSSEX:Walpack Township','Elizabeth':'U:UNION:Elizabeth City','Union':'U:UNION:Union Township',
           'Mansfield':'U:WARREN:Mansfield Township','Oxford':'U:WARREN:Oxford Township','Franklin (Somerset)':'U:SOMERSET:Franklin Township',
           'South Brunswick':'U:MIDDLESEX:South Brunswick Township','Bethlehem':'U:HUNTERDON:Bethlehem Township'}   # label the 1830 name in its namesake land
+NYPT={'Brooklyn':(40.693,-73.990),'Bushwick':(40.705,-73.925),'Flatbush':(40.645,-73.958),'Flatlands':(40.620,-73.925),'Gravesend':(40.595,-73.975),
+      'New Utrecht':(40.615,-74.010),'Newtown':(40.735,-73.880),'Flushing':(40.760,-73.810),'Jamaica':(40.695,-73.790),'Castleton':(40.630,-74.105),
+      'Northfield':(40.620,-74.165),'Southfield':(40.585,-74.090),'Westfield':(40.525,-74.200),'Westchester':(40.845,-73.855)}   # approximate places
+LAB_UNIT['Huntington (NY)']='U:NY:Suffolk:Huntington town'
+for t in sorted({x for v in PAR.values() for x in v if x.endswith(' (NY)')}):
+    b=t[:-5];LABEL.add(t)
+    if t in U or t in LAB_UNIT:continue
+    if b in NYPT:
+        k=[k for k in U if k.startswith('U:') and t in PAR[k]][0];LAB_UNIT[t]=k;LAB_AT[t]=NYPT[b];continue
+    k=[k for k in U if k.startswith('U:NY:') and t in PAR[k] and k.split(':')[-1].rsplit(' ',1)[0]==b]
+    if k:LAB_UNIT[t]=k[0]
+    elif b=='South Salem':LAB_UNIT[t]='U:NY:Westchester:Lewisboro town'
+    else:print('no label place for',t)
 for t in sorted(LABEL):
     if t not in U and t not in LAB_UNIT:continue
     g=U[LAB_UNIT[t]] if t in LAB_UNIT else U[t]

@@ -308,3 +308,35 @@ the tables above, this list is what the map uses. Page numbers are Snyder's prin
 - Monmouth: Matawan undivided Middletown/South Amboy (1939; pp. 169, 182); Belmar and Avon undivided Howell/Shrewsbury
   (p. 178); Millstone adds East Windsor (1847; p. 182).
 - Confirmed by Snyder: each county's list of 1830 townships; the remaining assignments.
+
+## New York (14 counties, added 1 Dec 2026)
+
+Shapes: U.S. Census Bureau 2020 cartographic county subdivisions, `cb_2020_36_cousub_500k`
+(https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_36_cousub_500k.zip). Run the generator with
+`NYSHP=<path to cb_2020_36_cousub_500k>`. Lines between New York and New Jersey are not drawn (the map draws the state
+line), nor lines in open water (Hudson, East and Harlem Rivers, Peconic Bay round Shelter Island).
+
+Main source: J. H. French, *Gazetteer of the State of New York* (1860), read in the page transcriptions at
+genealogy.bio (`https://genealogy.bio/reference/New_York/new_york<page>.html`, printed page = number in the URL) and,
+for Putnam, https://sites.rootsweb.com/~nyputnam/FrenchPut.htm (pp. 540-543). Changes after 1860 come from Wikipedia
+(**secondary**) and the NYG&B page https://newyorkfamilyhistory.org/blog/five-borough-city-old-cities-towns-and-villages-came-together-form-greater-new-york .
+Also used: https://www.wikiwand.com/en/articles/Timeline_of_town_creation_in_the_Hudson_Valley ,
+https://www.wikiwand.com/en/articles/Timeline_of_town_creation_in_Downstate_New_York ,
+https://sites.rootsweb.com/~nyqueen2/History.htm (secondary).
+
+| County | 1830 towns | Later towns and cities (land from) | Left undivided (no line inside or along shared edges) |
+|---|---|---|---|
+| Orange (French pp. 504-511) | Blooming Grove, Cornwall, Crawford, Deerpark, Goshen, Hamptonburgh (Apr 1830), Minisink, Monroe, Montgomery, Mount Hope (Calhoun), New Windsor, Newburgh, Wallkill, Warwick | Greenville 1853, Wawayanda 1849 (Minisink); Highlands 1872 (Cornwall, [Wikipedia](https://en.wikipedia.org/wiki/Highlands,_New_York)); Tuxedo 1890, Woodbury 1889, Palm Tree 2019 (Monroe, [Wikipedia](https://en.wikipedia.org/wiki/Tuxedo,_New_York), [Woodbury](https://en.wikipedia.org/wiki/Woodbury,_Orange_County,_New_York), [Palm Tree](https://en.wikipedia.org/wiki/Palm_Tree,_New_York)); Newburgh city 1865 (Newburgh, [Wikipedia](https://en.wikipedia.org/wiki/Newburgh,_New_York)); Port Jervis city (village in Deerpark, p. 506) | Chester 1845 (Goshen, Warwick, Blooming Grove, Monroe; p. 505); Middletown city 1888 (village in Wallkill, p. 510; city's other land not given) |
+| Rockland | Clarkstown, Haverstraw, Orangetown, Ramapo | Stony Point 1865 (Haverstraw, [Wikipedia](https://en.wikipedia.org/wiki/Stony_Point,_New_York)) | none |
+| Putnam (French pp. 540-543) | Carmel, Kent, Patterson, Philipstown, Southeast | Putnam Valley 1839 (Philipstown) | none |
+| Dutchess (French pp. 269-277) | Amenia, Beekman, Clinton, Dover, Fishkill, Hyde Park, LaGrange (Freedom), Milan, North East, Pawling, Pine Plains, Pleasant Valley, Poughkeepsie, Red Hook, Rhinebeck, Stanford, Union Vale, Washington | East Fishkill 1849 (Fishkill, p. 271); Wappinger 1875 and Beacon 1913 (Fishkill, [Wappinger](https://en.wikipedia.org/wiki/Wappinger,_New_York), [Beacon](https://en.wikipedia.org/wiki/Beacon,_New_York)); Poughkeepsie city 1854 (p. 274) | none |
+| Ulster (French pp. 662-668) | Esopus, Hurley, Kingston, Marbletown, Marlborough, New Paltz, Olive, Plattekill, Rochester, Saugerties, Shandaken, Shawangunk, Wawarsing, Woodstock | Lloyd 1845 (New Paltz); Denning 1849, Hardenburgh 1859 (Shandaken, Denning); Ulster 1879 (Kingston, [Wikipedia](https://en.wikipedia.org/wiki/Ulster,_New_York)); Kingston city 1872 (villages of Kingston and Rondout, both in Kingston town, p. 663) | Saugerties (1832 part of Kingston); Esopus and New Paltz (1842 exchange, direction unclear in the text); Olive and Woodstock (1853 exchanges with Hurley); Rosendale 1844 (Marbletown, New Paltz, Hurley); Gardiner 1853 (Rochester, New Paltz, Shawangunk) |
+| Sullivan (French pp. 642-648) | Bethel, Cochecton, Fallsburgh, Liberty, Lumberland, Mamakating, Neversink, Rockland, Thompson | Highland, Tusten 1853 (Lumberland); Delaware 1869 (Cochecton, [Wikipedia](https://en.wikipedia.org/wiki/Delaware,_New_York)) | Liberty, Thompson, Callicoon 1842, Fremont 1851 ("Callicoon and a part of Thompson were taken off" Liberty in 1842; who got the Thompson part is not said); Forestburgh 1837 (Thompson, Mamakating) |
+| Westchester (French pp. 697-708) | Bedford, Cortlandt, Eastchester, Greenburgh, Harrison, Mamaroneck, Mount Pleasant, New Castle, New Rochelle, North Castle, North Salem, Pelham, Pound Ridge, Rye, Scarsdale, Somers, South Salem (now Lewisboro), Westchester, White Plains, Yonkers, Yorktown | Ossining 1845 (Mount Pleasant, p. 704); Mount Vernon 1892 (Eastchester), New Rochelle city 1899, Rye city 1942, Peekskill 1940 (Cortlandt), Yonkers city 1872, White Plains city 1916 (Wikipedia, each city's article) | Lewisboro (1844 part of North Salem); New Castle (1846 part of Somers); Mount Kisco 1978 (Bedford, New Castle, [Wikipedia](https://en.wikipedia.org/wiki/Mount_Kisco,_New_York)); Bronx (Westchester town 1874/1895, Kingsbridge part of Yonkers 1874, parts of Eastchester and Pelham 1895) |
+| New York City | New York (Manhattan); Kings: Brooklyn, Bushwick, Flatbush, Flatlands, Gravesend, New Utrecht; Richmond: Castleton, Northfield, Southfield, Westfield | Queens borough 1898 (Newtown, Flushing, Jamaica, Rockaway part of Hempstead) | each borough is one census shape, so the 1830 towns are named (at approximate places) but no line is drawn inside a borough |
+| Nassau and Suffolk | Queens: Hempstead, North Hempstead, Oyster Bay; Suffolk: Brookhaven, East Hampton, Huntington, Islip, Riverhead, Shelter Island, Smithtown, Southampton, Southold | Babylon 1872 (Huntington) | Huntington (1886 Lloyd's Neck from Oyster Bay); Glen Cove and Long Beach cities and the two reservations (parents not stated in the sources read) |
+
+Not drawn: the Kings–Queens line (moved 1915 and 1925: https://forgotten-ny.com/?p=128567, secondary), Middletown city edges, and the Oyster Bay–Huntington line (Lloyd's Neck). Many 1788
+towns have no parent in French; they were towns before 1830, so only changes after 1830 matter here.
+
+Fresh review (1 Dec 2026): confirmed the Orange, Sullivan, Dutchess, Putnam and Westchester assignments against French; found the Kings–Queens line had moved (now left out) and Delaware's parent (Cochecton). Wikipedia says Stony Point came from Haverstraw; the Hudson Valley timeline's table layout suggests Orangetown, but the article text does not say so.
