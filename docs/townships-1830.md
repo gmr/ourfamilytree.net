@@ -1,7 +1,10 @@
-# Township lines about 1830: Passaic, Bergen, Union and Sussex
+# Township lines about 1830
 
-What the map's Township boundaries layer draws for these four counties, and where each line comes from.
-The Morris and Essex lines (stored map data, "Township line, c. 1830") are not changed.
+What the map's Township boundaries layer draws for Passaic, Bergen, Union and Sussex (first set, published
+1 Dec 2026) and Essex, Morris, Warren, Somerset and Hudson (second set), and where each line comes from.
+The second set redraws Morris and Essex the same way. The earlier sketched Morris and Essex lines (stored map data
+BOUNDS, "Township line, c. 1830") are not drawn while frontend/townships.js has `"b":1`, but they are not changed
+or deleted; the stored names (TWPL) are still shown, and record circles still use their stored points.
 
 ## Method
 
@@ -13,21 +16,26 @@ The Morris and Essex lines (stored map data, "Township line, c. 1830") are not c
    formation history (date and parent township). The formation histories come from the municipal articles on
    Wikipedia, which cite John P. Snyder, *The Story of New Jersey's Civil Boundaries, 1606-1968* (NJ Bureau of
    Geology and Topography, Bulletin 67, 1969), https://www.nj.gov/dep/njgs/enviroed/oldpubs/bulletin67.pdf.
-   **Secondary source:** Wikipedia was read, not Snyder; Snyder's county chapters (Bergen p. 75, Passaic p. 209,
-   Sussex p. 229, Union p. 237) could not be opened from the build workspace. Page numbers below are as cited by
+   **Secondary source:** Wikipedia was read, not Snyder; Snyder's county chapters (Bergen p. 75, Essex p. 125, Hudson p. 145,
+   Morris p. 191, Passaic p. 209, Somerset p. 221, Sussex p. 229, Union p. 237, Warren p. 245) could not be opened from the build workspace. Page numbers below are as cited by
    Wikipedia and have not been checked against the book.
 3. **Lines.** A line is drawn only where two 1830 townships meet along a present-day municipal line that is known
    to be the 1830 line. No line is drawn:
    - inside a present-day municipality formed from more than one 1830 township ("undivided" below), because no
-     source gives where the old line ran through it;
+     source gives where the old line ran through it; nor along its edge with any of those townships (it is drawn
+     against a township that was not one of its parents);
    - where the 1830 line was a river the map already draws (Hackensack, Saddle, Passaic, Pompton);
-   - along state lines, the Hudson, Newark Bay, and the Essex townships whose 1830 extent is not established here;
+   - along state lines, the Hudson, Newark Bay;
    - where the line may have moved since 1830 (Hardyston-Vernon: the sources disagree about an 1852 change;
-     Rahway-Woodbridge, 1858);
-   - where the stored Essex drawing already has the line (Springfield's line with Livingston and Orange).
+     Rahway-Woodbridge, 1858; Chester-Washington, Chester gained Washington land in 1840 and 1853;
+     Montgomery-Princeton, changed when Mercer County was formed in 1838).
+   Hunterdon, Middlesex and Mercer are drawn only as whole counties (their townships are not drawn).
 4. **Labels** are placed inside each township's assigned land. Names already on the map, or carried by a township's
-   record circle (Saddle River, Springfield, Acquackanonk, Pequannock, Franklin, Westfield, New Providence,
-   Hardyston), are not repeated.
+   record circle (the stored Morris and Essex names, Saddle River, Springfield, Acquackanonk, Pequannock, Franklin,
+   Westfield, New Providence, Hardyston), are not repeated. The stored name Jefferson lay just inside today's Sparta,
+   so it is shown inside Jefferson Township instead (stored point unchanged; no record circle uses it). The stored
+   name Paterson (Paterson Township, 1831) is kept; its sketched line is no longer drawn. County names added:
+   WARREN CO., SOMERSET CO., BERGEN (NOW HUDSON).
 
 Positions are approximate, like the rest of the historical map (rivers there are schematic).
 
@@ -102,6 +110,78 @@ County history: https://ucnj.org/county-clerk/history-of-union-county/ (gives Sp
 | Green | undivided: Green, plus land added from Newton in 1853 | https://en.wikipedia.org/wiki/Green_Township,_Sussex_County,_New_Jersey |
 | Hamburg | undivided: in Vernon 1793-1852, then Hardyston (Hamburg article; the Vernon article says Vernon's borders have not changed since 1793) | https://en.wikipedia.org/wiki/Hamburg,_New_Jersey , https://en.wikipedia.org/wiki/Vernon_Township,_New_Jersey |
 
+## Essex County (1830 townships)
+
+| Today | 1830 township | Source |
+|---|---|---|
+| Belleville, Bloomfield, Glen Ridge, Nutley | Bloomfield (1812 from Newark) | https://en.wikipedia.org/wiki/Bloomfield,_New_Jersey , https://en.wikipedia.org/wiki/Belleville,_New_Jersey , https://en.wikipedia.org/wiki/Glen_Ridge,_New_Jersey , https://en.wikipedia.org/wiki/Nutley,_New_Jersey |
+| Caldwell, Cedar Grove, Essex Fells, Fairfield, North Caldwell, Verona, West Caldwell | Caldwell (1798) | https://en.wikipedia.org/wiki/Caldwell,_New_Jersey , https://en.wikipedia.org/wiki/Cedar_Grove,_New_Jersey , https://en.wikipedia.org/wiki/Essex_Fells,_New_Jersey , https://en.wikipedia.org/wiki/Fairfield_Township,_Essex_County,_New_Jersey , https://en.wikipedia.org/wiki/North_Caldwell,_New_Jersey , https://en.wikipedia.org/wiki/Verona,_New_Jersey , https://en.wikipedia.org/wiki/West_Caldwell,_New_Jersey |
+| City of Orange, East Orange | Orange (1806 from Newark) | https://en.wikipedia.org/wiki/Orange_Township,_New_Jersey , https://en.wikipedia.org/wiki/East_Orange,_New_Jersey |
+| Livingston, Roseland | Livingston (1813) | https://en.wikipedia.org/wiki/Livingston,_New_Jersey , https://en.wikipedia.org/wiki/Roseland,_New_Jersey |
+| Millburn | Springfield (see Union) | |
+| Montclair | undivided: Bloomfield; Acquackanonk and Caldwell kept as possible parents (an earlier reading found a 1907 Little Falls tract; the review found the article says Bloomfield only), so no line is drawn on its edges with them | https://en.wikipedia.org/wiki/Montclair,_New_Jersey |
+| Newark | undivided: Newark, plus Clinton (1902) and Vailsburg (1905) annexations from Orange, Elizabeth, Union land | https://en.wikipedia.org/wiki/Newark,_New_Jersey , https://en.wikipedia.org/wiki/Clinton_Township,_Essex_County,_New_Jersey |
+| West Orange | undivided: Orange, Caldwell, Livingston | https://en.wikipedia.org/wiki/West_Orange,_New_Jersey |
+| South Orange, Maplewood, Irvington | undivided: Orange, Newark, and through Clinton Twp (1834) Elizabeth and Union land | https://en.wikipedia.org/wiki/South_Orange,_New_Jersey , https://en.wikipedia.org/wiki/Maplewood,_New_Jersey , https://en.wikipedia.org/wiki/Irvington,_New_Jersey , https://en.wikipedia.org/wiki/Clinton_Township,_Essex_County,_New_Jersey |
+
+## Morris County (1830 townships)
+
+| Today | 1830 township | Source |
+|---|---|---|
+| Hanover, East Hanover, Parsippany-Troy Hills, Morris Plains | Hanover | https://en.wikipedia.org/wiki/Hanover_Township,_New_Jersey , https://en.wikipedia.org/wiki/Parsippany-Troy_Hills_Township,_New_Jersey |
+| Pequannock, Boonton Twp, Butler, Kinnelon, Lincoln Park, Montville, Riverdale | Pequannock | https://en.wikipedia.org/wiki/Pequannock_Township,_New_Jersey |
+| Chatham borough and township, Madison | Chatham | https://en.wikipedia.org/wiki/Chatham_Township,_New_Jersey |
+| Morris Twp, Morristown, Long Hill, Harding | Morris | https://en.wikipedia.org/wiki/Morris_Township,_New_Jersey , https://en.wikipedia.org/wiki/Harding_Township,_New_Jersey , https://en.wikipedia.org/wiki/Long_Hill_Township,_New_Jersey |
+| Chester Twp, Chester borough | Chester | https://en.wikipedia.org/wiki/Chester_Township,_New_Jersey |
+| Washington Twp | Washington | https://en.wikipedia.org/wiki/Washington_Township,_Morris_County,_New_Jersey |
+| Randolph, Mine Hill, Victory Gardens | Randolph | https://en.wikipedia.org/wiki/Randolph_Township,_New_Jersey |
+| Roxbury, Mount Olive, Mount Arlington, Netcong | Roxbury | https://en.wikipedia.org/wiki/Roxbury_Township,_New_Jersey |
+| Mendham Twp, Mendham borough | Mendham | https://en.wikipedia.org/wiki/Mendham_Township,_New_Jersey |
+| Jefferson | Jefferson | https://en.wikipedia.org/wiki/Jefferson_Township,_New_Jersey |
+| Rockaway Twp, Rockaway borough, Denville | undivided: Hanover, Pequannock (Rockaway Twp 1844) | https://en.wikipedia.org/wiki/Rockaway_Township,_New_Jersey , https://en.wikipedia.org/wiki/Denville_Township,_New_Jersey |
+| Wharton | undivided: Randolph, Hanover, Pequannock, Roxbury (article body: Randolph and Rockaway; cited timeline: Roxbury) | https://en.wikipedia.org/wiki/Wharton,_New_Jersey |
+| Boonton town, Mountain Lakes | undivided: Hanover, Pequannock | https://en.wikipedia.org/wiki/Boonton,_New_Jersey , https://en.wikipedia.org/wiki/Mountain_Lakes,_New_Jersey |
+| Dover | undivided: Randolph, Hanover, Pequannock (cited timeline: from Rockaway and Randolph) | https://en.wikipedia.org/wiki/Dover,_New_Jersey |
+| Florham Park | undivided: Chatham, Hanover (article body: Chatham; a note: Madison and Hanover) | https://en.wikipedia.org/wiki/Florham_Park,_New_Jersey |
+| (all) | | https://en.wikipedia.org/wiki/List_of_municipalities_in_Morris_County,_New_Jersey |
+
+## Warren County (formed 1824 from Sussex)
+
+| Today | 1830 township | Source |
+|---|---|---|
+| Greenwich, Pohatcong, Alpha | Greenwich | https://en.wikipedia.org/wiki/Greenwich_Township,_Warren_County,_New_Jersey , https://en.wikipedia.org/wiki/Pohatcong_Township,_New_Jersey , https://en.wikipedia.org/wiki/Alpha,_New_Jersey |
+| Oxford, Belvidere, White | Oxford | https://en.wikipedia.org/wiki/Oxford_Township,_New_Jersey , https://en.wikipedia.org/wiki/Belvidere,_New_Jersey , https://en.wikipedia.org/wiki/White_Township,_New_Jersey |
+| Knowlton, Blairstown | Knowlton | https://en.wikipedia.org/wiki/Knowlton_Township,_New_Jersey , https://en.wikipedia.org/wiki/Blairstown_Township,_New_Jersey |
+| Mansfield, Washington Twp, Washington borough | Mansfield | https://en.wikipedia.org/wiki/Mansfield_Township,_Warren_County,_New_Jersey , https://en.wikipedia.org/wiki/Washington_Township,_Warren_County,_New_Jersey , https://en.wikipedia.org/wiki/Washington,_New_Jersey |
+| Independence, Allamuchy | Independence | https://en.wikipedia.org/wiki/Independence_Township,_New_Jersey , https://en.wikipedia.org/wiki/Allamuchy_Township,_New_Jersey |
+| Frelinghuysen | Hardwick | https://en.wikipedia.org/wiki/Frelinghuysen_Township,_New_Jersey |
+| Hardwick (today) | undivided: Hardwick, Pahaquarry (joined 1997) | https://en.wikipedia.org/wiki/Hardwick_Township,_New_Jersey , https://en.wikipedia.org/wiki/Pahaquarry_Township,_New_Jersey |
+| Franklin | undivided: Greenwich, Mansfield, Oxford | https://en.wikipedia.org/wiki/Franklin_Township,_Warren_County,_New_Jersey |
+| Harmony, Lopatcong, Phillipsburg | undivided: Greenwich, Oxford | https://en.wikipedia.org/wiki/Harmony_Township,_New_Jersey , https://en.wikipedia.org/wiki/Lopatcong_Township,_New_Jersey , https://en.wikipedia.org/wiki/Phillipsburg,_New_Jersey |
+| Hope, Liberty | undivided: Knowlton, Oxford | https://en.wikipedia.org/wiki/Hope_Township,_New_Jersey , https://en.wikipedia.org/wiki/Liberty_Township,_New_Jersey |
+| Hackettstown | undivided: Independence, Mansfield | https://en.wikipedia.org/wiki/Hackettstown,_New_Jersey |
+| (all) | | https://en.wikipedia.org/wiki/List_of_municipalities_in_Warren_County,_New_Jersey , https://en.wikipedia.org/wiki/Warren_County,_New_Jersey |
+
+## Somerset County (1830 townships)
+
+| Today | 1830 township | Source |
+|---|---|---|
+| Bedminster, Peapack-Gladstone | Bedminster | https://en.wikipedia.org/wiki/Bedminster_Township,_New_Jersey |
+| Bernards, Bernardsville, Far Hills | Bernards | https://en.wikipedia.org/wiki/Bernards_Township,_New_Jersey |
+| Bridgewater, Branchburg, Bound Brook, Raritan, Somerville | Bridgewater | https://en.wikipedia.org/wiki/Bridgewater_Township,_New_Jersey |
+| Franklin, South Bound Brook | Franklin | https://en.wikipedia.org/wiki/Franklin_Township,_Somerset_County,_New_Jersey |
+| Hillsborough, Manville, Millstone | Hillsborough | https://en.wikipedia.org/wiki/Hillsborough_Township,_New_Jersey , https://en.wikipedia.org/wiki/Millstone,_New_Jersey |
+| Montgomery, Rocky Hill | Montgomery | https://en.wikipedia.org/wiki/Montgomery_Township,_New_Jersey , https://en.wikipedia.org/wiki/Rocky_Hill,_New_Jersey |
+| Warren, Green Brook, Watchung, North Plainfield | Warren (1806) | https://en.wikipedia.org/wiki/Warren_Township,_New_Jersey , https://en.wikipedia.org/wiki/Green_Brook_Township,_New_Jersey , https://en.wikipedia.org/wiki/Watchung,_New_Jersey , https://en.wikipedia.org/wiki/North_Plainfield,_New_Jersey |
+| (all) | | https://en.wikipedia.org/wiki/List_of_municipalities_in_Somerset_County,_New_Jersey , https://en.wikipedia.org/wiki/Somerset_County,_New_Jersey |
+
+## Hudson County (formed 1840 from Bergen)
+
+All of today's Hudson County was Bergen Township, Bergen County, about 1830, except Kearny, Harrison and East Newark
+(Lodi Township, see Bergen). The City of Jersey (1820) lay within Bergen Township, but its bounds are not given,
+so it is not drawn. https://en.wikipedia.org/wiki/Bergen_Township,_New_Jersey_(1661%E2%80%931862) , https://en.wikipedia.org/wiki/Hudson_County,_New_Jersey ,
+https://en.wikipedia.org/wiki/Jersey_City,_New_Jersey
+
 ## Open questions for Snyder's text
 
 - Bergen: Oradell, Orvil Twp (Allendale, Upper Saddle River, Ho-Ho-Kus, Saddle River, Waldwick) and Lodi borough parents.
@@ -117,3 +197,13 @@ and Franklin-Harrington/New Barbadoes lines (the latter were the Saddle River), 
 assignments; the Stillwater-Hampton and Sandyston-Walpack lines follow the 1743 Lawrence Line
 (https://en.wikipedia.org/wiki/List_of_municipalities_in_Sussex_County,_New_Jersey). Green's 1824 parents were
 Hardwick and Independence (https://en.wikipedia.org/wiki/Green_Township,_Sussex_County,_New_Jersey).
+
+Second set (Essex, Morris, Warren, Somerset, Hudson), 1 Dec 2026: a separate check moved Boonton town, Mountain
+Lakes, Dover and Florham Park to undivided, added Roxbury to Wharton's possible parents, put Roseland wholly in
+Livingston, and confirmed the Clinton Township (1834) parents behind Newark, Irvington, Maplewood and South Orange,
+Fairmount (Livingston) in West Orange, and the Warren County sets. Not rechecked in that pass (reading limit
+reached): Glen Ridge and the Caldwell group (Essex); Victory Gardens, Mendham borough, Washington, Roxbury, Mount
+Olive, Lincoln Park (Morris); Independence, Allamuchy, Belvidere, Lopatcong, Oxford, Knowlton, Greenwich, Mansfield
+(Warren); Peapack-Gladstone, Bernardsville, Branchburg, Bound Brook, Raritan, Somerville, South Bound Brook,
+Manville, Green Brook, Franklin (Somerset); and whether the Hunterdon, Middlesex and Sussex county lines moved after
+1830.

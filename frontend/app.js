@@ -361,14 +361,18 @@ const RAM_MTN=[41.1209,-74.2004];
 function drawCounties(L){if(typeof OVG==='undefined')return;const g=el('g',{class:'ctylay','pointer-events':'none'});
   OVG.c.forEach(c=>c.r.forEach(r=>el('path',{class:'cty-line',d:path(r)+'Z'},g)));
   OVG.c.forEach(c=>{if(c.l)L(c.l[0],c.l[1],c.n+(c.s==='NJ'?'':', '+c.s),'ctynow','middle')})}
-/* Township lines about 1830 for Passaic, Bergen, Union and Sussex (TWX, frontend/townships.js; method and sources
-   in #twpref). Drawn with the Township boundaries layer, in the same style as the stored Morris and Essex lines
-   (BOUNDS), which are not changed. Names already on the map (TWPL) or carried by a township's record circle are
-   not repeated. Sussex runs west of the historical map's frame, so these labels are not clipped to it. */
-const TWX_SKIP=new Set(['Saddle River','Springfield','Acquackanonk','Pequannock','Franklin','Westfield','New Providence','Hardyston']);
+/* Township lines about 1830 (TWX, frontend/townships.js, built by tools/township_geo.py; method and sources in
+   #twpref and docs/townships-1830.md): Essex, Morris, Passaic, Bergen (with Hudson), Union, Sussex, Warren and Somerset.
+   Drawn with the Township boundaries layer in the style of the stored lines. With TWX.b set, the stored schematic
+   Morris and Essex lines (BOUNDS) are not drawn, because TWX draws those townships; BOUNDS and TWPL stay unchanged
+   in the data (delete "b" to show BOUNDS again). TWX.m moves where a stored TWPL name is shown when the stored point
+   falls outside its township; record circles still use TWPL. TWX.t: [lat, lon, name, key]; TWX.c: county names.
+   Paths and labels run past the historical map's frame (Sussex, Warren, Somerset), so labels are not clipped. */
 function drawTwx(){if(typeof TWX==='undefined')return;const g=el('g',{class:'twx','pointer-events':'none'});
   TWX.l.forEach(([p])=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.6,'stroke-dasharray':'1 4','stroke-linecap':'round','stroke-opacity':G_BOUND_O},g));
-  TWX.t.forEach(([a,b,t])=>{if(TWX_SKIP.has(t))return;const[x,y]=P(a,b);g.appendChild(txt(x,y,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle'))})}
+  TWX.t.forEach(([a,b,t])=>{const[x,y]=P(a,b);g.appendChild(txt(x,y,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle'))});
+  (TWX.c||[]).forEach(([a,b,t])=>{const[x,y]=P(a,b);g.appendChild(txt(x,y,t,'cntylabel','middle'))})}
+const twLL=(a,b,t)=>{const m=typeof TWX!=='undefined'&&TWX.m&&TWX.m[t];return m?[m[0],m[1]]:[a,b]};
 function drawRamapo(L){const g=el('g',{class:'ram','pointer-events':'none'});
   el('path',{class:'ram-area',d:path(RAM_AREA)+'Z'},g);
   RAM_RIV.forEach(p=>el('path',{class:'ram-riv',d:path(p),'stroke-width':1.6*G_RIV_W},g));
@@ -463,9 +467,9 @@ function draw(){tipHide();
   drawLFZ(W,H);
   RIDGES.forEach(p=>el('path',{d:path(p),fill:'none',stroke:'var(--ridge)','stroke-width':2,'stroke-dasharray':'2 5','stroke-opacity':G_BOUND_O}));
   if(showTwp){
-    BOUNDS.forEach(p=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.6,'stroke-dasharray':'1 4','stroke-linecap':'round','stroke-opacity':G_BOUND_O}));
+    if(typeof TWX==='undefined'||!TWX.b)BOUNDS.forEach(p=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.6,'stroke-dasharray':'1 4','stroke-linecap':'round','stroke-opacity':G_BOUND_O}));
     drawTwx();
-    TWPL.forEach(([a,b,t])=>L(a,b,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle'));
+    TWPL.forEach(([a0,b0,t])=>{const[a,b]=twLL(a0,b0,t);L(a,b,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle')});
     CNTY.forEach(([a,b,t])=>L(a,b,t,'cntylabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle'));
   }
   if(showRds){
