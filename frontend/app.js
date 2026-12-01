@@ -436,7 +436,7 @@ function fitTo(pts){if(!pts.length)return;const A=VIEWS.all,xy=pts.map(p=>P(Math
 /* data: served by /data.js */
 /* data: served by /data.js */
 function drawNYTer(L){const any=cs=>cs.some(c=>nyOn.has(c));
-  NYRIV.forEach(r=>{if(!any(r.c))return;el('path',{d:path(r.p),fill:'none',stroke:'var(--river)','stroke-width':r.w*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'});L(r.la[0],r.la[1],r.n,'rivlabel','start',6,-4)});
+  NYRIV.forEach(r=>{if(!any(r.c))return;if(!(r.n==='Delaware R.'&&typeof TWX!=='undefined'&&TWX.r))el('path',{d:path(r.p),fill:'none',stroke:'var(--river)','stroke-width':r.w*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'});L(r.la[0],r.la[1],r.n,'rivlabel','start',6,-4)});
   if(!showTer)return;
   NYRIDGE.forEach(r=>{if(!any(r.c))return;el('path',{d:path(r.p),fill:'none',stroke:'var(--ridge)','stroke-width':11,'stroke-opacity':G_RIDGE_O,'stroke-linecap':'round','stroke-linejoin':'round'});
     const q=r.p.map(p=>P(p[0],p[1]));let carry=7;
@@ -463,6 +463,10 @@ function draw(){tipHide();
   if(showRam)drawRamapo(L);
   if(showCty)drawCounties(L);
   RIVERS.forEach(([w,pts])=>el('path',{d:path(pts),fill:'none',stroke:'var(--river)','stroke-width':(core?w:w*.85)*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'}));
+  /* The Delaware (state line with Pennsylvania), drawn from present-day boundaries by tools/township_geo.py (TWX.r).
+     While it is drawn, the schematic Delaware stored in NYRIV is not (NYRIV itself is unchanged). */
+  if(typeof TWX!=='undefined'&&TWX.r){TWX.r.forEach(pts=>el('path',{d:path(pts),fill:'none',stroke:'var(--river)','stroke-width':(core?2.5:2.5*.85)*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'}));
+    [[41.13,-75.005],[40.47,-75.09]].forEach(([a,b])=>L(a,b,'Delaware R.','rivlabel','end',-8,0))}
   el('path',{d:path(POND)+'Z',fill:'var(--river)','fill-opacity':.28,stroke:'var(--river)','stroke-width':1,'stroke-opacity':G_RIV_O});
   drawLFZ(W,H);
   RIDGES.forEach(p=>el('path',{d:path(p),fill:'none',stroke:'var(--ridge)','stroke-width':2,'stroke-dasharray':'2 5','stroke-opacity':G_BOUND_O}));

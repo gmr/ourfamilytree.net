@@ -369,3 +369,32 @@ https://prdext3.cga.ct.gov/hco/books/Memorial_History_of_Hartford_County_1886.pd
 (Newberry Atlas, https://publications.newberry.org/ahcb/documents/CT_Individual_County_Chronologies.htm ). Bloomfield
 (about seven-tenths Windsor, two-tenths Simsbury, the rest Farmington: https://bloomfieldcthistory.org/?p=106 ). Not yet
 checked for later land moves: several town pairs, listed in the review notes; Connecticut special acts may hold more.
+
+## Pennsylvania (Bucks, Northampton, Monroe, Pike, Wayne; added 1 Dec 2026)
+
+Only the part of each county inside the map's frame is drawn. Lehigh, Montgomery and Lackawanna lie wholly off the map.
+Shapes: U.S. Census Bureau 2020 county subdivisions, `cb_2020_42_cousub_500k`
+(https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_42_cousub_500k.zip); run with `PASHP=<path>`. Which township:
+Pennsylvania State Archives, "Incorporation Dates for Municipalities", one PDF per county:
+https://www.phmc.state.pa.us/bah/dam/rg/di/IncorporationDatesForMunicipalities/pdfs/bucks.pdf (pp. 24-25),
+.../northampton.pdf (pp. 102-103), .../monroe.pdf (p. 97), .../pike.pdf (p. 109), .../wayne.pdf (pp. 132-133).
+
+| County | Made after 1830 (from) | Left undivided or not placed |
+|---|---|---|
+| Bucks | Bridgeton 1890 (Nockamixon); East Rockhill (Rockhill); New Hope 1837 (Solebury); Riegelsville 1916 (Durham); Chalfont 1901 (New Britain); Doylestown borough 1838 (Doylestown Twp.) | Dublin 1912 (Bedminster, Hilltown); New Britain borough 1928 (Doylestown, New Britain) |
+| Northampton | Palmer 1857, Tatamy 1893, West Easton 1900 (Forks); Glendon 1867 (Williams); Portland 1876 (Upper Mt. Bethel); Pen Argyl 1882 (Plainfield); Bangor 1875, Roseto 1910 (Washington) | Easton (borough 1789; later growth not given); Wilson, Stockertown, East Bangor (parents "Wilson Twp.", "Stockertown Twp.", "Mount Bethel Twp.": not placeable) |
+| Monroe (formed 1836) | Paradise 1848, Barrett 1859 (Price); East Stroudsburg 1870 (Stroud) | Hamilton (date and parent blank); Middle Smithfield (not in the table); Stroudsburg borough (1815, limits since not given); Delaware Water Gap 1889 (parent blank) |
+| Pike | Dingman 1832, Milford Twp. 1832, Westfall 1839, Matamoras 1905 (Upper Smithfield); Greene 1839 (Palmyra) | Porter 1851 (Delaware, Lehman); Shohola 1852 (Lackawaxen, Upper Smithfield via Westfall and Milford); Blooming Grove 1850 (Lackawaxen, Palmyra) |
+| Wayne | Paupack 1850, Hawley 1884 (Palmyra); Texas 1837 (Dyberry) | Oregon 1847 (Damascus, Berlin); Cherry Ridge 1843/44 (Texas, Palmyra, Canaan); Honesdale 1831 (parent blank) |
+
+Notes: Price is given as "1830" with no day (from Smithfield); it is drawn as an 1830 township. Milford borough (1874, parent
+blank) lies inside Milford Township, made from Upper Smithfield in 1832, so it is placed in Upper Smithfield. Palmyra was
+split between Pike and Wayne in 1814, so there are two 1830 townships of that name. Monroe's lines with Northampton and
+Pike date from 1836 and are not drawn; lines with New Jersey and New York are the Delaware River.
+
+The historical map drew no Delaware below Port Jervis, so with these townships shown the two states would run together. The
+river is now drawn from the western edge of New Jersey's municipalities (NJOGIS) and, above Port Jervis, of the New York
+towns (Census) (`TWX.r`); the schematic Delaware stored in NYRIV is not drawn while it is (the stored data is unchanged).
+
+Fresh review (1 Dec 2026) checked all 72 municipalities in the frame against the Archives pages; its findings led to the
+Hamilton and Milford borough calls above.

@@ -278,6 +278,41 @@ cu(['Avon','Burlington'],'Hartford','Avon')               # 1845 Burlington east
 cu(['Canton','Burlington'],'Hartford','Canton')           # 1845 block of about 80 rods square
 cu(['Bristol','Southington'],'Hartford','Bristol')        # 1875 one Southington farm
 CTC={'001':'Fairfield','003':'Hartford','005':'Litchfield','007':'Middlesex','009':'New Haven'}
+
+# ---- Pennsylvania: only the townships inside the map's frame (Bucks, Northampton, Monroe, Pike, Wayne). Shapes: Census
+# 2020 county subdivisions (cb_2020_42_cousub_500k). Source: Pennsylvania State Archives, "Incorporation Dates for
+# Municipalities" (https://www.phmc.state.pa.us/bah/dam/rg/di/IncorporationDatesForMunicipalities/pdfs/<county>.pdf).
+def pk(twp,county):return twp+(' (PA2)' if (county,twp)==('Wayne','Palmyra') else ' (PA)')
+def pa_(twp,county,*m):
+    for x in m:k=pk(twp,county);T['PA:%s:%s'%(county,x)]=k;PAR[k]={k}
+def pu(parents,county,*m):
+    for x in m:k='U:PA:%s:%s'%(county,x);T['PA:%s:%s'%(county,x)]=k;PAR[k]={p if p.startswith('?') else pk(p,county) for p in parents}
+# Bucks (pp. 24-25)
+for x in ['Bedminster','Buckingham','Doylestown','Durham','Haycock','Hilltown','New Britain','Nockamixon','Plumstead','Solebury','Springfield','Tinicum','Upper Makefield','Wrightstown']:pa_(x,'Bucks',x+' township')
+pa_('Nockamixon','Bucks','Bridgeton township');pa_('Rockhill','Bucks','East Rockhill township');pa_('Solebury','Bucks','New Hope borough')
+pa_('Durham','Bucks','Riegelsville borough');pa_('New Britain','Bucks','Chalfont borough');pa_('Doylestown','Bucks','Doylestown borough')
+pu(['Bedminster','Hilltown'],'Bucks','Dublin borough');pu(['Doylestown','New Britain'],'Bucks','New Britain borough')
+# Northampton (pp. 102-103)
+for x in ['Forks','Lower Mount Bethel','Upper Mount Bethel','Plainfield','Washington','Williams']:pa_(x,'Northampton',x+' township')
+pa_('Forks','Northampton','Palmer township','West Easton borough','Tatamy borough');pa_('Williams','Northampton','Glendon borough')
+pa_('Upper Mount Bethel','Northampton','Portland borough');pa_('Plainfield','Northampton','Pen Argyl borough');pa_('Washington','Northampton','Bangor borough','Roseto borough')
+pu(['Easton','?Easton'],'Northampton','Easton city')        # borough 1789; later growth not given
+pu(['?Wilson'],'Northampton','Wilson borough');pu(['?Stockertown'],'Northampton','Stockertown borough');pu(['?East Bangor'],'Northampton','East Bangor borough')   # "Wilson Township", "Stockertown Township", "Mount Bethel Township": not placeable
+# Monroe (p. 97; formed 1836 from Northampton and Pike: its lines with both are not drawn)
+for x in ['Smithfield','Stroud','Pocono','Price']:pa_(x,'Monroe',x+' township')   # Price: the source gives "1830" only, no day
+pu(['?Hamilton'],'Monroe','Hamilton township')   # its date and parent are blank in the source
+pa_('Price','Monroe','Paradise township','Barrett township');pa_('Stroud','Monroe','East Stroudsburg borough')
+pu(['Stroudsburg','?Stroudsburg'],'Monroe','Stroudsburg borough');pu(['?Middle Smithfield'],'Monroe','Middle Smithfield township');pu(['?Delaware Water Gap'],'Monroe','Delaware Water Gap borough')
+# Pike (p. 109)
+for x in ['Delaware','Lackawaxen','Lehman','Palmyra']:pa_(x,'Pike',x+' township')
+pa_('Upper Smithfield','Pike','Dingman township','Milford township','Westfall township','Matamoras borough');pa_('Palmyra','Pike','Greene township')
+pu(['Delaware','Lehman'],'Pike','Porter township');pu(['Lackawaxen','Upper Smithfield'],'Pike','Shohola township');pu(['Lackawaxen','Palmyra'],'Pike','Blooming Grove township')
+pa_('Upper Smithfield','Pike','Milford borough')   # lies in Milford township, which was made from Upper Smithfield in 1832
+# Wayne (pp. 132-133)
+for x in ['Berlin','Damascus','Dyberry','Palmyra']:pa_(x,'Wayne',x+' township')
+pa_('Palmyra','Wayne','Paupack township','Hawley borough');pa_('Dyberry','Wayne','Texas township')
+pu(['Damascus','Berlin'],'Wayne','Oregon township');pu(['Dyberry','Palmyra','Canaan'],'Wayne','Cherry Ridge township');pu(['?Honesdale'],'Wayne','Honesdale borough')
+PAC={'017':'Bucks','095':'Northampton','089':'Monroe','103':'Pike','127':'Wayne'}
 ALL={'PASSAIC','BERGEN','UNION','SUSSEX','ESSEX','MORRIS','WARREN','SOMERSET','HUNTERDON','MERCER','MIDDLESEX','MONMOUTH'}
 GENERIC=set()   # neighbours drawn only as "the county" (their own townships are not drawn)
 NEW={'Pompton','Hackensack','New Barbadoes','Harrington','Franklin','Saddle River','Lodi','Elizabeth','Union','Rahway','Westfield','Springfield','New Providence',
@@ -289,7 +324,7 @@ NEW={'Pompton','Hackensack','New Barbadoes','Harrington','Franklin','Saddle Rive
      'Alexandria','Amwell','Bethlehem','Kingwood','Lebanon','Readington','Tewksbury','Hopewell','Lawrence','Trenton','Nottingham',
      'East Windsor','West Windsor','Woodbridge','Piscataway','Perth Amboy','New Brunswick','North Brunswick','South Brunswick','South Amboy',
      'Middletown','Freehold','Upper Freehold','Howell','Shrewsbury'}
-NEW|={x for v in PAR.values() for x in v if x.endswith(' (NY)') or x.endswith(' (CT)')}
+NEW|={x for v in PAR.values() for x in v if x.endswith((' (NY)',' (CT)',' (PA)',' (PA2)'))}
 # labels drawn by TWX (Morris and Essex names are already on the map as TWPL; some phase-1 names ride on record circles)
 LABEL={'Pompton','Hackensack','New Barbadoes','Harrington','Lodi','Elizabeth','Union','Rahway','Newton','Frankford','Byram',
        'Montague','Sandyston','Stillwater','Vernon','Walpack','Wantage','Bergen','Washington',
@@ -343,12 +378,44 @@ if os.environ.get('CTSHP'):
         k='CT:%s:%s'%(CTC[p['COUNTYFP']],p['NAMELSAD'])
         if k not in T:raise SystemExit('unassigned '+k)
         t=T[k];G.setdefault(t,[]).append(shape(sr.shape.__geo_interface__).buffer(0));CTK.add(t)
+PAK=set()
+if os.environ.get('PASHP'):
+    from shapely.geometry import box as _box
+    FR=_box(-75.25,40.30,-73.0,41.65)
+    r=shapefile.Reader(os.environ['PASHP']);fl=[x[0] for x in r.fields[1:]]
+    for sr in r.iterShapeRecords():
+        p=dict(zip(fl,sr.record))
+        if p['COUNTYFP'] not in PAC:continue
+        g=shape(sr.shape.__geo_interface__).buffer(0)
+        if not g.intersects(FR):continue
+        k='PA:%s:%s'%(PAC[p['COUNTYFP']],p['NAMELSAD'])
+        if k not in T:raise SystemExit('unassigned '+k)
+        t=T[k];G.setdefault(t,[]).append(g);PAK.add(t);UCO.setdefault(t,set()).add(PAC[p['COUNTYFP']])
 U={t:unary_union(v).buffer(0) for t,v in G.items()}
+# The Delaware River (the state line with Pennsylvania): the western edge of New Jersey's municipalities (NJOGIS) and,
+# above Port Jervis, the western edge of the New York towns (Census). The historical map drew no Delaware, so with
+# Pennsylvania's townships shown the two states would run together without it.
+DEL=[]
+if PAK:
+    from shapely.geometry import box as _box2
+    def _west(polys,bx):
+        e=unary_union(polys).buffer(0).exterior if unary_union(polys).buffer(0).geom_type=='Polygon' else max(unary_union(polys).buffer(0).geoms,key=lambda g:g.area).exterior
+        return e.intersection(bx)
+    njw=_west([g for t,v in G.items() if t not in NYK and t not in CTK and t not in PAK for g in v],_box2(-75.3,40.2,-74.69,41.358))
+    nyw=_west([g for t,v in G.items() if t in NYK for g in v],_box2(-75.3,41.355,-74.68,41.70))
+    from shapely.ops import linemerge
+    m=linemerge(unary_union([njw,nyw]))
+    for ln in (m.geoms if hasattr(m,'geoms') else [m]):
+        ln=ln.simplify(0.0004)
+        if ln.length<0.01:continue
+        DEL.append([[round(y,4),round(x,4)] for x,y in ln.coords])
+    print('Delaware pieces',len(DEL),[len(x) for x in DEL])
 riv=[LineString([(q[1],q[0]) for q in r]) for r in json.load(open(rivf))]
 RIV=unary_union(riv).buffer(0.0028)          # about 300 m: an edge this close to a drawn river is the river
 def blocked(A,B):
     PA,PB=PAR[A],PAR[B]
-    if (A in NYK)!=(B in NYK) or (A in CTK)!=(B in CTK):return True      # state lines: drawn by the map itself
+    if (A in NYK)!=(B in NYK) or (A in CTK)!=(B in CTK) or (A in PAK)!=(B in PAK):return True      # state lines: drawn by the map itself
+    if A in PAK and B in PAK and 'Monroe' in UCO[A]^UCO[B] and UCO[A]!=UCO[B]:return True   # Monroe County lines date from 1836
     if A in NYK and B in NYK:                  # lines in open water: the Hudson, East and Harlem Rivers, Peconic Bay
         ca,cb=UCO[A],UCO[B];E,W={'Dutchess','Putnam','Westchester','Bronx','New York'},{'Ulster','Orange','Rockland'}
         if (ca<=E and cb<=W) or (ca<=W and cb<=E):return True
@@ -377,7 +444,7 @@ for i,A in enumerate(names):
 # label points moved off the map's own labels (Highlands note, New Jersey - New York line); each must stay inside
 CLAB_AT={'SOMERSET':(40.585,-74.70),'MONMOUTH':(40.33,-74.24),'HUDSON':(40.70,-74.085)}   # clear of the map's own notes and rivers
 MOVE={}
-LAB_AT={'Monroe (NY)':(41.33,-74.17),'Franklin (Somerset)':(40.545,-74.535),'Hillsborough':(40.475,-74.66),'Newton':(41.115,-74.765),'Vernon':(41.165,-74.53),'Stillwater':(41.04,-74.87)}
+LAB_AT={'Monroe (NY)':(41.33,-74.17),'Lower Mount Bethel (PA)':(40.80,-75.19),'Easton (PA)':(40.69,-75.23),'Franklin (Somerset)':(40.545,-74.535),'Hillsborough':(40.475,-74.66),'Newton':(41.115,-74.765),'Vernon':(41.165,-74.53),'Stillwater':(41.04,-74.87)}
 from shapely.geometry import Point
 labs=[]
 LAB_UNIT={'Frankford':'U:SUSSEX:Frankford Township','Walpack':'U:SUSSEX:Walpack Township','Elizabeth':'U:UNION:Elizabeth City','Union':'U:UNION:Union Township',
@@ -387,12 +454,12 @@ NYPT={'Brooklyn':(40.693,-73.990),'Bushwick':(40.705,-73.925),'Flatbush':(40.645
       'New Utrecht':(40.615,-74.010),'Newtown':(40.735,-73.880),'Flushing':(40.760,-73.810),'Jamaica':(40.695,-73.790),'Castleton':(40.630,-74.105),
       'Northfield':(40.620,-74.165),'Southfield':(40.585,-74.090),'Westfield':(40.525,-74.200),'Westchester':(40.845,-73.855)}   # approximate places
 LAB_UNIT['Huntington (NY)']='U:NY:Suffolk:Huntington town'
-for t in sorted({x for v in PAR.values() for x in v if x.endswith(' (NY)') or x.endswith(' (CT)')}):
-    b=t[:-5];LABEL.add(t)
+for t in sorted({x for v in PAR.values() for x in v if x.endswith((' (NY)',' (CT)',' (PA)',' (PA2)'))}):
+    b=t.split(' (')[0];LABEL.add(t)
     if t in U or t in LAB_UNIT:continue
     if b in NYPT:
         k=[k for k in U if k.startswith('U:') and t in PAR[k]][0];LAB_UNIT[t]=k;LAB_AT[t]=NYPT[b];continue
-    k=[k for k in U if k.startswith(('U:NY:','U:CT:')) and t in PAR[k] and k.split(':')[-1].rsplit(' ',1)[0]==b]
+    k=[k for k in U if k.startswith(('U:NY:','U:CT:','U:PA:')) and t in PAR[k] and k.split(':')[-1].rsplit(' ',1)[0]==b]
     if k:LAB_UNIT[t]=k[0]
     elif b=='South Salem':LAB_UNIT[t]='U:NY:Westchester:Lewisboro town'
     else:print('no label place for',t)
@@ -423,6 +490,6 @@ js=('/* Township lines about 1830 for Passaic, Bergen (with Bergen Twp, now Huds
  '   Built by tools/township_geo.py from present-day municipal boundaries (NJOGIS) grouped into the townships they\n'
  '   were part of about 1830; sources in docs/townships-1830.md. l: lines [points, [township, neighbour]];\n'
  '   t: label points [lat, lon, name]. */\n'
- 'const TWX='+json.dumps({'b':1,'m':MOVE,'l':[[x['p'],x['a']] for x in lines],'t':labs,'c':cl},separators=(',',':'))+';\n')
+ 'const TWX='+json.dumps({'b':1,'m':MOVE,'l':[[x['p'],x['a']] for x in lines],'t':labs,'c':cl,**({'r':DEL} if DEL else {})},separators=(',',':'))+';\n')
 open(out,'w').write(js)
 print(len(lines),'lines',sum(len(x['p']) for x in lines),'points',len(js),'bytes');print(labs);print(cl)
