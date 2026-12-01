@@ -165,6 +165,13 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
 #map .ram-riv{fill:none;stroke:var(--ram-riv);stroke-linecap:round;stroke-linejoin:round}
 #map text.ramlab{fill:var(--ram);font-style:italic}
 #map text.rivlabel.ramlab{fill:var(--ram-riv)}
+
+/* County boundaries layer (present-day, U.S. Census 2010) */
+:root{--ctynow:#6a4c93}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ctynow:#c3a6e8}}
+:root[data-theme="dark"]{--ctynow:#c3a6e8}
+#map .cty-line{fill:none;stroke:var(--ctynow);stroke-width:1.8;stroke-dasharray:9 3 2 3;stroke-opacity:.85;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#map text.ctynow{font:600 12px var(--f-sans);fill:var(--ctynow);letter-spacing:.04em;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
 </style></head><body>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";/* hide the page until the front-page layout script has arranged it (at most 3 s) */document.documentElement.classList.add("fp-wait");setTimeout(function(){document.documentElement.classList.remove("fp-wait")},3000);</script>
@@ -1239,6 +1246,7 @@ html.fp body:not([data-page=map]) .fp-goto,html.fp body:not([data-page=map]) .fp
   <details class="legd mset" id="morefilters"><summary>Map Layers</summary><div class="flist">
 <div class="frow">
     <label class="ck"><input type="checkbox" id="twpl">Township boundaries</label>
+    <label class="ck"><input type="checkbox" id="ctyl">County boundaries (present-day)</label>
     <label class="ck"><input type="checkbox" id="rds">Roads</label>
     <label class="ck"><input type="checkbox" id="jl">East/West Jersey lines</label>
     <label class="ck"><input type="checkbox" id="wjs">West Jersey shading</label>
@@ -1530,6 +1538,9 @@ html.fp body:not([data-page=map]) .fp-goto,html.fp body:not([data-page=map]) .fp
     <li><b>Ramapo Mountains</b> (label): USGS Geographic Names Information System, feature 962157, class Range, at its recorded point. <a href="https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_NJ_Text.zip" target="_blank" rel="noopener">Download</a>.</li>
     <li><b>Ramapo Valley</b>: the Geographic Names Information System has no feature of that name, and no source gives the valley a boundary, so none is drawn. The river and its drainage area show where the valley lies.</li>
   </ul>
+  </details>
+  <details class="ref sub-x" id="ctyref"><summary>County boundaries layer: what it shows</summary>
+  <p class="notes" style="padding-left:0">Off by default; switch it on with <b>County boundaries (present-day)</b> under Map Layers. The purple dashed lines and names are <b>today&rsquo;s</b> county lines, from the U.S. Census Bureau&rsquo;s 2010 cartographic boundary file (1:500,000), the same outlines as the starting county map (<a href="https://github.com/kjhealy/us-county" target="_blank" rel="noopener">copy used</a>). They are drawn over the historical map to help you find a place today. County lines in the period of the records were different: for example, Passaic County was formed in 1837 from parts of Bergen and Essex, and Union County in 1857 from part of Essex. A record is filed under the county it names, not under these lines. Historical county boundaries by date may be added later as a separate layer.</p>
   </details>
 </details>
 <details class="ref" id="evidence"><summary>Evaluating the Evidence</summary>
