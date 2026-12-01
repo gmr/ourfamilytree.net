@@ -784,6 +784,32 @@ button.vdb::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,4
   body.fopen aside#filters{display:flex}
   .mainc{flex-basis:100%}}
 @media (max-width:720px){body .zbar button{min-width:44px;min-height:44px}}
+/* ---- Overview map at 100% (Step 5) ---- */
+:root{--ov-water:#dfe9f1;--ov-nj:#f7f2e8;--ov-ny:#eef0e9;--ov-other:#e8e8e4;--ov-edge:#a39a8c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ov-water:#14212a;--ov-nj:#222a26;--ov-ny:#1d2522;--ov-other:#191f1d;--ov-edge:#56605a}}
+:root[data-theme="dark"]{--ov-water:#14212a;--ov-nj:#222a26;--ov-ny:#1d2522;--ov-other:#191f1d;--ov-edge:#56605a}
+#map>*{transition:opacity .28s ease}
+#map g.ovw{opacity:0;pointer-events:none}
+#map.zlo g.ovw{opacity:1;pointer-events:auto}
+#map.zlo>*:not(g.ovw){opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#map>*{transition:none}}
+#map .ovw .ov-water{fill:var(--ov-water)}
+#map .ovw .ov-c{stroke:var(--ov-edge);stroke-width:.9;stroke-linejoin:round}
+#map .ovw .ov-nj{fill:var(--ov-nj)}.ovw .ov-ny{fill:var(--ov-ny)}.ovw .ov-ct,#map .ovw .ov-pa{fill:var(--ov-other)}
+#map .ovw .ov-ours{cursor:pointer}.ovw .ov-ours:hover{fill:color-mix(in srgb,var(--accent) 9%,var(--ov-nj))}
+#map .ovw .ov-off{opacity:.55}
+#map .ovw .ov-state{fill:none;stroke:var(--ink);stroke-opacity:.55;stroke-width:1.8;stroke-dasharray:9 4 2 4;stroke-linejoin:round}
+#map .ovw .ov-riv{fill:none;stroke:var(--river);stroke-opacity:.85;stroke-linecap:round;stroke-linejoin:round}
+#map .ovw .ov-rivl{font:italic 500 calc(12px * var(--ok,1)) var(--f-sans);fill:var(--river);paint-order:stroke;stroke:var(--ov-water);stroke-width:calc(3px * var(--ok,1))}
+#map .ovw .ov-st{font:700 calc(15px * var(--ok,1)) var(--f-sans);letter-spacing:.32em;fill:var(--ink);opacity:.5;paint-order:stroke;stroke:var(--paper);stroke-width:calc(4px * var(--ok,1))}
+#map .ovw .ov-cn{font:700 calc(12.5px * var(--ok,1)) var(--f-sans);letter-spacing:.14em;fill:var(--ink);paint-order:stroke;stroke:var(--ov-nj);stroke-width:4px;stroke-linejoin:round}
+#map .ovw .ov-cn.ov-other{font-weight:600;font-size:11px;fill:var(--muted);opacity:.85;stroke:var(--ov-ny)}
+#map .ovw g.ov-cty{cursor:pointer}
+#map .ovw .ov-n{fill:var(--accent);stroke:var(--paper);stroke-width:2}
+#map .ovw .ov-nt{font:700 calc(11.5px * var(--ok,1)) var(--f-sans);fill:#fff;stroke:none;letter-spacing:0;pointer-events:none}
+#map .ovw g.ov-cty:hover .ov-n,#map .ovw g.ov-cty:focus-visible .ov-n{stroke:var(--ink);stroke-width:2.5}
+#map .ovw g.ov-cty:focus-visible{outline:none}
+#map .ovw .ov-src{font:500 calc(10.5px * var(--ok,1)) var(--f-sans);fill:var(--muted);paint-order:stroke;stroke:var(--ov-water);stroke-width:calc(3px * var(--ok,1))}
 </style>
 
 <div class="wrap">
@@ -817,6 +843,7 @@ button.vdb::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,4
     </ul>
     <h4 class="hw">Understanding Locations</h4>
     <p>Historical township boundaries often differed from modern boundaries. A record naming a historical township does not necessarily identify the precise location of a person&rsquo;s residence or property.</p>
+    <p>At 100% the map shows present-day counties (U.S. Census Bureau) and the main rivers (Natural Earth), with the number of records in each county. Zoom in, or choose a county or place, to see the historical map with its townships, markers, roads and terrain.</p>
     <p>Records identifying only a county are listed separately under that county. They are not assigned an arbitrary location on the map.</p>
     <p>For additional information about symbols, colors, and geographic features, see Map Legend &amp; Marker Key.</p>
   </details>
@@ -839,8 +866,8 @@ button.vdb::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,4
   </div>
   <h2 class="afl-h">Additional Filters &amp; Layers</h2>
   <details class="fgrp afg" open><summary>Years</summary>
-  <div class="frow fyr"><div class="yr"><label for="y0" class="arrl">From</label><input type="range" id="y0" min="1720" max="1890" value="1720"><output id="o0">1720</output>
-        <label for="y1" class="arrl">To</label><input type="range" id="y1" min="1720" max="1890" value="1890"><output id="o1">1890</output></div></div>
+  <div class="frow fyr"><div class="yr"><label for="y0" class="arrl">From</label><input type="range" id="y0" min="1000" max="2100" value="1000"><output id="o0"></output>
+        <label for="y1" class="arrl">To</label><input type="range" id="y1" min="1000" max="2100" value="2100"><output id="o1"></output></div></div>
   </details>
   <details class="fgrp afg"><summary>Record Types</summary><div class="sa-tools"><button type="button" class="chip" data-rt="all">Select All</button><button type="button" class="chip" data-rt="none">Clear All</button></div><div class="flist">
     <label class="ck"><input type="checkbox" id="landall" checked><i class="dot" style="background:var(--c-land)" aria-hidden="true"></i><span>Land</span></label>

@@ -150,7 +150,7 @@ function renderCM(){
 /* data: served by /data.js */
 const svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
 const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
-let view='core',y0=1720,y1=1890,showLbl=true,showTwp=false,showRds=false,showJL=false,showWJ=false,showTer=true,sel=null,layer='all',grpSet=new Set(),P;
+let view='core',y0=1000,y1=2100,showLbl=true,showTwp=false,showRds=false,showJL=false,showWJ=false,showTer=true,sel=null,layer='all',grpSet=new Set(),P;
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
@@ -1663,6 +1663,70 @@ const RS=(()=>{
     try{if(t==='light')localStorage.removeItem('oft-theme');else localStorage.setItem('oft-theme',t)}catch(e){}
     sync()});sync()})();
 
+/* Year range: the From/To sliders span every dated record in the data (the first build above ran with
+   an open range), so no dated record is ever out of reach. */
+(function(){const ys=allRecordRows().map(r=>+r.n).filter(n=>n>1000&&n<2100);if(!ys.length)return;
+  const a=Math.min(...ys),b=Math.max(...ys);[r0,r1].forEach(r=>{r.min=a;r.max=b});r0.value=a;r1.value=b;y0=a;y1=b;
+  document.getElementById('o0').textContent=a;document.getElementById('o1').textContent=b})();
+
+/* ---- Overview map (Step 5): what the map shows at 100% -------------------------------------
+   A simplified regional map drawn in the SAME projection (P) as the detailed historical map, so
+   nothing moves when the level of detail changes: present-day county outlines (U.S. Census Bureau,
+   OVG in overview.js), state lines, the Hudson, Passaic and Delaware (Natural Earth 1:10m),
+   county and state names, and one record-count marker per county. Below 125% only this layer is
+   shown; from 125% the detailed map fades in and the overview fades out (CSS on #map.zlo). The
+   detailed map is drawn exactly as before underneath it: no geometry, marker or popup changes.
+   Clicking a county (or its count) goes there as Go to Location does, which zooms in to the detail. */
+const OVW=(function(){
+  const NJC=new Set(['Essex','Morris','Passaic','Bergen','Union','Sussex']);
+  const NYC=new Set(typeof NYSET!=='undefined'?NYSET:[]);
+  const RW={Hudson:4,Passaic:3,Delaware:3};
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rng=r=>'M'+r.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L')+'Z';
+  const isF0=()=>{const A=VIEWS.all;return A.lat[0]>=FRAME0.lat[0]-1e-6&&A.lat[1]<=FRAME0.lat[1]+1e-6&&A.lon[1]<=FRAME0.lon[1]+1e-6};
+  function goCounty(c){const s=document.getElementById('tfsel');if(!s||![...s.options].some(o=>o.value==='c:'+c))return;s.value='c:'+c;s.dispatchEvent(new Event('change'))}
+  function render(){if(typeof OVG==='undefined'||!P)return;
+    const old=svg.querySelector(':scope > g.ovw');if(old)old.remove();
+    const{W,H}=VIEWS[view],g=el('g',{class:'ovw'});
+    /* text and markers keep a readable size on small screens: k = viewBox units per screen pixel */
+    const k=Math.min(2.6,Math.max(1,W/(svg.clientWidth||W)));g.style.setProperty('--ok',k.toFixed(3));
+    el('rect',{x:-W,y:-H,width:3*W,height:3*H,class:'ov-water'},g);
+    const lands=el('g',{class:'ov-land'},g);
+    OVG.c.forEach(c=>{const d=c.r.map(rng).join('');
+      const on=NJC.has(c.n)&&c.s==='NJ'?(typeof cActive!=='function'||cActive(c.n)):(c.s==='NY'&&NYC.has(c.n)?nyOn.has(c.n):false);
+      const ours=(c.s==='NJ'&&NJC.has(c.n))||(c.s==='NY'&&NYC.has(c.n));
+      const e=el('path',{d,class:'ov-c ov-'+c.s.toLowerCase()+(ours?' ov-ours':'')+(ours&&!on?' ov-off':'')},lands);
+      if(ours){e.dataset.c=c.n;const t=el('title',{},e);t.textContent=c.n+' County'+(c.s==='NY'?', N.Y.':'')+' (present-day outline): show on the map'}});
+    /* state lines; south of Yonkers the New Jersey–New York line runs down the Hudson and the bays, so it is drawn as water */
+    const seg=(pts,cls,sw)=>{if(pts.length>1){const e=el('path',{d:'M'+pts.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L'),class:cls},g);if(sw)e.setAttribute('stroke-width',sw)}};
+    OVG.sl.forEach(l=>{let run=[],wet=null;l.forEach(p=>{const w=p[0]<40.99&&p[1]>-74.27;if(wet!==null&&w!==wet){run.push(p);seg(run,wet?'ov-riv':'ov-state',wet?4:0);run=[]}wet=w;run.push(p)});seg(run,wet?'ov-riv':'ov-state',wet?4:0)});
+    (OVG.rv||[]).forEach(r=>el('path',{d:path(r.p),class:'ov-riv','stroke-width':RW[r.n]||2},g));
+    /* one name per river, at the first point of its course that is well inside the map */
+    const named=new Set();(OVG.rv||[]).forEach(r=>{if(named.has(r.n))return;const pts=r.p.map(q=>P(q[0],q[1]));
+      const i=pts.findIndex(([x,y],j)=>j>=Math.floor(pts.length*.35)&&x>60&&x<W-(r.n.length*7+30)*k&&y>40&&y<H-40);if(i<0)return;named.add(r.n);
+      const e=el('text',{x:pts[i][0]+8,y:pts[i][1]+4,class:'ov-rivl'},g);e.textContent=r.n+' R.'});
+    /* state names along the New Jersey–New York line */
+    const sl=[[41.0,-73.907],[41.357,-74.694]].map(p=>P(p[0],p[1])),ang=Math.atan2(sl[1][1]-sl[0][1],sl[1][0]-sl[0][0])*180/Math.PI+180;
+    const lab=(la,lo,t)=>{const[x,y]=P(la,lo),m=50*k;if(x<m||x>W-m||y<m||y>H-m)return;const e=el('text',{x,y,class:'ov-st','text-anchor':'middle',transform:`rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})`},g);e.textContent=t};
+    lab(41.115,-73.985,'NEW YORK');lab(41.035,-74.115,'NEW JERSEY');
+    /* county names and record counts */
+    let cnt={};try{cnt=SHELL.counts||{}}catch(e){}const key=isF0()?'f0':'fm';
+    OVG.c.forEach(c=>{const ours=(c.s==='NJ'&&NJC.has(c.n))||(c.s==='NY'&&NYC.has(c.n));const pt=c.l[key]||c.l.fm||c.l.f0;if(!pt)return;
+      const[x,y]=P(pt[0],pt[1]),hw=c.n.length*5.2*k+6;if(x-hw<0||x+hw>W||y<24*k||y>H-12*k)return;
+      const n=ours?cnt['c:'+c.n]:null,on=c.s==='NJ'?(typeof cActive!=='function'||cActive(c.n)):nyOn.has(c.n);
+      if(ours){const b=el('g',{class:'ov-cty'+(on?'':' ov-off'),tabindex:0,role:'button','data-c':c.n,'aria-label':`${c.n} County${c.s==='NY'?', New York':''}: ${n?n+' records':'no records yet'}. Show on the map`},g);
+        if(n){el('circle',{cx:x,cy:y-9*k,r:(n>99?17:14)*k,class:'ov-n'},b);const t=el('text',{x,y:y-5*k,class:'ov-nt','text-anchor':'middle'},b);t.textContent=n}
+        const t=el('text',{x,y:y+(n?22:4)*k,class:'ov-cn','text-anchor':'middle'},b);t.textContent=c.n.toUpperCase()}
+      else if(k<1.6&&x>40&&x<W-40){const t=el('text',{x,y,class:'ov-cn ov-other','text-anchor':'middle'},g);t.textContent=c.n.toUpperCase()}});
+    if(k<1.4){const ft=el('text',{x:W-8,y:H-8,class:'ov-src','text-anchor':'end'},g);ft.textContent='Present-day county lines (U.S. Census Bureau) and rivers (Natural Earth). Zoom in for the historical map.'}}
+  svg.addEventListener('click',e=>{if(!svg.classList.contains('zlo'))return;const t=e.target.closest&&e.target.closest('.ovw [data-c]');if(t){e.stopPropagation();goCounty(t.dataset.c)}});
+  svg.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('.ovw g.ov-cty');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();goCounty(t.dataset.c)}},true);
+  const _d=draw;draw=function(){_d.apply(this,arguments);render()};
+  let lastW=0;try{new ResizeObserver(()=>{const w=svg.clientWidth;if(w&&Math.abs(w-lastW)>40){lastW=w;render()}}).observe(svg)}catch(e){}
+  return{render};
+})();
+draw();
+
 /* ourfamilytree.net site shell: four pages with their own URLs (/, /records, /names, /about) served as
    one document. The page shown follows the path; Back and Forward move between pages; the geographic,
    year and record-type choices live in the query string so a copied link or a refresh keeps them.
@@ -2006,3 +2070,4 @@ window.addEventListener('click',e=>{const b=e.target.closest('#idxlist button.go
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rt]');if(!b)return;const on=b.dataset.rt==='all';
   ['landall','ratall','cenall','milall','courtall','bmdall','miscall'].forEach(id=>{const c=document.getElementById(id);if(c&&c.checked!==on){c.checked=on;c.dispatchEvent(new Event('change'))}})});
 SHELL.init();
+OVW.render();

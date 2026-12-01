@@ -16,7 +16,11 @@ use crate::AppState;
 pub type Cached = (Arc<str>, Arc<str>);
 
 pub const INDEX_HTML: &str = include_str!("../../../frontend/index.html");
-pub const APP_JS: &str = include_str!("../../../frontend/app.js");
+/// The page script: the overview map geometry (frontend/overview.js, `const OVG`) followed by app.js.
+pub const APP_JS: &str = concat!(
+    include_str!("../../../frontend/overview.js"),
+    include_str!("../../../frontend/app.js")
+);
 const SCRIPTS: &str = "<script src=\"data.js\"></script>\n<script src=\"app.js\"></script>";
 
 /// data.js for visitors: all datasets (record lists built from the record rows, with RID) and the
