@@ -56,7 +56,7 @@ function tipHook(g,fn){g.addEventListener('mouseenter',e=>tipShow(fn(),e));g.add
   g.addEventListener('focus',()=>{if(g.matches(':focus-visible')){const b=g.getBoundingClientRect();tipShow(fn(),{clientX:b.right,clientY:b.top})}});g.addEventListener('blur',tipHide);
   g.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')tipHide()})}
 function tipR(r){const all_=itemsOf(r),its=all_.filter(inYr),hid=all_.length-its.length,n=4;
-  return `<div class="th"><span class="tn" style="background:${COL[r.b]}">${r.k}</span><span>${tipEsc(r.t)}</span></div><div class="tb">${BASIS[r.b]}</div><ul>${its.slice(0,n).map(i=>`<li>${tipEsc(tipText(i))}</li>`).join('')}</ul>${its.length>n?`<div class="tm">+${its.length-n} more. Click for the full entry.</div>`:'<div class="tm">Click to pin in the register.</div>'}${hid?`<div class="tm">${hid} more outside the selected years.</div>`:''}`}
+  return `<div class="th"><span class="tn" style="background:var(--pin)">${r.k}</span><span>${tipEsc(r.t)}</span></div><div class="tb">${BASIS[r.b]}</div><ul>${its.slice(0,n).map(i=>`<li>${tipEsc(tipText(i))}</li>`).join('')}</ul>${its.length>n?`<div class="tm">+${its.length-n} more. Click for the full entry.</div>`:'<div class="tm">Click to pin in the register.</div>'}${hid?`<div class="tm">${hid} more outside the selected years.</div>`:''}`}
 function tipE(id,p,r){const n=6;
   const rs=r.slice().sort((a,b)=>a[1]-b[1]);
   return `<div class="th"><span class="tn" style="background:var(--accent)">&nbsp;</span><span>${tipEsc(p[0])}</span></div><div class="tb">Township as recorded in the deeds</div><div class="tw">Places named: ${tipEsc(TG[id].ids.map(i=>PL[i][0]).join('; '))}</div><ul>${rs.slice(0,n).map(x=>`<li>${x[1]} · ${tipEsc(tipText(x[3],110))} <span style="color:var(--muted)">(${tipEsc(x[2])}${x[4]?', '+tipEsc(x[4])+' ac':''})</span></li>`).join('')}</ul>${rs.length>n?`<div class="tm">+${rs.length-n} more. Click for the full list.</div>`:'<div class="tm">Click to pin in the register.</div>'}`}
@@ -176,7 +176,14 @@ function proj(v){const{lat,lon,W,H}=VIEWS[v],K=Math.cos(40.85*Math.PI/180);
 const OVBOX={lat:[40.35,41.62],lon:[-75.20,-73.10]},OVBOX_S={lat:[40.50,41.36],lon:[-74.90,-73.62]};
 /* phones get a closer overview (the collection's counties), so names stay readable */
 const ovSmall=()=>window.innerWidth<600;
-function ovBox(){const B=ovSmall()?OVBOX_S:OVBOX,[x0,y0]=P(B.lat[1],B.lon[0]),[x1,y1]=P(B.lat[0],B.lon[1]);return[x0,y0,x1-x0,y1-y0]}
+/* The starting view. The map element keeps the overview's own shape until it would be taller than the window
+   (CSS max-height on #map); a map box wider than that shape shows more land east and west at the same scale,
+   never stretched, up to the edge of the county outlines held in overview.js (OV_WIDEN). */
+const OV_WIDEN=1.22;
+function ovBox(){const B=ovSmall()?OVBOX_S:OVBOX;let[x0,y0]=P(B.lat[1],B.lon[0]),[x1,y1]=P(B.lat[0],B.lon[1]),w=x1-x0,h=y1-y0;
+  try{const s=document.getElementById('map');if(s){const a0=w/h;s.style.aspectRatio=a0.toFixed(4);const cw=s.clientWidth,ch=s.clientHeight;
+    if(cw>0&&ch>0){const a=Math.min(cw/ch,a0*OV_WIDEN);if(a>a0*1.01){const nw=h*a;x0-=(nw-w)/2;w=nw}}}}catch(e){}
+  return[x0,y0,w,h]}
 const path=pts=>pts.map((p,i)=>(i?'L':'M')+P(...p).map(n=>n.toFixed(1)).join(',')).join(' ');
 const txt=(x,y,t,c,anchor='start')=>{const e=el('text',{x,y,class:c,'text-anchor':anchor});e.textContent=t;return e};
 /* ---- Passaic and Hudson courses (approved by Michelle, 1 Dec 2026) ---------------------------------
@@ -503,8 +510,10 @@ function draw(){tipHide();
   if(layer!=='deeds')R.forEach(r=>{
     let[x,y]=P(r.lat,r.lon);const mo=MKOFF[r.k];if(mo){x+=mo[0];y+=mo[1]}if(x<0||x>W||y<0||y>H)return;
     const key='m:'+r.k,show=mShow(r);
-    const g=el('g',{class:'mk pin'+(show?'':' dim')+(sel===key?' pinsel':''),tabindex:0,role:'button','aria-label':r.k+': '+r.t,'data-mk':key});
+    const g=el('g',{class:'mk pin b-'+r.b+(show?'':' dim')+(sel===key?' pinsel':''),tabindex:0,role:'button','aria-label':r.k+': '+r.t+' ('+(BASIS[r.b]||'').toLowerCase()+')','data-mk':key});
     el('circle',{cx:x,cy:y,r:sel===key?14:10.5,fill:COL[r.b],stroke:sel===key?'var(--ink)':'var(--paper)','stroke-width':sel===key?3:2},g);
+    /* approximate places carry a dashed inner ring (the marker colour itself no longer shows precision) */
+    if(r.b==='tag')el('circle',{class:'pring',cx:x,cy:y,r:(sel===key?14:10.5)-3.2},g);
     const t=el('text',{x,y:y+4,'text-anchor':'middle',class:'k'},g);t.textContent=r.k;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
     const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();const its=itemsOf(r).filter(inYr);popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'Done')};
     g.addEventListener('click',pop);tipHook(g,()=>tipR(r));
@@ -526,7 +535,7 @@ function renderList(){
     R.forEach(r=>{if(!mShow(r))return;any=true;if(first){head('Morris County records');first=false}
       const all_=itemsOf(r),its=all_.filter(inYr),hid=all_.length-its.length,key='m:'+r.k;
       const d=document.createElement('article');d.className='place'+(sel===key?' on':'');d.id='pl-'+key.replace(':','-');d.tabIndex=0;
-      d.innerHTML=`<h3><span class="key" style="background:${COL[r.b]}">${r.k}</span>${r.t}</h3><div class="basis">${BASIS[r.b]}</div><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul>${hid?`<div class="hid">${hid} more outside the selected years</div>`:''}<div class="src">Source: ${r.src}</div>`;
+      d.innerHTML=`<h3><span class="key" style="background:var(--pin)">${r.k}</span>${r.t}</h3><div class="basis">${BASIS[r.b]}</div><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul>${hid?`<div class="hid">${hid} more outside the selected years</div>`:''}<div class="src">Source: ${r.src}</div>`;
       d.addEventListener('click',()=>pick(key,false));d.addEventListener('keydown',e=>{if(e.key==='Enter')pick(key,false)});
       list.appendChild(d)})}
   if(layer!=='morris'){
@@ -564,6 +573,8 @@ r0.oninput=r1.oninput=yrs;
 document.getElementById('twpl').onchange=e=>{showTwp=e.target.checked;draw()};
 document.getElementById('rds').onchange=e=>{showRds=e.target.checked;draw()};
 document.getElementById('ter').onchange=e=>{showTer=e.target.checked;draw()};
+/* Property Names (A-Z): show or hide the lettered places' name and date labels, then lay the labels out again */
+document.getElementById('pnames').onchange=e=>{document.getElementById('map').classList.toggle('pnames',e.target.checked);if(typeof declutterSoon==='function')declutterSoon()};
 document.getElementById('jl').onchange=e=>{showJL=e.target.checked;draw()};
 document.getElementById('wjs').onchange=e=>{showWJ=e.target.checked;draw()};
 document.getElementById('unplaced').innerHTML=UNPLACED.map(u=>`<li>${u}</li>`).join('');
@@ -1080,7 +1091,7 @@ function tfGo(k,zoom){tfCur=k||'';
       bar.appendChild(b)})}
   /* declutter runs last, once the township circles, county markers and research rings are
      all on the map, so the label pass sees every marker it has to keep clear of */
-  const _d=draw;draw=function(){_d();drawTM();drawCM();tfMark();zsSetup();declutter()};
+  const _d=draw;draw=function(){_d();drawTM();drawCM();tfMark();document.querySelectorAll('#map g.mk.pin').forEach(g=>g.parentNode.appendChild(g));zsSetup();declutter()};
   const _a=all;all=function(){_a();tfRender()};
   const _p=pick;pick=function(key,scroll){_p(key,scroll);if(!sel0())return;const id=key.slice(2),k=key[0]==='e'?(TF[id]?id:''):TFK.find(q=>(TF[q].pl||'').includes(id));if(k)tfGo(k,false)};
   function sel0(){return typeof sel!=='undefined'}
@@ -1774,6 +1785,11 @@ const RS=(()=>{
   const sync=()=>box&&box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   if(box)box.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b||b.dataset.v===view)return;view=b.dataset.v;draw()});
   const _d=draw;draw=function(){_d();sync()};sync();
+  /* desktop: hide the filter sidebar so the map takes the full width (remembered on this browser only) */
+  const fh=document.getElementById('fhide');
+  const fhSet=on=>{document.body.classList.toggle('fhide',on);if(fh){fh.setAttribute('aria-expanded',String(!on));fh.textContent=on?'Show filters':'Hide filters'}};
+  try{if(localStorage.getItem('oft-fhide')==='1')fhSet(true)}catch(e){}
+  if(fh)fh.onclick=()=>{const on=!document.body.classList.contains('fhide');fhSet(on);try{localStorage.setItem('oft-fhide',on?'1':'0')}catch(e){}};
   const fb=document.getElementById('fbtn');
   if(fb)fb.onclick=()=>{const on=document.body.classList.toggle('fopen');fb.setAttribute('aria-expanded',on);fb.textContent=on?'Hide filters':'Filters'}})();
 
@@ -1874,7 +1890,10 @@ const OVW=(function(){
     if(e.detail>1)return;goCounty(t.dataset.c)}});
   svg.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('.ovw g.ov-cty');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();goCounty(t.dataset.c)}},true);
   let drawnSm=null;const _d=draw;draw=function(){_d.apply(this,arguments);drawnSm=ovSmall();render()};
-  let lastW=0;try{new ResizeObserver(()=>{const w=svg.clientWidth;if(w&&Math.abs(w-lastW)>40){lastW=w;if(ovSmall()!==drawnSm)draw();else render()}}).observe(svg)}catch(e){}
+  let lastW=0,lastA=0;try{new ResizeObserver(()=>{const w=svg.clientWidth,h=svg.clientHeight,a=h?w/h:0;
+    /* a change of shape (the window, or filters hidden or shown) changes the starting view, so redraw; the reader's view is kept */
+    if(a&&lastA&&Math.abs(a-lastA)>.02){lastA=a;lastW=w;draw();return}if(!lastA)lastA=a;
+    if(w&&Math.abs(w-lastW)>40){lastW=w;if(ovSmall()!==drawnSm)draw();else render()}}).observe(svg)}catch(e){}
   return{render};
 })();
 draw();

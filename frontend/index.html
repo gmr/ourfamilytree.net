@@ -920,6 +920,52 @@ body details.mset label.ck{min-height:44px;display:inline-flex;align-items:cente
 body .ofhead .lede,body .ofhead #avail,.nbar .nb-t p{font:400 15px/1.55 var(--f-body);color:var(--body-ink);max-width:75ch;text-wrap:pretty}
 body .ofhead #avail{margin:8px 0 0}
 body .notice.nbar{align-items:flex-start}.nbar>svg{flex:none;margin-top:2px}
+
+/* ---- Stage 2 (Dec 2026): a bigger map ----
+   The page uses the width of large screens; on desktop the filter sidebar is narrower and can be hidden; the map
+   keeps its own shape until it would be taller than the window, then grows sideways instead (see ovBox in app.js);
+   a chosen place's record list opens below the map instead of beside it. */
+body .wrap{max-width:1840px}
+@media (min-width:961px){
+  body aside#filters{flex:0 0 260px;max-width:260px;min-width:0;padding:16px}
+  body.fhide aside#filters{display:none}
+  body .mainc{flex:1 1 0}
+}
+.grid,.grid.wide{grid-template-columns:minmax(0,1fr)}
+#map{display:block;width:100%;height:auto;max-height:max(360px,calc(100svh - 120px))}
+.fhide-btn{display:none}
+@media (min-width:961px){.fhide-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--field);border-radius:8px;background:var(--paper);color:var(--ink);font:600 14px var(--f-sans);cursor:pointer;align-self:flex-end;order:9}
+  .fhide-btn:hover{border-color:var(--ink)}.fhide-btn:active{background:var(--panel-alt)}}
+
+/* ---- Stage 2 (Dec 2026): two marker colours ----
+   Numbered markers (township circles and the overview county counts) are navy with white numbers; lettered
+   place markers and their name labels are burgundy. How precisely a lettered place is located is shown by the
+   marker's edge: solid = the record names the place, dashed inner ring = approximate, hollow = township only.
+   In dark mode the label text uses a lighter rose of the same burgundy (burgundy text on the dark map is
+   unreadable), and markers get a light outline. */
+:root{--tmk:#253C58;--tmk-ink:#ffffff;--pin:#8B2635;--pin-ink:#ffffff;--pin-lab:#8B2635;--mk-ring:#ffffff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pin-lab:#E8A3AD;--mk-ring:#e8edf3}}
+:root[data-theme="dark"]{--pin-lab:#E8A3AD;--mk-ring:#e8edf3}
+#map g.tm .c{fill:var(--tmk);stroke:var(--mk-ring);stroke-width:2}
+#map g.tm:hover .c,#map g.tm:focus-visible .c{stroke:var(--pin-lab);stroke-width:3}
+#map g.tm.on .c{stroke:var(--pin-lab);stroke-width:3.4}
+#map g.tm text.n{fill:var(--tmk-ink)}
+#map .ovw .ov-n{fill:var(--tmk)}
+#map g.mk.pin>circle:first-of-type{fill:var(--pin)}
+#map g.mk.pin:not(.pinsel)>circle:first-of-type{stroke:var(--mk-ring)}
+#map g.mk.pin text.k{fill:var(--pin-ink)}
+#map g.mk.pin.b-twp>circle:first-of-type{fill:var(--paper);stroke:var(--pin-lab);stroke-width:2.5}
+#map g.mk.pin.b-twp text.k{fill:var(--pin-lab)}
+#map g.mk.pin circle.pring{fill:none;stroke:var(--pin-ink);stroke-width:1.3;stroke-dasharray:2.4 1.8;pointer-events:none}
+#map .pinlab{fill:var(--pin-lab)}
+i.tmk{background:var(--tmk);border-color:var(--tmk);color:var(--tmk-ink)}
+.lgsub i.dot.pin-named{background:var(--pin)}
+.lgsub i.dot.pin-approx{background:var(--pin);box-shadow:inset 0 0 0 2px var(--pin),inset 0 0 0 3px #fff}
+.lgsub i.dot.pin-twp{background:var(--paper);box-shadow:inset 0 0 0 2px var(--pin-lab)}
+
+/* ---- Stage 3 (Dec 2026): Property Names (A-Z) layer, off by default. The lettered markers always show; their
+   name and date labels show only with the layer ticked (a label the reader has selected always shows). ---- */
+#map:not(.pnames) .pinlab:not(.yrlabel):not(.pinsel){display:none}
 </style>
 
 <div class="wrap">
@@ -1008,6 +1054,7 @@ body .notice.nbar{align-items:flex-start}.nbar>svg{flex:none;margin-top:2px}
 <div class="grid">
   <section class="sheet" id="mapsec" aria-labelledby="mapttl">
     <div class="maphead"><div><h2 class="mapttl" id="mapttl">Northern New Jersey &amp; Southern New York</h2><p class="mapsub">Select a county to explore its townships.</p></div>
+    <button type="button" class="fhide-btn" id="fhide" aria-controls="filters" aria-expanded="true">Hide filters</button>
     <div class="ctlrow maploc"><div class="ctljump"><div class="tfbar tftop"><span class="arrl" id="tflab">Go to Location</span><div class="locmenu" id="locmenu"><button type="button" class="locbtn" id="locbtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tflab locbtn"><span id="loccur">Entire map</span></button><div class="locpop" id="locpop" hidden><input type="search" id="locq" placeholder="Search places…" aria-label="Search places" autocomplete="off" role="combobox" aria-controls="loclist" aria-expanded="true" aria-autocomplete="list"><div class="loclist" id="loclist" role="listbox" aria-label="Places"></div></div></div><select id="tfsel" hidden aria-hidden="true" tabindex="-1"></select><button type="button" class="chip" id="tfgo" hidden>Select</button><button type="button" class="chip" id="tfprev" aria-label="Previous township">◀</button><button type="button" class="chip" id="tfnext" aria-label="Next township">▶</button></div></div></div></div>
     <div class="selareas" aria-live="polite"><span class="sa-lab">Selected Areas</span><span class="sa-chips"></span><button type="button" class="chip" data-sa="clear">Clear All</button></div>
     <div class="mapbox">
@@ -1025,18 +1072,19 @@ body .notice.nbar{align-items:flex-start}.nbar>svg{flex:none;margin-top:2px}
     <label class="ck"><input type="checkbox" id="jl">East/West Jersey lines</label>
     <label class="ck"><input type="checkbox" id="wjs">West Jersey shading</label>
     <label class="ck"><input type="checkbox" id="ter" checked>Terrain</label>
+    <label class="ck"><input type="checkbox" id="pnames">Property Names (A&ndash;Z)</label>
   </div>
   </div></details>
     <details class="legd" id="legd"><summary>Map Legend &amp; Marker Key</summary>
     <div class="legend">
-      <p class="lgn">Marker colour shows how confidently a <b>place</b> has been located. It says nothing about how reliable a <b>record</b> is.</p>
+      <p class="lgn">Numbers are navy; letters are burgundy. A lettered marker&rsquo;s edge shows how confidently a <b>place</b> has been located. It says nothing about how reliable a <b>record</b> is.</p>
       <details class="lgg"><summary>Map Markers</summary>
       <span><i class="tmk">12</i><b>Numbered circle</b> &mdash; a township; the number is how many records name it. Placed roughly in the middle of the township, not at a property.</span>
       <span><i class="sqk"></i><b>Square</b> &mdash; tax ratables and tax lists for an old township; click it for the list.</span>
-      <span><b>Lettered marker</b> &mdash; one particular place named in the records, shown as soon as the detailed historical map appears when you zoom in (names and dates one press of + further in). Its colour says how closely the place is located:</span>
-      <span class="lgsub"><i class="dot" style="background:var(--accent)"></i><b>Red</b> &mdash; the record names this place</span>
-      <span class="lgsub"><i class="dot" style="background:var(--tag)"></i><b>Green</b> &mdash; approximate, placed from a description</span>
-      <span class="lgsub"><i class="dot" style="background:var(--twp)"></i><b>Brown</b> &mdash; historical township only, nothing closer</span>
+      <span><b>Lettered marker</b> &mdash; one particular place named in the records, shown as soon as the detailed historical map appears when you zoom in. Tick <b>Property Names (A&ndash;Z)</b> in Map Layers to see the names and dates beside them, one press of + further in. A name is the person (or church) the records connect with the place &mdash; owner, occupant, tenant or heir, as each record states. It does not by itself mean that person owned the land; open the marker for the records. Its edge says how closely the place is located:</span>
+      <span class="lgsub"><i class="dot pin-named"></i><b>Solid</b> &mdash; the record names this place</span>
+      <span class="lgsub"><i class="dot pin-approx"></i><b>Dashed inner ring</b> &mdash; approximate, placed from a description</span>
+      <span class="lgsub"><i class="dot pin-twp"></i><b>Hollow</b> &mdash; historical township only, nothing closer</span>
       <span id="swleg">&#9671; <b>Swine Field</b> &mdash; a court case, not a deed</span>
       <span><b>County-only records</b> have no map marker; they are listed under their county on the Records page.</span>
       </details>
