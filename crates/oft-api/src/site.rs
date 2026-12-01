@@ -18,11 +18,12 @@ pub type Cached = (Arc<str>, Arc<str>);
 pub const INDEX_HTML: &str = include_str!("../../../frontend/index.html");
 /// The page script: the overview map geometry (frontend/overview.js, `const OVG`), the township lines
 /// about 1830 for Passaic, Bergen, Union and Sussex (frontend/townships.js, `const TWX`), the second region's
-/// base map (frontend/region2.js, `const R2G`), app.js, then the second region's map (frontend/region2-map.js).
+/// base map (frontend/region2.js, `const R2G`) and its lines about 1830 (frontend/region2-lines.js, `const R2L`), app.js, then the second region's map (frontend/region2-map.js).
 pub const APP_JS: &str = concat!(
     include_str!("../../../frontend/overview.js"),
     include_str!("../../../frontend/townships.js"),
     include_str!("../../../frontend/region2.js"),
+    include_str!("../../../frontend/region2-lines.js"),
     include_str!("../../../frontend/app.js"),
     include_str!("../../../frontend/region2-map.js")
 );

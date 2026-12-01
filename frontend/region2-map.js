@@ -32,7 +32,7 @@ const REGION2=(function(){
   /* k = map units per screen pixel, so text and lines keep one size on screen at every zoom */
   function render(v){s2.setAttribute('viewBox',v.map(n=>+n.toFixed(3)).join(' '));
     const k=v[2]/(s2.clientWidth||1000);s2.style.setProperty('--ok',k.toFixed(4));
-    const z=base[2]/v[2];s2.classList.toggle('r2-near',z>=1.6);s2.classList.toggle('zoomed',!!vb);
+    const z=base[2]/v[2];s2.classList.toggle('r2-near',z>=1.6);s2.classList.toggle('r2-far',z>=2.4);s2.classList.toggle('zoomed',!!vb);
     if(on()){lvl.textContent=Math.round(z*100)+'%';zout.disabled=!vb;zin.disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01}}
   let animId=null;
   function animateTo(t,dur){if(animId)cancelAnimationFrame(animId);const f=s2.viewBox.baseVal,from=[f.x,f.y,f.width,f.height];let t0=0;
@@ -59,6 +59,10 @@ const REGION2=(function(){
     R2G.c.forEach(c=>{const p=e2('path',{d:c.r.map(r=>pth(r)+'Z').join(''),class:'r2-c'+(c.o?' r2-ours':'')},lands);
       if(c.o){p.dataset.k=c.k;const t=e2('title',{},p);t.textContent=NAME(c)+' (present-day outline): show the records'}});
     R2G.lk.forEach(l=>e2('path',{d:l.r.map(r=>pth(r)+'Z').join(''),class:'r2-lake'},g));
+    /* lines about 1830 (frontend/region2-lines.js, tools/region2_lines.py): town and township lines dotted, county lines
+       dashed, both in the township colour; names of the 1830 towns and townships appear only when zoomed well in */
+    if(typeof R2L!=='undefined'){const h=e2('g',{class:'r2-1830'},g);
+      R2L.t.forEach(p=>e2('path',{d:pth(p),class:'r2-tl'},h));R2L.c.forEach(p=>e2('path',{d:pth(p),class:'r2-cl'},h))}
     R2G.rv.forEach(r=>r.p.forEach(p=>e2('path',{d:pth(p),class:'r2-riv r2-w'+r.w},g)));
     R2G.sl.forEach(p=>e2('path',{d:pth(p),class:'r2-state'},g));
     /* river and lake names appear once the map is zoomed in, where there is room for them */
@@ -66,6 +70,8 @@ const REGION2=(function(){
     R2G.rv.forEach(r=>{if(!r.la||r.w<2)return;const[x,y]=P2(r.la[0],r.la[1]),a=P2(r.la[2],r.la[3]),b=P2(r.la[4],r.la[5]);
       let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;lab(x,y,'r2-rivl',r.n,nm,ang)});
     R2G.lk.forEach(l=>{if(l.a<.004)return;const[x,y]=P2(l.l[0],l.l[1]);lab(x,y,'r2-lakel',l.n,nm)});
+    if(typeof R2L!=='undefined'){const tn=e2('g',{class:'r2-tnames'},g);R2L.n.forEach(([a,b,t,c])=>{const[x,y]=P2(a,b);
+      const q=lab(x,y,'r2-tn',t,tn);const ti=e2('title',{},q);ti.textContent=t+', '+c.replace(/ \((PA|NY)\)$/,'')+' County, about 1830'})}
     [[42.06,-77.42,'NEW YORK'],[41.94,-77.42,'PENNSYLVANIA']].forEach(([a,b,t])=>{const[x,y]=P2(a,b);lab(x,y,'r2-st',t,g)});
     /* county names: the region's counties are buttons, with their record count once records are filed there */
     R2G.c.forEach(c=>{const[x,y]=P2(c.l[0],c.l[1]);
