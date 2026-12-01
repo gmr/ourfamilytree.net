@@ -2298,3 +2298,75 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rt]');if(!
   ['landall','ratall','cenall','milall','courtall','bmdall','miscall'].forEach(id=>{const c=document.getElementById(id);if(c&&c.checked!==on){c.checked=on;c.dispatchEvent(new Event('change'))}})});
 SHELL.init();
 OVW.render();
+
+/* ===== Front page layout (Dec 2026, design D): title block across the top, four numbered
+   drop-downs in the left third (1 Location, 2 Record years, 3 Record types, 4 Map options),
+   the map on the right. The page's own elements are moved, not copied, so every control
+   keeps its handlers. The CSS is the "Front page layout" block at the end of index.html. ===== */
+(function(){
+const H=document.documentElement;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='class')e.className=v;else if(x==='html')e.innerHTML=v;else e.setAttribute(x,v)}k.forEach(c=>c&&e.append(c));return e};
+try{
+const head=$('header.ofhead'),nav=$('#pnav'),thm=$('#thm'),notice=$('.nbar'),quick=$('#quick'),lede=$('#avail'),upd=$('#updated');
+const mapsec=$('#mapsec'),mapbox=$('.mapbox'),loc=$('.maploc'),layers=$('#morefilters'),legd=$('#legd');
+const filters=$('#filters'),selarea=$('#selarea'),styears=$('#styears'),sttypes=$('#sttypes'),fbtn=$('#fbtn'),fhide=$('#fhide');
+
+/* theme: one labelled menu that drives the existing Light / Dark / System buttons */
+const cur=()=>{try{return localStorage.getItem('oft-theme')||'light'}catch(e){return 'light'}};
+const tsel=el('select',{id:'fpthm','aria-label':'Colour theme'});
+[['light','Light'],['dark','Dark'],['system','System']].forEach(([v,t])=>tsel.append(el('option',{value:v},t)));
+tsel.value=cur();tsel.onchange=()=>{const b=thm.querySelector(`[data-t="${tsel.value}"]`);b&&b.click()};
+
+/* header: title block (with the collection sentence) left, page tabs and theme right */
+const idb=el('div',{class:'fp-id'});[...head.firstElementChild.children].forEach(c=>idb.append(c));
+lede.classList.add('fp-lede');if(upd)upd.classList.add('fp-upd');
+head.replaceChildren(el('div',{class:'fp-top'},idb,el('div',{class:'fp-right'},nav,el('label',{class:'fp-thm'},el('span',{},'Theme'),tsel))));
+
+/* disclaimer, word for word, with the how-to link; a second copy shows on the other pages */
+const ntext=notice.querySelector('.nb-t').textContent.trim();
+const icon='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>';
+const hbtn=el('button',{type:'button',class:'fp-how','aria-expanded':'false','aria-controls':'quick'},'How to use this site');
+const np=el('p',{class:'fp-note',role:'note'},el('span',{class:'fp-note-i',html:icon}),ntext+' ',hbtn);
+const npAll=el('p',{class:'fp-note fp-note-pages',role:'note'},el('span',{class:'fp-note-i',html:icon}),ntext);
+notice.replaceWith(npAll);
+quick.classList.add('fp-quick');quick.querySelector('summary').hidden=true;
+hbtn.onclick=()=>{quick.open=!quick.open;hbtn.setAttribute('aria-expanded',quick.open);if(quick.open)quick.scrollIntoView({block:'nearest',behavior:'smooth'})};
+
+/* the four numbered drop-downs */
+const TYPES=['landall','ratall','cenall','milall','courtall','bmdall','miscall'];
+const sumYears=()=>{const a=$('#yf0').value,b=$('#yf1').value;return a&&b?`${a}–${b}`:'All years'};
+const sumTypes=()=>{const on=TYPES.map(i=>$('#'+i)).filter(i=>i&&i.checked);return on.length===TYPES.length?'All types':on.length===0?'None':on.length===1?on[0].closest('label').textContent.trim():'Some types'};
+const sumLoc=()=>{const c=$('#mapsec .selareas .sa-chips');const t=(c&&c.textContent.trim())||'All locations';return t.length>28?t.slice(0,26)+'…':t};
+const lyr=layers.querySelector('.flist');
+const sumLyr=()=>{const on=[...lyr.querySelectorAll('input[type=checkbox]')].filter(i=>i.checked);return on.length===0?'No layers':on.length===1?on[0].closest('label').textContent.trim():`${on.length} layers`};
+const sums=[];const refresh=()=>sums.forEach(f=>f());
+const step=(n,label,body,fn)=>{const d=el('details',{class:'fp-step'});const s=el('summary',{},el('span',{class:'fp-n','aria-hidden':'true'},String(n)),el('span',{class:'fp-lab'},label),el('span',{class:'fp-val'},''));
+  const b=el('div',{class:'fp-body'});b.append(...[].concat(body));d.append(s,b);sums.push(()=>{s.querySelector('.fp-val').textContent=fn()});return d};
+sttypes.open=true;sttypes.querySelector('summary').hidden=true;
+const lb=loc.querySelector('.tfbar');
+legd.querySelector('summary').textContent='Map legend and marker key';
+const col=el('aside',{class:'fp-col','aria-label':'Choose what the map shows'});
+col.append(el('h2',{class:'fp-colh'},'Explore the records'),el('p',{class:'fp-colp'},'Click a county on the map, or narrow what it shows here.'),
+  step(1,'Location',[el('div',{class:'fp-goto'},el('p',{class:'fp-sub'},'Go to a place'),lb),el('p',{class:'fp-sub'},'Places to include'),selarea],sumLoc),
+  step(2,'Record years',styears,sumYears),
+  step(3,'Record types',sttypes,sumTypes),
+  step(4,'Map options',[el('p',{class:'fp-sub'},'Map layers'),lyr,legd],sumLyr),
+  np,quick);
+layers.remove();
+mapsec.querySelector('.maphead').remove();mapsec.querySelector('.msh')?.remove();
+filters.hidden=true;if(fbtn)fbtn.hidden=true;if(fhide)fhide.hidden=true;
+$('.layout').prepend(col);
+/* only one drop-down open at a time */
+col.addEventListener('toggle',e=>{if(e.target.matches('details.fp-step')&&e.target.open)col.querySelectorAll('details.fp-step[open]').forEach(d=>{if(d!==e.target)d.open=false})},true);
+/* the Records page's "Change areas & filters" opens the same column */
+const rf=$('#recfilt');if(rf)rf.addEventListener('click',()=>{if(document.body.classList.contains('fopen')){const d=col.querySelector('details.fp-step');if(d)d.open=true}});
+/* phones: the map comes straight after the drop-downs, the disclaimer after the map */
+const mq=matchMedia('(max-width:720px)');const place=()=>{if(mq.matches){mapsec.after(np);np.after(quick)}else{col.append(np,quick)}};
+place();mq.addEventListener('change',place);
+document.addEventListener('change',()=>setTimeout(refresh));document.addEventListener('input',()=>setTimeout(refresh));document.addEventListener('click',()=>setTimeout(refresh,30));
+refresh();setTimeout(refresh,300);
+H.classList.add('fp');
+}catch(e){console.error('front page layout',e)}
+H.classList.remove('fp-wait');
+})();
