@@ -243,10 +243,10 @@ h2{font:600 18px var(--f-display);margin:0 0 8px}
 .terlabel{font:italic 500 11.5px var(--f-display);fill:var(--ter-ink)}
 .terbig,.tersub,.terlabel{paint-order:stroke;stroke:var(--paper);stroke-width:3px}
 #map.zmid .zsec{display:none}
-/* Progressive detail, three tiers set by the zoom controller (thresholds follow the map's own x1.5 zoom ladder):
-   tier 1 "overview"  (under 125%, .zlo + .zmid): township names, record counts, main rivers and terrain only
-   tier 2 "intermediate" (125-200%, .zmid):       + the coloured lettered place markers
-   tier 3 "close-up"  (200% and over, no class):  + each place's name/date label and the secondary water and terrain labels
+/* Progressive detail, set by the zoom controller (Z in app.js):
+   tier 1 "overview"  (.zlo + .zmid): the county overview map
+   tier 2 "intermediate" (.zmid): the detailed historical map arrives with its coloured lettered place markers
+   tier 3 "close-up"  (no class): + each place's name/date label and the secondary water and terrain labels
    Markers are only shown or hidden; no coordinate changes, so nothing moves between tiers. */
 #map.zlo g.mk.pin:not(.rson):not(.pinsel){display:none}
 #map.zmid .pinlab:not(.pinsel){display:none}
@@ -276,10 +276,15 @@ g.mk.dim{opacity:.15}
 .zbar button:disabled{opacity:.4;cursor:default}
 .zbar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .zbar output{font:500 11px var(--f-mono);min-width:3.4em;text-align:center;color:var(--muted)}
-#map{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#map{touch-action:pan-x pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 #map.grabbing{cursor:grabbing}
 #map:focus:not(:focus-visible){outline:none}
 #map.zoomed{touch-action:none}
+/* markers, town dots and labels keep one size on screen once the map is magnified (see zsSetup in app.js) */
+#map .zs{transform-box:view-box;transform:scale(var(--zs,1))}
+/* a larger, invisible tap area round each marker on touch screens */
+#map circle.hit{fill:transparent;stroke:none;pointer-events:none}
+@media (pointer:coarse){#map circle.hit{pointer-events:all}}
 .grid.wide{grid-template-columns:1fr}
 .grid.noside > section:not(#mapsec){display:none}
 .tftop{margin:0 0 10px}.tftop select{flex:0 1 420px}
@@ -1007,7 +1012,7 @@ body .notice.nbar{align-items:flex-start}.nbar>svg{flex:none;margin-top:2px}
     <div class="selareas" aria-live="polite"><span class="sa-lab">Selected Areas</span><span class="sa-chips"></span><button type="button" class="chip" data-sa="clear">Clear All</button></div>
     <div class="mapbox">
     <div class="zbar" role="group" aria-label="Map controls"><button id="zout" aria-label="Zoom out">−</button><output id="zlvl">100%</output><button id="zin" aria-label="Zoom in">+</button><button id="pl" aria-label="Move left">◀</button><button id="pu" aria-label="Move up">▲</button><button id="pd" aria-label="Move down">▼</button><button id="pr" aria-label="Move right">▶</button><button id="zreset">Reset view</button><button id="zwide" aria-pressed="false">Full width</button><button id="zshot" class="zshot" title="Save a PNG picture of the map exactly as it is shown now, at the current zoom and position" aria-label="Screenshot: save a picture of the current map view"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h3.2l1.4-2.2h8.8l1.4 2.2H21v10H3z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Screenshot</span></button></div>
-    <div id="zmsg" aria-hidden="true">Hold Ctrl (or ⌘) and scroll to zoom the map</div><svg id="map" role="img" aria-label="Map of Kent and Kint records in northern New Jersey"></svg>
+    <div id="zmsg" aria-hidden="true">Hold Ctrl and scroll to zoom the map</div><svg id="map" role="img" aria-label="Map of Kent and Kint records in northern New Jersey"></svg>
     </div>
     <p class="mapsrc">At 100%: present-day county lines from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2010)</a> and rivers from <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>. Zoom in, or choose a county, for the historical map.</p>
     <div id="cmbar" class="cmbar" role="group" aria-label="County-level records"></div>
@@ -1028,7 +1033,7 @@ body .notice.nbar{align-items:flex-start}.nbar>svg{flex:none;margin-top:2px}
       <details class="lgg"><summary>Map Markers</summary>
       <span><i class="tmk">12</i><b>Numbered circle</b> &mdash; a township; the number is how many records name it. Placed roughly in the middle of the township, not at a property.</span>
       <span><i class="sqk"></i><b>Square</b> &mdash; tax ratables and tax lists for an old township; click it for the list.</span>
-      <span><b>Lettered marker</b> &mdash; one particular place named in the records, shown from 125% zoom (names and dates from 200%). Its colour says how closely the place is located:</span>
+      <span><b>Lettered marker</b> &mdash; one particular place named in the records, shown as soon as the detailed historical map appears when you zoom in (names and dates one press of + further in). Its colour says how closely the place is located:</span>
       <span class="lgsub"><i class="dot" style="background:var(--accent)"></i><b>Red</b> &mdash; the record names this place</span>
       <span class="lgsub"><i class="dot" style="background:var(--tag)"></i><b>Green</b> &mdash; approximate, placed from a description</span>
       <span class="lgsub"><i class="dot" style="background:var(--twp)"></i><b>Brown</b> &mdash; historical township only, nothing closer</span>

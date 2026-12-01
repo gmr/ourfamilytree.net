@@ -471,7 +471,7 @@ function draw(){tipHide();
   txt(8,H-10,'Approximate positions, not to survey. N ↑','maplabel');
   /* Swine Field */
   if(courtOn&&inb(40.824,-74.306)){const[x,y]=P(40.824,-74.306);const sg=el('g',{class:'mk',tabindex:0,role:'button','aria-label':'Swine Field court case'});el('rect',{x:x-6,y:y-6,width:12,height:12,transform:`rotate(45 ${x} ${y})`,fill:'var(--paper)',stroke:'var(--accent)','stroke-width':2},sg);const sp=()=>popShow('Swine Field (court case, not a deed)',`<p>Approximate position.</p><ul><li>${SWINE}</li></ul>`,()=>{showTab('court');document.getElementById('records').scrollIntoView({behavior:'smooth',block:'start'})},'Open the Court tab');sg.addEventListener('click',sp);sg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sp()}});
-   if(showLbl){const rt=!core&&x>W-130;txt(x+(rt?-10:10),y+16,core?'Swine Field: Simon Kent, tenant 1766–70':'Swine Field 1766–70','yrlabel pinlab',rt?'end':'start')}}
+   if(showLbl){const rt=!core&&x>W-130;const swl=txt(x+(rt?-10:10),y+16,core?'Swine Field: Simon Kent, tenant 1766–70':'Swine Field 1766–70','yrlabel pinlab',rt?'end':'start');swl.dataset.px=x;swl.dataset.py=y}}
 
   /* deed townships (one marker per township as recorded; no counts) */
   const labs=[];
@@ -505,11 +505,11 @@ function draw(){tipHide();
     const key='m:'+r.k,show=mShow(r);
     const g=el('g',{class:'mk pin'+(show?'':' dim')+(sel===key?' pinsel':''),tabindex:0,role:'button','aria-label':r.k+': '+r.t,'data-mk':key});
     el('circle',{cx:x,cy:y,r:sel===key?14:10.5,fill:COL[r.b],stroke:sel===key?'var(--ink)':'var(--paper)','stroke-width':sel===key?3:2},g);
-    const t=el('text',{x,y:y+4,'text-anchor':'middle',class:'k'},g);t.textContent=r.k;
+    const t=el('text',{x,y:y+4,'text-anchor':'middle',class:'k'},g);t.textContent=r.k;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
     const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();const its=itemsOf(r).filter(inYr);popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'Done')};
     g.addEventListener('click',pop);tipHook(g,()=>tipR(r));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
-    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14:lb[1]),y+lb[2],lb[0],'placelabel pinlab'+(show?'':' dim')+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));try{if(tl.getAttribute('text-anchor')==='end'&&tl.getBBox().x<4){tl.setAttribute('text-anchor','start');tl.setAttribute('x',x+Math.abs(lb[1]));tl.setAttribute('y',+tl.getAttribute('y')+6)}}catch(e){}}
+    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14:lb[1]),y+lb[2],lb[0],'placelabel pinlab'+(show?'':' dim')+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));tl.dataset.px=x;tl.dataset.py=y;try{if(tl.getAttribute('text-anchor')==='end'&&tl.getBBox().x<4){tl.setAttribute('text-anchor','start');tl.setAttribute('x',x+Math.abs(lb[1]));tl.setAttribute('y',+tl.getAttribute('y')+6)}}catch(e){}}
   });
   drawRat(W,H);
 }
@@ -569,48 +569,88 @@ document.getElementById('wjs').onchange=e=>{showWJ=e.target.checked;draw()};
 document.getElementById('unplaced').innerHTML=UNPLACED.map(u=>`<li>${u}</li>`).join('');
 
 
-/* zoom and pan: wheel or pinch to zoom, drag to move, double-click to zoom in */
+/* zoom and pan, the way an embedded web map works: a plain scroll moves the page; Ctrl or ⌘ + scroll,
+   or a pinch (trackpad, Safari trackpad, touch), zooms toward the pointer; the buttons and keys zoom toward
+   the centre of the view; drag to move; double-click to zoom in.
+   Every zoom is worked out in one place (fit): the width is limited first and the position is then
+   calculated for that width, so a zoom that meets the minimum or maximum never slides the map. */
 const Z=(()=>{
   let base=null,vb=null,drag=null,moved=false,pinch=null;const pts=new Map();
   const lvl=document.getElementById('zlvl');
   const rd=()=>{const v=svg.viewBox.baseVal;return[v.x,v.y,v.width,v.height]};
   let animId=null,aFrom=null,aTo=null,aStart=0,aDur=220;
   function stopAnim(){if(animId){cancelAnimationFrame(animId);animId=null}}
-  /* Progressive detail. T2/T3 are the tier thresholds: T2 keeps the existing 125% step (one press of + from 100%),
-     T3 sits at 200% so the second press of + (225%) and a pick from the place list (which zooms to 220%) both reach it.
-     H is a hysteresis margin: a tier is only left once the zoom passes the far side of the boundary, so a slow
-     pinch or wheel zoom that sits on a threshold cannot flicker between tiers. */
-  const T2=1.245,T3=2,T4=3.5,H=.06,TOV=.8;let tier=1,ov=true;
-  /* ke: zoom relative to the historical map's own frame (1 = the whole historical map), which the tiers use */
-  /* measured against the original historical frame (FRAME0), whatever the frame grew to for New York */
+  /* ZMAX: the closest zoom, as a multiple of the starting view. EDGE: how far past its edge the map may be
+     moved, as a share of the view (a little, so an edge place can still be brought toward the middle). */
+  const ZMAX=15,EDGE=.12;
+  /* Detail levels. Tier 1 is the county overview; tier 2 (the detailed historical map with its lettered markers)
+     begins exactly when the overview gives way, so the markers arrive with the detailed map; tier 3 adds each
+     place's name and dates, one press of + further in; tier 4 lets record labels search further for room.
+     k is the zoom measured against the historical map's own frame; H is a margin so a slow pinch sitting on a
+     boundary cannot flicker between levels. */
+  const T3=1.15,T4=2,H=.06,TOV=.8;let tier=1,ov=true;
   const ke=v=>{const a=P(FRAME0.lat[0],FRAME0.lon[0]),b=P(FRAME0.lat[0],FRAME0.lon[1]);return (b[0]-a[0])/v[2]};
-  function tierFor(k){
-    const up=t=>t===1?(k<T2+H?1:(k<T3+H?2:(k<T4+H?3:4))):t===2?(k<T2-H?1:(k<T3+H?2:(k<T4+H?3:4))):
-      t===3?(k<T2-H?1:(k<T3-H?2:(k<T4+H?3:4))):(k<T2-H?1:(k<T3-H?2:(k<T4-H?3:4)));
-    return up(tier)}
+  function tierFor(k){if(ov)return 1;const cur=Math.max(2,tier);
+    const l3=cur>=3?T3-H:T3+H,l4=cur>=4?T4-H:T4+H;return k<l3?2:(k<l4?3:4)}
+  /* Markers and labels keep one size on screen once the map is magnified past MARK_PX (screen pixels per map
+     unit): the map grows beneath them, so neighbouring places separate as you zoom in. Only the drawn size is
+     changed (a CSS scale about each marker's own centre); no position is altered. */
+  const MARK_PX=1.33;let zsLast=1,settleT=0;
+  function zsFor(v){const w=svg.clientWidth||1000,h=svg.clientHeight||773;const ppu=Math.min(w/v[2],h/v[3]);return Math.min(1,MARK_PX/ppu)}
   function render(v){svg.setAttribute('viewBox',v.map(n=>+n.toFixed(3)).join(' '));
     const k=ke(v);ov=ov?k<TOV+.03:k<TOV-.03;svg.classList.toggle('zov',ov);
-    lvl.textContent=Math.round(base[2]/v[2]*100)+'%';document.getElementById('zout').disabled=!vb;svg.classList.toggle('zoomed',!!vb);
+    const zs=zsFor(v);window.ZS=zs;svg.style.setProperty('--zs',zs.toFixed(4));
+    lvl.textContent=Math.round(base[2]/v[2]*100)+'%';document.getElementById('zout').disabled=!vb;document.getElementById('zin').disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01;svg.classList.toggle('zoomed',!!vb);
     const was=tier;tier=tierFor(k);svg.classList.toggle('zlo',tier===1);svg.classList.toggle('zmid',tier<3);svg.classList.toggle('zfar',tier>=4);
     /* a new tier means a different set of labels is on the map, so lay them out again */
-    if(was!==tier&&typeof declutterSoon==='function')declutterSoon()}
+    if(was!==tier&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}
+    clearTimeout(settleT);settleT=setTimeout(settle,160)}
+  /* once the map stops moving: lay the labels out again if markers have changed size enough to open or close
+     room between them, and leave a close-up frame (Essex or Morris) for the whole map once the view reaches past it */
+  function settle(){if(animId||drag||pinch)return;
+    if(view!=='all'&&base){const v=vb||base,{W,H:HH}=VIEWS[view],m=.04*v[2];
+      if(v[0]<-m||v[1]<-m||v[0]+v[2]>W+m||v[1]+v[3]>HH+m){view='all';draw();if(typeof renderList==='function')renderList();return}}
+    const zs=window.ZS||1;if(Math.abs(Math.log(zs/zsLast))>.1&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}}
   function show(){stopAnim();render(vb||base)}
   function tick(ts){if(!aStart)aStart=ts;const t=Math.min(1,(ts-aStart)/aDur),e=1-Math.pow(1-t,3);
     render([0,1,2,3].map(i=>aFrom[i]+(aTo[i]-aFrom[i])*e));
     if(t<1)animId=requestAnimationFrame(tick);else{animId=null;render(aTo)}}
   function animateTo(target,dur){stopAnim();aFrom=rd();aTo=target;aStart=0;aDur=dur||220;animId=requestAnimationFrame(tick)}
-  function set(n,anim,dur){const[bx,by,bw,bh]=base;let[x,y,w]=n;w=Math.max(VIEWS[view].W/40,Math.min(bw,w));const h=w*bh/bw;const mx=w*.45,my=h*.45;
-    x=Math.max(bx-mx,Math.min(bx+bw-w+mx,x));y=Math.max(by-my,Math.min(by+bh-h+my,y));
-    vb=(Math.abs(w-bw)<.5&&Math.abs(x-bx)<.5&&Math.abs(y-by)<.5)?null:[x,y,w,h];
-    if(anim===false){stopAnim();render(vb||base)}else animateTo(vb||base,dur)}
+  const clampW=w=>Math.max(base[2]/ZMAX,Math.min(base[2],w));
+  /* the one place a view is limited: width first, then position for that width; the full width is the start view */
+  function fit(x,y,w){const[bx,by,bw,bh]=base;w=clampW(w);if(w>=bw-.5)return null;const h=w*bh/bw,mx=w*EDGE,my=h*EDGE;
+    return[Math.max(bx-mx,Math.min(bx+bw-w+mx,x)),Math.max(by-my,Math.min(by+bh-h+my,y)),w,h]}
+  let autoAt=0;
+  function set(n,anim,dur){vb=fit(n[0],n[1],n[2]);if(anim===false){stopAnim();render(vb||base)}else animateTo(vb||base,dur)}
   function nudge(fx,fy){const[x,y,w,h]=vb||base;set([x+fx*w,y+fy*h,w],false)}
-  function at(f,cx,cy,anim,dur){const[x,y,w]=vb||base;set([cx-(cx-x)/f,cy-(cy-y)/f,w/f],anim,dur)}
+  /* zoom by f keeping map point (cx,cy) where it is; the scale is limited before the position is worked out */
+  function at(f,cx,cy,anim,dur){const[x,y,w]=vb||base,w2=clampW(w/f),r=w2/w;set([cx-(cx-x)*r,cy-(cy-y)*r,w2],anim,dur)}
+  /* zoom by f keeping what is under the screen point (clientX, clientY) under it, measured on the map as it is
+     shown at this moment (which may be part-way through an animation) */
+  function atScreen(f,clientX,clientY,anim,dur){const r=svg.getBoundingClientRect(),d=rd(),fx=(clientX-r.left)/r.width,fy=(clientY-r.top)/r.height;
+    const ax=d[0]+fx*d[2],ay=d[1]+fy*d[3],w2=clampW((vb||base)[2]/f),h2=w2*base[3]/base[2];set([ax-fx*w2,ay-fy*h2,w2],anim,dur)}
   function pt(e){const r=svg.getBoundingClientRect(),[x,y,w,h]=vb||base;return[x+(e.clientX-r.left)/r.width*w,y+(e.clientY-r.top)/r.height*h]}
   const mid=()=>{const[x,y,w,h]=vb||base;return[x+w/2,y+h/2]};
-  function sync(){const n=rd();if(base&&vb&&Math.abs(n[2]-base[2])<.5&&Math.abs(n[3]-base[3])<.5)show();else{base=n;vb=null;show()}}
-  let zt=0;const zm=document.getElementById('zmsg');
-  svg.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey)){if(zm){zm.classList.add('on');clearTimeout(zt);zt=setTimeout(()=>zm.classList.remove('on'),1200)}return}
-    e.preventDefault();const[cx,cy]=pt(e);const k=e.deltaMode?0.05:(e.ctrlKey&&Math.abs(e.deltaY)<40?0.01:0.0018);at(Math.exp(-e.deltaY*k),cx,cy,true,160)},{passive:false});
+  /* After the map is redrawn. Same frame: keep the view. A different frame (a close-up of Essex or Morris, the
+     whole map, or the map widened for New York): keep showing the same place at the same scale, translated into
+     the new frame, so nothing jumps; o holds two reference points in the old frame. */
+  function sync(o){const n=rd();
+    if(base&&Math.abs(n[2]-base[2])<.5&&Math.abs(n[3]-base[3])<.5&&Math.abs(n[0]-base[0])<.5&&Math.abs(n[1]-base[1])<.5){show();return}
+    const old=vb;base=n;vb=null;
+    if(old&&o){const a=P(40.6,-74.6),b=P(41.2,-73.9),sx=(b[0]-a[0])/(o[1][0]-o[0][0]),sy=(b[1]-a[1])/(o[1][1]-o[0][1]);
+      if(isFinite(sx)&&isFinite(sy)&&sx>0&&sy>0)vb=fit(a[0]+(old[0]-o[0][0])*sx,a[1]+(old[1]-o[0][1])*sy,old[2]*sx)}
+    show()}
+  let zt=0;const zm=document.getElementById('zmsg'),mac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
+  function hint(t){if(!zm)return;zm.textContent=t;zm.classList.add('on');clearTimeout(zt);zt=setTimeout(()=>zm.classList.remove('on'),1500)}
+  const WHEEL_HINT=mac?'Hold ⌘ and scroll, or pinch, to zoom the map':'Hold Ctrl and scroll to zoom the map';
+  svg.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey)){hint(WHEEL_HINT);return}
+    e.preventDefault();const k=e.deltaMode?0.05:(e.ctrlKey&&Math.abs(e.deltaY)<40?0.01:0.0018);atScreen(Math.exp(-e.deltaY*k),e.clientX,e.clientY,true,160)},{passive:false});
+  /* A Mac trackpad pinch arrives as Ctrl + scroll in Chrome, Firefox and Edge, and reaches the map in Safari too
+     (checked on Michelle's Mac, 1 Dec 2026), so no separate Safari gesture handling is added. */
+  /* Phones and tablets: at the starting view one finger scrolls the page (so a thumb that lands on the map while
+     scrolling is never caught) and two fingers pinch the map; once zoomed in, one finger moves the map. The CSS
+     touch-action rules on #map and #map.zoomed do the first part; this stops the page scrolling under a pinch. */
+  svg.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
   /* Drop any pointer the browser no longer reports as down. Without this a press that is
      released off the map (or outside the window) leaves its id in `pts` for good, the next
      press looks like a second finger, and from then on every drag pinch-zooms instead of
@@ -627,21 +667,27 @@ const Z=(()=>{
        once a drag has actually started (below); a press released off the map is cleaned up
        by the prune above and by the window listeners further down. */
     if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};drag=null;return}
-    stopAnim();drag={x:e.clientX,y:e.clientY,vb:(vb||base).slice(),id:e.pointerId};moved=false});
+    drag={x:e.clientX,y:e.clientY,vb:(vb||base).slice(),id:e.pointerId,th:e.pointerType==='touch'?10:5};moved=false});
   svg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e);
     if(pinch&&pts.size===2){const[a,b]=[...pts.values()];const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
       const m=pt({clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2});if(pinch.d>0)at(d/pinch.d,m[0],m[1],false);pinch.d=d;moved=true;return}
-    if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;
-    if(!moved){moved=true;try{svg.setPointerCapture(e.pointerId)}catch(_){}svg.classList.add('grabbing')}
+    if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<drag.th)return;
+    if(!moved){moved=true;try{svg.setPointerCapture(e.pointerId)}catch(_){}svg.classList.add('grabbing');
+      /* a drag begun during a zoom animation holds the map where it is now, rather than jumping to where the animation was going */
+      if(animId){const d=rd();stopAnim();vb=fit(d[0],d[1],d[2]);render(vb||base);drag.vb=(vb||base).slice();drag.x=e.clientX;drag.y=e.clientY;return}}
     const r=svg.getBoundingClientRect(),[x,y,w]=drag.vb;const h=drag.vb[3];set([x-dx/r.width*w,y-dy/r.height*h,w],false)});
-  const end=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(drag&&drag.id===e.pointerId){drag=null;svg.classList.remove('grabbing')}};
+  const end=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(drag&&drag.id===e.pointerId){drag=null;svg.classList.remove('grabbing')}
+    /* the browser took a one-finger swipe at the starting view as a page scroll: say how to move the map */
+    if(e.type==='pointercancel'&&e.pointerType==='touch'&&!vb&&!pts.size)hint('Use two fingers to zoom the map');
+    clearTimeout(settleT);settleT=setTimeout(settle,160)};
   svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
   /* backstop: a release that happens off the map, or outside the window entirely, still
      clears the pointer, so the map can never be left believing a finger is still down */
   addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);
   addEventListener('blur',()=>{pts.clear();pinch=null;if(drag){drag=null;svg.classList.remove('grabbing')}});
   svg.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
-  svg.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('g.mk'))return;e.preventDefault();const[cx,cy]=pt(e);at(2,cx,cy,true,240)});
+  /* double-click zooms in at the pointer; not on a marker (that opens it) or on an overview county (one click already zooms there) */
+  svg.addEventListener('dblclick',e=>{if(performance.now()-autoAt<800||e.target.closest&&(e.target.closest('g.mk')||e.target.closest('.ovw [data-c]')))return;e.preventDefault();atScreen(2,e.clientX,e.clientY,true,240)});
   document.getElementById('zin').onclick=()=>at(1.5,...mid(),true,240);
   document.getElementById('zout').onclick=()=>at(1/1.5,...mid(),true,240);
   document.getElementById('zreset').onclick=()=>{vb=null;animateTo(base,280)};
@@ -655,9 +701,11 @@ const Z=(()=>{
     const wide=wideUser!==null?wideUser:!cur;g.classList.toggle('wide',wide);g.classList.toggle('noside',!cur);
     wb.setAttribute('aria-pressed',wide);wb.textContent=wide?'Side by side':'Full width';wb.hidden=!cur};
   wb.onclick=()=>{wideUser=!document.querySelector('.grid').classList.contains('wide');sideSync()};
-  function focus(x,y){const[bx,by,bw,bh]=base;const w=Math.min((vb||base)[2],bw/2.2);set([x-w/2,y-w*bh/bw/2,w],true,280)}
-  function zoomTo(x,y,f){const[bx,by,bw,bh]=base;const w=Math.min(bw,VIEWS[view].W*f);set([x-w/2,y-w*bh/bw/2,w],true,280)}
-  return{sync,focus,zoomTo,reset:()=>{vb=null;animateTo(base,280)}};
+  function focus(x,y){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=Math.min((vb||base)[2],bw/2.2);set([x-w/2,y-w*bh/bw/2,w],true,280)}
+  function zoomTo(x,y,f){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=Math.min(bw,VIEWS[view].W*f);set([x-w/2,y-w*bh/bw/2,w],true,280)}
+  /* zoom to a place at a given zoom % (of the starting view), the same in every frame */
+  function zoomToPct(x,y,pct){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=bw*100/pct;set([x-w/2,y-w*bh/bw/2,w],true,280)}
+  return{sync,focus,zoomTo,zoomToPct,reset:()=>{vb=null;animateTo(base,280)}};
 })();
 
 /* ---- Label declutter -------------------------------------------------------
@@ -683,8 +731,24 @@ const L_WIDE=[[0,-42],[0,42],[-30,0],[30,0],[-30,-22],[30,-22],[-30,22],[30,22],
 /* the record labels' full search, ordered nearest-first so a label always takes the closest
    clear spot to its own marker and only drifts as far as it actually has to */
 const L_REC=L_CAND.concat(L_WIDE).sort((a,b)=>Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]));
-const lHit=(a,b)=>a.x<b.x+b.w+L_PAD&&b.x<a.x+a.w+L_PAD&&a.y<b.y+b.h+L_PAD&&b.y<a.y+a.h+L_PAD;
-function lBox(e,dx,dy){try{const b=e.getBBox();if(!b||!b.width)return null;return{x:b.x+dx,y:b.y+dy,w:b.width,h:b.height}}catch(_){return null}}
+/* Markers and labels are drawn at one size on screen (zsSetup, Z.render): each is scaled by ZS about its own pivot,
+   so the boxes below are measured as shown, and the gap and the nudges shrink with them. */
+const lHit=(a,b)=>{const p=L_PAD*(window.ZS||1);return a.x<b.x+b.w+p&&b.x<a.x+a.w+p&&a.y<b.y+b.h+p&&b.y<a.y+a.h+p};
+function lBox(e,dx,dy){try{const b=e.getBBox();if(!b||!b.width)return null;const z=e.closest&&e.closest('.zs'),s=window.ZS||1;
+  if(!z||s===1)return{x:b.x+dx,y:b.y+dy,w:b.width,h:b.height};
+  const px=+z.dataset.px,py=+z.dataset.py;return{x:px+(b.x+dx-px)*s,y:py+(b.y+dy-py)*s,w:b.width*s,h:b.height*s}}catch(_){return null}}
+/* Give every marker, town dot and label a pivot (a marker's centre; a record or township name pivots on its own
+   marker, so it stays beside it; any other label on its own anchor) and the class that scales it by --zs. */
+function zsSetup(){const svg=document.getElementById('map');if(!svg)return;
+  const mark=(e,x,y)=>{if(!isFinite(x)||!isFinite(y))return;e.classList.add('zs');e.dataset.px=x;e.dataset.py=y;e.style.transformOrigin=x+'px '+y+'px'};
+  svg.querySelectorAll('g.mk').forEach(g=>{if(g.closest('.ovw'))return;const c=g.querySelector('circle,rect');if(!c)return;
+    if(c.tagName==='rect')mark(g,+c.getAttribute('x')+c.getAttribute('width')/2,+c.getAttribute('y')+c.getAttribute('height')/2);else mark(g,+c.getAttribute('cx'),+c.getAttribute('cy'))});
+  svg.querySelectorAll('circle.tdot').forEach(c=>mark(c,+c.getAttribute('cx'),+c.getAttribute('cy')));
+  svg.querySelectorAll('text').forEach(t=>{if(t.closest('g.mk')||t.closest('.ovw')||t.hasAttribute('transform'))return;
+    if(t.dataset.px!==undefined)mark(t,+t.dataset.px,+t.dataset.py);else if(t.dataset.tx!==undefined)mark(t,+t.dataset.tx,+t.dataset.ty);
+    else mark(t,+(t.dataset.lx!==undefined?t.dataset.lx:t.getAttribute('x')),+(t.dataset.ly!==undefined?t.dataset.ly:t.getAttribute('y')))})}
+/* zoom % used when a township is chosen in Go to Location, whichever frame it opens in */
+const TWP_ZOOM=650;
 function lVis(e){try{return e.checkVisibility?e.checkVisibility():e.getClientRects().length>0}catch(_){return e.getClientRects().length>0}}
 /* 1 township names (never hidden) · 2 geographic place names · 3 record name/date labels
    · 4 river and terrain names. Place names outrank record labels: a town is how a reader
@@ -701,8 +765,8 @@ function lead(e,b){
   const cx=+e.dataset.tx,cy=+e.dataset.ty;
   /* aim at the nearest point on the label box, and start just outside the circle */
   const lx=Math.max(b.x,Math.min(cx,b.x+b.w)),ly=Math.max(b.y,Math.min(cy,b.y+b.h));
-  const d=Math.hypot(lx-cx,ly-cy);if(d<14)return;
-  const r=13.5,sx=cx+(lx-cx)/d*r,sy=cy+(ly-cy)/d*r;
+  const zs=window.ZS||1,d=Math.hypot(lx-cx,ly-cy);if(d<14*zs)return;
+  const r=13.5*zs,sx=cx+(lx-cx)/d*r,sy=cy+(ly-cy)/d*r;
   let g=svg.querySelector('g.leads');
   if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','leads');svg.appendChild(g)}
   const ln=document.createElementNS('http://www.w3.org/2000/svg','line');
@@ -720,7 +784,7 @@ function declutter(){
     e.classList.remove('lhide')});
   /* obstacles: the marker shapes themselves and the small town dots. Never altered. */
   const obst=[];
-  svg.querySelectorAll('g.mk circle,g.mk rect,circle.tdot').forEach(s=>{
+  svg.querySelectorAll('g.mk circle:not(.hit),g.mk rect,circle.tdot').forEach(s=>{
     if(!lVis(s))return;const b=lBox(s,0,0);if(b)obst.push(b)});
   /* ---- One name per township -------------------------------------------------------
      With the Township Boundaries layer on, a township can be named twice: inside its own
@@ -788,7 +852,9 @@ function declutter(){
     e.classList.add('lhide')})}
 let lPend=0;
 function declutterSoon(){if(lPend)return;lPend=requestAnimationFrame(()=>{lPend=0;declutter()})}
-const _draw=draw;draw=function(){_draw();Z.sync()};
+/* redraw, then keep the reader's view: two reference points in the frame being left let Z.sync show the same place
+   in the new frame (Essex or Morris close-up, the whole map, or the map widened for New York) */
+const _draw=draw;draw=function(){let o=null;try{if(typeof P==='function')o=[P(40.6,-74.6),P(41.2,-73.9)]}catch(e){}_draw();zsSetup();Z.sync(o)};
 buildLandBox();buildTwpList();autoView();buildCBtns();document.getElementById('ratall').onchange=e=>{ratOn=e.target.checked;buildTwpList();all()};document.getElementById('cenall').onchange=e=>{cenOn=e.target.checked;all()};document.getElementById('milall').onchange=e=>{milOn=e.target.checked;all()};document.getElementById('courtall').onchange=e=>{courtOn=e.target.checked;buildTwpList();all()};document.getElementById('bmdall').onchange=e=>{bmdOn=e.target.checked;buildTwpList();all()};document.getElementById('miscall').onchange=e=>{miscOn=e.target.checked;buildTwpList();all()};
 
 let ordMode='year';
@@ -941,7 +1007,7 @@ function tfGo(k,zoom){tfCur=k||'';
       Z.zoomTo((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,f)}
     tfMark();tfRender();return}
   {const t=TF[tfCur];if(t&&t.ny&&!nyOn.has(t.c)){nyOn.add(t.c);buildCBtns();view='all';draw();renderList()}}if(tfCur&&zoom!==false){const ll=tfLL(tfCur);if(ll){const fits=v=>{const{lat:a,lon:o}=VIEWS[v];return ll[0]>=a[0]+.02&&ll[0]<=a[1]-.02&&ll[1]>=o[0]+.02&&ll[1]<=o[1]-.02};const nv=['core','morris'].find(fits)||'all';
-    if(nv!==view){view=nv;draw();renderList()}const[x,y]=P(ll[0],ll[1]);Z.zoomTo(x,y,view==='core'?.55:.5)}}
+    if(nv!==view){view=nv;draw();renderList()}const[x,y]=P(ll[0],ll[1]);Z.zoomToPct(x,y,TWP_ZOOM)}}
   if(!tfCur&&zoom!==false){const NJX={Bergen:[[40.78,-74.25],[41.13,-73.91]],Essex:[[40.70,-74.38],[40.91,-74.12]],Passaic:[[40.84,-74.50],[41.20,-74.11]],Morris:[[40.67,-74.79],[41.08,-74.27]],Union:[[40.60,-74.47],[40.77,-74.20]],Sussex:[[41.09,-74.66],[41.14,-74.54]]},pts=MUN_ORDER.filter(c=>cActive(c)||nyOn.has(c)).flatMap(c=>NJX[c]||NYEXT[c]||[]);if(view!=='all'){view='all';draw();renderList()}/* Entire map: the whole-region overview (pts kept for reference) */void pts;Z.reset()}
   tfMark();tfRender()}
 (()=>{const sel=document.getElementById('tfsel'),PSC={acquackanonk:'(then Essex Co.)',saddle:'(part; Bergen Co.)'};
@@ -973,7 +1039,7 @@ function tfGo(k,zoom){tfCur=k||'';
     TFK.forEach(k=>{const q=tmPos(k);if(!q||!tmCty(k))return;let[x,y]=P(q[0],q[1]);y+=q[2];if(k==='hanover'){x-=34;y-=26}if(x<14||x>W-14||y<14||y>H-14)return;
       const o=tfData(k),on=TFT.filter(z=>z[2]()&&o[z[0]].length),tot=on.reduce((n,z)=>n+o[z[0]].length,0);if(!tot)return;
       const g=el('g',{class:'mk tm'+(k===tfCur?' on':''),'data-mk':'t:'+k,tabindex:0,role:'button','aria-label':`${TF[k].n}: ${tot} ${tot===1?'record':'records'}. Open the list.`});
-      el('circle',{class:'c',cx:x,cy:y,r:tot>99?14:12},g);const n=el('text',{class:'n',x,y:y+3.7,'text-anchor':'middle'},g);n.textContent=tot;
+      el('circle',{class:'c',cx:x,cy:y,r:tot>99?14:12},g);const n=el('text',{class:'n',x,y:y+3.7,'text-anchor':'middle'},g);n.textContent=tot;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
       
       g.addEventListener('click',()=>tmPop(k));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tmPop(k)}});
       tipHook(g,()=>`<div class="th"><span>${tipEsc(TF[k].n)}</span></div><div class="tb">${tot} ${tot===1?'record':'records'} · township only</div><ul style="list-style:none;padding-left:0">${on.map(z=>`<li><i class="cdot" style="background:var(--c-${z[3]})"></i>${z[1]}: ${o[z[0]].length}</li>`).join('')}</ul><div class="tm">Click for a window listing them all.</div>`);
@@ -1014,7 +1080,7 @@ function tfGo(k,zoom){tfCur=k||'';
       bar.appendChild(b)})}
   /* declutter runs last, once the township circles, county markers and research rings are
      all on the map, so the label pass sees every marker it has to keep clear of */
-  const _d=draw;draw=function(){_d();drawTM();drawCM();tfMark();declutter()};
+  const _d=draw;draw=function(){_d();drawTM();drawCM();tfMark();zsSetup();declutter()};
   const _a=all;all=function(){_a();tfRender()};
   const _p=pick;pick=function(key,scroll){_p(key,scroll);if(!sel0())return;const id=key.slice(2),k=key[0]==='e'?(TF[id]?id:''):TFK.find(q=>(TF[q].pl||'').includes(id));if(k)tfGo(k,false)};
   function sel0(){return typeof sel!=='undefined'}
@@ -1803,7 +1869,9 @@ const OVW=(function(){
       if(n){const tw=c.n.length*7.4*k,w=(String(n).length*7+12)*k;el('rect',{x:x-w/2,y:y+11*k,width:w,height:17*k,rx:8.5*k,class:'ov-n'},b);
         const nt=el('text',{x,y:y+23.5*k,class:'ov-nt','text-anchor':'middle'},b);nt.textContent=n;void tw}});
     svg.insertBefore(g,svg.firstChild)}
-  svg.addEventListener('click',e=>{if(!svg.classList.contains('zov'))return;const t=e.target.closest&&e.target.closest('.ovw [data-c]');if(t){e.stopPropagation();goCounty(t.dataset.c)}});
+  svg.addEventListener('click',e=>{if(!svg.classList.contains('zov'))return;const t=e.target.closest&&e.target.closest('.ovw [data-c]');if(t){e.stopPropagation();
+    /* the second click of a double-click lands while the map is already moving to the first county: ignore it */
+    if(e.detail>1)return;goCounty(t.dataset.c)}});
   svg.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('.ovw g.ov-cty');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();goCounty(t.dataset.c)}},true);
   let drawnSm=null;const _d=draw;draw=function(){_d.apply(this,arguments);drawnSm=ovSmall();render()};
   let lastW=0;try{new ResizeObserver(()=>{const w=svg.clientWidth;if(w&&Math.abs(w-lastW)>40){lastW=w;if(ovSmall()!==drawnSm)draw();else render()}}).observe(svg)}catch(e){}
