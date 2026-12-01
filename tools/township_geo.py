@@ -42,7 +42,7 @@ a('Lodi','HUDSON:Kearny Town','HUDSON:Harrison Town','HUDSON:East Newark Borough
 a('Elizabeth','UNION:Elizabeth City')
 a('Union','UNION:Union Township','UNION:Hillside Township','UNION:Roselle Park Borough')
 a('Rahway','UNION:Clark Township')
-u(['Rahway','MIDDLESEX'],'UNION:Rahway City')  # 1858 city from Rahway Twp and Woodbridge Twp (Middlesex)
+u(['Rahway','Woodbridge'],'UNION:Rahway City')  # 1858 city from Rahway Twp and Woodbridge Twp (Middlesex)
 a('Westfield','UNION:Westfield Town','UNION:Mountainside Borough','UNION:Plainfield City','UNION:Scotch Plains Township','UNION:Fanwood Borough')
 a('Springfield','UNION:Springfield Township','ESSEX:Millburn Township')
 a('New Providence','UNION:New Providence Borough','UNION:Berkeley Heights Township')
@@ -107,24 +107,77 @@ a('Franklin (Somerset)','SOMERSET:Franklin Township','SOMERSET:South Bound Brook
 a('Hillsborough','SOMERSET:Hillsborough Township','SOMERSET:Manville Borough','SOMERSET:Millstone Borough')
 a('Montgomery','SOMERSET:Montgomery Township','SOMERSET:Rocky Hill Borough')
 a('Warren (Somerset)',*['SOMERSET:'+x for x in ['Warren Township','Green Brook Township','Watchung Borough','North Plainfield Borough']])
-ALL={'PASSAIC','BERGEN','UNION','SUSSEX','ESSEX','MORRIS','WARREN','SOMERSET'}
-GENERIC={'HUNTERDON','MIDDLESEX','MERCER'}   # neighbours drawn only as "the county" (their own townships are not drawn)
+# --- Hunterdon County (1830 townships; Snyder p. 155ff as cited) ---
+H=lambda *m:['HUNTERDON:'+x for x in m]
+a('Alexandria',*H('Alexandria Township','Holland Township','Milford Borough'))
+a('Amwell',*H('Delaware Township','East Amwell Township','West Amwell Township','Flemington Borough','Lambertville City','Raritan Township','Stockton Borough'))
+a('Bethlehem',*H('Bethlehem Township','Bloomsbury Borough','Union Township'))
+a('Kingwood',*H('Kingwood Township','Franklin Township'))   # Franklin 1845 from Kingwood (Wikipedia; not checked in Snyder)
+a('Lebanon',*H('Lebanon Township'))
+a('Readington',*H('Readington Township'))
+u(['Tewksbury','Readington'],*H('Tewksbury Township'))   # took Readington land 1832, 1861
+u(['Lebanon','Tewksbury'],*H('Clinton Township','Califon Borough','High Bridge Borough','Lebanon Borough'))   # Clinton Twp gained Tewksbury land 1871, 1891
+u(['Lebanon','Kingwood','Bethlehem'],*H('Clinton Town'))
+u(['Alexandria','Kingwood'],*H('Frenchtown Borough'))
+u(['Lebanon','Bethlehem'],*H('Glen Gardner Borough','Hampton Borough'))
+# --- Mercer County (formed 1838 from Hunterdon, Middlesex, Burlington and Somerset) ---
+M=lambda *m:['MERCER:'+x for x in m]
+a('Hopewell',*M('Hopewell Township','Hopewell Borough','Pennington Borough'))
+a('Lawrence',*M('Lawrence Township'))
+a('Nottingham',*M('Hamilton Township'))                  # Burlington Co. in 1830
+a('East Windsor',*M('East Windsor Township','Hightstown Borough'))   # Middlesex Co. in 1830
+a('West Windsor',*M('West Windsor Township'))
+u(['East Windsor','Nottingham'],*M('Robbinsville Township'))   # from East Windsor per Wikipedia; Nottingham not ruled out
+u(['Trenton','Lawrence'],*M('Ewing Township'))
+u(['Trenton','Nottingham','Lawrence'],*M('Trenton City'))
+u(['Montgomery','West Windsor'],*M('Princeton'))
+# --- Middlesex County ---
+X=lambda *m:['MIDDLESEX:'+x for x in m]
+a('Woodbridge',*X('Woodbridge Township','Carteret Borough','Metuchen Borough'))
+a('Piscataway',*X('Piscataway Township','Dunellen Borough','Middlesex Borough','South Plainfield Borough'))
+a('Perth Amboy',*X('Perth Amboy City'))
+a('South Brunswick',*X('South Brunswick Township'))
+a('South Amboy',*X('Monroe Township','Jamesburg Borough','Old Bridge Township','Sayreville Borough','South Amboy City'))
+u(['Piscataway','Woodbridge'],*X('Edison Township'))
+u(['Piscataway','Woodbridge','New Brunswick'],*X('Highland Park Borough'))
+u(['New Brunswick','North Brunswick','Franklin (Somerset)'],*X('New Brunswick City'))
+u(['North Brunswick','South Brunswick','Franklin (Somerset)'],*X('North Brunswick Township'))
+u(['North Brunswick','South Amboy'],*X('Milltown Borough','East Brunswick Township','Helmetta Borough','Spotswood Borough','South River Borough'))
+u(['South Brunswick','South Amboy','East Windsor'],*X('Cranbury Township','Plainsboro Township'))   # review: where the rest of East Windsor went in 1838 is not stated
+# --- Monmouth County (Ocean County, formed 1850 from it, is not drawn) ---
+O=lambda *m:['MONMOUTH:'+x for x in m]
+a('Middletown',*O('Middletown Township','Atlantic Highlands Borough','Highlands Borough','Hazlet Township','Holmdel Township','Keyport Borough','Union Beach Borough','Keansburg Borough','Aberdeen Township','Matawan Borough'))
+a('Freehold',*O('Freehold Township','Freehold Borough','Marlboro Township','Manalapan Township','Englishtown Borough'))
+a('Upper Freehold',*O('Upper Freehold Township','Allentown Borough'))
+a('Howell',*O('Howell Township','Farmingdale Borough','Wall Township','Belmar Borough','Lake Como Borough','Spring Lake Borough','Spring Lake Heights Borough','Sea Girt Borough','Manasquan Borough','Brielle Borough'))
+a('Shrewsbury',*O('Shrewsbury Township','Shrewsbury Borough','Tinton Falls Borough','Red Bank Borough','Little Silver Borough','Fair Haven Borough','Rumson Borough','Ocean Township','Long Branch City','Asbury Park City','Sea Bright Borough','Allenhurst Borough','Deal Borough','Monmouth Beach Borough','Interlaken Borough','Loch Arbour Village','Eatontown Borough','West Long Branch Borough','Oceanport Borough','Neptune Township','Neptune City Borough','Bradley Beach Borough','Avon-by-the-Sea Borough'))
+u(['Freehold','Middletown','Shrewsbury'],*O('Colts Neck Township'))
+u(['Freehold','Upper Freehold'],*O('Millstone Township','Roosevelt Borough'))
+ALL={'PASSAIC','BERGEN','UNION','SUSSEX','ESSEX','MORRIS','WARREN','SOMERSET','HUNTERDON','MERCER','MIDDLESEX','MONMOUTH'}
+GENERIC=set()   # neighbours drawn only as "the county" (their own townships are not drawn)
 NEW={'Pompton','Hackensack','New Barbadoes','Harrington','Franklin','Saddle River','Lodi','Elizabeth','Union','Rahway','Westfield','Springfield','New Providence',
      'Newton','Frankford','Byram','Hardyston','Montague','Sandyston','Stillwater','Vernon','Walpack','Wantage','Bergen','Green',
      'Acquackanonk','Bloomfield','Caldwell','Orange','Livingston','Newark',
      'Hanover','Pequannock','Chatham','Morris','Chester','Washington','Randolph','Roxbury','Mendham','Jefferson',
      'Greenwich','Oxford','Knowlton','Mansfield','Independence','Hardwick','Pahaquarry',
-     'Bedminster','Bernards','Bridgewater','Franklin (Somerset)','Hillsborough','Montgomery','Warren (Somerset)'}
+     'Bedminster','Bernards','Bridgewater','Franklin (Somerset)','Hillsborough','Montgomery','Warren (Somerset)',
+     'Alexandria','Amwell','Bethlehem','Kingwood','Lebanon','Readington','Tewksbury','Hopewell','Lawrence','Trenton','Nottingham',
+     'East Windsor','West Windsor','Woodbridge','Piscataway','Perth Amboy','New Brunswick','North Brunswick','South Brunswick','South Amboy',
+     'Middletown','Freehold','Upper Freehold','Howell','Shrewsbury'}
 # labels drawn by TWX (Morris and Essex names are already on the map as TWPL; some phase-1 names ride on record circles)
 LABEL={'Pompton','Hackensack','New Barbadoes','Harrington','Lodi','Elizabeth','Union','Rahway','Newton','Frankford','Byram',
        'Montague','Sandyston','Stillwater','Vernon','Walpack','Wantage','Bergen','Washington',
        'Greenwich','Oxford','Knowlton','Mansfield','Independence',
-       'Bedminster','Bernards','Bridgewater','Franklin (Somerset)','Hillsborough','Montgomery','Warren (Somerset)'}
-SKIP_PAIRS={frozenset(x) for x in [('Rahway','MIDDLESEX'),   # Rahway took Woodbridge land in 1858: today's line is not the 1830 one
+       'Bedminster','Bernards','Bridgewater','Franklin (Somerset)','Hillsborough','Montgomery','Warren (Somerset)',
+       'Alexandria','Amwell','Bethlehem','Kingwood','Lebanon','Readington','Hopewell','Lawrence','Nottingham','East Windsor','West Windsor',
+       'Woodbridge','Piscataway','Perth Amboy','South Brunswick','South Amboy','Middletown','Freehold','Upper Freehold','Howell','Shrewsbury'}
+SKIP_PAIRS={frozenset(x) for x in [('Rahway','Woodbridge'),   # Rahway took Woodbridge land in 1858: today's line is not the 1830 one
             ('Hardyston','Vernon'),     # Hamburg: sources disagree about 1852
             ('Bergen','Elizabeth'),('Bergen','Newark'),   # Newark Bay
-            ('Chester','Washington'),   # Chester gained Washington land in 1840 and 1853
-            ('Montgomery','MERCER')]}   # Princeton line changed 1838 (Mercer formed)
+            ('Chester','Washington'),
+            ('Hopewell','Amwell'),          # review: only 'portions of Hopewell' went to Mercer in 1838
+            ('East Windsor','South Amboy'),('East Windsor','South Brunswick'),   # rest of East Windsor (1838) not placed   # Chester gained Washington land in 1840 and 1853
+            ]}
 # Township lines that were rivers about 1830. The map already draws the river, so no second line is drawn.
 RIVER_PAIRS={frozenset(x) for x in [('Hackensack','New Barbadoes'),('Hackensack','Lodi'),('Bergen','Lodi'),
   ('New Barbadoes','Saddle River'),('Lodi','Saddle River'),('Acquackanonk','Lodi'),('Acquackanonk','Saddle River'),
@@ -132,7 +185,7 @@ RIVER_PAIRS={frozenset(x) for x in [('Hackensack','New Barbadoes'),('Hackensack'
   ('Newark','Lodi'),('Bloomfield','Lodi'),
   ('Hanover','Caldwell'),('Pequannock','Caldwell'),('Hanover','Livingston'),('Chatham','Livingston'),('Chatham','Springfield'),
   ('Chatham','New Providence'),('Morris','New Providence'),('New Providence','Warren (Somerset)'),('Morris','Warren (Somerset)')]}
-COUNTY_LAB={'WARREN':'WARREN CO.','SOMERSET':'SOMERSET CO.','HUDSON':'BERGEN (NOW HUDSON)'}
+COUNTY_LAB={'HUNTERDON':'HUNTERDON CO.','MIDDLESEX':'MIDDLESEX CO.','MONMOUTH':'MONMOUTH CO.','WARREN':'WARREN CO.','SOMERSET':'SOMERSET CO.','HUDSON':'BERGEN (NOW HUDSON)'}
 d=json.load(open(src))
 G={};CG={}
 for f in d['features']:
@@ -171,7 +224,7 @@ for i,A in enumerate(names):
             ls=ls.simplify(0.0010)
             if ls.length>0.006:lines.append({'p':[[round(y,4),round(x,4)] for x,y in ls.coords],'a':[A,B]})
 # label points moved off the map's own labels (Highlands note, New Jersey - New York line); each must stay inside
-CLAB_AT={'SOMERSET':(40.585,-74.70),'HUDSON':(40.70,-74.085)}   # clear of the map's own notes and rivers
+CLAB_AT={'SOMERSET':(40.585,-74.70),'MONMOUTH':(40.33,-74.24),'HUDSON':(40.70,-74.085)}   # clear of the map's own notes and rivers
 MOVE={}
 LAB_AT={'Franklin (Somerset)':(40.545,-74.535),'Hillsborough':(40.475,-74.66),'Newton':(41.115,-74.765),'Vernon':(41.165,-74.53),'Stillwater':(41.04,-74.87)}
 from shapely.geometry import Point

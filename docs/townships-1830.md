@@ -182,6 +182,68 @@ All of today's Hudson County was Bergen Township, Bergen County, about 1830, exc
 so it is not drawn. https://en.wikipedia.org/wiki/Bergen_Township,_New_Jersey_(1661%E2%80%931862) , https://en.wikipedia.org/wiki/Hudson_County,_New_Jersey ,
 https://en.wikipedia.org/wiki/Jersey_City,_New_Jersey
 
+## Hunterdon County (1830 townships: Alexandria, Amwell, Bethlehem, Hopewell, Kingwood, Lawrence, Lebanon, Readington, Tewksbury, Trenton)
+
+| Today | 1830 township | Source |
+|---|---|---|
+| Alexandria, Holland, Milford | Alexandria | https://en.wikipedia.org/wiki/Alexandria_Township,_New_Jersey , https://en.wikipedia.org/wiki/Holland_Township,_New_Jersey , https://en.wikipedia.org/wiki/Milford,_New_Jersey |
+| Delaware, East Amwell, West Amwell, Flemington, Lambertville, Raritan, Stockton | Amwell | https://en.wikipedia.org/wiki/Delaware_Township,_Hunterdon_County,_New_Jersey , https://en.wikipedia.org/wiki/East_Amwell_Township,_New_Jersey , https://en.wikipedia.org/wiki/West_Amwell_Township,_New_Jersey , https://en.wikipedia.org/wiki/Raritan_Township,_New_Jersey , https://en.wikipedia.org/wiki/Lambertville,_New_Jersey |
+| Bethlehem, Bloomsbury, Union | Bethlehem | https://en.wikipedia.org/wiki/Bethlehem_Township,_New_Jersey , https://en.wikipedia.org/wiki/Union_Township,_Hunterdon_County,_New_Jersey |
+| Kingwood, Franklin | Kingwood (Franklin 1845) | https://en.wikipedia.org/wiki/Kingwood_Township,_New_Jersey , https://en.wikipedia.org/wiki/Franklin_Township,_Hunterdon_County,_New_Jersey |
+| Lebanon Twp | Lebanon | https://en.wikipedia.org/wiki/Lebanon_Township,_New_Jersey |
+| Readington | Readington | https://en.wikipedia.org/wiki/Readington_Township,_New_Jersey |
+| Tewksbury | undivided: Tewksbury, Readington (1832, 1861) | https://en.wikipedia.org/wiki/Tewksbury_Township,_New_Jersey |
+| Clinton Twp, Califon, High Bridge, Lebanon borough | undivided: Lebanon, Tewksbury | https://en.wikipedia.org/wiki/Clinton_Township,_New_Jersey , https://en.wikipedia.org/wiki/Califon,_New_Jersey , https://en.wikipedia.org/wiki/High_Bridge,_New_Jersey , https://en.wikipedia.org/wiki/Lebanon,_New_Jersey |
+| Clinton town | undivided: Lebanon, Kingwood, Bethlehem | https://en.wikipedia.org/wiki/Clinton,_New_Jersey |
+| Frenchtown | undivided: Alexandria, Kingwood | https://en.wikipedia.org/wiki/Frenchtown,_New_Jersey |
+| Glen Gardner, Hampton | undivided: Lebanon, Bethlehem | https://en.wikipedia.org/wiki/Glen_Gardner,_New_Jersey , https://en.wikipedia.org/wiki/Hampton,_New_Jersey |
+
+## Mercer County (formed 1838)
+
+| Today | 1830 township | Source |
+|---|---|---|
+| Hopewell Twp, Hopewell borough, Pennington | Hopewell (Hunterdon); its line with Amwell is not drawn, because only "portions of Hopewell" went to Mercer | https://en.wikipedia.org/wiki/Hopewell_Township,_Mercer_County,_New_Jersey , https://en.wikipedia.org/wiki/Mercer_County,_New_Jersey |
+| Lawrence | Lawrence (Maidenhead until 1816), Hunterdon | https://en.wikipedia.org/wiki/Lawrence_Township,_Mercer_County,_New_Jersey |
+| Hamilton | Nottingham (Burlington) | https://en.wikipedia.org/wiki/Hamilton_Township,_Mercer_County,_New_Jersey |
+| East Windsor, Hightstown | East Windsor (Middlesex) | https://en.wikipedia.org/wiki/East_Windsor_Township,_New_Jersey , https://en.wikipedia.org/wiki/Hightstown,_New_Jersey |
+| West Windsor | West Windsor (Middlesex) | https://en.wikipedia.org/wiki/West_Windsor_Township,_New_Jersey |
+| Robbinsville | undivided: East Windsor, Nottingham not ruled out | https://en.wikipedia.org/wiki/Robbinsville_Township,_New_Jersey |
+| Ewing | undivided: Trenton, Lawrence | https://en.wikipedia.org/wiki/Ewing_Township,_New_Jersey |
+| Trenton | undivided: Trenton, Nottingham, Lawrence | https://en.wikipedia.org/wiki/Trenton,_New_Jersey |
+| Princeton | undivided: Montgomery (Somerset), West Windsor | https://en.wikipedia.org/wiki/Princeton,_New_Jersey |
+
+## Middlesex County
+
+| Today | 1830 township | Source |
+|---|---|---|
+| Woodbridge, Carteret, Metuchen | Woodbridge | https://en.wikipedia.org/wiki/Woodbridge_Township,_New_Jersey , https://en.wikipedia.org/wiki/Metuchen,_New_Jersey |
+| Piscataway, Dunellen, Middlesex borough, South Plainfield | Piscataway | https://en.wikipedia.org/wiki/Piscataway,_New_Jersey |
+| Perth Amboy | Perth Amboy | https://en.wikipedia.org/wiki/Perth_Amboy,_New_Jersey |
+| South Brunswick | South Brunswick | https://en.wikipedia.org/wiki/South_Brunswick,_New_Jersey |
+| Monroe, Jamesburg, Old Bridge, Sayreville, South Amboy | South Amboy | https://en.wikipedia.org/wiki/Monroe_Township,_Middlesex_County,_New_Jersey , https://en.wikipedia.org/wiki/Old_Bridge_Township,_New_Jersey , https://en.wikipedia.org/wiki/South_Amboy,_New_Jersey |
+| Edison | undivided: Piscataway, Woodbridge (Raritan Twp 1870) | https://en.wikipedia.org/wiki/Edison,_New_Jersey |
+| Highland Park | undivided: Piscataway, Woodbridge, New Brunswick | https://en.wikipedia.org/wiki/Highland_Park,_New_Jersey |
+| New Brunswick | undivided: New Brunswick, North Brunswick, Franklin (Somerset) | https://en.wikipedia.org/wiki/New_Brunswick,_New_Jersey |
+| North Brunswick | undivided: North Brunswick, South Brunswick, Franklin (Somerset) | https://en.wikipedia.org/wiki/North_Brunswick,_New_Jersey |
+| East Brunswick, Milltown, Helmetta, Spotswood, South River | undivided: North Brunswick, South Amboy | https://en.wikipedia.org/wiki/East_Brunswick,_New_Jersey , https://en.wikipedia.org/wiki/Milltown,_New_Jersey , https://en.wikipedia.org/wiki/Spotswood,_New_Jersey |
+| Cranbury, Plainsboro | undivided: South Brunswick, South Amboy, East Windsor | https://en.wikipedia.org/wiki/Cranbury,_New_Jersey , https://en.wikipedia.org/wiki/Plainsboro_Township,_New_Jersey |
+
+## Monmouth County (Ocean County, then part of Monmouth, is not drawn)
+
+| Today | 1830 township | Source |
+|---|---|---|
+| Middletown, Atlantic Highlands, Highlands, Hazlet, Holmdel, Keyport, Union Beach, Keansburg, Aberdeen, Matawan | Middletown | https://en.wikipedia.org/wiki/Middletown_Township,_New_Jersey , https://en.wikipedia.org/wiki/Hazlet,_New_Jersey , https://en.wikipedia.org/wiki/Holmdel_Township,_New_Jersey , https://en.wikipedia.org/wiki/Aberdeen_Township,_New_Jersey , https://en.wikipedia.org/wiki/Keansburg,_New_Jersey |
+| Freehold Twp and borough, Marlboro, Manalapan, Englishtown | Freehold | https://en.wikipedia.org/wiki/Freehold_Township,_New_Jersey , https://en.wikipedia.org/wiki/Marlboro_Township,_New_Jersey , https://en.wikipedia.org/wiki/Manalapan_Township,_New_Jersey |
+| Upper Freehold, Allentown | Upper Freehold | https://en.wikipedia.org/wiki/Upper_Freehold_Township,_New_Jersey |
+| Howell, Farmingdale, Wall and its boroughs | Howell | https://en.wikipedia.org/wiki/Howell_Township,_New_Jersey , https://en.wikipedia.org/wiki/Wall_Township,_New_Jersey |
+| Shrewsbury Twp and borough, Tinton Falls, Red Bank, Little Silver, Fair Haven, Rumson, Ocean Twp and the shore towns from it, Eatontown, Neptune and its boroughs, Avon | Shrewsbury | https://en.wikipedia.org/wiki/Shrewsbury_Township,_New_Jersey , https://en.wikipedia.org/wiki/Ocean_Township,_Monmouth_County,_New_Jersey , https://en.wikipedia.org/wiki/Eatontown,_New_Jersey , https://en.wikipedia.org/wiki/Neptune_Township,_New_Jersey |
+| Colts Neck | undivided: Freehold, Middletown, Shrewsbury | https://en.wikipedia.org/wiki/Colts_Neck_Township,_New_Jersey |
+| Millstone, Roosevelt | undivided: Freehold, Upper Freehold | https://en.wikipedia.org/wiki/Millstone_Township,_New_Jersey , https://en.wikipedia.org/wiki/Roosevelt,_New_Jersey |
+
+A separate check (1 Dec 2026) confirmed these four counties against the articles, and led to leaving out the
+Hopewell-Amwell line and East Windsor's lines with South Amboy and South Brunswick (where the rest of East Windsor
+went in 1838 is not stated). Not checked: whether each county's 1830 township list is complete; Snyder itself.
+
 ## Open questions for Snyder's text
 
 - Bergen: Oradell, Orvil Twp (Allendale, Upper Saddle River, Ho-Ho-Kus, Saddle River, Waldwick) and Lodi borough parents.
