@@ -28,6 +28,7 @@ pub const APP_JS: &str = concat!(
     include_str!("../../../frontend/terrain.js"),
     include_str!("../../../frontend/region2.js"),
     include_str!("../../../frontend/region2-lines.js"),
+    include_str!("../../../frontend/counties1830.js"),
     include_str!("../../../frontend/app.js"),
     include_str!("../../../frontend/basemap-map.js"),
     include_str!("../../../frontend/region2-map.js")

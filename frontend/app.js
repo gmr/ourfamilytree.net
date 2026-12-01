@@ -166,7 +166,7 @@ function renderCM(){
 /* data: served by /data.js */
 const svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
 const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);p.appendChild(e);return e};
-let view='all',y0=1000,y1=2100,showLbl=true,showTwp=false,showRds=false,showJL=false,showWJ=false,showTer=true,showRam=true,showCty=false,sel=null,layer='all',grpSet=new Set(),P;
+let view='all',y0=1000,y1=2100,showLbl=true,showTwp=false,showRds=false,showJL=false,showWJ=false,showTer=true,showRam=true,showCty=false,showC30=false,sel=null,layer='all',grpSet=new Set(),P;
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
@@ -377,15 +377,27 @@ function drawCounties(L){if(typeof OVG==='undefined')return;const g=el('g',{clas
   /* with the base map, it draws the lines (complete counties, everywhere); without it, the lines are drawn here */
   if(!svg.classList.contains('hasbase'))OVG.c.forEach(c=>c.r.forEach(r=>el('path',{class:'cty-line',d:path(r)+'Z'},g)));
   OVG.c.forEach(c=>{if(c.l)L(c.l[0],c.l[1],c.n+(c.s==='NJ'?'':', '+c.s),'ctynow','middle')})}
+/* County lines on 1 June 1830 (C1830, frontend/counties1830.js, built by tools/county1830_geo.py from the Newberry Library's
+   Atlas of Historical County Boundaries; Michelle's decisions B, C and E, 1 Dec 2026). Each line says how it was drawn (k):
+   p from a present-day line that Newberry's 1830 line follows within 0.6 km (probably unchanged, not proven); d an existing
+   line kept where Newberry differs by more than 0.6 km and records no change; a Newberry's own 1830 line (documented, drawn
+   approximately). A top-level group, so it shows over the overview map too. Lines between states are the base map's.
+   Second-region lines (s starting "second region", or r2) are drawn there always, so not repeated here. */
+function drawC1830(){if(typeof C1830==='undefined')return;const g=el('g',{class:'c1830','pointer-events':'none'});
+  C1830.l.forEach(l=>{if(l.r2||/^second region/.test(l.s))return;el('path',{d:path(l.p),class:'c30 c30-'+l.k},g)})}
 /* Township lines about 1830 (TWX, frontend/townships.js, built by tools/township_geo.py; method and sources in
    #twpref and docs/townships-1830.md): Essex, Morris, Passaic, Bergen (with Hudson), Union, Sussex, Warren and Somerset.
    Drawn with the Township boundaries layer in the style of the stored lines. With TWX.b set, the stored schematic
    Morris and Essex lines (BOUNDS) are not drawn, because TWX draws those townships; BOUNDS and TWPL stay unchanged
    in the data (delete "b" to show BOUNDS again). TWX.m moves where a stored TWPL name is shown when the stored point
    falls outside its township; record circles still use TWPL. TWX.t: [lat, lon, name, key]; TWX.c: county names.
+   TWX.h: stored TWPL names not shown, because the township did not yet exist about 1830 (Paterson, 1831).
+   TWX.a: [points, [township, township], source] lines that run inside a present-day town, traced from Snyder's county
+   maps (Bulletin 67) and drawn dashed ("drawn approximately"); TWX.s[source] = [map and page, error].
    Paths and labels run past the historical map's frame (Sussex, Warren, Somerset), so labels are not clipped. */
 function drawTwx(){if(typeof TWX==='undefined')return;const g=el('g',{class:'twx','pointer-events':'none'});
   TWX.l.forEach(([p])=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.6,'stroke-dasharray':'1 4','stroke-linecap':'round','stroke-opacity':G_BOUND_O},g));
+  (TWX.a||[]).forEach(([p])=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.6,'stroke-dasharray':'6 4','stroke-linecap':'butt','stroke-opacity':G_BOUND_O},g));
   TWX.t.forEach(([a,b,t])=>{const[x,y]=P(a,b);g.appendChild(txt(x,y,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle'))});
   (TWX.c||[]).forEach(([a,b,t])=>{const[x,y]=P(a,b);g.appendChild(txt(x,y,t,'cntylabel','middle'))})}
 const twLL=(a,b,t)=>{const m=typeof TWX!=='undefined'&&TWX.m&&TWX.m[t];return m?[m[0],m[1]]:[a,b]};
@@ -416,7 +428,9 @@ function drawTerrain(g,w,h){
   /* the Highlands from the NJ Geological Survey's province map (TERG.hl, frontend/terrain.js; Michelle's choice, 1 Dec
      2026) in place of the sketched outline, which stays in the stored data (TER.hl) unchanged */
   const HLG=typeof TERG!=='undefined'&&TERG.hl&&TERG.hl.length;
-  if(HLG){TERG.hl.forEach(poly=>{const d=poly.map(r=>pts(r)+'Z').join(' ');
+  /* and in New York the Hudson Highlands from the NY State Museum's province map (TERG.hlny), drawn the same way and
+     as published: the two surveys are not joined at the state line (Michelle's choice, 1 Dec 2026) */
+  if(HLG){[...TERG.hl,...(TERG.hlny||[])].forEach(poly=>{const d=poly.map(r=>pts(r)+'Z').join(' ');
       el('path',{d,fill:'var(--ridge)','fill-opacity':.09,'fill-rule':'evenodd',stroke:'var(--ridge)','stroke-width':1.4,'stroke-dasharray':'6 4','stroke-opacity':.55},g)})}
   else{el('path',{d:pts(TER.hl)+'Z',fill:'var(--ridge)','fill-opacity':.09,stroke:'none'},g);
     el('path',{d:pts(TER.hl.slice(0,15)),fill:'none',stroke:'var(--ridge)','stroke-width':1.4,'stroke-dasharray':'6 4',opacity:.55},g)}
@@ -435,6 +449,7 @@ function drawTerrain(g,w,h){
   const lab=(la,lo,t,c,an,dx,dy)=>{const[x,y]=P(la,lo);if(x>6&&x<w-6&&y>12&&y<h-6){const e=el('text',{x:x+(dx||0),y:y+(dy||0),class:c,'text-anchor':an||'start'},g);e.textContent=t}};
   /* the Highlands name inside the Highlands (the old place, by Newton, is in the Kittatinny Valley) */
   if(HLG)labAny(41.05,-74.555,'HIGHLANDS','terbig','middle');
+  if(HLG&&TERG.hlny)labAny(41.45,-74.0,'HUDSON HIGHLANDS','terbig','middle');
   else{lab(41.064,-74.733,'HIGHLANDS','terbig','start');lab(41.064,-74.733,'upland: ridges up to','tersub','start',0,15);lab(41.064,-74.733,'about 1,500 ft','tersub','start',0,29)}
   /* Kittatinny Mountain, its crest traced from USGS elevation data, and High Point (GNIS) */
   if(typeof TERG!=='undefined'&&TERG.kit){const r=TERG.kit;
@@ -490,18 +505,33 @@ function fitTo(pts){if(!pts.length)return;const A=VIEWS.all,xy=pts.map(p=>P(Math
 const riversOnBase=()=>typeof TERG!=='undefined'&&TERG.rv&&document.getElementById('map').classList.contains('hasbase');
 /* where each name goes: near this point, set along the river (the nearest stretch of it) */
 const RIVLAB=[[41.00,-74.905,'Paulins Kill'],[40.86,-75.00,'Pequest R.'],[40.79,-74.86,'Musconetcong R.'],[41.17,-74.585,'Wallkill R.'],
-  [40.535,-74.55,'Raritan R.'],[40.70,-74.775,'S. Br. Raritan R.'],[40.67,-74.655,'N. Br. Raritan R.'],[41.155,-74.88,'Flat Brook']];
+  [40.535,-74.55,'Raritan R.'],[40.70,-74.775,'S. Br. Raritan R.'],[40.67,-74.655,'N. Br. Raritan R.'],[41.155,-74.88,'Flat Brook'],
+  [41.82,-75.11,'Delaware R.'],[42.12,-75.02,'E. Br. Delaware R.'],[42.15,-75.12,'W. Br. Delaware R.']];
 function drawRivLabels(){if(!riversOnBase())return;
   RIVLAB.forEach(([a,b,t])=>{let best=null;const[tx,ty]=P(a,b);
-    TERG.rv.forEach(r=>{if(r.n!==t)return;const q=r.p.map(p=>P(p[0],p[1]));
+    TERG.rv.forEach(r=>{if(r.n!==t||r.r)return;const q=r.p.map(p=>P(p[0],p[1]));
       q.forEach((p,i)=>{const d=Math.hypot(p[0]-tx,p[1]-ty);if(!best||d<best.d)best={d,q,i}})});
     if(!best)return;const{q,i}=best,A=q[Math.max(0,i-4)],B=q[Math.min(q.length-1,i+4)];
     let ang=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
-    const[x,y]=q[i],e=txt(x,y,t,'rivlabel','middle');e.setAttribute('transform',`rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}) translate(0 -5)`)})}
+    const[x,y]=q[i],e=txt(x,y,t,'rivlabel','middle');e.setAttribute('transform',`rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}) translate(0 -5)`)});
+  /* the reservoirs (present-day water over the old river courses) are named with the year they were placed in service */
+  (TERG.res||[]).forEach(r=>{const o=r.p.reduce((a,b)=>b[0].length>a[0].length?b:a)[0];
+    const la=o.reduce((s,p)=>s+p[0],0)/o.length,lo=o.reduce((s,p)=>s+p[1],0)/o.length,[x,y]=P(la,lo);
+    txt(x,y+16,r.n,'rivlabel','middle');txt(x,y+28,'(in service '+r.y+')','rivlabel','middle')})}
+/* a sketched ridge that lies mostly inside the Highlands drawn from the NJ and NY surveys (TERG.hl, TERG.hlny) is
+   superseded by them and not drawn (the stored sketch is unchanged). Only the sketches of the Highlands themselves are
+   tested: a separately named mountain (Schunemunk, the Palisades, the Shawangunk) stays, wherever it lies */
+const HL_SKETCH=new Set(['Ramapo Mts','Hudson Highlands','']);
+function inHighlands(p,n){if(typeof TERG==='undefined'||!TERG.hlny||!HL_SKETCH.has(n||''))return false;const polys=[...TERG.hl,...TERG.hlny];
+  const inRing=(la,lo,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[a1,o1]=r[i],[a2,o2]=r[j];
+    if((a1>la)!==(a2>la)&&lo<(o2-o1)*(la-a1)/(a2-a1)+o1)c=!c}return c};
+  const inside=([la,lo])=>polys.some(poly=>inRing(la,lo,poly[0])&&!poly.slice(1).some(h=>inRing(la,lo,h)));
+  const s=[];for(let i=0;i<p.length-1;i++)for(let t=0;t<4;t++)s.push([p[i][0]+(p[i+1][0]-p[i][0])*t/4,p[i][1]+(p[i+1][1]-p[i][1])*t/4]);
+  s.push(p[p.length-1]);return s.filter(inside).length/s.length>=.6}
 function drawNYTer(L){const any=cs=>cs.some(c=>nyOn.has(c));
   NYRIV.forEach(r=>{if(!any(r.c)||(showRam&&r.n==='Ramapo R.')||(r.n==='Wallkill R.'&&riversOnBase()))return;if(!(r.n==='Delaware R.'&&typeof TWX!=='undefined'&&TWX.r))el('path',{d:path(r.p),fill:'none',stroke:'var(--river)','stroke-width':r.w*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'});L(r.la[0],r.la[1],r.n,'rivlabel','start',6,-4)});
   if(!showTer)return;
-  NYRIDGE.forEach(r=>{if(!any(r.c))return;el('path',{d:path(r.p),fill:'none',stroke:'var(--ridge)','stroke-width':11,'stroke-opacity':G_RIDGE_O,'stroke-linecap':'round','stroke-linejoin':'round'});
+  NYRIDGE.forEach(r=>{if(!any(r.c)||inHighlands(r.p,r.n))return;el('path',{d:path(r.p),fill:'none',stroke:'var(--ridge)','stroke-width':11,'stroke-opacity':G_RIDGE_O,'stroke-linecap':'round','stroke-linejoin':'round'});
     const q=r.p.map(p=>P(p[0],p[1]));let carry=7;
     for(let i=0;i<q.length-1;i++){const[x0,y0]=q[i],[x1,y1]=q[i+1],d=Math.hypot(x1-x0,y1-y0);let t=carry;
       while(t<d){const x=x0+(x1-x0)*t/d,y=y0+(y1-y0)*t/d;el('path',{d:`M${(x-5).toFixed(1)},${(y+3.5).toFixed(1)}L${x.toFixed(1)},${(y-5).toFixed(1)}L${(x+5).toFixed(1)},${(y+3.5).toFixed(1)}Z`,fill:'var(--ridge)','fill-opacity':G_CHEV_O});t+=16}
@@ -527,6 +557,7 @@ function draw(){tipHide();
   if(showWJ)el('path',{d:path(WJPOLY)+'Z',fill:'var(--jline)','fill-opacity':.1,stroke:'none'});
   if(showRam)drawRamapo(L);
   if(showCty)drawCounties(L);
+  if(showC30)drawC1830();
   RIVERS.forEach(([w,pts])=>(showRam&&isRamapoSketch(pts))||el('path',{d:path(pts),fill:'none',stroke:'var(--river)','stroke-width':(core?w:w*.85)*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'}));
   /* The Delaware (state line with Pennsylvania), drawn from present-day boundaries by tools/township_geo.py (TWX.r).
      While it is drawn, the schematic Delaware stored in NYRIV is not (NYRIV itself is unchanged). */
@@ -539,7 +570,7 @@ function draw(){tipHide();
   if(showTwp){
     if(typeof TWX==='undefined'||!TWX.b)BOUNDS.forEach(p=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.6,'stroke-dasharray':'1 4','stroke-linecap':'round','stroke-opacity':G_BOUND_O}));
     drawTwx();
-    TWPL.forEach(([a0,b0,t])=>{const[a,b]=twLL(a0,b0,t);L(a,b,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle')});
+    TWPL.forEach(([a0,b0,t])=>{if(typeof TWX!=='undefined'&&TWX.h&&TWX.h.includes(t))return;const[a,b]=twLL(a0,b0,t);L(a,b,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle')});
     CNTY.forEach(([a,b,t])=>L(a,b,t,'cntylabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle'));
   }
   if(showRds){
@@ -675,6 +706,7 @@ function yrs(){y0=Math.min(+r0.value,+r1.value);y1=Math.max(+r0.value,+r1.value)
 r0.oninput=r1.oninput=yrs;
 document.getElementById('twpl').onchange=e=>{showTwp=e.target.checked;draw()};
 {const q=document.getElementById('ctyl');if(q)q.onchange=e=>{showCty=e.target.checked;draw()}}
+{const q=document.getElementById('c30l');if(q)q.onchange=e=>{showC30=e.target.checked;draw()}}
 document.getElementById('rds').onchange=e=>{showRds=e.target.checked;draw()};
 document.getElementById('ter').onchange=e=>{showTer=e.target.checked;draw()};
 {const r=document.getElementById('ram');if(r)r.onchange=e=>{showRam=e.target.checked;draw()}}
@@ -2001,6 +2033,18 @@ const OVW=(function(){
     (OVG.rv||[]).forEach(r=>el('path',{d:line(r.p),class:'ov-riv','stroke-width':(r.n==='Hudson'?4:2.6)*k},g));
     const rl=(la,lo,t,rot)=>{const[x,y]=P(la,lo);const e=el('text',{x,y,class:'ov-rivl','text-anchor':'middle',transform:rot?`rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})`:null},g);e.textContent=t};
     rl(41.36,-73.965,'Hudson R.',-80);rl(40.905,-74.175,'Passaic R.',0);rl(40.80,-75.155,'Delaware R.',-80);
+    /* the upper Delaware, its branches and the reservoirs over them (TERG, USGS), named along their own lines */
+    if(typeof TERG!=='undefined'&&TERG.rv&&!vfar){
+      const along=(la,lo,t,dy)=>{let best=null;const[tx,ty]=P(la,lo);
+        TERG.rv.forEach(r=>{if(r.n!==t||r.r)return;const q=r.p.map(p=>P(p[0],p[1]));q.forEach((p,i)=>{const d=Math.hypot(p[0]-tx,p[1]-ty);if(!best||d<best.d)best={d,q,i}})});
+        if(!best)return;const{q,i}=best,A=q[Math.max(0,i-4)],B=q[Math.min(q.length-1,i+4)];
+        let a=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;if(a>90)a-=180;if(a<=-90)a+=180;const[x,y]=q[i];
+        const e=el('text',{x,y:y-5*k,class:'ov-rivl ov-rivl-land','text-anchor':'middle',transform:`rotate(${a.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})`},g);e.textContent=t};
+      along(41.82,-75.11,'Delaware R.');along(42.12,-75.02,'E. Br. Delaware R.');along(42.15,-75.12,'W. Br. Delaware R.');
+      if(!far)(TERG.res||[]).forEach(r=>{const o=r.p.reduce((a,b)=>b[0].length>a[0].length?b:a)[0];
+        const[x,y]=P(o.reduce((s,p)=>s+p[0],0)/o.length,o.reduce((s,p)=>s+p[1],0)/o.length);
+        const e=el('text',{x,y:y+16*k,class:'ov-rivl ov-rivl-land','text-anchor':'middle'},g);e.textContent=r.n;
+        const f=el('text',{x,y:y+28*k,class:'ov-rivl ov-rivl-land ov-rivl-sub','text-anchor':'middle'},g);f.textContent='(in service '+r.y+')'})}
     if(!far)STL.forEach(([la,lo,t])=>{const[x,y]=P(la,lo);const e=el('text',{x,y,class:'ov-st','text-anchor':'middle'},g);e.textContent=t});
     /* county names (present-day), with the number of records for the counties this collection covers */
     let cnt={};try{cnt=SHELL.counts||{}}catch(e){}

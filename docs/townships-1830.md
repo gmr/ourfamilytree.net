@@ -230,6 +230,9 @@ https://en.wikipedia.org/wiki/Jersey_City,_New_Jersey
 
 ## Monmouth County (Ocean County, then part of Monmouth, is not drawn)
 
+In 1830 Freehold, Howell and Upper Freehold ran south into what is now Ocean County (formed 1850; Snyder pp. 179, 180, 186).
+The map stops them at today's Ocean County line, so those three are shown incomplete, not wrong (Michelle's choice, 1 Dec 2026).
+
 | Today | 1830 township | Source |
 |---|---|---|
 | Middletown, Atlantic Highlands, Highlands, Hazlet, Holmdel, Keyport, Union Beach, Keansburg, Aberdeen, Matawan | Middletown | https://en.wikipedia.org/wiki/Middletown_Township,_New_Jersey , https://en.wikipedia.org/wiki/Hazlet,_New_Jersey , https://en.wikipedia.org/wiki/Holmdel_Township,_New_Jersey , https://en.wikipedia.org/wiki/Aberdeen_Township,_New_Jersey , https://en.wikipedia.org/wiki/Keansburg,_New_Jersey |
@@ -398,3 +401,97 @@ towns (Census) (`TWX.r`); the schematic Delaware stored in NYRIV is not drawn wh
 
 Fresh review (1 Dec 2026) checked all 72 municipalities in the frame against the Archives pages; its findings led to the
 Hamilton and Milford borough calls above.
+
+## Check against Snyder (1 Dec 2026)
+
+All 80 New Jersey townships drawn were checked against Snyder, Bulletin 67
+(https://www.nj.gov/dep/njgs/enviroed/oldpubs/bulletin67.pdf): each existed on 1 June 1830 under that name in that county.
+Report: https://claude.ai/artifact/6ByrUrExB1HSr8vCMpqK3C ; omitted lines: https://claude.ai/artifact/Pt6xpZu4nQke5yW9B2EuV4 .
+Changes Michelle chose (1 Dec 2026):
+
+| Change | Evidence |
+|---|---|
+| Stored name "Paterson" not shown on the 1830 layer (`TWX.h`); TWPL data unchanged | Paterson Twp formed 11 Apr 1831 (p. 210); in 1830 the land was Acquackanonk and Saddle River |
+| 0.8 km Caldwell - Saddle River piece removed (pair added to RIVER_PAIRS) | the 1830 line was the Passaic River (Map 29, p. 213) |
+| Labels added: Green, Hardwick, Pahaquarry, Tewksbury, Trenton | pp. 230, 246, 247, 157, 164; Pahaquarry (Map 33 areas 1, 2) is now the west part of Hardwick Twp; Trenton labelled in Ewing (Map 24 area 7) |
+| Ogdensburg = Hardyston | Map 32 area 20 (p. 230) |
+| West Caldwell = Caldwell | Map 22 areas 92, 93, 95 (p. 133) |
+| South Orange village = Orange | Map 22 areas 62, 76, 79, 108, 109 (p. 133) |
+| Irvington = Orange and Newark only (undivided) | Map 22 areas 65-68 (p. 127); adds its line with Union Twp |
+
+frontend/townships.js was updated with only these pieces from a run of township_geo.py: a full run with the seed's
+RIVERS as the rivers file differs slightly from the published file where lines meet rivers (Passaic, Hudson Valley),
+so the rest of the file was left as published.
+
+### Lines traced from Snyder's county maps (1 Dec 2026, decision 7)
+
+High-confidence omitted lines (report 2, lines 1-83) that run inside present-day towns are traced from Snyder's
+*Civil Outlines* county maps (Bulletin 67, https://www.nj.gov/dep/njgs/enviroed/oldpubs/bulletin67.pdf).
+Method: each map page was fitted to the present-day NJOGIS municipal lines printed on it (affine plus a smooth
+warp); 95% of those lines fall within about 80-200 m after fitting (Morris about 500 m). The township of each
+numbered area (from Snyder's county chapter, as of 1 June 1830) seeds a partition of the map image, and the edge
+between two townships is taken from it. Where that edge runs within about 130 m of a present-day line, the
+present-day line is used (TWX.l, dotted); otherwise the traced edge is used inside the undivided town only
+(TWX.a, dashed, "documented, drawn approximately"). TWX.s holds the map/page and error for each TWX.a line.
+
+Not traced (listed for review): Morris lines 34 Hanover-Pequannock, 36 Chester-Washington, 37 Roxbury-Washington
+(Snyder's Morris map is too schematic there: local fit errors 0.5-1.5 km); Bergen line 3 Lodi-New Barbadoes and
+the Oradell piece of line 1 (too crowded to trace); line 65 Hopewell-Trenton was already drawn. Medium and
+Medium-High lines are not drawn (decision 5).
+
+| 1830 line | Snyder map and page | Follows present-day line (km) | Traced, dashed (km) | Error |
+|---|---|---|---|---|
+| Franklin – Saddle River | Snyder Map 17, p. 91 | 0.0 | 4.3 | about 300 m |
+| Hackensack – Harrington | Snyder Map 17, p. 91 | 0.0 | 10.3 | about 300 m |
+| Bloomfield – Caldwell | Snyder Map 22, p. 135 | 5.8 | 0.0 | about 150 m |
+| Bloomfield – Newark | Snyder Map 22, p. 135 | 0.0 | 2.7 | about 150 m |
+| Bloomfield – Orange | Snyder Map 22, p. 135 | 3.3 | 0.0 | about 150 m |
+| Caldwell – Livingston | Snyder Map 22, p. 135 | 1.8 | 2.1 | about 150 m |
+| Caldwell – Orange | Snyder Map 22, p. 135 | 0.0 | 3.6 | about 150 m |
+| Elizabeth – Newark | Snyder Map 22, p. 135 | 0.0 | 4.7 | about 150 m |
+| Elizabeth – Rahway | Snyder Map 22, p. 135 | 0.0 | 6.3 | about 150 m |
+| Elizabeth – Union | Snyder Map 22, p. 135 | 4.4 | 4.5 | about 150 m |
+| Livingston – Orange | Snyder Map 22, p. 135 | 6.2 | 3.1 | about 150 m |
+| New Providence – Springfield | Snyder Map 22, p. 135 | 7.2 | 0.0 | about 150 m |
+| Newark – Orange | Snyder Map 22, p. 135 | 2.7 | 5.2 | about 150 m |
+| Newark – Union | Snyder Map 22, p. 135 | 1.0 | 1.5 | about 150 m |
+| Orange – Springfield | Snyder Map 22, p. 135 | 0.0 | 4.9 | about 150 m |
+| Rahway – Union | Snyder Map 22, p. 135 | 0.0 | 3.3 | about 150 m |
+| Rahway – Westfield | Snyder Map 22, p. 135 | 0.0 | 2.1 | about 150 m |
+| Rahway – Woodbridge | Snyder Map 22, p. 135 | 0.0 | 5.1 | about 150 m |
+| Union – Westfield | Snyder Map 22, p. 135 | 0.0 | 2.6 | about 150 m |
+| Alexandria – Bethlehem | Snyder Map 23, p. 159 | 7.6 | 0.0 | about 150 m |
+| Alexandria – Kingwood | Snyder Map 23, p. 159 | 0.0 | 2.5 | about 150 m |
+| Bethlehem – Kingwood | Snyder Map 23, p. 159 | 0.7 | 0.4 | about 150 m |
+| Bethlehem – Lebanon | Snyder Map 23, p. 159 | 0.8 | 5.2 | about 150 m |
+| Kingwood – Lebanon | Snyder Map 23, p. 159 | 1.3 | 1.0 | about 150 m |
+| Lebanon – Tewksbury | Snyder Map 23, p. 159 | 3.5 | 5.7 | about 150 m |
+| Lawrence – Trenton | Snyder Map 24, p. 167 | 6.3 | 2.0 | about 200 m |
+| Montgomery – West Windsor | Snyder Map 24, p. 167 | 0.0 | 8.2 | about 200 m |
+| East Windsor – South Amboy | Snyder Map 25, p. 175 | 0.7 | 5.5 | about 150 m |
+| North Brunswick – South Amboy | Snyder Map 25, p. 175 | 4.5 | 4.7 | about 150 m |
+| Piscataway – Woodbridge | Snyder Map 25, p. 175 | 2.9 | 11.7 | about 150 m |
+| South Amboy – South Brunswick | Snyder Map 25, p. 175 | 1.7 | 6.3 | about 150 m |
+| Freehold – Middletown | Snyder Map 26, p. 189 | 0.0 | 2.3 | about 200 m |
+| Freehold – Shrewsbury | Snyder Map 26, p. 189 | 0.0 | 8.3 | about 200 m |
+| Freehold – Upper Freehold | Snyder Map 26, p. 189 | 0.6 | 13.5 | about 200 m |
+| Chatham – Hanover | Snyder Map 27, p. 199 | 5.2 | 0.9 | about 300 m |
+| Acquackanonk – Caldwell | Snyder Map 29, p. 213 | 0.0 | 0.6 | about 150 m |
+| Byram – Hardyston | Snyder Map 32, p. 235 | 0.0 | 9.3 | about 200 m |
+| Frankford – Newton | Snyder Map 32, p. 235 | 0.0 | 6.2 | about 200 m |
+| Frankford – Wantage | Snyder Map 32, p. 235 | 0.5 | 8.4 | about 200 m |
+| Green – Newton | Snyder Map 32, p. 235 | 0.0 | 9.9 | about 200 m |
+| Green – Stillwater | Snyder Map 32, p. 235 | 0.0 | 6.8 | about 200 m |
+| Hardyston – Newton | Snyder Map 32, p. 235 | 0.0 | 5.9 | about 200 m |
+| Hardyston – Vernon | Snyder Map 32, p. 235 | 1.4 | 9.5 | about 200 m |
+| Newton – Stillwater | Snyder Map 32, p. 235 | 0.0 | 2.7 | about 200 m |
+| Stillwater – Walpack | Snyder Map 32, p. 235 | 5.1 | 6.9 | about 200 m |
+| Greenwich – Mansfield | Snyder Map 33, p. 249 | 0.0 | 7.6 | about 150 m |
+| Greenwich – Oxford | Snyder Map 33, p. 249 | 0.0 | 10.4 | about 150 m |
+| Hardwick – Independence | Snyder Map 33, p. 249 | 5.5 | 4.7 | about 150 m |
+| Hardwick – Knowlton | Snyder Map 33, p. 249 | 7.9 | 3.9 | about 150 m |
+| Hardwick – Pahaquarry | Snyder Map 33, p. 249 | 0.0 | 4.2 | about 150 m |
+| Independence – Mansfield | Snyder Map 33, p. 249 | 5.7 | 2.2 | about 150 m |
+| Knowlton – Oxford | Snyder Map 33, p. 249 | 0.5 | 9.0 | about 150 m |
+| Knowlton – Pahaquarry | Snyder Map 33, p. 249 | 1.5 | 7.5 | about 150 m |
+| Mansfield – Oxford | Snyder Map 33, p. 249 | 1.2 | 8.7 | about 150 m |

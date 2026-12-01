@@ -29,7 +29,12 @@ const REGION2=(function(){
     /* lines about 1830 (frontend/region2-lines.js, tools/region2_lines.py): town and township lines dotted, county lines
        dashed, both in the township colour; names of the 1830 towns and townships appear only when zoomed well in */
     if(typeof R2L!=='undefined'){const h=e2('g',{class:'r2-1830'},g);
-      R2L.t.forEach(p=>e2('path',{d:pth(p),class:'r2-tl'},h));R2L.c.forEach(p=>e2('path',{d:pth(p),class:'r2-cl'},h))}
+      R2L.t.forEach(p=>e2('path',{d:pth(p),class:'r2-tl'},h));
+      /* county lines that changed after 1830 (C1830.x: Bradford's southern line, 1831; the lines in Seneca Lake, 1946) are
+         replaced by the Newberry Atlas's 1830 line, documented and drawn approximately (Michelle's decision C, 1 Dec 2026) */
+      const X=typeof C1830!=='undefined'?new Set(C1830.x):new Set();
+      R2L.c.forEach((p,i)=>X.has(i)||e2('path',{d:pth(p),class:'r2-cl'},h));
+      if(typeof C1830!=='undefined')C1830.l.forEach(l=>{if(l.r2)e2('path',{d:pth(l.p),class:'r2-cl r2-cla'},h)})}
     R2G.rv.forEach(r=>r.p.forEach(p=>e2('path',{d:pth(p),class:'r2-riv r2-w'+r.w},g)));
     R2G.sl.forEach(p=>e2('path',{d:pth(p),class:'r2-state'},g));
     /* river and lake names appear once the map is zoomed in, where there is room for them */

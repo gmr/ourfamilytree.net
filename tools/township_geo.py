@@ -69,20 +69,24 @@ u(['Hardyston','Vernon'],'SUSSEX:Hardyston Township')   # Snyder p. 230: 1852 pa
 for x in ['Montague','Sandyston','Stillwater','Vernon','Wantage']:a(x,'SUSSEX:%s Township'%x)
 u(['Walpack','Stillwater'],'SUSSEX:Walpack Township')   # Snyder p. 232: 1935 part from Stillwater
 a('Wantage','SUSSEX:Sussex Borough')
-u(['Byram','Frankford','Hardyston','Newton'],'SUSSEX:Sparta Township','SUSSEX:Ogdensburg Borough')   # Sparta 1845
+u(['Byram','Frankford','Hardyston','Newton'],'SUSSEX:Sparta Township')
+a('Hardyston','SUSSEX:Ogdensburg Borough')   # Snyder p. 230 (Map 32 area 20, Hardyston in 1830)   # Sparta 1845
 u(['Frankford','Newton'],'SUSSEX:Lafayette Township')
 u(['Newton','Green','Stillwater'],'SUSSEX:Fredon Township')
 u(['Green','Newton'],'SUSSEX:Green Township')       # Newton land added 1853
 # --- Essex County (1830 townships; Snyder p. 125ff as cited) ---
 a('Bloomfield',*['ESSEX:'+x for x in ['Belleville Township','Bloomfield Township','Glen Ridge Borough','Nutley Township']])
 a('Caldwell',*['ESSEX:'+x for x in ['Caldwell Borough','Cedar Grove Township','Fairfield Township','North Caldwell Borough','Verona Township']])
-u(['Caldwell','Livingston'],'ESSEX:Essex Fells Borough','ESSEX:West Caldwell Township')   # Snyder pp. 127, 133: exchanges with Livingston/Roseland
+u(['Caldwell','Livingston'],'ESSEX:Essex Fells Borough')
+a('Caldwell','ESSEX:West Caldwell Township')   # Snyder p. 133 (Map 22 areas 92, 93, 95, all Caldwell in 1830)   # Snyder pp. 127, 133: exchanges with Livingston/Roseland
 a('Orange','ESSEX:City of Orange Township','ESSEX:East Orange City')
 u(['Livingston','Caldwell'],'ESSEX:Livingston Township')   # Snyder pp. 126, 128: 1903-04 parts from Caldwell
 u(['Bloomfield','Acquackanonk','Caldwell'],'ESSEX:Montclair Township')   # 1868 from Bloomfield; 1907 tract from Little Falls (Acquackanonk); Caldwell neighbourhoods
 u(['Newark','Orange','Elizabeth','Union','Bloomfield'],'ESSEX:Newark City')            # Clinton (1902) and Vailsburg (1905) annexed
 u(['Orange','Caldwell','Livingston'],'ESSEX:West Orange Township')        # Fairmount and later additions
-u(['Orange','Newark','Elizabeth','Union','Springfield'],'ESSEX:South Orange Village Township','ESSEX:Maplewood Township','ESSEX:Irvington Township')   # Snyder pp. 129, 131: Millburn part 1863  # via Clinton Twp (1834)
+u(['Orange','Newark','Elizabeth','Union','Springfield'],'ESSEX:Maplewood Township')
+a('Orange','ESSEX:South Orange Village Township')   # Snyder p. 133 (Map 22 areas 62, 76, 79, 108, 109, all Orange in 1830)
+u(['Orange','Newark'],'ESSEX:Irvington Township')   # Snyder p. 127 (Map 22 areas 65-68: Orange and Newark in 1830)   # Snyder pp. 129, 131: Millburn part 1863  # via Clinton Twp (1834)
 u(['Livingston','Caldwell'],'ESSEX:Roseland Borough')   # Snyder p. 131: parts from Essex Fells
 # --- Morris County (1830 townships; Snyder p. 191ff as cited) ---
 a('Hanover',*['MORRIS:'+x for x in ['Hanover Township','East Hanover Township','Parsippany-Troy Hills Township','Morris Plains Borough']])
@@ -326,7 +330,7 @@ NEW={'Pompton','Hackensack','New Barbadoes','Harrington','Franklin','Saddle Rive
      'Middletown','Freehold','Upper Freehold','Howell','Shrewsbury'}
 NEW|={x for v in PAR.values() for x in v if x.endswith((' (NY)',' (CT)',' (PA)',' (PA2)'))}
 # labels drawn by TWX (Morris and Essex names are already on the map as TWPL; some phase-1 names ride on record circles)
-LABEL={'Pompton','Hackensack','New Barbadoes','Harrington','Lodi','Elizabeth','Union','Rahway','Newton','Frankford','Byram',
+LABEL={'Green','Hardwick','Pahaquarry','Tewksbury','Trenton','Pompton','Hackensack','New Barbadoes','Harrington','Lodi','Elizabeth','Union','Rahway','Newton','Frankford','Byram',
        'Montague','Sandyston','Stillwater','Vernon','Walpack','Wantage','Bergen','Washington',
        'Greenwich','Oxford','Knowlton','Mansfield','Independence',
        'Bedminster','Bernards','Bridgewater','Franklin (Somerset)','Hillsborough','Montgomery','Warren (Somerset)',
@@ -342,9 +346,10 @@ SKIP_PAIRS={frozenset(x) for x in [('Rahway','Woodbridge'),   # Rahway took Wood
 RIVER_PAIRS={frozenset(x) for x in [('Hackensack','New Barbadoes'),('Hackensack','Lodi'),('Bergen','Lodi'),
   ('New Barbadoes','Saddle River'),('Lodi','Saddle River'),('Acquackanonk','Lodi'),('Acquackanonk','Saddle River'),
   ('Pequannock','Saddle River'),('Franklin','Harrington'),('Franklin','New Barbadoes'),
-  ('Newark','Lodi'),('Bloomfield','Lodi'),
+  ('Newark','Lodi'),('Bloomfield','Lodi'),('Caldwell','Saddle River'),   # Passaic River (Snyder Map 29); a 0.8 km piece of modern line was drawn here before 1 Dec 2026
   ('Hanover','Caldwell'),('Pequannock','Caldwell'),('Hanover','Livingston'),('Chatham','Livingston'),('Chatham','Springfield'),
   ('Chatham','New Providence'),('Morris','New Providence'),('New Providence','Warren (Somerset)'),('Morris','Warren (Somerset)')]}
+HIDE=['Paterson']   # stored TWPL names not shown on the 1830 layer: Paterson Twp was formed 11 Apr 1831 (Snyder p. 210); the stored data is unchanged
 COUNTY_LAB={'HUNTERDON':'HUNTERDON CO.','MIDDLESEX':'MIDDLESEX CO.','MONMOUTH':'MONMOUTH CO.','WARREN':'WARREN CO.','SOMERSET':'SOMERSET CO.','HUDSON':'BERGEN (NOW HUDSON)'}
 d=json.load(open(src))
 G={};CG={}
@@ -444,12 +449,15 @@ for i,A in enumerate(names):
 # label points moved off the map's own labels (Highlands note, New Jersey - New York line); each must stay inside
 CLAB_AT={'SOMERSET':(40.585,-74.70),'MONMOUTH':(40.33,-74.24),'HUDSON':(40.70,-74.085)}   # clear of the map's own notes and rivers
 MOVE={}
-LAB_AT={'Monroe (NY)':(41.33,-74.17),'Lower Mount Bethel (PA)':(40.80,-75.19),'Easton (PA)':(40.69,-75.23),'Franklin (Somerset)':(40.545,-74.535),'Hillsborough':(40.475,-74.66),'Newton':(41.115,-74.765),'Vernon':(41.165,-74.53),'Stillwater':(41.04,-74.87)}
+LAB_AT={'Monroe (NY)':(41.33,-74.17),'Lower Mount Bethel (PA)':(40.80,-75.19),'Easton (PA)':(40.69,-75.23),'Franklin (Somerset)':(40.545,-74.535),'Hillsborough':(40.475,-74.66),'Newton':(41.115,-74.765),'Vernon':(41.165,-74.53),'Stillwater':(41.04,-74.87),
+        'Hardwick':(40.99,-74.92),'Pahaquarry':(41.03,-75.03)}   # Pahaquarry (Snyder Map 33 areas 1, 2) is now the west part of Hardwick Twp
 from shapely.geometry import Point
 labs=[]
 LAB_UNIT={'Frankford':'U:SUSSEX:Frankford Township','Walpack':'U:SUSSEX:Walpack Township','Elizabeth':'U:UNION:Elizabeth City','Union':'U:UNION:Union Township',
           'Mansfield':'U:WARREN:Mansfield Township','Oxford':'U:WARREN:Oxford Township','Franklin (Somerset)':'U:SOMERSET:Franklin Township',
-          'South Brunswick':'U:MIDDLESEX:South Brunswick Township','Bethlehem':'U:HUNTERDON:Bethlehem Township'}   # label the 1830 name in its namesake land
+          'South Brunswick':'U:MIDDLESEX:South Brunswick Township','Bethlehem':'U:HUNTERDON:Bethlehem Township',
+          'Green':'U:SUSSEX:Green Township','Hardwick':'U:WARREN:Hardwick Township','Pahaquarry':'U:WARREN:Hardwick Township',
+          'Tewksbury':'U:HUNTERDON:Tewksbury Township','Trenton':'U:MERCER:Ewing Township'}   # last five added 1 Dec 2026 (Snyder pp. 230, 246, 247, 157, 164)   # label the 1830 name in its namesake land
 NYPT={'Brooklyn':(40.693,-73.990),'Bushwick':(40.705,-73.925),'Flatbush':(40.645,-73.958),'Flatlands':(40.620,-73.925),'Gravesend':(40.595,-73.975),
       'New Utrecht':(40.615,-74.010),'Newtown':(40.735,-73.880),'Flushing':(40.760,-73.810),'Jamaica':(40.695,-73.790),'Castleton':(40.630,-74.105),
       'Northfield':(40.620,-74.165),'Southfield':(40.585,-74.090),'Westfield':(40.525,-74.200),'Westchester':(40.845,-73.855)}   # approximate places
@@ -490,6 +498,6 @@ js=('/* Township lines about 1830 for Passaic, Bergen (with Bergen Twp, now Huds
  '   Built by tools/township_geo.py from present-day municipal boundaries (NJOGIS) grouped into the townships they\n'
  '   were part of about 1830; sources in docs/townships-1830.md. l: lines [points, [township, neighbour]];\n'
  '   t: label points [lat, lon, name]. */\n'
- 'const TWX='+json.dumps({'b':1,'m':MOVE,'l':[[x['p'],x['a']] for x in lines],'t':labs,'c':cl,**({'r':DEL} if DEL else {})},separators=(',',':'))+';\n')
+ 'const TWX='+json.dumps({'b':1,'h':HIDE,'m':MOVE,'l':[[x['p'],x['a']] for x in lines],'t':labs,'c':cl,**({'r':DEL} if DEL else {})},separators=(',',':'))+';\n')
 open(out,'w').write(js)
 print(len(lines),'lines',sum(len(x['p']) for x in lines),'points',len(js),'bytes');print(labs);print(cl)
