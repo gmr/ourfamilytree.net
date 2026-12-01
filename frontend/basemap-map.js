@@ -26,13 +26,19 @@ window.BASEMAP=(function(){
     return{type:'FeatureCollection',features:fs}}
   function lines(){return{type:'FeatureCollection',features:BASEG.sl.map(l=>({type:'Feature',properties:{a:l.a,b:l.b},
     geometry:{type:'LineString',coordinates:l.p.map(p=>[p[1],p[0]])}}))}}
-  function colours(){return{water:css('--ov-water')||'#c6dbec',land:css('--ov-land')||'#fbf8f2',other:css('--ov-other')||'#ece8df',
+  /* rivers from the USGS National Hydrography Dataset (TERG.rv, frontend/terrain.js), at every zoom and on both sides
+     of the historical map's frame */
+  function rivers(){return{type:'FeatureCollection',features:(typeof TERG!=='undefined'?TERG.rv:[]).map(r=>({type:'Feature',properties:{n:r.n,w:r.w},
+    geometry:{type:'LineString',coordinates:r.p.map(p=>[p[1],p[0]])}}))}}
+  function colours(){return{river:css('--river')||'#4f7fa3',water:css('--ov-water')||'#c6dbec',land:css('--ov-land')||'#fbf8f2',other:css('--ov-other')||'#ece8df',
     edge:css('--ov-edge')||'#8e8679',ink:css('--ink')||'#0f172a'}}
   function style(){const k=colours(),ours=oursIds();return{version:8,sources:{
-      c:{type:'geojson',data:geo(),tolerance:.2},s:{type:'geojson',data:lines(),tolerance:.2}},
+      c:{type:'geojson',data:geo(),tolerance:.2},s:{type:'geojson',data:lines(),tolerance:.2},r:{type:'geojson',data:rivers(),tolerance:.2}},
     layers:[{id:'water',type:'background',paint:{'background-color':k.water}},
       {id:'land',type:'fill',source:'c',paint:{'fill-color':['case',['in',['get','id'],['literal',ours]],k.land,k.other],'fill-antialias':false}},
       {id:'cty',type:'line',source:'c',filter:ctyFilter(),paint:{'line-color':k.edge,'line-width':.9}},
+      {id:'riv',type:'line',source:'r',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':k.river,'line-opacity':.8,
+        'line-width':['interpolate',['linear'],['zoom'],7,['*',['get','w'],.55],10,['*',['get','w'],.9],13,['*',['get','w'],1.3]]}},
       {id:'state',type:'line',source:'s',paint:{'line-color':k.ink,'line-opacity':.55,'line-width':1.4,'line-dasharray':[5,2.5]}}]}}
   /* present-day county lines: everywhere in the overview or with the County boundaries layer on; otherwise only outside
      the detailed historical map's frame, so the historical map shows no present-day lines unless asked */
@@ -40,7 +46,7 @@ window.BASEMAP=(function(){
   function setCty(all){if(all===ctyAll)return;ctyAll=all;if(ready)map.setFilter('cty',ctyFilter())}
   function recolour(){if(!ready)return;const k=colours();map.setPaintProperty('water','background-color',k.water);
     map.setPaintProperty('land','fill-color',['case',['in',['get','id'],['literal',oursIds()]],k.land,k.other]);
-    map.setPaintProperty('cty','line-color',k.edge);map.setPaintProperty('state','line-color',k.ink)}
+    map.setPaintProperty('cty','line-color',k.edge);map.setPaintProperty('riv','line-color',k.river);map.setPaintProperty('state','line-color',k.ink)}
   /* follow the SVG's view: its centre and its scale (the SVG keeps its aspect, "meet") */
   function sync(v){lastV=v;const showAll=svg.classList.contains('zov')||(typeof showCty!=='undefined'&&showCty);setCty(showAll);
     if(!ready)return;const cw=svg.clientWidth,ch=svg.clientHeight;if(!cw||!ch)return;
@@ -51,7 +57,7 @@ window.BASEMAP=(function(){
     place();
     try{map=new maplibregl.Map({container:host,style:style(),interactive:false,attributionControl:false,renderWorldCopies:false,
       fadeDuration:0,preserveDrawingBuffer:true,maxZoom:18,minZoom:0,center:[-74.2,41],zoom:7})}catch(e){map=null;return}
-    map.on('load',()=>{ready=true;svg.classList.add('hasbase');box.classList.add('hasbase');sync(lastV||(typeof Z!=='undefined'&&Z.view?Z.view():[0,0,1000,1000]))});
+    map.on('load',()=>{ready=true;svg.classList.add('hasbase');box.classList.add('hasbase');try{if(typeof window.draw==='function')window.draw()}catch(e){}sync(lastV||(typeof Z!=='undefined'&&Z.view?Z.view():[0,0,1000,1000]))});
     map.on('error',e=>{console.warn('BASEMAP',e&&e.error&&e.error.message)});
     try{new ResizeObserver(()=>{place();if(lastV)sync(lastV)}).observe(svg)}catch(e){}
     addEventListener('resize',place);

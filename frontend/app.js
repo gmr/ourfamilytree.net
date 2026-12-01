@@ -413,8 +413,13 @@ const isRamapoSketch=pts=>pts.length&&Math.abs(pts[pts.length-1][0]-41.14)<.005&
 function drawTerrain(g,w,h){
   g.setAttribute('pointer-events','none');
   const pts=a=>a.map((p,i)=>(i?'L':'M')+P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join(' ');
-  el('path',{d:pts(TER.hl)+'Z',fill:'var(--ridge)','fill-opacity':.09,stroke:'none'},g);
-  el('path',{d:pts(TER.hl.slice(0,15)),fill:'none',stroke:'var(--ridge)','stroke-width':1.4,'stroke-dasharray':'6 4',opacity:.55},g);
+  /* the Highlands from the NJ Geological Survey's province map (TERG.hl, frontend/terrain.js; Michelle's choice, 1 Dec
+     2026) in place of the sketched outline, which stays in the stored data (TER.hl) unchanged */
+  const HLG=typeof TERG!=='undefined'&&TERG.hl&&TERG.hl.length;
+  if(HLG){TERG.hl.forEach(poly=>{const d=poly.map(r=>pts(r)+'Z').join(' ');
+      el('path',{d,fill:'var(--ridge)','fill-opacity':.09,'fill-rule':'evenodd',stroke:'var(--ridge)','stroke-width':1.4,'stroke-dasharray':'6 4','stroke-opacity':.55},g)})}
+  else{el('path',{d:pts(TER.hl)+'Z',fill:'var(--ridge)','fill-opacity':.09,stroke:'none'},g);
+    el('path',{d:pts(TER.hl.slice(0,15)),fill:'none',stroke:'var(--ridge)','stroke-width':1.4,'stroke-dasharray':'6 4',opacity:.55},g)}
   el('path',{d:pts(TER.lake)+'Z',fill:'var(--river)','fill-opacity':.07,stroke:'var(--river)','stroke-width':1,'stroke-dasharray':'3 4',opacity:.6},g);
   el('path',{d:pts(TER.meadow)+'Z',fill:'var(--river)','fill-opacity':.15,stroke:'var(--river)','stroke-width':1,'stroke-dasharray':'2 3','stroke-opacity':G_RIV_O},g);
   const s=TER.swamp,ep=[];for(let i=0;i<24;i++){const a=i/24*2*Math.PI;ep.push([s.c[0]+s.ry*Math.sin(a),s.c[1]+s.rx*Math.cos(a)])}
@@ -425,8 +430,24 @@ function drawTerrain(g,w,h){
     for(let i=0;i<q.length-1;i++){const[x0,y0]=q[i],[x1,y1]=q[i+1],d=Math.hypot(x1-x0,y1-y0);let t=carry;
       while(t<d){const x=x0+(x1-x0)*t/d,y=y0+(y1-y0)*t/d;el('path',{d:`M${(x-5).toFixed(1)},${(y+3.5).toFixed(1)}L${x.toFixed(1)},${(y-5).toFixed(1)}L${(x+5).toFixed(1)},${(y+3.5).toFixed(1)}Z`,fill:'var(--ridge)','fill-opacity':G_CHEV_O},g);t+=16}
       carry=t-d}});
+  /* features from published data are named also beyond the historical map's frame, where the base map goes on */
+  const labAny=(la,lo,t,c,an,dx,dy)=>{const[x,y]=P(la,lo);const e=el('text',{x:x+(dx||0),y:y+(dy||0),class:c,'text-anchor':an||'start'},g);e.textContent=t;return e};
   const lab=(la,lo,t,c,an,dx,dy)=>{const[x,y]=P(la,lo);if(x>6&&x<w-6&&y>12&&y<h-6){const e=el('text',{x:x+(dx||0),y:y+(dy||0),class:c,'text-anchor':an||'start'},g);e.textContent=t}};
-  lab(41.064,-74.733,'HIGHLANDS','terbig','start');lab(41.064,-74.733,'upland: ridges up to','tersub','start',0,15);lab(41.064,-74.733,'about 1,500 ft','tersub','start',0,29);
+  /* the Highlands name inside the Highlands (the old place, by Newton, is in the Kittatinny Valley) */
+  if(HLG)labAny(41.05,-74.555,'HIGHLANDS','terbig','middle');
+  else{lab(41.064,-74.733,'HIGHLANDS','terbig','start');lab(41.064,-74.733,'upland: ridges up to','tersub','start',0,15);lab(41.064,-74.733,'about 1,500 ft','tersub','start',0,29)}
+  /* Kittatinny Mountain, its crest traced from USGS elevation data, and High Point (GNIS) */
+  if(typeof TERG!=='undefined'&&TERG.kit){const r=TERG.kit;
+    el('path',{d:pts(r),fill:'none',stroke:'var(--ridge)','stroke-width':11,'stroke-opacity':G_RIDGE_O,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+    const q=r.map(p=>P(p[0],p[1]));let carry=7;
+    for(let i=0;i<q.length-1;i++){const[x0,y0]=q[i],[x1,y1]=q[i+1],d=Math.hypot(x1-x0,y1-y0);let t=carry;
+      while(t<d){const x=x0+(x1-x0)*t/d,y=y0+(y1-y0)*t/d;el('path',{d:`M${(x-5).toFixed(1)},${(y+3.5).toFixed(1)}L${x.toFixed(1)},${(y-5).toFixed(1)}L${(x+5).toFixed(1)},${(y+3.5).toFixed(1)}Z`,fill:'var(--ridge)','fill-opacity':G_CHEV_O},g);t+=16}
+      carry=t-d}
+    {const a=P(41.07,-74.93),b=P(41.18,-74.78),ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,[x,y]=P(41.125,-74.855);
+      {const e=el('text',{x,y,class:'terlabel','text-anchor':'middle',transform:`rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}) translate(0 19)`},g);e.textContent='Kittatinny Mtn'}}
+    const[hla,hlo,hft]=TERG.hp,[hx,hy]=P(hla,hlo);
+    {el('path',{d:`M${(hx-6).toFixed(1)},${(hy+4.5).toFixed(1)}L${hx.toFixed(1)},${(hy-6).toFixed(1)}L${(hx+6).toFixed(1)},${(hy+4.5).toFixed(1)}Z`,fill:'var(--ridge)',stroke:'var(--paper)','stroke-width':1},g);
+      labAny(hla,hlo,'High Point','terlabel','start',9,2);labAny(hla,hlo,'about '+(Math.round(hft/10)*10).toLocaleString('en-US')+' ft','tersub','start',9,15)}}
   lab(40.990,-74.545,'Green Pond Mtn','terlabel zsec','end',-8,0);
   lab(40.988,-74.455,'Copperas Mtn','terlabel zsec','start',6,0);
   lab(40.968,-74.733,'Longwood & Berkshire valleys','terlabel zsec','start',0,3);
@@ -465,8 +486,20 @@ function fitTo(pts){if(!pts.length)return;const A=VIEWS.all,xy=pts.map(p=>P(Math
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
+/* the rivers drawn on the base map from USGS data (TERG.rv): named here, on the historical map, where they cross it */
+const riversOnBase=()=>typeof TERG!=='undefined'&&TERG.rv&&document.getElementById('map').classList.contains('hasbase');
+/* where each name goes: near this point, set along the river (the nearest stretch of it) */
+const RIVLAB=[[41.00,-74.905,'Paulins Kill'],[40.86,-75.00,'Pequest R.'],[40.79,-74.86,'Musconetcong R.'],[41.17,-74.585,'Wallkill R.'],
+  [40.535,-74.55,'Raritan R.'],[40.70,-74.775,'S. Br. Raritan R.'],[40.67,-74.655,'N. Br. Raritan R.'],[41.155,-74.88,'Flat Brook']];
+function drawRivLabels(){if(!riversOnBase())return;
+  RIVLAB.forEach(([a,b,t])=>{let best=null;const[tx,ty]=P(a,b);
+    TERG.rv.forEach(r=>{if(r.n!==t)return;const q=r.p.map(p=>P(p[0],p[1]));
+      q.forEach((p,i)=>{const d=Math.hypot(p[0]-tx,p[1]-ty);if(!best||d<best.d)best={d,q,i}})});
+    if(!best)return;const{q,i}=best,A=q[Math.max(0,i-4)],B=q[Math.min(q.length-1,i+4)];
+    let ang=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
+    const[x,y]=q[i],e=txt(x,y,t,'rivlabel','middle');e.setAttribute('transform',`rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}) translate(0 -5)`)})}
 function drawNYTer(L){const any=cs=>cs.some(c=>nyOn.has(c));
-  NYRIV.forEach(r=>{if(!any(r.c)||(showRam&&r.n==='Ramapo R.'))return;if(!(r.n==='Delaware R.'&&typeof TWX!=='undefined'&&TWX.r))el('path',{d:path(r.p),fill:'none',stroke:'var(--river)','stroke-width':r.w*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'});L(r.la[0],r.la[1],r.n,'rivlabel','start',6,-4)});
+  NYRIV.forEach(r=>{if(!any(r.c)||(showRam&&r.n==='Ramapo R.')||(r.n==='Wallkill R.'&&riversOnBase()))return;if(!(r.n==='Delaware R.'&&typeof TWX!=='undefined'&&TWX.r))el('path',{d:path(r.p),fill:'none',stroke:'var(--river)','stroke-width':r.w*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'});L(r.la[0],r.la[1],r.n,'rivlabel','start',6,-4)});
   if(!showTer)return;
   NYRIDGE.forEach(r=>{if(!any(r.c))return;el('path',{d:path(r.p),fill:'none',stroke:'var(--ridge)','stroke-width':11,'stroke-opacity':G_RIDGE_O,'stroke-linecap':'round','stroke-linejoin':'round'});
     const q=r.p.map(p=>P(p[0],p[1]));let carry=7;
@@ -499,6 +532,7 @@ function draw(){tipHide();
      While it is drawn, the schematic Delaware stored in NYRIV is not (NYRIV itself is unchanged). */
   if(typeof TWX!=='undefined'&&TWX.r){TWX.r.forEach(pts=>el('path',{d:path(pts),fill:'none',stroke:'var(--river)','stroke-width':(core?2.5:2.5*.85)*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linecap':'round','stroke-linejoin':'round'}));
     [[41.13,-75.005],[40.47,-75.09]].forEach(([a,b])=>L(a,b,'Delaware R.','rivlabel','end',-8,0))}
+  drawRivLabels();
   el('path',{d:path(POND)+'Z',fill:'var(--river)','fill-opacity':.28,stroke:'var(--river)','stroke-width':1,'stroke-opacity':G_RIV_O});
   drawLFZ(W,H);
   RIDGES.forEach(p=>el('path',{d:path(p),fill:'none',stroke:'var(--ridge)','stroke-width':2,'stroke-dasharray':'2 5','stroke-opacity':G_BOUND_O}));
