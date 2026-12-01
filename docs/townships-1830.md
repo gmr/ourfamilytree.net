@@ -269,3 +269,42 @@ Olive, Lincoln Park (Morris); Independence, Allamuchy, Belvidere, Lopatcong, Oxf
 (Warren); Peapack-Gladstone, Bernardsville, Branchburg, Bound Brook, Raritan, Somerville, South Bound Brook,
 Manville, Green Brook, Franklin (Somerset); and whether the Hunterdon, Middlesex and Sussex county lines moved after
 1830.
+
+## Check against Snyder's text (1 Dec 2026)
+
+Snyder's Bulletin 67 (text supplied by the site owner; copy at /mnt/project-files/map-townships/research/snyder-bulletin67.txt)
+was read county by county, following the numbered map areas in his "Extent" columns. Where this list differs from
+the tables above, this list is what the map uses. Page numbers are Snyder's printed pages.
+
+- Bergen/Passaic: Hackensack City and Little Ferry undivided New Barbadoes/Lodi (1894, 1896; pp. 79-82); Wallington is
+  Lodi land (pp. 75, 87); Paramus undivided with Harrington and Franklin (1939 part from Emerson; pp. 77, 84); Oradell
+  adds Hackensack (pp. 76, 83); the towns from Washington Twp (Harrington Park, Washington, Westwood, Hillsdale,
+  Emerson, Park Ridge, Woodcliff Lake, Montvale, River Vale) undivided Harrington/Franklin, because Washington took
+  an unplaced part of Hohokus (Franklin) in 1852 (p. 88); Ridgewood undivided Franklin/Harrington (pp. 83, 85);
+  Haworth Harrington, Allendale and Waldwick Franklin; Little Falls undivided Acquackanonk/Caldwell (1837; p. 209).
+- Sussex: Frankford Twp undivided Frankford/Wantage (1834; pp. 230, 233); Walpack undivided Walpack/Stillwater (1935;
+  p. 232); Hopatcong undivided Byram/Hardyston (pp. 230-231); Hardyston Twp undivided Hardyston/Vernon (1852; p. 230);
+  Hamburg Hardyston.
+- Essex/Union: Newark adds Bloomfield (Woodside 1871; pp. 129-133); South Orange, Maplewood, Irvington add
+  Springfield (Millburn part 1863; pp. 129, 131); Livingston, Roseland, Essex Fells, West Caldwell undivided
+  Livingston/Caldwell (pp. 126-133); Elizabeth City undivided Elizabeth/Union/Rahway and Union Twp undivided with
+  Rahway/Elizabeth (pp. 238, 241); Plainfield undivided Westfield/Piscataway/Warren (1871, 1876; pp. 169, 224, 240);
+  Winfield Rahway, Garwood Westfield, Kenilworth Union; New Providence-Westfield (1841) and Springfield-Livingston
+  (1965) lines left out.
+- Morris: Boonton Twp undivided Pequannock/Hanover (1892; pp. 193, 197); Mount Olive undivided Roxbury/Washington
+  (pp. 195-198); Chester Twp undivided Chester/Washington (p. 192); Mountain Lakes Hanover; Rockaway Twp Pequannock;
+  Dover and Wharton undivided Randolph/Pequannock.
+- Warren: Mansfield Twp undivided Mansfield/Independence, Oxford Twp undivided Oxford/Mansfield, Blairstown
+  undivided Knowlton/Hardwick/Pahaquarry, Frelinghuysen undivided Hardwick/Independence (pp. 245-247); Hackettstown
+  Independence; Lopatcong and Phillipsburg Greenwich; Liberty Oxford.
+- Somerset/Middlesex/Mercer: Franklin Twp (Somerset) and South Brunswick Twp undivided Franklin/North Brunswick/South
+  Brunswick (1855-58; pp. 172, 174, 221, 223); Monroe undivided South Amboy/East Windsor (the rest of East Windsor
+  went to South Amboy in 1838; pp. 161, 171); Metuchen undivided Woodbridge/Piscataway; Dunellen undivided
+  Piscataway/Westfield (1871); Highland Park, North Brunswick, Milltown, South River, Helmetta, Spotswood,
+  Plainsboro each from one township; Robbinsville East Windsor (pp. 161, 165); the Hopewell-Amwell line is drawn
+  (all of Hopewell went to Mercer by 1839; pp. 153, 162-163).
+- Hunterdon: Bethlehem Twp and Bloomsbury undivided Bethlehem/Alexandria (1859; pp. 153-154); High Bridge and Lebanon
+  borough Lebanon.
+- Monmouth: Matawan undivided Middletown/South Amboy (1939; pp. 169, 182); Belmar and Avon undivided Howell/Shrewsbury
+  (p. 178); Millstone adds East Windsor (1847; p. 182).
+- Confirmed by Snyder: each county's list of 1830 townships; the remaining assignments.
