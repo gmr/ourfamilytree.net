@@ -7,12 +7,16 @@
    crates/oft-domain/src/records.rs). They are added to the county list here, in the website code; the stored
    data is not changed. Every location starts ticked (XON here; the New York
    ones use nyOn like the other New York counties). */
-const EXTRA_COUNTIES={NJ:['Hudson','Hunterdon','Mercer','Middlesex','Monmouth','Somerset','Warren'],NY:['Dutchess','Sullivan','Ulster'],
-  PA:['Bucks','Monroe','Northampton','Pike','Wayne'],CT:['Fairfield','Litchfield','New Haven']};
+/* which research region the map opens on: Northern NJ & NY unless the address asks for the second region */
+try{if(new URLSearchParams(location.search).get('region')==='susq')document.body.dataset.region='susq'}catch(e){}
+const EXTRA_COUNTIES={NJ:['Hudson','Hunterdon','Mercer','Middlesex','Monmouth','Somerset','Warren'],NY:['Dutchess','Sullivan','Ulster',
+  /* the Upper Susquehanna & Southern Finger Lakes region (region2-map.js); Tioga is a county in both states, so its keys carry the state */
+  'Broome','Tioga (NY)','Tompkins','Chemung','Schuyler','Cortland','Cayuga','Seneca','Chenango'],
+  PA:['Bucks','Monroe','Northampton','Pike','Wayne','Bradford','Susquehanna','Tioga (PA)'],CT:['Fairfield','Litchfield','New Haven']};
 const ST_ABBR={NY:'N.Y.',PA:'Pa.',CT:'Conn.'},XON=new Set();
 (function(){const at=(after,list)=>{const i=MUN_ORDER.indexOf(after);list.filter(c=>!MUN_ORDER.includes(c)).forEach((c,j)=>MUN_ORDER.splice(i<0?MUN_ORDER.length:i+1+j,0,c))};
   at('Sussex',EXTRA_COUNTIES.NJ);at('Suffolk',EXTRA_COUNTIES.NY);at('',EXTRA_COUNTIES.PA);at('',EXTRA_COUNTIES.CT);
-  Object.entries(EXTRA_COUNTIES).forEach(([st,l])=>l.forEach(c=>{if(!MUN_CTY[c])MUN_CTY[c]=c+' County'+(ST_ABBR[st]?', '+ST_ABBR[st]:'');if(st!=='NY')XON.add(c)}))})();
+  Object.entries(EXTRA_COUNTIES).forEach(([st,l])=>l.forEach(c=>{if(!MUN_CTY[c])MUN_CTY[c]=c.replace(/ \((PA|NY)\)$/,'')+' County'+(ST_ABBR[st]?', '+ST_ABBR[st]:'');if(st!=='NY')XON.add(c)}))})();
 const stateOf=c=>{for(const[st,l]of Object.entries(EXTRA_COUNTIES))if(l.includes(c))return st;return (typeof NYSET!=='undefined'&&NYSET.includes(c))?'NY':'NJ'};
 const histSrc=a=>a.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('; ');
 function tfHist(k){const mk=TFMUN[k];if(mk&&typeof MUN!=='undefined'&&MUN[mk])return`<p class="twh"><b>History.</b> ${MUN[mk].h}</p><p class="twsrc">Sources: ${histSrc(MUN[mk].s)}</p>`;const kk=k==='ny1'?'orangetown':k,o=OLDTW[kk];return o?`<p class="twh"><b>History.</b> ${o.h}</p><p class="twsrc">Sources: ${histSrc(o.s)}</p>`:''}
@@ -1987,6 +1991,8 @@ const SHELL=(function(){
     const a=Math.min(+r0.value,+r1.value),b=Math.max(+r0.value,+r1.value);if(a!==YMIN||b!==YMAX)q.set('years',a+'-'+b);
     const off=TYPES.filter(([id])=>!document.getElementById(id).checked).map(([,k])=>k);if(off.length)q.set('hide',off.join(','));
     if(page==='records'&&ordMode!=='all')q.set('browse',ordMode==='year'?'area':'type');
+    /* the map's second region (region2-map.js), so a link opens the region it was copied from */
+    if(document.body.dataset.region==='susq')q.set('region','susq');
     const s=q.toString();return s?'?'+s:''}
   function url(p,hash){return PATH_OF[p]+stateQuery()+(hash||'')}
   const H=(m,st,u)=>{try{history[m](st,'',u)}catch(e){}};

@@ -30,6 +30,9 @@ just sections                # store the section names the running site shows (a
   `app.js` runs unchanged. This is what gives exact parity with the original page.
 - `frontend/app.js` and `frontend/index.html` are now source code (edited for: research from the
   server, no admin UI, the MCP App hook `window.__oftResearch`). Re-running `just split` overwrites them.
+- **Two map regions.** Northern NJ & NY (`#map`, everything above) and the Upper Susquehanna & Southern Finger Lakes
+  (`frontend/region2.js` + `frontend/region2-map.js`, its own `#map2`; see `docs/region2.md`). Region 2 code must not
+  change what `#map` draws.
 - **Key order matters.** `dataset.value` is `json`, not `jsonb`, and serde_json has `preserve_order`;
   the page iterates object keys. Do not change either.
 - **Records are rows.** `record` holds one row per entry of the record lists (TLR, D, RATS,

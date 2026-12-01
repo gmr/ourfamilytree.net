@@ -1144,6 +1144,59 @@ html.fp body:not([data-page=map]) .fp-goto,html.fp body:not([data-page=map]) .fp
   html.fp .grid>.howbox.fp-quick{margin:8px 0 0}
 }
 @media (max-width:380px){html.fp body .pnav a{font-size:18px;padding:0 2px}}
+/* ---- the map's second research region (region2-map.js): the switch, and the region's own map ---- */
+.rgsw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 0 100%;margin:0 0 4px}
+.rgsw .rgl{font:600 13px var(--f-sans);color:var(--sub-ink);margin-right:2px}
+.rgsw button{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;font:600 15px var(--f-sans);color:var(--ink);background:var(--paper);border:1.5px solid var(--sel-bg,var(--accent));border-radius:8px;cursor:pointer}
+.rgsw button:hover{background:color-mix(in srgb,var(--sel-bg,var(--accent)) 10%,var(--paper))}
+.rgsw button:active{transform:translateY(1px)}
+.rgsw button[aria-pressed="true"]{background:var(--sel-bg,var(--accent));color:#fff;cursor:default}
+.rgsw button:focus-visible{outline:2px solid var(--sel-bg,var(--accent));outline-offset:2px}
+.rgsw svg.rgloc{width:64px;height:48px;flex:none;margin-left:2px}
+.rgloc .lst{fill:var(--ov-land);stroke:var(--ov-edge);stroke-width:.6}
+.rgloc .lbx{fill:none;stroke:var(--muted);stroke-width:1.2}
+.rgloc .lbx.on{stroke:var(--sel-bg,var(--accent));stroke-width:2.2;fill:color-mix(in srgb,var(--sel-bg,var(--accent)) 18%,transparent)}
+#map2{display:none}
+body[data-region="susq"] #map{display:none!important}
+body[data-region="susq"] #map2{display:block;width:100%;height:auto;aspect-ratio:1.2;max-height:calc(100vh - 32px);touch-action:pan-x pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+body[data-region="susq"] #map2.zoomed{touch-action:none}
+body[data-region="susq"] #map2.grabbing{cursor:grabbing}
+#map2:focus:not(:focus-visible){outline:none}
+@media (max-width:960px){body[data-region="susq"] #map2{aspect-ratio:1.15}}
+@media (max-width:720px){body[data-region="susq"] #map2{aspect-ratio:.8}}
+body[data-region="susq"] #mapsec .maploc,body[data-region="susq"] #mapsec .selareas,body[data-region="susq"] #cmbar,body[data-region="susq"] #mapsec .lstrip,
+body[data-region="susq"] #mapsec .msh,body[data-region="susq"] #morefilters,body[data-region="susq"] #legd,body[data-region="susq"] #mapsec .mapsrc:not(.r2src),
+body[data-region="susq"] #zshot,body[data-region="susq"] #zwide,
+body[data-region="susq"] .fp-col .fp-goto,body[data-region="susq"] .fp-col details.fp-step:has(.flist){display:none!important}
+#mapsec .r2src{display:none}
+body[data-region="susq"] #mapsec .r2src{display:block}
+#map2 .r2-water{fill:var(--ov-water)}
+#map2 .r2-c{fill:var(--ov-other);stroke:var(--ov-edge);stroke-width:.9px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#map2 .r2-ours{fill:var(--ov-land);stroke-width:1.2px;cursor:pointer}
+#map2 .r2-ours:hover{fill:color-mix(in srgb,var(--accent) 12%,var(--ov-land))}
+#map2 .r2-lake{fill:var(--ov-water);stroke:var(--ov-river);stroke-width:.8px;vector-effect:non-scaling-stroke}
+#map2 .r2-riv{fill:none;stroke:var(--ov-river);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+#map2 .r2-w3{stroke-width:3.2px}#map2 .r2-w2{stroke-width:2.1px}#map2 .r2-w1{stroke-width:1.2px}
+#map2 .r2-state{fill:none;stroke:var(--ink);stroke-opacity:.6;stroke-width:1.6px;stroke-dasharray:9 4;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+#map2 .r2-lab{transform-box:view-box;transform-origin:0 0}
+#map2 text{paint-order:stroke;stroke-linejoin:round}
+#map2 .r2-names{display:none}
+#map2.r2-near .r2-names{display:inline}
+#map2 .r2-rivl text{font:italic 400 12px var(--f-serif);fill:color-mix(in srgb,var(--river) 80%,var(--ink));stroke:var(--ov-land);stroke-width:3px;pointer-events:none}
+#map2 .r2-lakel text{font:italic 400 12px var(--f-serif);fill:color-mix(in srgb,var(--river) 80%,var(--ink));stroke:var(--ov-water);stroke-width:3px;pointer-events:none}
+#map2 .r2-st text{font:600 13px var(--f-serif);letter-spacing:.18em;fill:var(--ink);opacity:.62;stroke:none;pointer-events:none}
+#map2 .r2-other text{font:400 12.5px var(--f-serif);fill:var(--muted);stroke:var(--ov-other);stroke-width:3px;pointer-events:none}
+#map2 g.r2-cty{cursor:pointer}
+#map2 .r2-cn{font:600 15px var(--f-serif);fill:var(--ink);stroke:var(--ov-land);stroke-width:3px}
+#map2 g.r2-cty:hover .r2-cn,#map2 g.r2-cty:focus-visible .r2-cn{fill:var(--accent);text-decoration:underline}
+#map2 g.r2-cty:focus-visible{outline:none}
+#map2 g.r2-cty:focus-visible .r2-cn{stroke:var(--ov-land);stroke-width:4px}
+#map2 .r2-n{fill:var(--tmk,var(--accent))}
+#map2 .r2-nt{font:700 11px var(--f-sans);fill:#fff;stroke:none;pointer-events:none}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) #map2 .r2-n{fill:#dbe5f1}html:not([data-theme="light"]) #map2 .r2-nt{fill:#11161d}}
+html[data-theme="dark"] #map2 .r2-n{fill:#dbe5f1}
+html[data-theme="dark"] #map2 .r2-nt{fill:#11161d}
+@media (max-width:720px){#map2 .r2-cn{font-size:13px}#map2 .r2-other text{font-size:11px}.rgsw{flex-wrap:nowrap;gap:6px}.rgsw .rgl,.rgsw svg.rgloc{display:none}.rgsw button{flex:1 1 0;justify-content:center;text-align:center;font-size:14px;line-height:1.2;padding:6px 8px}}
 </style>
 
 <div class="wrap">
@@ -1235,11 +1288,13 @@ html.fp body:not([data-page=map]) .fp-goto,html.fp body:not([data-page=map]) .fp
     <button type="button" class="fhide-btn" id="fhide" aria-controls="filters" aria-expanded="true">Hide filters</button>
     <div class="ctlrow maploc"><div class="ctljump"><div class="tfbar tftop"><span class="arrl" id="tflab">Go to Location</span><div class="locmenu" id="locmenu"><button type="button" class="locbtn" id="locbtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tflab locbtn"><span id="loccur">Entire map</span></button><div class="locpop" id="locpop" hidden><input type="search" id="locq" placeholder="Search places…" aria-label="Search places" autocomplete="off" role="combobox" aria-controls="loclist" aria-expanded="true" aria-autocomplete="list"><div class="loclist" id="loclist" role="listbox" aria-label="Places"></div></div></div><select id="tfsel" hidden aria-hidden="true" tabindex="-1"></select><button type="button" class="chip" id="tfgo" hidden>Select</button><button type="button" class="chip" id="tfprev" aria-label="Previous township">◀</button><button type="button" class="chip" id="tfnext" aria-label="Next township">▶</button></div></div></div></div>
     <div class="selareas" aria-live="polite"><span class="sa-lab">Selected Areas</span><span class="sa-chips"></span><button type="button" class="chip" data-sa="clear">Clear All</button></div>
+    <div class="rgsw" id="rgsw" role="group" aria-label="Research region"><span class="rgl">Region:</span><button type="button" data-r="nj" aria-pressed="true">Northern NJ &amp; NY</button><button type="button" data-r="susq" aria-pressed="false">Upper Susquehanna &amp; Finger Lakes</button><svg class="rgloc" id="rgloc" viewBox="0 0 64 48" aria-hidden="true"></svg></div>
     <div class="mapbox">
     <div class="zbar" role="group" aria-label="Map controls"><button id="zout" aria-label="Zoom out">−</button><output id="zlvl">100%</output><button id="zin" aria-label="Zoom in">+</button><button id="pl" aria-label="Move left">◀</button><button id="pu" aria-label="Move up">▲</button><button id="pd" aria-label="Move down">▼</button><button id="pr" aria-label="Move right">▶</button><button id="zreset">Reset view</button><button id="zwide" aria-pressed="false">Full width</button><button id="zshot" class="zshot" title="Save a PNG picture of the map exactly as it is shown now, at the current zoom and position" aria-label="Screenshot: save a picture of the current map view"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h3.2l1.4-2.2h8.8l1.4 2.2H21v10H3z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Screenshot</span></button></div>
     <div id="zmsg" aria-hidden="true">Hold Ctrl and scroll to zoom the map</div><svg id="map" role="img" aria-label="Map of Kent and Kint records in northern New Jersey"></svg>
     </div>
     <p class="mapsrc">At 100%: present-day county lines from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2010)</a> and rivers from <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>. Zoom in, or choose a county, for the historical map.</p>
+    <p class="mapsrc r2src">Present-day county lines from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers, creeks and lakes from the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">USGS National Hydrography Dataset</a>. Historical township and county lines (about 1830) are being prepared. Zoom in for river and lake names.</p>
     <div id="cmbar" class="cmbar" role="group" aria-label="County-level records"></div>
     <div class="lstrip" aria-hidden="true"><span><i class="dot" style="background:var(--accent)"></i>Place named in the record</span><span><i class="dot" style="background:var(--tag)"></i>Approximate locality</span><span><i class="dot" style="background:var(--twp)"></i>Historical township only</span><span><i class="ring"></i>Township, with record count</span><span><i class="sqk"></i>Tax ratables &amp; lists</span></div>
     <h3 class="msh">Map settings</h3>

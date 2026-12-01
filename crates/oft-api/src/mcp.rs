@@ -217,7 +217,9 @@ pub struct CreateRecordReq {
     /// names: Essex, Morris, Passaic, Bergen, Union, Sussex, a New York county such as Orange, or
     /// one without townships on the map yet: Hudson, Hunterdon, Mercer, Middlesex, Monmouth,
     /// Somerset, Warren, Dutchess, Sullivan, Ulster, Bucks, Monroe, Northampton, Pike, Wayne,
-    /// Fairfield, Litchfield, New Haven), township (old-township key such as caldwell, newark,
+    /// Fairfield, Litchfield, New Haven; in the Upper Susquehanna & Finger Lakes region: Bradford,
+    /// Susquehanna, "Tioga (PA)", Broome, "Tioga (NY)", Tompkins, Chemung, Schuyler, Cortland, Cayuga,
+    /// Seneca, Chenango), township (old-township key such as caldwell, newark,
     /// hanover, saddle; puts the record in that township's list), source_county, subcategory,
     /// details, citation, url (link to the image or book).
     fields: Map<String, Value>,

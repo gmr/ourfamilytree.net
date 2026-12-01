@@ -323,6 +323,20 @@ pub const EXTRA_COUNTIES: &[(&str, &str)] = &[
     ("Fairfield", "CT"),
     ("Litchfield", "CT"),
     ("New Haven", "CT"),
+    // Upper Susquehanna & Southern Finger Lakes (the map's second region). Tioga is a county in both
+    // states, so its two keys carry the state in brackets.
+    ("Bradford", "PA"),
+    ("Susquehanna", "PA"),
+    ("Tioga (PA)", "PA"),
+    ("Broome", "NY"),
+    ("Tioga (NY)", "NY"),
+    ("Tompkins", "NY"),
+    ("Chemung", "NY"),
+    ("Schuyler", "NY"),
+    ("Cortland", "NY"),
+    ("Cayuga", "NY"),
+    ("Seneca", "NY"),
+    ("Chenango", "NY"),
 ];
 
 fn strs(v: &Value) -> Vec<String> {
@@ -1318,6 +1332,8 @@ mod tests {
             json!({"township": "atlantis"}),
             json!({"county": "Gotham"}),
             json!({"county": "warren"}),
+            // Tioga is a county in both Pennsylvania and New York: the key must say which
+            json!({"county": "Tioga"}),
             json!({"title": "ok", "category": "Land records"}),
         ] {
             assert!(
@@ -1327,7 +1343,16 @@ mod tests {
             assert_eq!(v, before);
         }
         // counties on the overview map without townships drawn are accepted
-        for c in ["Warren", "Sullivan", "Bucks", "New Haven"] {
+        for c in [
+            "Warren",
+            "Sullivan",
+            "Bucks",
+            "New Haven",
+            "Bradford",
+            "Tioga (PA)",
+            "Tioga (NY)",
+            "Cayuga",
+        ] {
             let mut w = v.clone();
             ctx.apply("TLR", &mut w, json!({"county": c}).as_object().unwrap())
                 .unwrap();
