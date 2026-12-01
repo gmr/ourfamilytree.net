@@ -2,6 +2,18 @@
 /* history notes for the old townships: shown in the township panel and in the shared township-only blocks (sources: Wikipedia articles citing Snyder, The Story of New Jersey's Civil Boundaries, and the other pages linked) */
 /* data: served by /data.js */
 /* data: served by /data.js *//* data: served by /data.js */
+/* Counties on the overview map that the map data does not cover yet (no townships drawn). Records may
+   name them as their county (the record tools accept the same list: EXTRA_COUNTIES in
+   crates/oft-domain/src/records.rs). They are added to the county list here, in the website code; the stored
+   data is not changed. New Jersey, Pennsylvania and Connecticut ones start ticked (XON); the New York
+   ones behave like the other New York counties. */
+const EXTRA_COUNTIES={NJ:['Hudson','Hunterdon','Mercer','Middlesex','Monmouth','Somerset','Warren'],NY:['Dutchess','Sullivan','Ulster'],
+  PA:['Bucks','Monroe','Northampton','Pike','Wayne'],CT:['Fairfield','Litchfield','New Haven']};
+const ST_ABBR={NY:'N.Y.',PA:'Pa.',CT:'Conn.'},XON=new Set();
+(function(){const at=(after,list)=>{const i=MUN_ORDER.indexOf(after);list.filter(c=>!MUN_ORDER.includes(c)).forEach((c,j)=>MUN_ORDER.splice(i<0?MUN_ORDER.length:i+1+j,0,c))};
+  at('Sussex',EXTRA_COUNTIES.NJ);at('Suffolk',EXTRA_COUNTIES.NY);at('',EXTRA_COUNTIES.PA);at('',EXTRA_COUNTIES.CT);
+  Object.entries(EXTRA_COUNTIES).forEach(([st,l])=>l.forEach(c=>{if(!MUN_CTY[c])MUN_CTY[c]=c+' County'+(ST_ABBR[st]?', '+ST_ABBR[st]:'');if(st!=='NY')XON.add(c)}))})();
+const stateOf=c=>{for(const[st,l]of Object.entries(EXTRA_COUNTIES))if(l.includes(c))return st;return (typeof NYSET!=='undefined'&&NYSET.includes(c))?'NY':'NJ'};
 const histSrc=a=>a.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('; ');
 function tfHist(k){const mk=TFMUN[k];if(mk&&typeof MUN!=='undefined'&&MUN[mk])return`<p class="twh"><b>History.</b> ${MUN[mk].h}</p><p class="twsrc">Sources: ${histSrc(MUN[mk].s)}</p>`;const kk=k==='ny1'?'orangetown':k,o=OLDTW[kk];return o?`<p class="twh"><b>History.</b> ${o.h}</p><p class="twsrc">Sources: ${histSrc(o.s)}</p>`:''}
 function shHist(b){const seen=new Set(),out=[];[...b.names].forEach(n=>{const k=OLDKEY[String(n).toLowerCase().replace(/ twp\.?.*$/,'').replace(/ \(.*$/,'').trim()];if(k&&!seen.has(k)&&OLDTW[k]){seen.add(k);out.push(OLDTW[k])}});return out.length?`<p class="twh"><b>History.</b> ${out.map(o=>o.h).join(' ')}</p><p class="twsrc">Sources: ${histSrc(out.flatMap(o=>o.s))}</p>`:''}
@@ -167,6 +179,39 @@ const ovSmall=()=>window.innerWidth<600;
 function ovBox(){const B=ovSmall()?OVBOX_S:OVBOX,[x0,y0]=P(B.lat[1],B.lon[0]),[x1,y1]=P(B.lat[0],B.lon[1]);return[x0,y0,x1-x0,y1-y0]}
 const path=pts=>pts.map((p,i)=>(i?'L':'M')+P(...p).map(n=>n.toFixed(1)).join(',')).join(' ');
 const txt=(x,y,t,c,anchor='start')=>{const e=el('text',{x,y,class:c,'text-anchor':anchor});e.textContent=t;return e};
+/* ---- Passaic and Hudson courses (approved by Michelle, 1 Dec 2026) ---------------------------------
+   The historical map's Passaic (RIVERS[0]) and Hudson (RIVERS[16]) were schematic. They are drawn here from
+   the same sources as the 100% overview (OVG.rv in overview.js: Passaic, Natural Earth 1:10m; Hudson, the
+   Census county edges along it), so the rivers do not jump when the map changes from overview to detail.
+   The stored map data is NOT changed: RIVERS_ORIG / BOUNDS_ORIG keep the original drawings, and deleting
+   this block puts them back exactly. Nothing else moves. Where a brook or a township line used to end on
+   the old course, a short joining stroke is added to the new course (or the line stops where it now meets
+   the river), so the lines still meet the river; no existing point of those lines is moved. */
+const RIVERS_ORIG=JSON.parse(JSON.stringify(RIVERS)),BOUNDS_ORIG=JSON.parse(JSON.stringify(BOUNDS));
+const RIVER_JOINS=[];
+(function(){if(typeof OVG==='undefined'||!OVG.rv)return;
+  const same=(a,b)=>a&&b&&Math.abs(a[0]-b[0])<1e-6&&Math.abs(a[1]-b[1])<1e-6;
+  /* only if the stored drawings are still the ones this was made for */
+  if(!RIVERS[0]||!same(RIVERS[0][1][0],[40.712,-74.118])||!RIVERS[16]||!same(RIVERS[16][1][0],[41.505,-74.005]))return;
+  const part=n=>OVG.rv.filter(r=>r.n===n).map(r=>r.p);const pa=part('Passaic'),hu=part('Hudson');if(pa.length<2||hu.length<2)return;
+  const NP=pa[1].concat(pa[0].slice(1)),NH=hu[0].concat(hu[1].slice(1));
+  const K=Math.cos(40.85*Math.PI/180),xy=p=>[p[1]*K,p[0]],ll=q=>[+q[1].toFixed(5),+(q[0]/K).toFixed(5)];
+  const near=(p,line)=>{const P=xy(p);let best=null;for(let i=0;i<line.length-1;i++){const A=xy(line[i]),B=xy(line[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],L=dx*dx+dy*dy;
+      const t=L?Math.max(0,Math.min(1,((P[0]-A[0])*dx+(P[1]-A[1])*dy)/L)):0,Q=[A[0]+t*dx,A[1]+t*dy],d=Math.hypot(P[0]-Q[0],P[1]-Q[1]);if(!best||d<best.d)best={d,q:Q}}return best};
+  const cross=(a,b,line)=>{const A=xy(a),B=xy(b);for(let i=0;i<line.length-1;i++){const C=xy(line[i]),D=xy(line[i+1]);
+      const r=[B[0]-A[0],B[1]-A[1]],s=[D[0]-C[0],D[1]-C[1]],den=r[0]*s[1]-r[1]*s[0];if(!den)continue;
+      const t=((C[0]-A[0])*s[1]-(C[1]-A[1])*s[0])/den,u=((C[0]-A[0])*r[1]-(C[1]-A[1])*r[0])/den;if(t>1e-9&&t<=1&&u>=0&&u<=1)return[A[0]+t*r[0],A[1]+t*r[1]]}return null};
+  const ON=.0009; /* about 100 m: a line ending this close to the old course was drawn to meet it */
+  const fix=(pts,oldL,newL,what,i)=>{[0,1].forEach(end=>{const n=pts.length;if(n<2)return;const e=end?pts[n-1]:pts[0],prev=end?pts[n-2]:pts[1];
+      if(near(e,oldL).d>ON)return;const nn=near(e,newL);if(nn.d<.0002)return;
+      const c=cross(prev,e,newL);
+      if(c){const q=ll(c);if(end)pts[n-1]=q;else pts[0]=q;RIVER_JOINS.push([what,i,'stops at the river',e])}
+      else{const q=ll(nn.q);if(end)pts.push(q);else pts.unshift(q);RIVER_JOINS.push([what,i,'joined',e])}})};
+  const oP=RIVERS[0][1],oH=RIVERS[16][1];
+  RIVERS.forEach((r,i)=>{if(i===0||i===16)return;fix(r[1],oP,NP,'river',i);fix(r[1],oH,NH,'river',i)});
+  BOUNDS.forEach((b,i)=>{fix(b,oP,NP,'township line',i);fix(b,oH,NH,'township line',i)});
+  RIVERS[0]=[RIVERS[0][0],NP];RIVERS[16]=[RIVERS[16][0],NH]})();
+
 /* Visual hierarchy of the geographic background, kept in one place so it stays consistent.
    Research records (markers, their labels, township names and count circles) are the
    foreground and are deliberately NOT touched by these: they keep full contrast. These
@@ -190,7 +235,7 @@ const munIds=cty=>Object.keys(MUN).filter(m=>!cty||MUN[m].c===cty).sort((a,b)=>M
 function updTwCount(){const e=document.getElementById('twcount');if(e){const n=[...munOn].length,t=Object.keys(MUN).length;e.textContent='('+n+'/'+t+' selected)'}}
 function syncCounty(){updTwCount();document.querySelectorAll('input[data-c]').forEach(i=>{const ids=munIds(i.dataset.c),n=ids.filter(m=>munOn.has(m)).length;i.checked=n===ids.length;i.indeterminate=n>0&&n<ids.length})}
 document.addEventListener('click',e=>{const b=e.target.closest('.arr button');if(b)setMode(b.dataset.m)});
-const cActive=c=>munIds(c).some(m=>munOn.has(m));
+const cActive=c=>{const ids=munIds(c);return ids.length?ids.some(m=>munOn.has(m)):(XON.has(c)||nyOn.has(c))};
 function autoView(){const a=MUN_ORDER.filter(cActive),hasM=a.includes('Morris'),hasE=a.some(c=>['Essex','Passaic','Bergen','Union'].includes(c));
   if(!a.length)return;view=(a.includes('Sussex')||(hasM&&hasE))?'all':hasM?'morris':'core'}
 let cAdd=false;
@@ -1122,7 +1167,7 @@ function buildYearList(){
   const groups=lbMode==='county'?MUN_ORDER.map(cty=>[cty,munIds(cty)]):[[null,munIds()]];
   window.__shN=0;
   /* Which state a county sits in, taken from its own label rather than a second list. */
-  const stOf=c=>/N\.Y\./.test(MUN_CTY[c]||'')?'New York':'New Jersey';
+  const stOf=c=>({NJ:'New Jersey',NY:'New York',PA:'Pennsylvania',CT:'Connecticut'})[stateOf(c)];
   /* County-only records, built per county so they can sit inside that county's section
      (PRD: display only; no record, citation or geographic classification is changed). */
   const ctyOnly=c=>{
@@ -1144,7 +1189,9 @@ function buildYearList(){
   const coN={};MUN_ORDER.forEach(c=>{if(cActive(c)){const o=ctyOnly(c);coN[c]={nc:o.nc,nn:o.nn}}});
   let curState='';
   groups.forEach(([cty,all])=>{
-    const ids=all.filter(m=>munOn.has(m));if(!ids.length)return;
+    const ids=all.filter(m=>munOn.has(m));
+    /* a county with no townships drawn (NY, PA, CT and the newer NJ counties) has only county-level records: shown when ticked */
+    const bare=!!cty&&!all.length&&cActive(cty);if(!ids.length&&!bare)return;
     const cfrag=document.createDocumentFragment();
     const co=cty?ctyOnly(cty):{html:'',nc:0,nn:0};
     /* coll is now defined once, above, so All Records can use the same rows. */
@@ -1165,7 +1212,9 @@ function buildYearList(){
         ${th+rows.map(tr).join('')+'</tbody></table>'}</div>`;
       cBlocks.push(det)});
     /* Section B: records tied to a specific location. */
-    cfrag.appendChild(sect('Records associated with specific locations',String(ids.length)+(ids.length===1?' location':' locations')));
+    if(bare){const nt=nyCount(cty);if(nt||!co.html){const p=document.createElement('p');p.className='why2';if(!co.html)p.id='cosec-'+cty;
+      p.textContent=nt?`${nt} ${nt===1?'record names a place':'records name places'} in this county and ${nt===1?'is':'are'} listed under ${nt===1?'its':'their'} New Jersey location. Choose ${cty} in Go to Location on the Map page to see ${nt===1?'it':'them'}.`+(co.html?'':' No records are filed under this county itself yet.'):'No records for this county yet.';cfrag.appendChild(p)}}
+    if(ids.length)cfrag.appendChild(sect('Records associated with specific locations',String(ids.length)+(ids.length===1?' location':' locations')));
     ids.forEach(m=>{
       const mu=MUN[m],det=document.createElement('details');det.id='tw-'+m;det.dataset.sec=mu.n+(cty?'':' · '+MUN_CTY[mu.c]);
       const rows=sortRows(plan.own.get(m)||[]),bs=plan.of.get(m)||[],nsh=bs.reduce((n,b)=>n+b.rows.length,0);
@@ -1184,7 +1233,7 @@ function buildYearList(){
       if(st!==curState){curState=st;const h2=document.createElement('h3');h2.className='stsec';h2.textContent=st;frag.appendChild(h2)}
       const h=document.createElement('h3');h.className='sub';
       const loc=ids.reduce((n,m)=>n+(plan.own.get(m)||[]).length,0);
-      h.innerHTML=`${MUN_CTY[cty]} <span class="im">${ids.length} ${ids.length>1?'townships and boroughs':'township'} &middot; ${loc} located &middot; ${co.nc} county-only${co.nn?' &middot; '+co.nn+' no township given':''}</span>`;
+      h.innerHTML=bare?`${MUN_CTY[cty]} <span class="im">${co.nc+co.nn} county-level ${co.nc+co.nn===1?'record':'records'} &middot; no townships mapped yet</span>`:`${MUN_CTY[cty]} <span class="im">${ids.length} ${ids.length>1?'townships and boroughs':'township'} &middot; ${loc} located &middot; ${co.nc} county-only${co.nn?' &middot; '+co.nn+' no township given':''}</span>`;
       frag.appendChild(h)}
     frag.appendChild(cfrag)});
   box.innerHTML='';box.appendChild(frag);
@@ -1708,9 +1757,13 @@ const OVW=(function(){
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const rng=r=>'M'+r.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L')+'Z';
   const line=pts=>'M'+pts.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L');
-  function goCounty(c){const s=document.getElementById('tfsel');if(!s||![...s.options].some(o=>o.value==='c:'+c))return;s.value='c:'+c;s.dispatchEvent(new Event('change'))}
-  const isOurs=c=>(c.s==='NJ'&&NJC.has(c.n))||(c.s==='NY'&&NYC.has(c.n));
-  const isOn=c=>c.s==='NJ'?(typeof cActive!=='function'||cActive(c.n)):nyOn.has(c.n);
+  /* a county the historical map covers zooms there; any other county opens its records (Records, By Area) */
+  function goCounty(c){const s=document.getElementById('tfsel');
+    if(s&&[...s.options].some(o=>o.value==='c:'+c)){s.value='c:'+c;s.dispatchEvent(new Event('change'));return}
+    try{if(!cActive(c)){if(stateOf(c)==='NY')nyOn.add(c);else XON.add(c);SHELL.geoChanged();SHELL.refresh()}
+      SHELL.recBrowse='year';SHELL.go('records','',true);requestAnimationFrame(()=>{const t=document.getElementById('cosec-'+c);if(t)t.scrollIntoView({block:'start'})})}catch(e){}}
+  const isOurs=c=>MUN_ORDER.includes(c.n)&&stateOf(c.n)===c.s;
+  const isOn=c=>c.s==='NY'?nyOn.has(c.n):(typeof cActive!=='function'||cActive(c.n));
   function render(){if(typeof OVG==='undefined'||!P)return;
     const old=svg.querySelector(':scope > g.ovw');if(old)old.remove();
     const[bx,by,bw,bh]=ovBox(),sm=ovSmall(),g=el('g',{class:'ovw'+(sm?' ov-sm':'')});
@@ -1766,7 +1819,11 @@ const SHELL=(function(){
   const PATH_OF={map:'/',records:'/records',names:'/names',about:'/about'};
   const TITLE={map:'Map',records:'Records',names:'Name Index',about:'About This Collection'};
   const TYPES=[['landall','land'],['ratall','tax'],['cenall','census'],['milall','military'],['courtall','court'],['bmdall','bmd'],['miscall','misc']];
-  const NJ=MUN_ORDER.filter(c=>munIds(c).length),NY=MUN_ORDER.filter(c=>!munIds(c).length);
+  const NJ=MUN_ORDER.filter(c=>munIds(c).length),NY=MUN_ORDER.filter(c=>!munIds(c).length&&stateOf(c)==='NY');
+  /* counties with no townships drawn, outside New York: one tick box each (XON) */
+  const XC={NJ:MUN_ORDER.filter(c=>!munIds(c).length&&stateOf(c)==='NJ'),PA:MUN_ORDER.filter(c=>stateOf(c)==='PA'),CT:MUN_ORDER.filter(c=>stateOf(c)==='CT')};
+  const XALL=[...XC.NJ,...XC.PA,...XC.CT];
+  const tlrN=c=>TLR.filter(r=>r[13]===c).length;
   const r0=document.getElementById('y0'),r1=document.getElementById('y1');
   const YMIN=+r0.min,YMAX=+r0.max;
   let page='map',applying=false,recBrowse='all';
@@ -1788,6 +1845,7 @@ const SHELL=(function(){
   function stateQuery(){const q=new URLSearchParams();
     const all=Object.keys(MUN);if(munOn.size!==all.length)q.set('areas',munOn.size?all.filter(m=>munOn.has(m)).join(','):'none');
     if(nyOn.size)q.set('ny',NY.filter(c=>nyOn.has(c)).join(','));
+    {const xo=XALL.filter(c=>!XON.has(c));if(xo.length)q.set('xoff',xo.length===XALL.length?'all':xo.join(','))}
     const a=Math.min(+r0.value,+r1.value),b=Math.max(+r0.value,+r1.value);if(a!==YMIN||b!==YMAX)q.set('years',a+'-'+b);
     const off=TYPES.filter(([id])=>!document.getElementById(id).checked).map(([,k])=>k);if(off.length)q.set('hide',off.join(','));
     if(page==='records'&&ordMode!=='all')q.set('browse',ordMode==='year'?'area':'type');
@@ -1799,6 +1857,7 @@ const SHELL=(function(){
   function applyQuery(search){applying=true;try{const q=new URLSearchParams(search);
       munOn.clear();const ar=q.get('areas');if(ar===null)Object.keys(MUN).forEach(m=>munOn.add(m));else if(ar!=='none')ar.split(',').forEach(m=>{if(MUN[m])munOn.add(m)});
       nyOn.clear();(q.get('ny')||'').split(',').forEach(c=>{if(NY.includes(c))nyOn.add(c)});
+      {const xo=q.get('xoff')||'';XON.clear();XALL.forEach(c=>XON.add(c));if(xo==='all')XON.clear();else xo.split(',').forEach(c=>XON.delete(c))}
       const y=(q.get('years')||'').match(/^(\d{3,4})-(\d{3,4})$/);r0.value=y?y[1]:YMIN;r1.value=y?y[2]:YMAX;
       const hide=new Set((q.get('hide')||'').split(','));
       TYPES.forEach(([id,k])=>{const c=document.getElementById(id),want=!hide.has(k);if(c.checked!==want){c.checked=want;c.dispatchEvent(new Event('change'))}});
@@ -1833,7 +1892,11 @@ const SHELL=(function(){
         CNT[m]=s.size;s.forEach(r=>cs.add(r))});
       CNT['c:'+c]=cs.size});
     const nj=new Set();document.querySelectorAll('#p-year tr[data-rid]').forEach(r=>nj.add(r.dataset.rid));CNT['s:NJ']=nj.size;
-    NY.forEach(c=>{CNT['c:'+c]=nyCount(c)});CNT['s:NY']=NY.reduce((n,c)=>n+CNT['c:'+c],0)}
+    NY.forEach(c=>{CNT['c:'+c]=nyCount(c)+tlrN(c)});CNT['s:NY']=NY.reduce((n,c)=>n+CNT['c:'+c],0);
+    /* counties with no townships drawn: the records that name them (all years and types) */
+    XALL.forEach(c=>{CNT['c:'+c]=tlrN(c)});['PA','CT'].forEach(k=>{CNT['s:'+k]=XC[k].reduce((n,c)=>n+CNT['c:'+c],0)});
+    /* New Jersey's total leaves out records filed under New York, Pennsylvania or Connecticut counties */
+    const away=new Set();TLR.forEach((r,i)=>{if(r[13]&&stateOf(r[13])!=='NJ')away.add(RID.T[i])});CNT['s:NJ']=[...nj].filter(id=>!away.has(id)).length}
 
   /* ---- Select Area: State → County → place, with checkboxes, disclosure arrows and counts ---- */
   const open=new Set();
@@ -1843,35 +1906,46 @@ const SHELL=(function(){
   function row(lvl,key,st,lab,goKey,n,hasKids){return `<div class="sa-row sa-${lvl}${st?' sa-on':''}">${hasKids?arrow(key,lab):'<span class="sa-sp"></span>'}${cb(key,st,lab)}<button type="button" class="sa-name" data-go="${goKey||''}"${goKey?'':' disabled'} title="${goKey?'Show '+esc(lab)+' on the map':esc(lab)}">${esc(lab)}</button><span class="sa-n">${n==null?'':n}</span></div>`}
   /* Step 1, Choose Location: one block per state (tick box, a plain-words status, and "Choose counties"
      opening the county → place list with its own tick boxes and counts) */
-  function stStatus(st){if(st==='NJ'){const on=NJ.filter(c=>munIds(c).some(m=>munOn.has(m)));
-      if(on.length===NJ.length&&munOn.size===Object.keys(MUN).length)return 'All available counties selected';if(!on.length)return 'No counties selected';
-      const nm=on.map(c=>munIds(c).every(m=>munOn.has(m))?c:c+' (some places)');return (nm.length>3?on.length+' of '+NJ.length+' counties':nm.join(', '))+' selected'}
-    const on=NY.filter(c=>nyOn.has(c));if(on.length===NY.length)return 'All available counties selected';if(!on.length)return 'No counties selected';
-    return (on.length>3?on.length+' of '+NY.length+' counties':on.join(', '))+' selected'}
+  function stStatus(st){
+    const names=st==='NJ'?NJ.concat(XC.NJ):st==='NY'?NY:XC[st];
+    const onOf=c=>munIds(c).length?munIds(c).some(m=>munOn.has(m)):(XON.has(c)||nyOn.has(c));
+    const some=c=>munIds(c).length&&!munIds(c).every(m=>munOn.has(m));
+    const on=names.filter(onOf);
+    if(on.length===names.length&&!on.some(some))return 'All counties selected';if(!on.length)return 'No counties selected';
+    return (on.length>3?on.length+' of '+names.length+' counties':on.map(c=>some(c)?c+' (some places)':c).join(', '))+' selected'}
   function stBlock(code,name,st,kids){const k='s:'+code,o=open.has(k);
     return `<div class="sa-stb${st?' sa-on':''}"><label class="sa-sth">${cb(k,st,name)}<span class="sa-stn">${esc(name)}</span><span class="sa-n">${CNT[k]==null?'':CNT[k]}</span></label>`+
       `<p class="sa-status">${esc(stStatus(code))}</p><button type="button" class="sa-arr sa-choose" data-x="${k}" aria-expanded="${o}">Choose counties</button>`+(o?'<div class="sa-kids">'+kids()+'</div>':'')+'</div>'}
+  const xRow=c=>row('co','x:'+c,XON.has(c)?2:0,c,'',CNT['c:'+c]||0,false);
+  const mix=(a,b)=>a===b?a:1;
   function renderTree(){const el=document.getElementById('satree');if(!el)return;
-    const njAll=Object.keys(MUN),njSt=boxState(njAll),nySt=nyOn.size===0?0:nyOn.size===NY.length?2:1;
-    let h=stBlock('NJ','New Jersey',njSt,()=>NJ.slice().sort().map(c=>{const ids=munIds(c),st=boxState(ids);
+    const njAll=Object.keys(MUN),xst=l=>l.length?(l.every(c=>XON.has(c))?2:l.some(c=>XON.has(c))?1:0):null;
+    const njSt=XC.NJ.length?mix(boxState(njAll),xst(XC.NJ)):boxState(njAll),nySt=nyOn.size===0?0:NY.every(c=>nyOn.has(c))?2:1;
+    let h=stBlock('NJ','New Jersey',njSt,()=>NJ.concat(XC.NJ).sort().map(c=>{if(!munIds(c).length)return xRow(c);const ids=munIds(c),st=boxState(ids);
       return row('co','c:'+c,st,c,'c:'+c,CNT['c:'+c],true)+(open.has('c:'+c)?'<div class="sa-kids">'+ids.slice().sort((a,b)=>label(a).localeCompare(label(b))).map(m=>row('tw','m:'+m,munOn.has(m)?2:0,label(m),tfFor(m),CNT[m],false)).join('')+'</div>':'')}).join(''));
     h+=stBlock('NY','New York',nySt,()=>NY.slice().sort().map(c=>row('co','n:'+c,nyOn.has(c)?2:0,c,'',CNT['c:'+c],false)).join(''));
+    if(XC.PA.length)h+=stBlock('PA','Pennsylvania',xst(XC.PA),()=>XC.PA.slice().sort().map(xRow).join(''));
+    if(XC.CT.length)h+=stBlock('CT','Connecticut',xst(XC.CT),()=>XC.CT.slice().sort().map(xRow).join(''));
     el.innerHTML=h;el.querySelectorAll('input[data-mixed]').forEach(i=>i.indeterminate=true)}
   const TFOPTS=()=>new Set([...document.querySelectorAll('#tfsel option')].map(o=>o.value));
   function tfFor(m){const o=TFOPTS();if(o.has(m))return m;const k=TFKEYS_OF(m).find(k=>o.has(k));return k||''}
   function setKey(k,on){const [t,v]=[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
     const set=(ids,on)=>ids.forEach(m=>on?munOn.add(m):munOn.delete(m));
-    if(t==='s'&&v==='NJ')set(Object.keys(MUN),on);else if(t==='s'&&v==='NY'){NY.forEach(c=>on?nyOn.add(c):nyOn.delete(c));if(on)nyShow=true}
+    const xs=(l,on)=>l.forEach(c=>on?XON.add(c):XON.delete(c));
+    if(t==='s'&&v==='NJ'){set(Object.keys(MUN),on);xs(XC.NJ,on)}else if(t==='s'&&(v==='PA'||v==='CT'))xs(XC[v],on);else if(t==='x')xs([v],on);else if(t==='s'&&v==='NY'){NY.forEach(c=>on?nyOn.add(c):nyOn.delete(c));if(on)nyShow=true}
     else if(t==='c')set(munIds(v),on);else if(t==='m')set([v],on);else if(t==='n'){on?nyOn.add(v):nyOn.delete(v);if(on)nyShow=true}}
   function goTo(key){if(!key)return;const s=document.getElementById('tfsel');if(![...s.options].some(o=>o.value===key))return;
     if(page!=='map')go('map','',true);s.value=key;s.dispatchEvent(new Event('change'))}
 
   /* ---- Selected Areas: what the geographic filter really is now ---- */
-  function chips(){const out=[];const all=Object.keys(MUN);
-    if(munOn.size===all.length&&nyOn.size===NY.length)return null;
-    if(munOn.size===all.length&&!nyOn.size)out.push(['s:NJ','New Jersey (all)']);
-    else NJ.forEach(c=>{const ids=munIds(c),n=ids.filter(m=>munOn.has(m)).length;if(n===ids.length)out.push(['c:'+c,c]);else ids.filter(m=>munOn.has(m)).forEach(m=>out.push(['m:'+m,label(m)]))});
-    NY.filter(c=>nyOn.has(c)).forEach(c=>out.push(['n:'+c,c+', N.Y.']));return out}
+  function chips(){const out=[];const all=Object.keys(MUN),xAll=l=>l.every(c=>XON.has(c));
+    if(munOn.size===all.length&&nyOn.size===NY.length&&xAll(XALL))return null;
+    if(munOn.size===all.length&&xAll(XC.NJ))out.push(['s:NJ','New Jersey (all)']);
+    else{NJ.forEach(c=>{const ids=munIds(c),n=ids.filter(m=>munOn.has(m)).length;if(n&&n===ids.length)out.push(['c:'+c,c]);else ids.filter(m=>munOn.has(m)).forEach(m=>out.push(['m:'+m,label(m)]))});
+      XC.NJ.filter(c=>XON.has(c)).forEach(c=>out.push(['x:'+c,c]))}
+    NY.filter(c=>nyOn.has(c)).forEach(c=>out.push(['n:'+c,c+', N.Y.']));
+    [['PA','Pennsylvania','Pa.'],['CT','Connecticut','Conn.']].forEach(([k,n,ab])=>{if(!XC[k].length)return;if(xAll(XC[k]))out.push(['s:'+k,n+' (all)']);else XC[k].filter(c=>XON.has(c)).forEach(c=>out.push(['x:'+c,c+', '+ab]))});
+    return out}
   function renderChips(){const ch=chips();document.querySelectorAll('.selareas .sa-chips').forEach(el=>{
     el.innerHTML=ch===null?'<span class="sa-all">All locations</span>':ch.length?ch.map(([k,l])=>`<span class="sa-chip">${esc(l)}<button type="button" data-rm="${k}" aria-label="Remove ${esc(l)}">×</button></span>`).join(''):'<span class="sa-none">No areas selected</span>'})}
 
@@ -1890,8 +1964,8 @@ const SHELL=(function(){
       const sb=e.target.closest('[data-sa]');if(sb){const a=sb.dataset.sa;
         if(a==='expand'){open.add('s:NJ');open.add('s:NY');NJ.forEach(c=>open.add('c:'+c))}
         else if(a==='collapse')open.clear();
-        else if(a==='all'){setKey('s:NJ',true);setKey('s:NY',true);geoChanged()}
-        else if(a==='clear'){setKey('s:NJ',false);setKey('s:NY',false);geoChanged()}
+        else if(a==='all'){['NJ','NY','PA','CT'].forEach(k=>setKey('s:'+k,true));geoChanged()}
+        else if(a==='clear'){['NJ','NY','PA','CT'].forEach(k=>setKey('s:'+k,false));geoChanged()}
         renderTree();return}
       /* page navigation */
       const a=e.target.closest('a[href]');
@@ -1935,7 +2009,7 @@ const SHELL=(function(){
     /* an old link such as /#records or /#tw-caldwell opens the page that holds it */
     const start=(p==='map'&&hp)?hp:p;
     showPage(start);H('replaceState',{page:start},url(start,location.hash));refresh();if(location.hash.length>1)setTimeout(()=>jump(location.hash),50)}
-  return {init,go,showPage,get page(){return page},refresh,counts:CNT,set recBrowse(o){recBrowse=o}}
+  return {init,go,showPage,get page(){return page},refresh,geoChanged,counts:CNT,set recBrowse(o){recBrowse=o}}
 })();
 
 /* ourfamilytree.net Records page: one browse control (All Records, By Area, By Record Type), one search
@@ -1984,6 +2058,8 @@ const SHELL=(function(){
       wr.forEach(w=>{w.querySelectorAll(':scope > details.ctyblk').forEach(b=>{const s=b.querySelector(':scope > summary');if(!s)return;
         const nt=/no township given/i.test(s.textContent);head(s,nt?'No township given':'County only',uniq(b))});body.appendChild(w)});
       sg.els.filter(e=>e.matches('h4.gsec:not([id])')).forEach(h=>h.remove());
+      /* counties with no townships mapped: their note (no records yet, or where the records are listed) */
+      sg.els.filter(e=>e.matches('p.why2')).forEach(p=>body.appendChild(p));
       /* townships: drop "(township)"/"(borough)" unless two present-day places share the name */
       const tws=sg.els.filter(e=>e.matches('details[id^="tw-"]')),shs=sg.els.filter(e=>e.matches('details.shblk'));
       const base=t=>t.replace(/\s*\((township|borough|city|town|village)\)\s*$/i,'').trim();

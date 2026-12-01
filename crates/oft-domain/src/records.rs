@@ -301,6 +301,31 @@ pub struct Ctx {
     oldtw: Vec<String>,
 }
 
+/// Counties shown on the site's overview map that are not in MUN_ORDER (the counties the map data was
+/// drawn for). A record may name one of them as its county; the site lists such records under that
+/// county. Keep in step with EXTRA_COUNTIES in frontend/app.js. The New York ones start unticked on
+/// the site like the other New York counties; the rest start ticked.
+pub const EXTRA_COUNTIES: &[(&str, &str)] = &[
+    ("Hudson", "NJ"),
+    ("Hunterdon", "NJ"),
+    ("Mercer", "NJ"),
+    ("Middlesex", "NJ"),
+    ("Monmouth", "NJ"),
+    ("Somerset", "NJ"),
+    ("Warren", "NJ"),
+    ("Dutchess", "NY"),
+    ("Sullivan", "NY"),
+    ("Ulster", "NY"),
+    ("Bucks", "PA"),
+    ("Monroe", "PA"),
+    ("Northampton", "PA"),
+    ("Pike", "PA"),
+    ("Wayne", "PA"),
+    ("Fairfield", "CT"),
+    ("Litchfield", "CT"),
+    ("New Haven", "CT"),
+];
+
 fn strs(v: &Value) -> Vec<String> {
     v.as_array()
         .into_iter()
@@ -398,7 +423,15 @@ impl Ctx {
                 .collect(),
             counties,
             pmap_in,
-            mun_order: strs(get("MUN_ORDER")?),
+            mun_order: {
+                let mut m = strs(get("MUN_ORDER")?);
+                for (c, _) in EXTRA_COUNTIES {
+                    if !m.iter().any(|x| x == c) {
+                        m.push((*c).to_string());
+                    }
+                }
+                m
+            },
             oldtw: get("OLDTW")?
                 .as_object()
                 .ok_or("OLDTW")?
@@ -545,8 +578,11 @@ impl Ctx {
         }
     }
 
+    /// Whether a county's records are listed with the site's default choices: counties with townships,
+    /// and the extra counties outside New York (those start ticked).
     fn county_active(&self, c: &str) -> bool {
         self.counties.iter().any(|x| x == c)
+            || EXTRA_COUNTIES.iter().any(|(x, st)| *x == c && *st != "NY")
     }
 
     /// What the By-year list shows for an entry; mirrors coll(), cmData() and ctyOnlyRows() in app.js.
@@ -1283,6 +1319,7 @@ mod tests {
             json!({"url": "https://x\" onclick=\"y"}),
             json!({"township": "atlantis"}),
             json!({"county": "Gotham"}),
+            json!({"county": "warren"}),
             json!({"title": "ok", "category": "Land records"}),
         ] {
             assert!(
@@ -1290,6 +1327,12 @@ mod tests {
                 "{bad}"
             );
             assert_eq!(v, before);
+        }
+        // counties on the overview map without townships drawn are accepted
+        for c in ["Warren", "Sullivan", "Bucks", "New Haven"] {
+            let mut w = v.clone();
+            ctx.apply("TLR", &mut w, json!({"county": c}).as_object().unwrap())
+                .unwrap();
         }
         let mut r = json!(["Abram Kent", 1812, "tax list", "", null, "newprov"]);
         assert!(

@@ -213,8 +213,11 @@ pub struct CreateRecordReq {
     category: String,
     /// The record as written. Required: title (what the record is, e.g. "Deed", "1830 Census"),
     /// surname, and a date (as written, e.g. "7 May 1811", or "n.d.") or year. Optional:
-    /// given_names, year (number, 0 if undated), place (as written), county (Essex, Morris,
-    /// Passaic, Bergen, Union, Sussex, …), township (old-township key such as caldwell, newark,
+    /// given_names, year (number, 0 if undated), place (as written), county (the county the record
+    /// names: Essex, Morris, Passaic, Bergen, Union, Sussex, a New York county such as Orange, or
+    /// one without townships on the map yet: Hudson, Hunterdon, Mercer, Middlesex, Monmouth,
+    /// Somerset, Warren, Dutchess, Sullivan, Ulster, Bucks, Monroe, Northampton, Pike, Wayne,
+    /// Fairfield, Litchfield, New Haven), township (old-township key such as caldwell, newark,
     /// hanover, saddle; puts the record in that township's list), source_county, subcategory,
     /// details, citation, url (link to the image or book).
     fields: Map<String, Value>,
