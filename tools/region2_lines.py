@@ -176,11 +176,22 @@ for (t,c),gs in UN.items():
     U_=unary_union(gs);big=max([U_] if U_.geom_type=='Polygon' else list(U_.geoms),key=lambda q:q.area);pt=polylabel(big,0.002)
     name='Spring Hill' if (t,c)==('Tuscarora','Bradford') else t
     lab.append([round(pt.y,4),round(pt.x,4),name,c])
+# 1830 county names: one per 1830 county, at the inside point of its part of the region
+CU={}
+for g in ours:
+    i=info(g)
+    if i:CU.setdefault(i[-1],[]).append(g[4])
+KAT={'Tioga (NY)':(42.255,-76.62)}   # 1830 Tioga, N.Y.: placed in Erin and Spencer, clear of today's Chemung and Tioga names
+klab=[]
+for c,gs in CU.items():
+    U_=unary_union(gs);big=max([U_] if U_.geom_type=='Polygon' else list(U_.geoms),key=lambda q:q.area);pt=polylabel(big,0.002)
+    ya,xa=KAT.get(c,(pt.y,pt.x))
+    klab.append([round(ya,4),round(xa,4),c.replace(' (NY)','').replace(' (PA)','')+' Co.'])
 TL=lines(tl,0.0012);CL=lines(cl,0.0012)
 js=('/* Lines about 1830 for the second map region: town and township lines (t) and county lines (c), with one name per 1830\n'
-    '   town or township (n: [lat, lon, 1830 name, 1830 county]). Built by tools/region2_lines.py from present-day Census\n'
+    '   town or township (n: [lat, lon, 1830 name, 1830 county]) and per 1830 county (k: [lat, lon, name]). Built by tools/region2_lines.py from present-day Census\n'
     '   county subdivisions grouped by formation dates (sources and method: docs/region2.md). Approximate: lines inside\n'
     '   places made from more than one 1830 town, and lines moved by later land transfers, are not drawn. */\n'
-    'const R2L='+json.dumps({'t':TL,'c':CL,'n':sorted(lab,key=lambda q:(q[3],q[2]))},separators=(',',':'))+';\n')
+    'const R2L='+json.dumps({'t':TL,'c':CL,'n':sorted(lab,key=lambda q:(q[3],q[2])),'k':sorted(klab,key=lambda q:q[2])},separators=(',',':'))+';\n')
 open(out,'w').write(js)
 print(len(js),'bytes',len(TL),'town line pieces',len(CL),'county line pieces',len(lab),'names')

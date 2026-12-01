@@ -1182,7 +1182,9 @@ body[data-region="susq"] #mapsec .r2src{display:block}
 #map2 text{paint-order:stroke;stroke-linejoin:round}
 #map2 .r2-tl{fill:none;stroke:var(--twp);stroke-width:1.4px;stroke-dasharray:1 3.5;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
 #map2 .r2-cl{fill:none;stroke:var(--twp);stroke-width:2.4px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+#map2 .r2-kn text{font:600 10.5px var(--f-sans);letter-spacing:.12em;fill:var(--twp);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;pointer-events:none}
 #map2 .r2-tnames{display:none}
+#map2.r2-far .r2-knames{display:none}
 #map2.r2-far .r2-tnames{display:inline}
 #map2 .r2-tn text{font:italic 500 11.5px var(--f-serif);fill:var(--twp);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke}
 #map2 .r2-names{display:none}
@@ -1192,7 +1194,7 @@ body[data-region="susq"] #mapsec .r2src{display:block}
 #map2 .r2-st text{font:600 13px var(--f-serif);letter-spacing:.18em;fill:var(--ink);opacity:.62;stroke:none;pointer-events:none}
 #map2 .r2-other text{font:400 12.5px var(--f-serif);fill:var(--muted);stroke:var(--ov-other);stroke-width:3px;pointer-events:none}
 #map2 g.r2-cty{cursor:pointer}
-#map2 .r2-cn{font:600 15px var(--f-serif);fill:var(--ink);stroke:var(--ov-land);stroke-width:3px}
+#map2 .r2-cn{font:600 15px var(--f-serif);fill:color-mix(in srgb,var(--ink) 62%,var(--ov-land));stroke:var(--ov-land);stroke-width:3px}
 #map2 g.r2-cty:hover .r2-cn,#map2 g.r2-cty:focus-visible .r2-cn{fill:var(--accent);text-decoration:underline}
 #map2 g.r2-cty:focus-visible{outline:none}
 #map2 g.r2-cty:focus-visible .r2-cn{stroke:var(--ov-land);stroke-width:4px}
@@ -1201,7 +1203,7 @@ body[data-region="susq"] #mapsec .r2src{display:block}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) #map2 .r2-n{fill:#dbe5f1}html:not([data-theme="light"]) #map2 .r2-nt{fill:#11161d}}
 html[data-theme="dark"] #map2 .r2-n{fill:#dbe5f1}
 html[data-theme="dark"] #map2 .r2-nt{fill:#11161d}
-@media (max-width:720px){#map2 .r2-cn{font-size:13px}#map2 .r2-other,#map2 .r2-st{display:none}.rgsw{flex-wrap:nowrap;gap:6px}.rgsw .rgl,.rgsw svg.rgloc{display:none}.rgsw button{flex:1 1 0;justify-content:center;text-align:center;font-size:14px;line-height:1.2;padding:6px 8px}}
+@media (max-width:720px){#map2:not(.r2-near) .r2-knames{display:none}#map2 .r2-cn{font-size:13px}#map2 .r2-other,#map2 .r2-st{display:none}.rgsw{flex-wrap:nowrap;gap:6px}.rgsw .rgl,.rgsw svg.rgloc{display:none}.rgsw button{flex:1 1 0;justify-content:center;text-align:center;font-size:14px;line-height:1.2;padding:6px 8px}}
 </style>
 
 <div class="wrap">
@@ -1299,7 +1301,7 @@ html[data-theme="dark"] #map2 .r2-nt{fill:#11161d}
     <div id="zmsg" aria-hidden="true">Hold Ctrl and scroll to zoom the map</div><svg id="map" role="img" aria-label="Map of Kent and Kint records in northern New Jersey"></svg>
     </div>
     <p class="mapsrc">At 100%: present-day county lines from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2010)</a> and rivers from <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>. Zoom in, or choose a county, for the historical map.</p>
-    <p class="mapsrc r2src">Present-day county lines from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers, creeks and lakes from the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">USGS National Hydrography Dataset</a>. Brown lines show the map about 1830: <b>dashed</b> for county lines and <b>dotted</b> for town and township lines, placed from present-day boundaries and the dates each town was formed (<a href="https://www.newyorkfamilyhistory.org/knowledgebase/" rel="noopener">NYG&amp;B county pages</a>, New York; <a href="https://www.phmc.state.pa.us/bah/dam/rg/di/IncorporationDatesForMunicipalities/pdfs/" rel="noopener">Pennsylvania State Archives</a>). They are approximate: a line is left out where a later town was made from two older ones, or where land moved between towns after 1830. Grey lines are present-day counties. Zoom in for river, lake and 1830 town names.</p>
+    <p class="mapsrc r2src">Present-day county lines from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers, creeks and lakes from the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">USGS National Hydrography Dataset</a>. Brown lines show the map about 1830: <b>dashed</b> for county lines and <b>dotted</b> for town and township lines, placed from present-day boundaries and the dates each town was formed (<a href="https://www.newyorkfamilyhistory.org/knowledgebase/" rel="noopener">NYG&amp;B county pages</a>, New York; <a href="https://www.phmc.state.pa.us/bah/dam/rg/di/IncorporationDatesForMunicipalities/pdfs/" rel="noopener">Pennsylvania State Archives</a>). They are approximate: a line is left out where a later town was made from two older ones, or where land moved between towns after 1830. Grey lines and names are present-day counties; brown capitals are the counties about 1830 (hidden when zoomed in close, where the 1830 town names show). Zoom in for river, lake and 1830 town names.</p>
     <div id="cmbar" class="cmbar" role="group" aria-label="County-level records"></div>
     <div class="lstrip" aria-hidden="true"><span><i class="dot" style="background:var(--accent)"></i>Place named in the record</span><span><i class="dot" style="background:var(--tag)"></i>Approximate locality</span><span><i class="dot" style="background:var(--twp)"></i>Historical township only</span><span><i class="ring"></i>Township, with record count</span><span><i class="sqk"></i>Tax ratables &amp; lists</span></div>
     <h3 class="msh">Map settings</h3>
