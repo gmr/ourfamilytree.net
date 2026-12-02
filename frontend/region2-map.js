@@ -44,7 +44,7 @@ const REGION2=(function(){
     R2G.lk.forEach(l=>{if(l.a<.004)return;const[x,y]=P2(l.l[0],l.l[1]);lab(x,y,'r2-lakel',l.n,nm)});
     /* 1830 county names in the township colour, just below where the present-day names (grey) sit */
     if(typeof R2L!=='undefined'&&R2L.k){const kn=e2('g',{class:'r2-knames'},g);R2L.k.forEach(([a,b,t])=>{const[x,y]=P2(a,b);
-      const q=lab(x,y,'r2-kn',null,kn),tx=e2('text',{x:0,y:19,'text-anchor':'middle'},q);tx.textContent=t.toUpperCase()+' 1830';
+      const q=lab(x,y,'r2-kn',null,kn),tx=e2('text',{x:0,y:19,'text-anchor':'middle'},q);tx.textContent=t.replace(/ Co\.$/,'').toUpperCase();
       const ti=e2('title',{},q);ti.textContent=t.replace(' Co.',' County')+' about 1830'})}
     if(typeof R2L!=='undefined'){const tn=e2('g',{class:'r2-tnames'},g);R2L.n.forEach(([a,b,t,c])=>{const[x,y]=P2(a,b);
       const q=lab(x,y,'r2-tn',t,tn);const ti=e2('title',{},q);ti.textContent=t+', '+c.replace(/ \((PA|NY)\)$/,'')+' County, about 1830'})}

@@ -167,13 +167,17 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
 #map text.rivlabel.ramlab{fill:var(--ram-riv)}
 
 /* County lines 1830 layer (Newberry Atlas; how each line was drawn: p, d solid dashes; a dash-dot = drawn approximately) */
-#map .c30{fill:none;stroke:var(--twp);stroke-width:2.2px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#map .c30{fill:none;stroke:var(--hist);stroke-width:2.8px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #map .c30-a{stroke-dasharray:12 3 2 3}
 #map g.c30n{opacity:1}
 #map .c30lab{transform-box:view-box;transform-origin:0 0}
-#map .c30lab text{font:600 10.5px var(--f-sans);letter-spacing:.08em;fill:var(--twp);paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+#map .c30lab text{font:700 13px var(--f-serif);letter-spacing:.1em;fill:var(--hist);paint-order:stroke;stroke:var(--paper);stroke-width:3.5px;stroke-linejoin:round}
+/* township lines and names from about 250% */
+#map:not(.ztw) g.twx path,#map:not(.ztw) path.twb,#map:not(.ztw) text.twplabel,#map:not(.ztw) .r2 .r2-tl{display:none}
 /* County boundaries layer (present-day, U.S. Census 2010) */
-:root{--ctynow:#6a4c93}
+:root{--ctynow:#6a4c93;--hist:#6e4710}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hist:#e3b867}}
+:root[data-theme="dark"]{--hist:#e3b867}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ctynow:#c3a6e8}}
 :root[data-theme="dark"]{--ctynow:#c3a6e8}
 #map .cty-line{fill:none;stroke:var(--ctynow);stroke-width:1.8;stroke-dasharray:9 3 2 3;stroke-opacity:.85;vector-effect:non-scaling-stroke;stroke-linejoin:round}
@@ -551,7 +555,8 @@ h2,#filters h2.fh,details.ref>summary,#tfout h3,#pop h3,.ht th.twh{font-family:v
 #map .pinlab{fill:var(--rec-ink)}
 #map .terbig,#map .tersub,#map .terlabel,#map .ridgelabel{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;fill:var(--muted)}
 #map .maplabel,#map .roadlabel,#map .yrlabel{font-weight:500;letter-spacing:0}
-#map .cntylabel{font-weight:700;letter-spacing:.12em}
+#map .cntylabel{font-weight:700;letter-spacing:.12em;fill:var(--hist);opacity:1}
+#map .cntylabel.cnty-later{fill:var(--muted);opacity:.85}
 #map .jside,#map .jlabel{font-weight:600;letter-spacing:0}
 #map text.lk:hover,#map text.twplabel.tfc:hover,#map text.twplabel.tfon{fill:var(--accent)}
 #map text.twplabel.tfon{text-decoration:underline}
@@ -829,7 +834,7 @@ button.vdb::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,4
 #map .ovw .ov-rivl{font:italic 400 calc(12px * var(--ok,1)) var(--f-serif);fill:color-mix(in srgb,var(--river) 80%,var(--ink));paint-order:stroke;stroke:var(--ov-water);stroke-width:calc(3px * var(--ok,1))}
 #map .ovw .ov-rivl-land{stroke:var(--ov-land)}#map .ovw .ov-rivl-sub{font-size:calc(10.5px * var(--ok,1))}
 #map .ovw .ov-st{font:600 calc(13px * var(--ok,1)) var(--f-serif);letter-spacing:.18em;fill:var(--ink);opacity:.62;pointer-events:none}
-#map .ovw .ov-cn{font:600 calc(15px * var(--ok,1)) var(--f-serif);fill:var(--ink);paint-order:stroke;stroke:var(--ov-land);stroke-width:calc(3px * var(--ok,1));stroke-linejoin:round}
+#map .ovw .ov-cn{font:600 calc(14px * var(--ok,1)) var(--f-serif);fill:color-mix(in srgb,var(--ink) 62%,var(--ov-land));paint-order:stroke;stroke:var(--ov-land);stroke-width:calc(3px * var(--ok,1));stroke-linejoin:round}
 #map .ovw .ov-cn.ov-other{font-weight:400;font-size:calc(13px * var(--ok,1));fill:var(--muted);stroke:var(--ov-other);pointer-events:none}
 #map .ovw g.ov-cty{cursor:pointer}
 #map .ovw .ov-n{fill:var(--accent);stroke:none}
@@ -1175,10 +1180,10 @@ body[data-region="susq"] #mapsec .r2src{display:block}
 #map .r2 .r2-state{fill:none;stroke:var(--ink);stroke-opacity:.7;stroke-width:2.4px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
 #map .r2 .r2-lab{transform-box:view-box;transform-origin:0 0}
 #map .r2 text{paint-order:stroke;stroke-linejoin:round}
-#map .r2 .r2-tl{fill:none;stroke:var(--twp);stroke-width:1.4px;stroke-dasharray:1 3.5;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
+#map .r2 .r2-tl{fill:none;stroke:var(--twp);stroke-width:1.2px;stroke-opacity:.8;stroke-dasharray:1 3.5;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
 #map .r2 .r2-cl.r2-cla{stroke-dasharray:12 3 2 3}
-#map .r2 .r2-cl{fill:none;stroke:var(--twp);stroke-width:2.4px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
-#map .r2 .r2-kn text{font:600 10.5px var(--f-sans);letter-spacing:.12em;fill:var(--twp);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;pointer-events:none}
+#map .r2 .r2-cl{fill:none;stroke:var(--hist);stroke-width:2.8px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+#map .r2 .r2-kn text{font:700 13px var(--f-serif);letter-spacing:.1em;fill:var(--hist);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;pointer-events:none}
 #map .r2 .r2-tnames{display:none}
 #map.r2-far .r2-knames{display:none}
 #map.r2-far .r2-tnames{display:inline}
@@ -1315,16 +1320,16 @@ html[data-theme="dark"] #map .r2 .r2-nt{fill:#11161d}
     <div class="zbar" role="group" aria-label="Map controls"><button id="zout" aria-label="Zoom out">−</button><output id="zlvl">100%</output><button id="zin" aria-label="Zoom in">+</button><button id="pl" aria-label="Move left">◀</button><button id="pu" aria-label="Move up">▲</button><button id="pd" aria-label="Move down">▼</button><button id="pr" aria-label="Move right">▶</button><button id="zreset">Reset view</button><button id="zwide" aria-pressed="false">Full width</button><button id="zshot" class="zshot" title="Save a PNG picture of the map exactly as it is shown now, at the current zoom and position" aria-label="Screenshot: save a picture of the current map view"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h3.2l1.4-2.2h8.8l1.4 2.2H21v10H3z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Screenshot</span></button></div>
     <div id="zmsg" aria-hidden="true">Hold Ctrl and scroll to zoom the map</div><svg id="map" role="img" aria-label="Map of Kent and Kint records in northern New Jersey"></svg>
     </div>
-    <p class="mapsrc">Base map: present-day state lines (and county lines, with <b>County boundaries (present-day)</b> on) from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers from <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> and the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">U.S. Geological Survey</a>. Zoom in, or choose a county, for the historical map.</p>
+    <p class="mapsrc">Base map: present-day state lines (and county lines, with <b>County boundaries (present-day)</b> on) from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers from <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> and the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">U.S. Geological Survey</a>. Zoom in, or choose a county, for the historical map. <b>Brown capitals</b>: counties on 1 June 1830. <b>Grey names</b> with record counts: present-day counties. Township lines appear from 250% zoom.</p>
     <p class="mapsrc r2src">Present-day county lines from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers, creeks and lakes from the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">USGS National Hydrography Dataset</a>. Brown lines show the map about 1830: <b>dashed</b> for county lines and <b>dotted</b> for town and township lines, placed from present-day boundaries and the dates each town was formed (<a href="https://www.newyorkfamilyhistory.org/knowledgebase/" rel="noopener">NYG&amp;B county pages</a>, New York; <a href="https://www.phmc.state.pa.us/bah/dam/rg/di/IncorporationDatesForMunicipalities/pdfs/" rel="noopener">Pennsylvania State Archives</a>). They are approximate: a line is left out where a later town was made from two older ones, or where land moved between towns after 1830. Grey lines and names are present-day counties; brown capitals are the counties about 1830 (hidden when zoomed in close, where the 1830 town names show). Zoom in for river, lake and 1830 town names.</p>
     <div id="cmbar" class="cmbar" role="group" aria-label="County-level records"></div>
     <div class="lstrip" aria-hidden="true"><span><i class="dot" style="background:var(--accent)"></i>Place named in the record</span><span><i class="dot" style="background:var(--tag)"></i>Approximate locality</span><span><i class="dot" style="background:var(--twp)"></i>Historical township only</span><span><i class="ring"></i>Township, with record count</span><span><i class="sqk"></i>Tax ratables &amp; lists</span></div>
     <h3 class="msh">Map settings</h3>
   <details class="legd mset" id="morefilters"><summary>Map Layers</summary><div class="flist">
 <div class="frow">
-    <label class="ck"><input type="checkbox" id="twpl">Township boundaries</label>
+    <label class="ck"><input type="checkbox" id="twpl" checked>Township boundaries (from 250% zoom)</label>
     <label class="ck"><input type="checkbox" id="ctyl">County boundaries (present-day)</label>
-    <label class="ck"><input type="checkbox" id="c30l" checked>County lines 1830</label>
+    <label class="ck"><input type="checkbox" id="c30l" checked>Historical counties, 1 June 1830</label>
     <label class="ck"><input type="checkbox" id="rds">Roads</label>
     <label class="ck"><input type="checkbox" id="jl">East/West Jersey lines</label>
     <label class="ck"><input type="checkbox" id="wjs">West Jersey shading</label>
@@ -1631,8 +1636,8 @@ html[data-theme="dark"] #map .r2 .r2-nt{fill:#11161d}
     <li>The name <b>Jefferson</b> is shown inside Jefferson Township; its stored point lay just over today&rsquo;s Sparta line. The <b>Paterson</b> name (Paterson Township, 1831) is kept, but its sketched line is not drawn.</li>
   </ul>
   </details>
-  <details class="ref sub-x" id="c30ref"><summary>County lines 1830 layer: sources and how sure each line is</summary>
-  <p class="notes" style="padding-left:0">On by default; switch it off with <b>County lines 1830</b> under Map Layers. The brown lines, and the brown names marked &ldquo;1830&rdquo;, are the county lines and counties in force on <b>1 June 1830</b> (census day) in New Jersey, New York, Pennsylvania and Connecticut, from the Newberry Library&rsquo;s <a href="https://publications.newberry.org/ahcb/" target="_blank" rel="noopener">Atlas of Historical County Boundaries</a> (John H. Long, ed., 2010), which dates every county change to the day and cites the law. Newberry drew its lines at 1:500,000, so a line can lie a few hundred metres from the true one; a line that agrees with Newberry is not proven exact. Lines between states are the base map&rsquo;s.</p>
+  <details class="ref sub-x" id="c30ref"><summary>Historical counties (1 June 1830): sources and how sure each line is</summary>
+  <p class="notes" style="padding-left:0">On by default; switch it off with <b>Historical counties, 1 June 1830</b> under Map Layers. The brown lines and the brown capital names are the county lines and counties in force on <b>1 June 1830</b> (census day) in New Jersey, New York, Pennsylvania and Connecticut, from the Newberry Library&rsquo;s <a href="https://publications.newberry.org/ahcb/" target="_blank" rel="noopener">Atlas of Historical County Boundaries</a> (John H. Long, ed., 2010), which dates every county change to the day and cites the law. Newberry drew its lines at 1:500,000, so a line can lie a few hundred metres from the true one; a line that agrees with Newberry is not proven exact. Lines between states are the base map&rsquo;s.</p>
   <ul class="notes">
   <li><b>Dashed</b>: placed on a present-day boundary (our township lines, the Upper Susquehanna lines, or Census 2020 county lines) where Newberry&rsquo;s 1830 line runs within 0.6 km and no change since 1830 is recorded. Probably unchanged, not proven.</li>
   <li><b>Dash-dot</b>: documented, drawn approximately. Newberry&rsquo;s own 1830 line, used where the line has changed since 1830 or no precise present-day line follows it. Examples: Bradford&ndash;Lycoming, Pa. (Bradford lost land to Lycoming in force 1 May 1831: Pa. Laws 1828&ndash;29, no. 115; Pa. Laws 1830&ndash;31, no. 83); the line in Seneca Lake (set by the N.Y. Revised Statutes in force 15 April 1828, moved by N.Y. Laws 1946, ch. 901); Pike&ndash;Northampton, Pa. (Monroe County formed from both by the act of 1 April 1836, in force 1 September 1836; today&rsquo;s township lines there are not taken as the 1830 line).</li>

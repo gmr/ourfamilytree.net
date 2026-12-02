@@ -166,7 +166,7 @@ function renderCM(){
 /* data: served by /data.js */
 const svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
 const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);p.appendChild(e);return e};
-let view='all',y0=1000,y1=2100,showLbl=true,showTwp=false,showRds=false,showJL=false,showWJ=false,showTer=true,showRam=true,showCty=false,showC30=true,sel=null,layer='all',grpSet=new Set(),P;
+let view='all',y0=1000,y1=2100,showLbl=true,showTwp=true,showRds=false,showJL=false,showWJ=false,showTer=true,showRam=true,showCty=false,showC30=true,sel=null,layer='all',grpSet=new Set(),P;
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
@@ -396,8 +396,8 @@ function drawC1830(){if(typeof C1830==='undefined')return;const g=el('g',{class:
    maps (Bulletin 67) and drawn dashed ("drawn approximately"); TWX.s[source] = [map and page, error].
    Paths and labels run past the historical map's frame (Sussex, Warren, Somerset), so labels are not clipped. */
 function drawTwx(){if(typeof TWX==='undefined')return;const g=el('g',{class:'twx','pointer-events':'none'});
-  TWX.l.forEach(([p])=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.6,'stroke-dasharray':'1 4','stroke-linecap':'round','stroke-opacity':G_BOUND_O},g));
-  (TWX.a||[]).forEach(([p])=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.6,'stroke-dasharray':'6 4','stroke-linecap':'butt','stroke-opacity':G_BOUND_O},g));
+  TWX.l.forEach(([p])=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.3,'stroke-dasharray':'1 4','stroke-linecap':'round','stroke-opacity':G_BOUND_O},g));
+  (TWX.a||[]).forEach(([p])=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.3,'stroke-dasharray':'6 4','stroke-linecap':'butt','stroke-opacity':G_BOUND_O},g));
   TWX.t.forEach(([a,b,t])=>{const[x,y]=P(a,b);g.appendChild(txt(x,y,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle'))});
   (TWX.c||[]).forEach(([a,b,t])=>{const[x,y]=P(a,b);g.appendChild(txt(x,y,t,'cntylabel','middle'))})}
 const twLL=(a,b,t)=>{const m=typeof TWX!=='undefined'&&TWX.m&&TWX.m[t];return m?[m[0],m[1]]:[a,b]};
@@ -406,12 +406,14 @@ function drawRamapo(L){const g=el('g',{class:'ram','pointer-events':'none'});
   RAM_RIV.forEach(p=>el('path',{class:'ram-riv',d:path(p),'stroke-width':1.6*G_RIV_W},g));
   /* the labels go in the layer's own group, so the layer (on from the start) shows at every zoom, the opening view included */
   const put=t=>{if(t)g.appendChild(t);return t};
-  put(L(41.085,-74.145,'Ramapo River drainage area','terlabel ramlab ramarea ramd','middle'));
-  put(L(RAM_MTN[0],RAM_MTN[1],'Ramapo Mountains','terlabel ramlab ramd','middle',0,-8));
+  /* names kept apart (Michelle, 2 Dec 2026): the drainage area named east of the valley, the mountains west of the river */
+  put(L(41.10,-74.105,'Ramapo River drainage area','terlabel ramlab ramarea ramd','start'));
+  put(L(RAM_MTN[0],RAM_MTN[1],'Ramapo Mountains','terlabel ramlab ramd','end',-14,-8));
   put(L(41.035,-74.243,'Ramapo River','rivlabel ramlab ramd','end',-6,0));
   /* at the opening (county) zoom: two short names either side of the area, clear of the county names */
   put(L(41.215,-74.262,'Ramapo Mts.','terlabel ramlab ramz','end',0,0));
-  put(L(41.215,-74.118,'Ramapo R. & Valley','rivlabel ramlab ramz','start',0,0));
+  put(L(41.215,-74.118,'Ramapo R.','rivlabel ramlab ramz','start',0,0));
+  put(L(41.215,-74.118,'& Valley','rivlabel ramlab ramz','start',0,12));
   /* Ramapo Valley (Michelle's choice, 1 Dec 2026): GNIS names no "Ramapo Valley", so no outline is drawn; the name is
      set along the river between Pompton Lakes and Sloatsburg and marked approximate */
   {const a=P(41.0,-74.27),b=P(41.13,-74.167),ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,[x,y]=P(41.07,-74.198);
@@ -544,7 +546,7 @@ function drawNY(L){if(!nyOn.size)return;const on=c=>nyOn.has(c);drawNYTer(L);
   el('path',{d:path([[41.357,-74.694],[41.000,-73.894]]),fill:'none',stroke:'var(--bound)','stroke-width':2,'stroke-dasharray':'10 4 2 4'});if(on('Orange')||on('Rockland'))L(41.215,-74.380,'NEW JERSEY – NEW YORK LINE (approx.)','maplabel','middle');
   const cs=new Set();nyOn.forEach(c=>(NYCOAST[c]||[]).forEach(i=>cs.add(i)));cs.forEach(i=>el('path',{d:path(NYC_COAST[i]),fill:'none',stroke:'var(--river)','stroke-width':1.6*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linejoin':'round'}));
   if(on('Westchester')||on('Putnam')){el('path',{d:path(NYCT),fill:'none',stroke:'var(--bound)','stroke-width':2,'stroke-dasharray':'10 4 2 4'});L(41.300,-73.560,'N.Y. – CONN. LINE (approx.)','maplabel','end')}
-  nyOn.forEach(c=>{const l=NYLAB[c];if(l)L(l[0],l[1],l[2],'cntylabel','middle');TFK.filter(k=>TF[k].ny&&TF[k].c===c).map(k=>[TF[k].ll[0],TF[k].ll[1],TF[k].n.replace(/ \(then .*\)/,'')]).forEach(([a,b,t])=>{const[x,y]=P(a,b);if(x<0||y<0)return;el('circle',{cx:x,cy:y,r:2.2,fill:'var(--muted)'});txt(x+5,y-5,t,'ctx')})})}
+  nyOn.forEach(c=>{const l=NYLAB[c];if(l){const y=(l[2].match(/\((1[89]\d\d)\)/)||[])[1];L(l[0],l[1],l[2],'cntylabel'+(y&&+y>1830?' cnty-later':''),'middle')}TFK.filter(k=>TF[k].ny&&TF[k].c===c).map(k=>[TF[k].ll[0],TF[k].ll[1],TF[k].n.replace(/ \(then .*\)/,'')]).forEach(([a,b,t])=>{const[x,y]=P(a,b);if(x<0||y<0)return;el('circle',{cx:x,cy:y,r:2.2,fill:'var(--muted)'});txt(x+5,y-5,t,'ctx')})})}
 /* towns: lat, lon, name, core? */
 /* data: served by /data.js */
 
@@ -568,10 +570,11 @@ function draw(){tipHide();
   drawLFZ(W,H);
   RIDGES.forEach(p=>el('path',{d:path(p),fill:'none',stroke:'var(--ridge)','stroke-width':2,'stroke-dasharray':'2 5','stroke-opacity':G_BOUND_O}));
   if(showTwp){
-    if(typeof TWX==='undefined'||!TWX.b)BOUNDS.forEach(p=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.6,'stroke-dasharray':'1 4','stroke-linecap':'round','stroke-opacity':G_BOUND_O}));
+    if(typeof TWX==='undefined'||!TWX.b)BOUNDS.forEach(p=>el('path',{class:'twb',d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.3,'stroke-dasharray':'1 4','stroke-linecap':'round','stroke-opacity':G_BOUND_O}));
     drawTwx();
     TWPL.forEach(([a0,b0,t])=>{if(typeof TWX!=='undefined'&&TWX.h&&TWX.h.includes(t))return;const[a,b]=twLL(a0,b0,t);L(a,b,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle')});
-    CNTY.forEach(([a,b,t])=>L(a,b,t,'cntylabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle'));
+    /* a county formed after 1830 (the stored label carries its year, e.g. "BRONX CO. (1914)") is a present-day name: grey */
+    CNTY.forEach(([a,b,t])=>{const y=(t.match(/\((1[89]\d\d)\)/)||[])[1];L(a,b,t,'cntylabel'+(y&&+y>1830?' cnty-later':'')+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle')});
   }
   if(showRds){
     ROADS.forEach(([pts,lab,la,lo,an,wh])=>{
@@ -756,6 +759,8 @@ const Z=(()=>{
     const zs=zsFor(v);window.ZS=zs;svg.style.setProperty('--zs',zs.toFixed(4));
     lvl.textContent=Math.round(base[2]/v[2]*100)+'%';document.getElementById('zout').disabled=v[2]>=maxW()-.5;
     {const cw=svg.clientWidth,ch=svg.clientHeight;if(cw&&ch)svg.style.setProperty('--ok',(1/Math.min(cw/v[2],ch/v[3])).toFixed(4))}svg.classList.toggle('zout',v[2]>base[2]*1.12);
+    /* township lines and names appear from about 250% (Michelle, 2 Dec 2026); county lines show at every zoom */
+    {const tw=base[2]/v[2]>=2.45;if(tw!==svg.classList.contains('ztw')){svg.classList.toggle('ztw',tw);if(typeof declutterSoon==='function')declutterSoon();clearTimeout(c30T);c30T=setTimeout(()=>{if(typeof window.C30N==='function')window.C30N()},700)}}
     if(window.BASEMAP)BASEMAP.sync(v);if(typeof window.onMapView==='function')window.onMapView(v,base);document.getElementById('zin').disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01;svg.classList.toggle('zoomed',!!vb);
     const was=tier;tier=tierFor(k);svg.classList.toggle('zlo',tier===1);svg.classList.toggle('zmid',tier<3);svg.classList.toggle('zfar',tier>=4);
     /* a new tier means a different set of labels is on the map, so lay them out again */
@@ -763,7 +768,7 @@ const Z=(()=>{
     clearTimeout(settleT);settleT=setTimeout(settle,160)}
   /* once the map stops moving: lay the labels out again if markers have changed size enough to open or close
      room between them, and leave a close-up frame (Essex or Morris) for the whole map once the view reaches past it */
-  let c30T=0;
+  var c30T=0;
   function settle(){if(animId||drag||pinch)return;
     if(view!=='all'&&base){const v=vb||base,{W,H:HH}=VIEWS[view],m=.04*v[2];
       if(v[0]<-m||v[1]<-m||v[0]+v[2]>W+m||v[1]+v[3]>HH+m){view='all';draw();if(typeof renderList==='function')renderList();return}}
@@ -2085,7 +2090,7 @@ const OVW=(function(){
     const hit=r=>occ.some(o=>r.left<o.right+3&&r.right>o.left-3&&r.top<o.bottom+2&&r.bottom>o.top-2);
     C1830.m.forEach(([a,b,n])=>{const N=n.toUpperCase();if(shown.some(t=>t===N||t.startsWith(N+' CO')))return;
       const[x,y]=P(a,b);const q=el('g',{class:'c30lab'},g);
-      const t=el('text',{x:0,y:4,'text-anchor':'middle'},q);t.textContent=n.toUpperCase()+' 1830';
+      const t=el('text',{x:0,y:4,'text-anchor':'middle'},q);t.textContent=n.toUpperCase();
       let placed=false;for(const dy of[0,15,-15,30,-30]){q.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1)) translate(0,${dy}px)`;
         const r=t.getBoundingClientRect();if(!r.width)break;if(r.left<sr.left+2||r.right>sr.right-2||r.top<sr.top+2||r.bottom>sr.bottom-2)continue;
         if(!hit(r)){occ.push(r);placed=true;break}}
