@@ -2,6 +2,11 @@
 
 Guidance for Claude Code in this repository.
 
+## Status
+
+Read `docs/STATUS.md` first: open work, decisions made, and which thread handles what. Update it
+when you finish or change a piece of work.
+
 ## Overview
 
 The Kent and Kint Records Map (ourfamilytree.net): a public map of about 1,040 historical Kent/Kint/Kindt
