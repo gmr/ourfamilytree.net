@@ -9,7 +9,7 @@
    ones use nyOn like the other New York counties). */
 /* which research region the map opens on: Northern NJ & NY unless the address asks for the second region */
 try{if(new URLSearchParams(location.search).get('region')==='susq')document.body.dataset.region='susq'}catch(e){}
-const EXTRA_COUNTIES={NJ:['Hudson','Hunterdon','Mercer','Middlesex','Monmouth','Somerset','Warren'],NY:['Dutchess','Sullivan','Ulster',
+const EXTRA_COUNTIES={NJ:['Hudson','Hunterdon','Mercer','Middlesex','Monmouth','Somerset','Warren','Salem','Cape May','Cumberland'],NY:['Dutchess','Sullivan','Ulster',
   /* the Upper Susquehanna & Southern Finger Lakes region (region2-map.js); Tioga is a county in both states, so its keys carry the state */
   'Broome','Tioga (NY)','Tompkins','Chemung','Schuyler','Cortland','Cayuga','Seneca','Chenango'],
   PA:['Bucks','Monroe','Northampton','Pike','Wayne','Bradford','Susquehanna','Tioga (PA)'],CT:['Fairfield','Litchfield','New Haven']};
@@ -17,6 +17,20 @@ const ST_ABBR={NY:'N.Y.',PA:'Pa.',CT:'Conn.'},XON=new Set();
 (function(){const at=(after,list)=>{const i=MUN_ORDER.indexOf(after);list.filter(c=>!MUN_ORDER.includes(c)).forEach((c,j)=>MUN_ORDER.splice(i<0?MUN_ORDER.length:i+1+j,0,c))};
   at('Sussex',EXTRA_COUNTIES.NJ);at('Suffolk',EXTRA_COUNTIES.NY);at('',EXTRA_COUNTIES.PA);at('',EXTRA_COUNTIES.CT);
   Object.entries(EXTRA_COUNTIES).forEach(([st,l])=>l.forEach(c=>{if(!MUN_CTY[c])MUN_CTY[c]=c.replace(/ \((PA|NY)\)$/,'')+' County'+(ST_ABBR[st]?', '+ST_ABBR[st]:'');if(st!=='NY')XON.add(c)}))})();
+/* Map places whose records had no modern municipality to be listed under (2 Dec 2026, approved
+   filing of the 30 Nov review). Added here, in the website code; the stored PMAP data is not changed.
+   D: Helmer Kent Sr. plantation, Beaver Brook (old Pequannock Twp.), approximate, in Rockaway Twp.
+   K: David Kint land at Rockaway Neck, given by its old township (Hanover) only.
+   R: Pompton Plains Reformed Church, Pequannock Twp. Keep in step with EXTRA_PMAP in records.rs. */
+const EXTRA_PMAP={'m:D':['n','rockaway-twp'],'m:K':['t','hanover','morristown','denville','rockaway-twp','randolph','chatham-twp','chatham-borough'],'m:R':['n','pequannock']};
+Object.entries(EXTRA_PMAP).forEach(([k,v])=>{if(!PMAP[k])PMAP[k]=v});
+/* Deeds at a place outside the drawn municipalities (New York): listed with their county's
+   county-level records. Keep in step with D_CTY in records.rs. */
+const D_CTY={otn:'Rockland'};
+/* Entries of a listed place kept out of the Records list: the 30 Nov 2026 review kept them pending
+   (MD 0, MD 1, MD 12 at Place D). They still show in the place's window on the map, as before.
+   Keep in step with REC_HOLD in records.rs. */
+const REC_HOLD=new Set(['sccd689ee2beac12e','s32cc6ef3f35c7f1b','sa990d8529a862e7c']);
 const stateOf=c=>{for(const[st,l]of Object.entries(EXTRA_COUNTIES))if(l.includes(c))return st;return (typeof NYSET!=='undefined'&&NYSET.includes(c))?'NY':'NJ'};
 const histSrc=a=>a.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('; ');
 function tfHist(k){const mk=TFMUN[k];if(mk&&typeof MUN!=='undefined'&&MUN[mk])return`<p class="twh"><b>History.</b> ${MUN[mk].h}</p><p class="twsrc">Sources: ${histSrc(MUN[mk].s)}</p>`;const kk=k==='ny1'?'orangetown':k,o=OLDTW[kk];return o?`<p class="twh"><b>History.</b> ${o.h}</p><p class="twsrc">Sources: ${histSrc(o.s)}</p>`:''}
@@ -331,7 +345,7 @@ function buildTwpList(){
       det.innerHTML=`<summary><span>${shTitle(bk)} <span class="shap">(${shApplies(bk)})</span></span><span class="tc">${bk.rows.length} ${bk.rows.length===1?'entry':'entries'}</span></summary>
         <div class="twb">${shHist(bk)}<p class="twh"><b>Could lie in:</b> ${bk.ms.slice().sort((p,q)=>MUN[p].n.localeCompare(MUN[q].n)).map(m=>MUN[m].n).join(', ')}. Recorded only by old township, so listed here once rather than under every modern municipality.</p>
         ${[...new Set(dx.map(x=>x[0]))].map(id=>`<p class="why2"><b>${PL[id][0]}</b>: ${PL[id][4]}.</p>`).join('')}${dx.length?shTbl(dx):''}
-        ${mr.length?`<h4 class="twm">Morris land records</h4>${mr.map(r=>`<div class="twr"><b>${r.k}</b> ${r.t}<span class="bs">township only</span><ul>${itemsOf(r).map(i=>`<li>${i}</li>`).join('')}</ul></div>`).join('')}`:''}</div>`;
+        ${mr.length?`<h4 class="twm">Morris land records</h4>${mr.map(r=>`<div class="twr"><b>${r.k}</b> ${r.t}<span class="bs">township only</span><ul>${itemsOf(r).filter(i=>!REC_HOLD.has(RID.M[r.k][r.items.indexOf(i)])).map(i=>`<li>${i}</li>`).join('')}</ul></div>`).join('')}`:''}</div>`;
       box.appendChild(det)});
     const shK=new Set();plan.blocks.forEach(bk=>bk.rows.forEach(r=>shK.add(r.k)));
     ids.forEach(m=>{
@@ -346,7 +360,7 @@ function buildTwpList(){
         <div class="twb"><p class="twh"><b>History.</b> ${mu.h}</p><p class="twsrc">Sources: ${src}</p>
         ${rows.length?`<h4 class="twm">Deeds at named places (${rows.length})</h4>${tbl(rows)}`:''}
         ${trows.length?`<details class="tonly"><summary>${trows.length} deeds recorded only by old township (could lie only here)</summary>${[...new Set(trows.map(x=>x[0]))].map(id=>`<p class="why2"><b>${PL[id][0]}</b>: ${PL[id][4]}. Could lie in: ${munsOf(id).map(z=>MUN[z].n).join(', ')}.</p>`).join('')}${tbl(trows)}</details>`:''}
-        ${mor.length?`<h4 class="twm">Morris land records</h4>${mor.map(r=>`<div class="twr"><b>${r.k}</b> ${r.t}<span class="bs">${PMAP['m:'+r.k][0]==='n'?'named place':'township only'}</span>${alsoIn('m:'+r.k)}<ul>${itemsOf(r).map(i=>`<li>${i}</li>`).join('')}</ul></div>`).join('')}`:''}
+        ${mor.length?`<h4 class="twm">Morris land records</h4>${mor.map(r=>`<div class="twr"><b>${r.k}</b> ${r.t}<span class="bs">${PMAP['m:'+r.k][0]==='n'?'named place':'township only'}</span>${alsoIn('m:'+r.k)}<ul>${itemsOf(r).filter(i=>!REC_HOLD.has(RID.M[r.k][r.items.indexOf(i)])).map(i=>`<li>${i}</li>`).join('')}</ul></div>`).join('')}`:''}
         ${ratBlock}${shRef(shb,['entry','entries'])}
         </div>`;
       box.appendChild(det)});
@@ -1221,7 +1235,9 @@ function tfGo(k,zoom){tfCur=k||'';
   document.getElementById('popb').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;e.preventDefault();popHide();showTab(b.dataset.tab==='deeds'?'deeds':b.dataset.tab);document.getElementById('records').scrollIntoView({behavior:'smooth',block:'start'})});
   /* one square marker per county for records that name only the county, or no place */
   const CM={Essex:{n:'Essex County',ll:[40.806,-74.290]},Morris:{n:'Morris County',ll:[40.930,-74.345]},Bergen:{n:'Bergen County',ll:[40.955,-74.112]},Sussex:{n:'Sussex County',ll:[41.105,-74.630]},Passaic:{n:'Passaic County',ll:[40.945,-74.215]},Union:{n:'Union County',ll:[40.672,-74.385]},Rockland:{n:'Rockland County, N.Y.',ll:[41.150,-74.020]},Orange:{n:'Orange County, N.Y.',ll:[41.400,-74.310]},Putnam:{n:'Putnam County, N.Y.',ll:[41.430,-73.750]},Westchester:{n:'Westchester County, N.Y.',ll:[41.120,-73.780]},Bronx:{n:'Bronx County, N.Y.',ll:[40.850,-73.860]},'New York':{n:'New York County, N.Y.',ll:[40.780,-73.965]},Kings:{n:'Kings County, N.Y.',ll:[40.650,-73.950]},Queens:{n:'Queens County, N.Y.',ll:[40.710,-73.820]},Richmond:{n:'Richmond County, N.Y.',ll:[40.580,-74.150]},Nassau:{n:'Nassau County, N.Y.',ll:[40.730,-73.590]},Suffolk:{n:'Suffolk County, N.Y.',ll:[40.850,-73.450]}};
-  const tfHas=r=>TFK.some(k=>{const t=TF[k];return (t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))});
+  /* A township the site cannot list (switched off, New York, or no modern municipality drawn) does
+     not hide a record: it is listed with its county instead, with the township as its place. */
+  const tfHas=r=>TFK.some(k=>{const t=TF[k];return tfReach(k)&&((t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4])))});
   function cmData(c){const o={deeds:[],rat:[],cen:[],mil:[],court:[],bmd:[],misc:[]};
     /* The 4th element carries display-only fields for the Compact/Expanded tables. The 2nd
        element stays byte-identical, because that is the text the importer stores. Where a
@@ -1229,8 +1245,11 @@ function tfGo(k,zoom){tfCur=k||'';
        original entry is shown as written; no name is inferred from it. */
     TLR.forEach((r,ix)=>{if(r[13]!==c||tfHas(r)||!tfYr(r[6]))return;(o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}${r[4]?' ('+tipEsc(r[4])+')':''}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}`,sids().T[ix],
       {nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),ds:tipEsc(r[9]||r[2]||''),dt:tipEsc(r[5]||''),ct:tipEsc(r[11]||''),ur:r[10]||'',pl:tipEsc(r[4]||'')}])});
-    if(c==='Essex')RATS.forEach((r,ix)=>{if(r[5]==='essexnos'&&(r[1]===0||(r[1]<=y1&&(r[4]||r[1])>=y0)))o.rat.push([r[1],`<b>${r[1]||'n.d.'}</b> ${tipEsc(r[0])}: ${r[2]}`,sids().A[ix],
-      {nm:tipEsc(r[0]),ti:'',ds:r[2]||'',dt:String(r[1]||'n.d.'),ct:'',ur:'',pl:''}])});
+    RATS.forEach((r,ix)=>{if(((c==='Essex'&&r[5]==='essexnos')||ratCty(r[5])===c)&&(r[1]===0||(r[1]<=y1&&(r[4]||r[1])>=y0))){const tw=r[5]==='essexnos'?'':ratTwN(r[5]);o.rat.push([r[1],`<b>${r[1]||'n.d.'}</b> ${tipEsc(r[0])}${tw?' ('+tipEsc(tw)+')':''}: ${r[2]}`,sids().A[ix],
+      {nm:tipEsc(r[0]),ti:'',ds:r[2]||'',dt:String(r[1]||'n.d.'),ct:'',ur:'',pl:tipEsc(tw)}])}});
+    D.forEach((x,ix)=>{if(D_CTY[x[0]]!==c||PMAP[x[0]]||!tfYr(x[1]))return;const p=PL[x[0]]||[];
+      o.deeds.push([x[1],`<b>${x[1]}</b> ${tipEsc(p[0]||'')}: ${tipEsc(x[3])}${x[4]?' ('+tipEsc(x[4])+' ac)':''} <span class="im">${tipEsc(x[2])}</span>`,sids().D[ix],
+      {nm:'',ti:'',ds:tipEsc(x[3]),dt:String(x[1]),ct:tipEsc(x[2]),ur:'',pl:tipEsc(p[0]||'')}])});
     if(c==='Morris'){UNPLACED.forEach((u,ix)=>{if(inYr(u))o.deeds.push([yrsOf(u)[0]||0,u,sids().U[ix],{nm:'',ti:'',ds:u,dt:'',ct:'',ur:'',pl:''}])});
       UNPLACED_M.forEach((u,ix)=>{if(!inYr(u))return;const k=UCAT(u);o[k==='court'?'court':k==='misc'?(isBMD(u)?'bmd':'misc'):'deeds'].push([yrsOf(u)[0]||0,u,sids().V[ix],{nm:'',ti:'',ds:u,dt:'',ct:'',ur:'',pl:''}])})}
     Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
@@ -1285,6 +1304,11 @@ const TFKEYS_OF=m=>TFK.filter(k=>{const t=TF[k];if(t.ny||t.off)return false;
   if((t.rat||[]).some(rk=>(RTM[rk]||[]).includes(m)))return true;
   if((t.tg||[]).some(g=>TG[g]&&TG[g].ids.some(id=>(PMAP[id]||[]).slice(1).includes(m))))return true;
   if((t.pl||'').split('').some(p=>(PMAP['m:'+p]||[]).slice(1).includes(m)))return true;return false});
+/* Whether the site lists a township's records under it: the same test as TFKEYS_OF, for any municipality. */
+const TF_REACH={};const tfReach=k=>k in TF_REACH?TF_REACH[k]:(TF_REACH[k]=munIds().some(m=>TFKEYS_OF(m).includes(k)));
+/* The county a tax-list township key belongs to when that township cannot be listed (e.g. Franklin, Bergen; Newtown, Sussex). */
+const ratTwN=rk=>{const k=TFK.find(q=>(TF[q].rat||[]).includes(rk));return k?TF[k].n:''};
+const ratCty=rk=>{if(!rk||rk==='essexnos')return '';const k=TFK.find(q=>(TF[q].rat||[]).includes(rk));return k&&!tfReach(k)?(TF[k].c||''):''};
 const yLink=u=>u?' <a href="'+u+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':'';
 /* A record with no name field shows a neutral label for its kind, never an identifier.
    Deed books and FamilySearch arks stay in Citation and Details. */
@@ -1360,7 +1384,7 @@ const coll=m=>{
   if(on('deeds'))D.forEach((x,ix)=>{const pm=PMAP[x[0]];if(!(pm&&pm.slice(1).includes(m))||!tfYr(x[1]))return;const named=pm[0]==='n';
     rows.push({k:'D'+ix,id:sids().D[ix],sh:!named,tw:PL[x[0]][0],n:x[1],y:x[1],q:'deeds',c:tipEsc(x[2]),d:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':''),nm:'',en:RECLAB.deeds,ti:'',ds:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':''),ct:tipEsc(x[2]),ur:'',dt:String(x[1]),p:tipEsc(PL[x[0]][0])+`<span class="bs">${named?'named place':'township only'}</span>`+(named?'':' <span class="also">could lie in: '+munsOf(x[0]).map(shortN).join(', ')+'</span>')+(named?alsoIn(x[0]):'')})});
   /* Morris places: items of every kind. Indexed over r.items so the id lines up with the source. */
-  R.filter(r=>(PMAP['m:'+r.k]||[]).slice(1).includes(m)).forEach(r=>{const keep=new Set(itemsOf(r));r.items.forEach((i,ii)=>{if(!keep.has(i)||!inYr(i))return;
+  R.filter(r=>(PMAP['m:'+r.k]||[]).slice(1).includes(m)).forEach(r=>{const keep=new Set(itemsOf(r));r.items.forEach((i,ii)=>{if(!keep.has(i)||!inYr(i)||REC_HOLD.has(RID.M[r.k][ii]))return;
     const q=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds',yy=yrsOf(i)[0]||0,named=PMAP['m:'+r.k][0]==='n';
     rows.push({k:'M'+r.k+':'+ii,id:sids().M[r.k][ii],sh:!named,tw:'',pk:r.k,n:yy,y:yy||'n.d.',q,c:'Place '+r.k,d:i,nm:'',en:RECLAB[q]||RECLAB.misc,ti:'',ds:i,ct:'',ur:'',dt:String(yy||'n.d.'),p:tipEsc(r.t)+`<span class="bs">${named?'named place':'township only'}</span>`+alsoIn('m:'+r.k)})})});
   /* tax lists, census, military, court, B/M/D and miscellaneous rows for the old townships that lie in this one */

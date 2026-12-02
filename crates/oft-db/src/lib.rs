@@ -563,7 +563,8 @@ pub async fn upgrade_entries(c: &mut PgConnection) -> Result<usize> {
         .execute(&mut *c)
         .await?;
     for e in &entries {
-        let d = ctx.derive(&e.list, e.group.as_deref(), &e.value);
+        let mut d = ctx.derive(&e.list, e.group.as_deref(), &e.value);
+        d.listed &= !recs::held(&e.page_id);
         let n = sqlx::query(
             "UPDATE record SET source_list=$2, source_group=$3, position=$4, entry=$5::json, listed=$6,
                status='active', updated_at=now() WHERE legacy_hash=$1",
@@ -704,7 +705,8 @@ pub async fn restore_records(c: &mut PgConnection, b: &Value) -> Result<(usize, 
         let v = it["entry"].clone();
         ctx.check_entry(list, &v)
             .map_err(|e| proto(format!("backup entry {id}: {e}")))?;
-        let d = ctx.derive(list, group, &v);
+        let mut d = ctx.derive(list, group, &v);
+        d.listed &= !it["page_id"].as_str().is_some_and(recs::held);
         keep.push(id);
         match record(&mut *c, &id.to_string()).await? {
             Some(mut r) => {
