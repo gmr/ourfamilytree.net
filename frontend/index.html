@@ -167,8 +167,11 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
 #map text.rivlabel.ramlab{fill:var(--ram-riv)}
 
 /* County lines 1830 layer (Newberry Atlas; how each line was drawn: p, d solid dashes; a dash-dot = drawn approximately) */
-#map .c30{fill:none;stroke:var(--twp);stroke-width:2.4px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#map .c30{fill:none;stroke:var(--twp);stroke-width:2.2px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #map .c30-a{stroke-dasharray:12 3 2 3}
+#map g.c30n{opacity:1}
+#map .c30lab{transform-box:view-box;transform-origin:0 0}
+#map .c30lab text{font:600 10.5px var(--f-sans);letter-spacing:.08em;fill:var(--twp);paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
 /* County boundaries layer (present-day, U.S. Census 2010) */
 :root{--ctynow:#6a4c93}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ctynow:#c3a6e8}}
@@ -1169,7 +1172,7 @@ body[data-region="susq"] #mapsec .r2src{display:block}
 #map .r2 .r2-lake{fill:var(--ov-water);stroke:var(--ov-river);stroke-width:.8px;vector-effect:non-scaling-stroke}
 #map .r2 .r2-riv{fill:none;stroke:var(--ov-river);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
 #map .r2 .r2-w3{stroke-width:3.2px}#map .r2 .r2-w2{stroke-width:2.1px}#map .r2 .r2-w1{stroke-width:1.2px}
-#map .r2 .r2-state{fill:none;stroke:var(--ink);stroke-opacity:.6;stroke-width:1.6px;stroke-dasharray:9 4;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+#map .r2 .r2-state{fill:none;stroke:var(--ink);stroke-opacity:.7;stroke-width:2.4px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
 #map .r2 .r2-lab{transform-box:view-box;transform-origin:0 0}
 #map .r2 text{paint-order:stroke;stroke-linejoin:round}
 #map .r2 .r2-tl{fill:none;stroke:var(--twp);stroke-width:1.4px;stroke-dasharray:1 3.5;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
@@ -1208,7 +1211,7 @@ html[data-theme="dark"] #map .r2 .r2-nt{fill:#11161d}
 #map.hasbase .ovw .ov-c.ov-off{fill:var(--ov-other);fill-opacity:.55}
 #map.hasbase .ovw .ov-ours:hover,#map.hasbase .r2 .r2-ours:hover{fill:color-mix(in srgb,var(--accent) 14%,transparent)}
 /* the second region and the Ramapo layer show at every zoom, the overview included */
-#map.zov>g.r2,#map.zov>g.ram,#map.zov>g.c1830{opacity:1;pointer-events:auto}
+#map.zov>g.r2,#map.zov>g.ram,#map.zov>g.c1830,#map.zov>g.c30n{opacity:1;pointer-events:auto}
 /* the Ramapo layer at the overview zoom: its names keep a readable size on screen */
 #map.zov g.ram text{font-size:calc(11px * var(--ok,1));stroke-width:calc(3px * var(--ok,1))}
 #map.zov g.ram text.ramd,#map:not(.zov) g.ram text.ramz,#map.zout g.ram text{display:none}
@@ -1312,7 +1315,7 @@ html[data-theme="dark"] #map .r2 .r2-nt{fill:#11161d}
     <div class="zbar" role="group" aria-label="Map controls"><button id="zout" aria-label="Zoom out">−</button><output id="zlvl">100%</output><button id="zin" aria-label="Zoom in">+</button><button id="pl" aria-label="Move left">◀</button><button id="pu" aria-label="Move up">▲</button><button id="pd" aria-label="Move down">▼</button><button id="pr" aria-label="Move right">▶</button><button id="zreset">Reset view</button><button id="zwide" aria-pressed="false">Full width</button><button id="zshot" class="zshot" title="Save a PNG picture of the map exactly as it is shown now, at the current zoom and position" aria-label="Screenshot: save a picture of the current map view"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h3.2l1.4-2.2h8.8l1.4 2.2H21v10H3z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Screenshot</span></button></div>
     <div id="zmsg" aria-hidden="true">Hold Ctrl and scroll to zoom the map</div><svg id="map" role="img" aria-label="Map of Kent and Kint records in northern New Jersey"></svg>
     </div>
-    <p class="mapsrc">Base map: present-day county and state lines from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers from <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> and the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">U.S. Geological Survey</a>. Zoom in, or choose a county, for the historical map.</p>
+    <p class="mapsrc">Base map: present-day state lines (and county lines, with <b>County boundaries (present-day)</b> on) from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers from <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> and the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">U.S. Geological Survey</a>. Zoom in, or choose a county, for the historical map.</p>
     <p class="mapsrc r2src">Present-day county lines from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers, creeks and lakes from the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">USGS National Hydrography Dataset</a>. Brown lines show the map about 1830: <b>dashed</b> for county lines and <b>dotted</b> for town and township lines, placed from present-day boundaries and the dates each town was formed (<a href="https://www.newyorkfamilyhistory.org/knowledgebase/" rel="noopener">NYG&amp;B county pages</a>, New York; <a href="https://www.phmc.state.pa.us/bah/dam/rg/di/IncorporationDatesForMunicipalities/pdfs/" rel="noopener">Pennsylvania State Archives</a>). They are approximate: a line is left out where a later town was made from two older ones, or where land moved between towns after 1830. Grey lines and names are present-day counties; brown capitals are the counties about 1830 (hidden when zoomed in close, where the 1830 town names show). Zoom in for river, lake and 1830 town names.</p>
     <div id="cmbar" class="cmbar" role="group" aria-label="County-level records"></div>
     <div class="lstrip" aria-hidden="true"><span><i class="dot" style="background:var(--accent)"></i>Place named in the record</span><span><i class="dot" style="background:var(--tag)"></i>Approximate locality</span><span><i class="dot" style="background:var(--twp)"></i>Historical township only</span><span><i class="ring"></i>Township, with record count</span><span><i class="sqk"></i>Tax ratables &amp; lists</span></div>
@@ -1321,7 +1324,7 @@ html[data-theme="dark"] #map .r2 .r2-nt{fill:#11161d}
 <div class="frow">
     <label class="ck"><input type="checkbox" id="twpl">Township boundaries</label>
     <label class="ck"><input type="checkbox" id="ctyl">County boundaries (present-day)</label>
-    <label class="ck"><input type="checkbox" id="c30l">County lines 1830</label>
+    <label class="ck"><input type="checkbox" id="c30l" checked>County lines 1830</label>
     <label class="ck"><input type="checkbox" id="rds">Roads</label>
     <label class="ck"><input type="checkbox" id="jl">East/West Jersey lines</label>
     <label class="ck"><input type="checkbox" id="wjs">West Jersey shading</label>
@@ -1629,7 +1632,7 @@ html[data-theme="dark"] #map .r2 .r2-nt{fill:#11161d}
   </ul>
   </details>
   <details class="ref sub-x" id="c30ref"><summary>County lines 1830 layer: sources and how sure each line is</summary>
-  <p class="notes" style="padding-left:0">Off by default; switch it on with <b>County lines 1830</b> under Map Layers. The brown lines are the county lines in force on <b>1 June 1830</b> (census day) in New Jersey, New York, Pennsylvania and Connecticut, from the Newberry Library&rsquo;s <a href="https://publications.newberry.org/ahcb/" target="_blank" rel="noopener">Atlas of Historical County Boundaries</a> (John H. Long, ed., 2010), which dates every county change to the day and cites the law. Newberry drew its lines at 1:500,000, so a line can lie a few hundred metres from the true one; a line that agrees with Newberry is not proven exact. Lines between states are the base map&rsquo;s.</p>
+  <p class="notes" style="padding-left:0">On by default; switch it off with <b>County lines 1830</b> under Map Layers. The brown lines, and the brown names marked &ldquo;1830&rdquo;, are the county lines and counties in force on <b>1 June 1830</b> (census day) in New Jersey, New York, Pennsylvania and Connecticut, from the Newberry Library&rsquo;s <a href="https://publications.newberry.org/ahcb/" target="_blank" rel="noopener">Atlas of Historical County Boundaries</a> (John H. Long, ed., 2010), which dates every county change to the day and cites the law. Newberry drew its lines at 1:500,000, so a line can lie a few hundred metres from the true one; a line that agrees with Newberry is not proven exact. Lines between states are the base map&rsquo;s.</p>
   <ul class="notes">
   <li><b>Dashed</b>: placed on a present-day boundary (our township lines, the Upper Susquehanna lines, or Census 2020 county lines) where Newberry&rsquo;s 1830 line runs within 0.6 km and no change since 1830 is recorded. Probably unchanged, not proven.</li>
   <li><b>Dash-dot</b>: documented, drawn approximately. Newberry&rsquo;s own 1830 line, used where the line has changed since 1830 or no precise present-day line follows it. Examples: Bradford&ndash;Lycoming, Pa. (Bradford lost land to Lycoming in force 1 May 1831: Pa. Laws 1828&ndash;29, no. 115; Pa. Laws 1830&ndash;31, no. 83); the line in Seneca Lake (set by the N.Y. Revised Statutes in force 15 April 1828, moved by N.Y. Laws 1946, ch. 901); Pike&ndash;Northampton, Pa. (Monroe County formed from both by the act of 1 April 1836, in force 1 September 1836; today&rsquo;s township lines there are not taken as the 1830 line).</li>
@@ -1638,7 +1641,7 @@ html[data-theme="dark"] #map .r2 .r2-nt{fill:#11161d}
   <p class="notes" style="padding-left:0">Township lines shown with <b>Township boundaries</b> are drawn from present-day boundaries and the dates each township was formed; they are not 1830 surveys.</p>
   </details>
   <details class="ref sub-x" id="ctyref"><summary>County boundaries layer: what it shows</summary>
-  <p class="notes" style="padding-left:0">Off by default; switch it on with <b>County boundaries (present-day)</b> under Map Layers. The purple dashed lines and names are <b>today&rsquo;s</b> county lines, from the U.S. Census Bureau&rsquo;s 2010 cartographic boundary file (1:500,000), the same outlines as the starting county map (<a href="https://github.com/kjhealy/us-county" target="_blank" rel="noopener">copy used</a>). They are drawn over the historical map to help you find a place today. County lines in the period of the records were different: for example, Passaic County was formed in 1837 from parts of Bergen and Essex, and Union County in 1857 from part of Essex. A record is filed under the county it names, not under these lines. Historical county boundaries by date may be added later as a separate layer.</p>
+  <p class="notes" style="padding-left:0">Off by default; switch it on with <b>County boundaries (present-day)</b> under Map Layers. The purple dashed lines and names are <b>today&rsquo;s</b> county lines, from the U.S. Census Bureau&rsquo;s 2010 cartographic boundary file (1:500,000), the same outlines as the starting county map (<a href="https://github.com/kjhealy/us-county" target="_blank" rel="noopener">copy used</a>). They are drawn over the map to help you find a place today; the names in dark type with record counts are also today&rsquo;s counties. County lines in the period of the records were different: for example, Passaic County was formed in 1837 from parts of Bergen and Essex, and Union County in 1857 from part of Essex. A record is filed under the county it names, not under these lines. Historical county boundaries by date may be added later as a separate layer.</p>
   </details>
 </details>
 <details class="ref" id="evidence"><summary>Evaluating the Evidence</summary>

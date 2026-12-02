@@ -166,7 +166,7 @@ function renderCM(){
 /* data: served by /data.js */
 const svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
 const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);p.appendChild(e);return e};
-let view='all',y0=1000,y1=2100,showLbl=true,showTwp=false,showRds=false,showJL=false,showWJ=false,showTer=true,showRam=true,showCty=false,showC30=false,sel=null,layer='all',grpSet=new Set(),P;
+let view='all',y0=1000,y1=2100,showLbl=true,showTwp=false,showRds=false,showJL=false,showWJ=false,showTer=true,showRam=true,showCty=false,showC30=true,sel=null,layer='all',grpSet=new Set(),P;
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
@@ -763,12 +763,15 @@ const Z=(()=>{
     clearTimeout(settleT);settleT=setTimeout(settle,160)}
   /* once the map stops moving: lay the labels out again if markers have changed size enough to open or close
      room between them, and leave a close-up frame (Essex or Morris) for the whole map once the view reaches past it */
+  let c30T=0;
   function settle(){if(animId||drag||pinch)return;
     if(view!=='all'&&base){const v=vb||base,{W,H:HH}=VIEWS[view],m=.04*v[2];
       if(v[0]<-m||v[1]<-m||v[0]+v[2]>W+m||v[1]+v[3]>HH+m){view='all';draw();if(typeof renderList==='function')renderList();return}}
     const zs=window.ZS||1;if(Math.abs(Math.log(zs/zsLast))>.1&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}
     /* zoomed out past the opening view: the overview's names are laid out again for the new scale */
-    const ow=Math.max(base[2],(vb||base)[2]);if(Math.abs(Math.log(ow/ovLast))>.05&&typeof OVW!=='undefined'&&OVW){ovLast=ow;OVW.render()}}
+    const ow=Math.max(base[2],(vb||base)[2]);if(Math.abs(Math.log(ow/ovLast))>.05&&typeof OVW!=='undefined'&&OVW){ovLast=ow;OVW.render()}
+    /* 1830 county names: laid out again for the labels now on the map (after the labels' own layout) */
+    clearTimeout(c30T);c30T=setTimeout(()=>{if(typeof window.C30N==='function')window.C30N()},700)}
   function show(){stopAnim();render(vb||base)}
   function tick(ts){if(!aStart)aStart=ts;const t=Math.min(1,(ts-aStart)/aDur),e=1-Math.pow(1-t,3);
     render([0,1,2,3].map(i=>aFrom[i]+(aTo[i]-aFrom[i])*e));
@@ -2064,7 +2067,29 @@ const OVW=(function(){
       const t=el('text',{x,y:y+5*k,class:'ov-cn'+(ours?'':' ov-other'),'text-anchor':'middle'},b);t.textContent=vfar?'':c.n;
       if(n){const tw=c.n.length*7.4*k,w=(String(n).length*7+12)*k;el('rect',{x:x-w/2,y:y+11*k,width:w,height:17*k,rx:8.5*k,class:'ov-n'},b);
         const nt=el('text',{x,y:y+23.5*k,class:'ov-nt','text-anchor':'middle'},b);nt.textContent=n;void tw}});
-    svg.insertBefore(g,svg.firstChild)}
+    svg.insertBefore(g,svg.firstChild);c30Names(g)}
+  /* 1830 county names (C1830.m; Michelle's request, 2 Dec 2026): shown with the County lines 1830 layer at every zoom, in the
+     1830 line colour as "NAME 1830", one on-screen size. A name that would cover another name, a record count or a marker
+     moves a line down or up, and is left out if neither is clear. The second region has its own 1830 names (R2L.k). */
+  window.C30N=()=>{const o=svg.querySelector(':scope > g.ovw');if(o)c30Names(o)};
+  function c30Names(ovg){const old=svg.querySelector(':scope > g.c30n');if(old)old.remove();
+    if(!showC30||typeof C1830==='undefined'||!C1830.m)return;
+    const g=el('g',{class:'c30n','pointer-events':'none'});svg.insertBefore(g,ovg.nextSibling);
+    const sr=svg.getBoundingClientRect(),occ=[],shown=[];
+    const zv=svg.classList.contains('zov'),vis=c=>zv?c.matches('g.ovw,g.r2,g.ram,g.c1830'):!c.matches('g.ovw');
+    [...svg.children].forEach(c=>{if(c===g||!vis(c))return;
+      const SEL='text,rect.ov-pill,rect.ov-n,[data-rid],circle';[...(c.matches(SEL)?[c]:[]),...c.querySelectorAll(SEL)].forEach(t=>{const r=t.getBoundingClientRect();
+        if(r.width>0&&r.height>0&&r.right>sr.left&&r.left<sr.right&&r.bottom>sr.top&&r.top<sr.bottom){occ.push(r);
+          /* on the historical map, a county already named by its own label (e.g. "MORRIS CO.") is not named again */
+          if(!zv&&t.tagName==='text'&&!c.matches('g.r2'))shown.push(t.textContent.toUpperCase())}})});
+    const hit=r=>occ.some(o=>r.left<o.right+3&&r.right>o.left-3&&r.top<o.bottom+2&&r.bottom>o.top-2);
+    C1830.m.forEach(([a,b,n])=>{const N=n.toUpperCase();if(shown.some(t=>t===N||t.startsWith(N+' CO')))return;
+      const[x,y]=P(a,b);const q=el('g',{class:'c30lab'},g);
+      const t=el('text',{x:0,y:4,'text-anchor':'middle'},q);t.textContent=n.toUpperCase()+' 1830';
+      let placed=false;for(const dy of[0,15,-15,30,-30]){q.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1)) translate(0,${dy}px)`;
+        const r=t.getBoundingClientRect();if(!r.width)break;if(r.left<sr.left+2||r.right>sr.right-2||r.top<sr.top+2||r.bottom>sr.bottom-2)continue;
+        if(!hit(r)){occ.push(r);placed=true;break}}
+      if(!placed)q.remove();else{const ti=el('title',{},q);ti.textContent=n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)'}})}
   svg.addEventListener('click',e=>{if(!svg.classList.contains('zov'))return;const t=e.target.closest&&e.target.closest('.ovw [data-c]');if(t){e.stopPropagation();
     /* the second click of a double-click lands while the map is already moving to the first county: ignore it */
     if(e.detail>1)return;goCounty(t.dataset.c)}});

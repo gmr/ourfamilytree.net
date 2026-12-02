@@ -124,13 +124,23 @@ for pr,g in sorted(pairs.items()):
             if m.is_empty:continue
             rec(m,pr,'p','Census 2020 county line (present-day)')
         else:rec(m,pr,'a','Newberry Atlas 1830 line (1:500,000)',note,r2=frozenset(pr) in CHANGED)   # r2: drawn by the second region
+# names: one point per county well inside it (pole of inaccessibility, within the drawn area); the second region's counties
+# have their own 1830 names (R2L.k), so they are left out here
+from shapely.ops import polylabel
+R2K=[Point(b,a) for a,b,_ in R2L.get('k',[])]
+M=[]
+for k,v in sorted(C.items(),key=lambda kv:-kv[1]['g'].area):
+    if any(v['g'].contains(q) for q in R2K):continue
+    g=v['g'].intersection(AREA);g=max(getattr(g,'geoms',[g]),key=lambda x:x.area)
+    if g.is_empty or g.geom_type!='Polygon':continue
+    q=polylabel(g,tolerance=.002);M.append([round(q.y,4),round(q.x,4),k[1].title().replace('Mckean','McKean'),round(v['g'].area*111*111*K)])
 src_meta={nm(k):{'v':v['v'],'from':v['from'],'cite':v['cite'][:160]} for k,v in C.items()}
 hdr=('/* County lines on %s (tools/county1830_geo.py). Newberry Library, Atlas of Historical County Boundaries (2010),\n'
      '   https://publications.newberry.org/ahcb/ ; positions from present-day boundaries where Newberry\'s generalised line\n'
      '   (1:500,000) runs within 0.6 km. l: lines {a,b counties, k p|a|d (see the tool), s how drawn, n note, p [lat,lon]};\n'
      '   r2: drawn with the second region (always shown there); x: second-region county pieces (R2L.c index) replaced because the line changed after that day; c: the Newberry\n'
-     '   version of each county in force that day. */\n')%D.isoformat()
-o={'d':D.isoformat(),'x':replaced,'l':L,'c':src_meta}
+     '   version of each county in force that day; m: name points [lat,lon,name,km2], largest first. */\n')%D.isoformat()
+o={'d':D.isoformat(),'x':replaced,'l':L,'m':M,'c':src_meta}
 open(out,'w').write(hdr+'const C1830='+json.dumps(o,separators=(',',':'),ensure_ascii=False)+';\n')
 cnt=collections.Counter(l['k'] for l in L);km=collections.Counter()
 for l in L:km[l['k']]+=sum(math.hypot((a[0]-b[0])*111,(a[1]-b[1])*111*K) for a,b in zip(l['p'],l['p'][1:]))

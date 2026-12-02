@@ -46,17 +46,17 @@ window.BASEMAP=(function(){
         'line-width':['interpolate',['linear'],['zoom'],7,['*',['get','w'],.55],10,['*',['get','w'],.9],13,['*',['get','w'],1.3]]}},
       {id:'rivres',type:'line',source:'r',filter:['==',['get','r'],1],paint:{'line-color':k.river,'line-opacity':.7,'line-dasharray':[2,2],
         'line-width':['interpolate',['linear'],['zoom'],7,['*',['get','w'],.4],10,['*',['get','w'],.6],13,['*',['get','w'],.9]]}},
-      {id:'state',type:'line',source:'s',paint:{'line-color':k.ink,'line-opacity':.55,'line-width':1.4,'line-dasharray':[5,2.5]}}]}}
-  /* present-day county lines: everywhere in the overview or with the County boundaries layer on; otherwise only outside
-     the detailed historical map's frame, so the historical map shows no present-day lines unless asked */
-  function ctyFilter(){return ctyAll?['has','id']:['==',['get','f'],0]}
+      {id:'state',type:'line',source:'s',paint:{'line-color':k.ink,'line-opacity':.7,'line-width':2.4}}]}}
+  /* present-day county lines only with the County boundaries (present-day) layer on (off by default; Michelle, 2 Dec 2026):
+     the county lines shown otherwise are those of 1830 (County lines 1830 layer, drawn over the base) */
+  function ctyFilter(){return ctyAll?['has','id']:['==',['get','id'],'__none__']}
   function setCty(all){if(all===ctyAll)return;ctyAll=all;if(ready)map.setFilter('cty',ctyFilter())}
   function recolour(){if(!ready)return;const k=colours();map.setPaintProperty('water','background-color',k.water);
     map.setPaintProperty('land','fill-color',['case',['in',['get','id'],['literal',oursIds()]],k.land,k.other]);
     map.setPaintProperty('cty','line-color',k.edge);map.setPaintProperty('riv','line-color',k.river);map.setPaintProperty('rivres','line-color',k.river);
     map.setPaintProperty('res','fill-color',k.water);map.setPaintProperty('res','fill-outline-color',k.river);map.setPaintProperty('state','line-color',k.ink)}
   /* follow the SVG's view: its centre and its scale (the SVG keeps its aspect, "meet") */
-  function sync(v){lastV=v;const showAll=svg.classList.contains('zov')||(typeof showCty!=='undefined'&&showCty);setCty(showAll);
+  function sync(v){lastV=v;const showAll=typeof showCty!=='undefined'&&showCty;setCty(showAll);
     if(!ready)return;const cw=svg.clientWidth,ch=svg.clientHeight;if(!cw||!ch)return;
     const ppu=Math.min(cw/v[2],ch/v[3]),[lat,lon]=unproj(v[0]+v[2]/2,v[1]+v[3]/2);
     map.jumpTo({center:[lon,lat],zoom:Math.log2(ppu*MERC_S/512)})}
