@@ -322,6 +322,7 @@ pub const EXTRA_COUNTIES: &[(&str, &str)] = &[
     ("Dutchess", "NY"),
     ("Sullivan", "NY"),
     ("Ulster", "NY"),
+    ("Steuben", "NY"),
     ("Broome", "NY"),
     ("Tioga (NY)", "NY"),
     ("Tompkins", "NY"),
@@ -611,8 +612,10 @@ fn yrs(s: &str) -> Vec<i32> {
         .collect()
 }
 
+/// The page's year sliders span every dated record (app.js), so every year it accepts as a date
+/// (1001-2099) is in range by default; 0 means undated.
 fn in_yr(y: i64) -> bool {
-    y == 0 || (1720..=1890).contains(&y)
+    y == 0 || (1001..=2099).contains(&y)
 }
 
 fn dash(s: String) -> String {
@@ -843,7 +846,7 @@ impl Ctx {
 
     fn derive_rats(&self, r: &Value) -> Derived {
         let (y0, y1) = (int(r, 1), r[4].as_i64());
-        let in_range = y0 == 0 || (y0 <= 1890 && y1.unwrap_or(y0) >= 1720);
+        let in_range = y0 == 0 || (y0 <= 2099 && y1.unwrap_or(y0) >= 1001);
         let rk = s(r, 5);
         if let Some(t) = self.tf.iter().find(|t| t.reach && self.matches(t, rk, "")) {
             let note = s(r, 3);
