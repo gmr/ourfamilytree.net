@@ -46,7 +46,7 @@ their state below is read from their branches and pull requests.
 
 | Branch | Work | State |
 |---|---|---|
-| `project-thread-bdhx39` | Historical townships (Franklin, Newton, Wantage), church record relocations, second listings, parity approvals | **WAITING**: [PR #7](https://github.com/gmr/ourfamilytree.net/pull/7) open; 2 commits not yet on `main` (an earlier state was merged 2 Dec 01:28) |
+| `project-thread-bdhx39` | Historical townships (Franklin, Newton, Wantage), church record relocations, second listings, parity approvals | DONE: [PR #7](https://github.com/gmr/ourfamilytree.net/pull/7) merged to `main` 2 Dec (f470aba), approved by Michelle |
 | `project-thread-j0t55k` | 1830 county names with label collision detection | DONE: [PR #6](https://github.com/gmr/ourfamilytree.net/pull/6) merged; branch equals `main` |
 | `project-thread-br5qc5` | Pennsylvania township lines c. 1830, Delaware River | DONE: on `main` |
 | `project-thread-jdkcjs` | Region 2 county names (present-day grey, 1830 brown) | DONE: on `main` |
@@ -72,8 +72,8 @@ their state below is read from their branches and pull requests.
 
 | # | Item | Waiting on | Thread to use |
 |---|---|---|---|
-| 1 | Merge the last 2 commits of PR #7 (township headings, MD 2 at churches, T 276 / T 482 second listings, parity approvals). Merging to `main` deploys. | Michelle: approve merge | The project thread on `project-thread-bdhx39` |
-| 2 | 45 approved review entries are listed in Records as a private preview, not published (commit 0b4d0ed) | Michelle: publish or keep private | Same thread as #1 (Records) |
+| 1 | Check the live site after the PR #7 deploy: Franklin, Newton and Wantage headings, MD 2 at the churches, T 276 / T 482 second listings. `just parity` against the live data was not run. | Michelle: look at the site | A `Records` thread |
+| 2 | 45 approved review entries are listed in Records as a private preview, not published (commit 0b4d0ed) | Michelle: publish or keep private | A `Records` thread |
 | 3 | Record edits through MCP on 2 Dec (25+ re-categorisations, e.g. Misc → Tax) | Check they are finished; section names refresh only after `just parity` + `just sections` | A `Records` thread with the connector |
 | 4 | Research database is empty (no profiles or family groups yet) | Michelle: start research entry when ready | A new `ACTIVE · Research · …` chat in the Project, with the connector |
 | 5 | Research/citation log (every finding with source URL) has no shared home yet | Michelle: choose where it lives (see Decisions) | Master thread to set up, once chosen |
