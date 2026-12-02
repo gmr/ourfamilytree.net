@@ -9,19 +9,17 @@ review this file, plan, and decide which thread a task belongs in. It does no de
 
 ## Naming threads
 
-`<STATUS> · <Area> · <short task>`, renamed whenever the status changes.
+`STATUS-Area-short task`, matching the `OPEN-` names already used in the Genealogy project.
+Rename a chat whenever its status changes.
 
 | Status | Meaning |
 |---|---|
-| `ACTIVE` | Being worked on now. At most one per area. |
-| `WAITING` | Work done, needs a decision from Michelle (merge, approve, answer a question). |
-| `DONE` | Merged/finished. Keep for reference; archive when no longer needed. |
-| `OLD` | Superseded or redundant. Read-only reference; archive. |
+| `OPEN` | Being worked on now. Ideally one per task. |
+| `WAITING` | Work done, needs a decision from Michelle. |
+| `DONE` | Finished and saved (files in Project context, records on the map, code merged). Archive. |
+| `OLD` | Duplicate or superseded. Archive. |
 
-Areas: `Map` (base map, lines, labels), `Records` (record list, record edits, parity), `Research`
-(profiles, family groups, citations), `Site` (pages, server, MCP tools), `Admin` (organization).
-
-Branches cannot be renamed from a thread; record the branch next to the thread here instead.
+Areas: `Ratables`, `Kent`, `Kint`, `Records`, `Research`, `Map`, `Site`, `Admin`.
 
 ## Where shared context lives (what every thread can see)
 
@@ -61,6 +59,24 @@ their state below is read from their branches and pull requests.
 | ★ MASTER · Project status | This inventory and file | ACTIVE |
 | DONE · Site · MCP record write tools (archived 2 Dec) | `create_record`, `update_record`, `delete_record`, `update_township_history`; branch `claude/stoic-heisenberg-4poxrm` | DONE: merged to `main` 1 Dec; also wrote the data-management prompt for the Project |
 | OLD · Admin · Chat organization (archived 2 Dec) | Advice on archiving and on keeping transcriptions as Project knowledge files | OLD: superseded by the master thread |
+
+### Genealogy project chats (from Michelle's screenshot, 2 Dec)
+
+The master thread cannot open these chats; this is sorted by title and time only. The project
+has 138 context files, instructions and memory.
+
+| Chat | Proposed state |
+|---|---|
+| Ratables-NJ ratables transcription workflow (holds 1820 Elizabeth Ratables + 7 files) | One of these should become the single `OPEN-Ratables-…` chat; Michelle to say which |
+| Ratables-Tax ratables transcription project (unread dot) | Same group |
+| Ratables-NJ tax ratables transcription (two chats, same name) | Likely duplicates of the above: `OLD` once files are saved |
+| Ratables-Ratables Book Transcription Prompt | `DONE` once the prompt is saved to Instructions or context |
+| Ratables-Tax-ratables transcription prompt | Likely duplicate of the one above: `OLD` |
+| OPEN-Kent records review, pending entries | `OPEN` (Records) |
+| OPEN-Kent families transcriptions | `OPEN` |
+| OPEN-Kint family from Holland | `OPEN` |
+| Ourfamilytree.net redesign planning | Unknown; check whether its plans were carried out |
+| Older chats under "View all" | Not yet sorted |
 
 ### Other branches
 
