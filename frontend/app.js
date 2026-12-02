@@ -234,6 +234,25 @@ function ovBox(){const B=ovSmall()?OVBOX_S:OVBOX;let[x0,y0]=P(B.lat[1],B.lon[0])
   return[x0,y0,w,h]}
 const path=pts=>pts.map((p,i)=>(i?'L':'M')+P(...p).map(n=>n.toFixed(1)).join(',')).join(' ');
 const txt=(x,y,t,c,anchor='start')=>{const e=el('text',{x,y,class:c,'text-anchor':anchor});e.textContent=t;return e};
+/* One naming style for map labels (Michelle's decision 4 = A, 2 Dec 2026). Display only: the stored names, record text,
+   the records panel and the help keep their own wording. County labels: capitals without "Co."; a later change or a
+   formation date goes on a second, smaller line; the state is left to the state label. States elsewhere: N.J., N.Y.,
+   Pa., Conn. On the map: "R.", "Mtn.", "Mts."; full words in text. */
+const ST_AB={NJ:'N.J.',NY:'N.Y.',PA:'Pa.',CT:'Conn.'};
+function cName(t){let s=String(t).trim(),sub='',m;
+  if((m=s.match(/\s*\(NOW ([^)]*)\)\s*$/i))){sub='(now '+m[1].toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+')';s=s.slice(0,m.index)}
+  else if((m=s.match(/\s*\((1[6-9]\d\d)\)\s*$/))){sub='formed '+m[1];s=s.slice(0,m.index)}
+  s=s.replace(/,\s*N\.Y\.\s*$/,'').replace(/\s+CO\.?(?=\s|$)/i,'').replace(/\s+/g,' ').trim();return[s.toUpperCase(),sub]}
+const mapWord=t=>t.replace(/\bRiver\b/g,'R.').replace(/\bMountains\b/g,'Mts.').replace(/\bMountain\b/g,'Mtn.').replace(/\b(Mtn|Mts)\b(?!\.)/g,'$1.');
+/* a second line under a label, at the label's own x (declutter moves both together, setLX) */
+function twoLine(e,sub,cls='lsub'){if(!e||!sub)return e;const t=document.createElementNS('http://www.w3.org/2000/svg','tspan');
+  t.setAttribute('x',e.getAttribute('x'));t.setAttribute('dy','1.1em');if(cls)t.setAttribute('class',cls);t.textContent=sub;e.appendChild(t);return e}
+function setLX(e,v){e.setAttribute('x',v);e.querySelectorAll('tspan[x]').forEach(t=>t.setAttribute('x',v))}
+const cLab=(e,t)=>{if(!e)return e;const[m,sub]=cName(t);e.textContent=m;e.dataset.nm=m;return twoLine(e,sub)};
+/* the name a label shows, without its second line or a "(twp.)" note: used to find one feature named twice */
+const lName=e=>(e.dataset.nm||(e.firstChild&&e.firstChild.nodeType===3?e.firstChild.textContent:e.textContent)).trim().toLowerCase();
+function mapWords(root){root.querySelectorAll('text.rivlabel,text.terlabel,text.maplabel,text.ov-rivl,text.ridgelabel,text.terbig').forEach(e=>{
+  const n=e.firstChild;if(n&&n.nodeType===3){const v=mapWord(n.textContent);if(v!==n.textContent)n.textContent=v}})}
 /* ---- Passaic and Hudson courses (approved by Michelle, 1 Dec 2026) ---------------------------------
    The historical map's Passaic (RIVERS[0]) and Hudson (RIVERS[16]) were schematic. They are drawn here from
    the same sources as the 100% overview (OVG.rv in overview.js: Passaic, Natural Earth 1:10m; Hudson, the
@@ -409,7 +428,7 @@ const RAM_MTN=[41.1209,-74.2004];
 function drawCounties(L){if(typeof OVG==='undefined')return;const g=el('g',{class:'ctylay','pointer-events':'none'});
   /* with the base map, it draws the lines (complete counties, everywhere); without it, the lines are drawn here */
   if(!svg.classList.contains('hasbase'))OVG.c.forEach(c=>c.r.forEach(r=>el('path',{class:'cty-line',d:path(r)+'Z'},g)));
-  OVG.c.forEach(c=>{if(c.l)L(c.l[0],c.l[1],c.n+(c.s==='NJ'?'':', '+c.s),'ctynow','middle')})}
+  OVG.c.forEach(c=>{if(c.l)L(c.l[0],c.l[1],c.n+(c.s==='NJ'?'':', '+(ST_AB[c.s]||c.s)),'ctynow','middle')})}
 /* County lines on 1 June 1830 (C1830, frontend/counties1830.js, built by tools/county1830_geo.py from the Newberry Library's
    Atlas of Historical County Boundaries; Michelle's decisions B, C and E, 1 Dec 2026). Each line says how it was drawn (k):
    p from a present-day line that Newberry's 1830 line follows within 0.6 km (probably unchanged, not proven); d an existing
@@ -430,9 +449,11 @@ function drawC1830(){if(typeof C1830==='undefined')return;const g=el('g',{class:
    Paths and labels run past the historical map's frame (Sussex, Warren, Somerset), so labels are not clipped. */
 function drawTwx(){if(typeof TWX==='undefined')return;const g=el('g',{class:'twx','pointer-events':'none'});
   TWX.l.forEach(([p])=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.3,'stroke-dasharray':'1 4','stroke-linecap':'round','stroke-opacity':G_BOUND_O},g));
-  (TWX.a||[]).forEach(([p])=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.3,'stroke-dasharray':'6 4','stroke-linecap':'butt','stroke-opacity':G_BOUND_O},g));
-  TWX.t.forEach(([a,b,t])=>{const[x,y]=P(a,b);g.appendChild(txt(x,y,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle'))});
-  (TWX.c||[]).forEach(([a,b,t])=>{const[x,y]=P(a,b);g.appendChild(txt(x,y,t,'cntylabel','middle'))})}
+  /* a 4th element is a change after 1830 (Snyder), named when the reader points at the line */
+  (TWX.a||[]).forEach(([p,ab,,note])=>{const e=el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.3,'stroke-dasharray':'6 4','stroke-linecap':'butt','stroke-opacity':G_BOUND_O},g);
+    if(note){e.classList.add('twa-n');el('title',{},e).textContent=ab.join('–')+' line, c. 1830, drawn approximately (Snyder). Changed later: '+note}});
+  TWX.t.forEach(([a,b,t,k])=>{const[x,y]=P(a,b);const e=txt(x,y,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle');if(k)e.dataset.tk=k;g.appendChild(e)});
+  (TWX.c||[]).forEach(([a,b,t])=>{const[x,y]=P(a,b);g.appendChild(cLab(txt(x,y,t,'cntylabel','middle'),t))})}
 const twLL=(a,b,t)=>{const m=typeof TWX!=='undefined'&&TWX.m&&TWX.m[t];return m?[m[0],m[1]]:[a,b]};
 function drawRamapo(L){const g=el('g',{class:'ram','pointer-events':'none'});
   el('path',{class:'ram-area',d:path(RAM_AREA)+'Z'},g);
@@ -445,8 +466,7 @@ function drawRamapo(L){const g=el('g',{class:'ram','pointer-events':'none'});
   put(L(41.035,-74.243,'Ramapo River','rivlabel ramlab ramd','end',-6,0));
   /* at the opening (county) zoom: two short names either side of the area, clear of the county names */
   put(L(41.215,-74.262,'Ramapo Mts.','terlabel ramlab ramz','end',0,0));
-  put(L(41.215,-74.118,'Ramapo R.','rivlabel ramlab ramz','start',0,0));
-  put(L(41.215,-74.118,'& Valley','rivlabel ramlab ramz','start',0,12));
+  put(twoLine(L(41.215,-74.118,'Ramapo R.','rivlabel ramlab ramz','start',0,0),'& Valley',null));
   /* Ramapo Valley (Michelle's choice, 1 Dec 2026): GNIS names no "Ramapo Valley", so no outline is drawn; the name is
      set along the river between Pompton Lakes and Sloatsburg and marked approximate */
   {const a=P(41.0,-74.27),b=P(41.13,-74.167),ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,[x,y]=P(41.07,-74.198);
@@ -578,8 +598,8 @@ function drawNYTer(L){const any=cs=>cs.some(c=>nyOn.has(c));
 function drawNY(L){if(!nyOn.size)return;const on=c=>nyOn.has(c);drawNYTer(L);
   el('path',{d:path([[41.357,-74.694],[41.000,-73.894]]),fill:'none',stroke:'var(--bound)','stroke-width':2,'stroke-dasharray':'10 4 2 4'});if(on('Orange')||on('Rockland'))L(41.215,-74.380,'NEW JERSEY – NEW YORK LINE (approx.)','maplabel','middle');
   const cs=new Set();nyOn.forEach(c=>(NYCOAST[c]||[]).forEach(i=>cs.add(i)));cs.forEach(i=>el('path',{d:path(NYC_COAST[i]),fill:'none',stroke:'var(--river)','stroke-width':1.6*G_RIV_W,'stroke-opacity':G_RIV_O,'stroke-linejoin':'round'}));
-  if(on('Westchester')||on('Putnam')){el('path',{d:path(NYCT),fill:'none',stroke:'var(--bound)','stroke-width':2,'stroke-dasharray':'10 4 2 4'});L(41.300,-73.560,'N.Y. – CONN. LINE (approx.)','maplabel','end')}
-  nyOn.forEach(c=>{const l=NYLAB[c];if(l){const y=(l[2].match(/\((1[89]\d\d)\)/)||[])[1];L(l[0],l[1],l[2],'cntylabel'+(y&&+y>1830?' cnty-later':''),'middle')}TFK.filter(k=>TF[k].ny&&TF[k].c===c).map(k=>[TF[k].ll[0],TF[k].ll[1],TF[k].n.replace(/ \(then .*\)/,'')]).forEach(([a,b,t])=>{const[x,y]=P(a,b);if(x<0||y<0)return;el('circle',{cx:x,cy:y,r:2.2,fill:'var(--muted)'});txt(x+5,y-5,t,'ctx')})})}
+  if(on('Westchester')||on('Putnam')){el('path',{d:path(NYCT),fill:'none',stroke:'var(--bound)','stroke-width':2,'stroke-dasharray':'10 4 2 4'});twoLine(L(41.300,-73.560,'N.Y. – CONN. LINE','maplabel','end'),'(approx.)')}
+  nyOn.forEach(c=>{const l=NYLAB[c];if(l){const y=(l[2].match(/\((1[89]\d\d)\)/)||[])[1];cLab(L(l[0],l[1],l[2],'cntylabel'+(y&&+y>1830?' cnty-later':''),'middle'),l[2])}TFK.filter(k=>TF[k].ny&&TF[k].c===c).map(k=>[TF[k].ll[0],TF[k].ll[1],TF[k].n.replace(/ \(then .*\)/,'')]).forEach(([a,b,t])=>{const[x,y]=P(a,b);if(x<0||y<0)return;el('circle',{cx:x,cy:y,r:2.2,fill:'var(--muted)'});txt(x+5,y-5,t,'ctx nyt')})})}
 /* towns: lat, lon, name, core? */
 /* data: served by /data.js */
 
@@ -610,7 +630,7 @@ function draw(){tipHide();
     /* two stored county names are shown elsewhere in their county so they do not cover place names (Michelle's approval,
        2 Dec 2026): MORRIS CO. sat on Pequannock, BERGEN CO. on Saddle R. The stored CNTY data is unchanged. */
     const CNTY_AT={'MORRIS CO.':[40.945,-74.585],'BERGEN CO.':[41.015,-74.052]};
-    CNTY.map(([a,b,t])=>CNTY_AT[t]?[CNTY_AT[t][0],CNTY_AT[t][1],t]:[a,b,t]).forEach(([a,b,t])=>{const y=(t.match(/\((1[89]\d\d)\)/)||[])[1];L(a,b,t,'cntylabel'+(y&&+y>1830?' cnty-later':'')+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle')});
+    CNTY.map(([a,b,t])=>CNTY_AT[t]?[CNTY_AT[t][0],CNTY_AT[t][1],t]:[a,b,t]).forEach(([a,b,t])=>{const y=(t.match(/\((1[89]\d\d)\)/)||[])[1];cLab(L(a,b,t,'cntylabel'+(y&&+y>1830?' cnty-later':'')+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle'),t)});
   }
   if(showRds){
     ROADS.forEach(([pts,lab,la,lo,an,wh])=>{
@@ -959,10 +979,14 @@ function lVis(e){try{return e.checkVisibility?e.checkVisibility():e.getClientRec
 /* 1 township names (never hidden) · 2 geographic place names · 3 record name/date labels
    · 4 river and terrain names. Place names outrank record labels: a town is how a reader
    orients themselves, and a record label that loses here comes back on zooming in. */
+/* Ranks (decision 5 = A, 2 Dec 2026): 0 county names (always shown, never on a marker) · then the ranks above ·
+   5 notes and dates (shown only where they fit). Markers always win: no label is left covering a marker. */
 function lRank(e){const c=e.classList;
   if(c.contains('pinlab'))return 3;
+  if(c.contains('cntylabel'))return 0;
   if(c.contains('placelabel')||c.contains('twplabel'))return 1;
   if(c.contains('ctx'))return 2;
+  if(c.contains('maplabel')||c.contains('yrlabel'))return 5;
   return 4}
 /* A thin line from a moved township name back to the edge of its own count circle, so the
    two still read as one thing. Drawn only when the name had to move; never for markers. */
@@ -989,18 +1013,23 @@ function tmNudge(){const zs=window.ZS||1,NEED=26;
     let ux=x-b[0],uy=y-b[1],n=Math.hypot(ux,uy);if(n<1e-6){ux=-1;uy=-1;n=Math.SQRT2}
     const k=(NEED-sep)*zs;g.style.translate=(ux/n*k).toFixed(2)+'px '+(uy/n*k).toFixed(2)+'px'})}
 function declutter(){try{tmNudge()}catch(e){}
-  const svg=document.getElementById('map');if(!svg)return;
+  const svg=document.getElementById('map');if(!svg)return;mapWords(svg);
   const lg=svg.querySelector('g.leads');if(lg)lg.remove();
-  const all=[...svg.querySelectorAll('text.placelabel,text.pinlab,text.ctx,text.rivlabel,text.terlabel,text.twplabel,text.ctynow')];
+  /* zoomed out to the county map, only the layers shown there take part (the detailed map is faded out) */
+  const zv=svg.classList.contains('zov');
+  const all=[...svg.querySelectorAll('text.placelabel,text.pinlab,text.ctx,text.rivlabel,text.terlabel,text.twplabel,text.ctynow,text.cntylabel,text.maplabel,text.yrlabel')].filter(e=>!zv||e.closest('g.ram,g.r2,g.c1830'));
   /* put every label back where it was drawn, so repeated passes cannot drift */
   all.forEach(e=>{
     if(e.dataset.lx===undefined){e.dataset.lx=e.getAttribute('x')||'0';e.dataset.ly=e.getAttribute('y')||'0'}
-    else{e.setAttribute('x',e.dataset.lx);e.setAttribute('y',e.dataset.ly)}
+    else{setLX(e,e.dataset.lx);e.setAttribute('y',e.dataset.ly)}
     e.classList.remove('lhide')});
   /* obstacles: the marker shapes themselves and the small town dots. Never altered. */
   const obst=[];
   svg.querySelectorAll('g.mk circle:not(.hit),g.mk rect,circle.tdot').forEach(s=>{
-    if(!lVis(s))return;const b=lBox(s,0,0);if(b)obst.push(b)});
+    if(!lVis(s))return;const b=lBox(s,0,0);if(!b)return;
+    /* a count circle shifted off a lettered marker (tmNudge) is measured where it is shown */
+    const g=s.closest('g.mk'),t=g&&g.style.translate;if(t){const[a,c]=t.split(' ').map(parseFloat);b.x+=a||0;b.y+=c||0}
+    obst.push(b)});
   /* ---- One name per township -------------------------------------------------------
      With the Township Boundaries layer on, a township can be named twice: inside its own
      boundary (twplabel) and again beside its numbered record circle (placelabel). Exactly
@@ -1019,21 +1048,36 @@ function declutter(){try{tmNudge()}catch(e){}
   pair.forEach(o=>{if(!o.inside||!o.beside)return;
     mate.set(o.inside,o.beside);mate.set(o.beside,o.inside);
     (preferInside?o.beside:o.inside).classList.add('lhide')});
-  const items=all.filter(lVis).map(e=>({e,r:lRank(e)}));
-  items.sort((a,b)=>a.r-b.r);
+  /* a township that shares its name with a village named nearby is written "Pompton (twp.)" (decision 4 = A) */
+  const vill=new Set(all.filter(e=>e.classList.contains('ctx')&&!e.classList.contains('nyt')&&lVis(e)).map(lName));
+  all.forEach(e=>{if(!e.classList.contains('twplabel'))return;const s=e.querySelector('tspan.ltw'),need=vill.has(lName(e));
+    if(need&&!s){const t=document.createElementNS('http://www.w3.org/2000/svg','tspan');t.setAttribute('class','ltw');
+      t.textContent=' ('+(/\((NY|CT)\)/.test(e.dataset.tk||'')?'town':'twp.')+')';e.appendChild(t)}else if(!need&&s)s.remove()});
+  /* a county named twice in view (e.g. ESSEX and ESSEX (now Union)) keeps the name that is wholly on screen, the main one first */
+  const svr=svg.getBoundingClientRect(),inS=e=>{const q=e.getBoundingClientRect();return q.left>=svr.left&&q.right<=svr.right&&q.top>=svr.top&&q.bottom<=svr.bottom};
+  const items=all.filter(lVis).map(e=>({e,r:lRank(e),o:e.classList.contains('cntylabel')?(inS(e)?0:2)+(e.querySelector('tspan.lsub')?1:0):0}));
+  items.sort((a,b)=>a.r-b.r||a.o-b.o);
   const placed=[];
-  items.forEach(({e,r})=>{
+  const place1=({e,r})=>{
     /* A label the reader has just picked, or that a research selection has ringed, is
        always kept exactly where it is, whatever else is there. */
     if(e.classList.contains('pinsel')||e.classList.contains('rson')){
       const b=lBox(e,0,0);if(b)placed.push(b);return}
     /* Township names are never hidden and never move sideways, so each stays beside its
        own count circle; they may shift a line up or down to clear a marker. */
+    /* county names always show: the nearest clear spot, else the nearest that covers no marker */
+    if(r===0){
+      for(const pass of[0,1])for(const[dx,dy]of L_REC){
+        const b=lBox(e,dx,dy);if(!b)continue;
+        if(obst.some(o=>lHit(b,o))||(!pass&&placed.some(p=>lHit(b,p))))continue;
+        if(dx)setLX(e,+e.dataset.lx+dx);if(dy)e.setAttribute('y',+e.dataset.ly+dy);
+        placed.push(b);return}
+      e.classList.add('lhide');return}
     if(r===1){
       for(const[dx,dy]of L_TWP){
         const b=lBox(e,dx,dy);if(!b)continue;
         if(obst.some(o=>lHit(b,o))||placed.some(p=>lHit(b,p)))continue;
-        if(dx)e.setAttribute('x',+e.dataset.lx+dx);
+        if(dx)setLX(e,+e.dataset.lx+dx);
         if(dy)e.setAttribute('y',+e.dataset.ly+dy);
         if(Math.hypot(dx,dy)>=L_LEAD)lead(e,b);
         placed.push(b);return}
@@ -1045,12 +1089,14 @@ function declutter(){try{tmNudge()}catch(e){}
         for(const[dx,dy]of L_TWP){
           const b=lBox(back,dx,dy);if(!b)continue;
           if(obst.some(o=>lHit(b,o))||placed.some(p=>lHit(b,p)))continue;
-          if(dx)back.setAttribute('x',+back.dataset.lx+dx);
+          if(dx)setLX(back,+back.dataset.lx+dx);
           if(dy)back.setAttribute('y',+back.dataset.ly+dy);
           if(Math.hypot(dx,dy)>=L_LEAD)lead(back,b);
           placed.push(b);return}
-        const bb=lBox(back,0,0);if(bb)placed.push(bb);return}
-      const b=lBox(e,0,0);if(b)placed.push(b);return}
+        const bb=lBox(back,0,0);if(bb&&obst.some(o=>lHit(bb,o))){back.classList.add('lhide');return}if(bb)placed.push(bb);return}
+      const b=lBox(e,0,0);if(b&&obst.some(o=>lHit(b,o))){e.classList.add('lhide');return}if(b)placed.push(b);return}
+    /* a date line under a place name stays under it, and gives way to a marker */
+    if(e.classList.contains('yrlabel')&&!e.classList.contains('pinlab')){const b=lBox(e,0,0);if(b&&obst.some(o=>lHit(b,o)))e.classList.add('lhide');else if(b)placed.push(b);return}
     /* A record label may only take a spot near its own marker until the reader has zoomed
        right in (350%+), where the map is spread out enough for a further one to stay clear.
        So in a crowded spot it yields to the place name and returns on zooming in, instead of
@@ -1062,9 +1108,20 @@ function declutter(){try{tmNudge()}catch(e){}
     for(const[dx,dy]of cands){
       const b=lBox(e,dx,dy);if(!b)continue;
       if(obst.some(o=>lHit(b,o))||placed.some(p=>lHit(b,p)))continue;
-      if(dx||dy){e.setAttribute('x',+e.dataset.lx+dx);e.setAttribute('y',+e.dataset.ly+dy)}
+      if(dx||dy){setLX(e,+e.dataset.lx+dx);e.setAttribute('y',+e.dataset.ly+dy)}
       placed.push(b);return}
-    e.classList.add('lhide')})}
+    e.classList.add('lhide')};
+  /* one label per feature: a name already shown in this view (same kind of label) is not shown again */
+  /* only names on screen count, and a township name beside its count circle is never matched by name alone (two
+     townships can share a name, e.g. Franklin); a New York town is named at its boundary and beside its dot */
+  const sr=svg.getBoundingClientRect(),onS=e=>{const q=e.getBoundingClientRect();return q.right>sr.left&&q.left<sr.right&&q.bottom>sr.top&&q.top<sr.bottom};
+  const seen=new Set(),fam=(e,r)=>r===0?'c':(e.classList.contains('twplabel')||e.classList.contains('nyt'))?'p':r===4?'w':null;
+  items.forEach(it=>{const f=onS(it.e)&&fam(it.e,it.r),k=f&&f+lName(it.e);
+    if(k&&seen.has(k)&&!it.e.classList.contains('pinsel')){it.e.classList.add('lhide');return}
+    place1(it);if(k&&!it.e.classList.contains('lhide'))seen.add(k)});
+  /* other map notes give way to markers */
+  svg.querySelectorAll('text.tersub,text.terbig,text.jlabel,text.jside,text.roadlabel,text.ridgelabel').forEach(e=>{if(e.closest('.ovw'))return;
+    e.classList.remove('lhide');if(!lVis(e))return;const b=lBox(e,0,0);if(b&&obst.some(o=>lHit(b,o)))e.classList.add('lhide')})}
 let lPend=0;
 function declutterSoon(){if(lPend)return;lPend=requestAnimationFrame(()=>{lPend=0;declutter()})}
 /* redraw, then keep the reader's view: two reference points in the frame being left let Z.sync show the same place
@@ -2154,19 +2211,30 @@ const OVW=(function(){
     const g=el('g',{class:'c30n','pointer-events':'none'});svg.insertBefore(g,ovg.nextSibling);
     const sr=svg.getBoundingClientRect(),occ=[],shown=[];
     const zv=svg.classList.contains('zov'),vis=c=>zv?c.matches('g.ovw,g.r2,g.ram,g.c1830'):!c.matches('g.ovw');
+    /* when zoomed out (decision 5 = A): state and county names first; river and terrain names show only where they fit */
+    /* the Ramapo layer's own names (on from the start) are fitted first, so the 1830 names go round them when they fit */
+    const LOW='text.ov-rivl,text.rivlabel,text.terlabel',low=[];
+    svg.querySelectorAll('text.ohide').forEach(t=>{t.classList.remove('ohide');if(t.dataset.oy!==undefined)t.setAttribute('y',t.dataset.oy)});
+    if(zv)mapWords(svg);
     [...svg.children].forEach(c=>{if(c===g||!vis(c))return;
       const SEL='text,rect.ov-pill,rect.ov-n,[data-rid],circle';[...(c.matches(SEL)?[c]:[]),...c.querySelectorAll(SEL)].forEach(t=>{const r=t.getBoundingClientRect();
-        if(r.width>0&&r.height>0&&r.right>sr.left&&r.left<sr.right&&r.bottom>sr.top&&r.top<sr.bottom){occ.push(r);
+        if(r.width>0&&r.height>0&&r.right>sr.left&&r.left<sr.right&&r.bottom>sr.top&&r.top<sr.bottom){if(zv&&t.matches(LOW)){low.push(t);return}occ.push(r);
           /* on the historical map, a county already named by its own label (e.g. "MORRIS CO.") is not named again */
-          if(!zv&&t.tagName==='text'&&!c.matches('g.r2'))shown.push(t.textContent.toUpperCase())}})});
+          if(!zv&&t.tagName==='text'&&!c.matches('g.r2'))shown.push((t.dataset.nm||t.textContent).toUpperCase())}})});
     const hit=r=>occ.some(o=>r.left<o.right+3&&r.right>o.left-3&&r.top<o.bottom+2&&r.bottom>o.top-2);
+    const vb=svg.viewBox.baseVal,u=vb.width/(svg.clientWidth||1);
+    const fit=t=>{const tr=t.hasAttribute('transform')||t.classList.contains('ramz');if(!tr&&t.dataset.oy===undefined)t.dataset.oy=t.getAttribute('y');
+      for(const dy of tr?[0]:[0,-14,14,-26,26]){if(!tr)t.setAttribute('y',+t.dataset.oy+dy*u);const r=t.getBoundingClientRect();if(!hit(r)){occ.push(r);return}}
+      if(!tr)t.setAttribute('y',t.dataset.oy);t.classList.add('ohide')};
+    if(zv)low.filter(t=>t.classList.contains('ramz')).forEach(fit);
     C1830.m.forEach(([a,b,n])=>{const N=n.toUpperCase();if(shown.some(t=>t===N||t.startsWith(N+' CO')))return;
       const[x,y]=P(a,b);const q=el('g',{class:'c30lab'},g);
       const t=el('text',{x:0,y:4,'text-anchor':'middle'},q);t.textContent=n.toUpperCase();
       let placed=false;for(const dy of[0,15,-15,30,-30]){q.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1)) translate(0,${dy}px)`;
         const r=t.getBoundingClientRect();if(!r.width)break;if(r.left<sr.left+2||r.right>sr.right-2||r.top<sr.top+2||r.bottom>sr.bottom-2)continue;
         if(!hit(r)){occ.push(r);placed=true;break}}
-      if(!placed)q.remove();else{const ti=el('title',{},q);ti.textContent=n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)'}})}
+      if(!placed)q.remove();else{const ti=el('title',{},q);ti.textContent=n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)'}});
+    if(zv)low.filter(t=>!t.classList.contains('ramz')).forEach(fit)}
   svg.addEventListener('click',e=>{if(!svg.classList.contains('zov'))return;const t=e.target.closest&&e.target.closest('.ovw [data-c]');if(t){e.stopPropagation();
     /* the second click of a double-click lands while the map is already moving to the first county: ignore it */
     if(e.detail>1)return;goCounty(t.dataset.c)}});

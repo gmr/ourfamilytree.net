@@ -495,3 +495,26 @@ Medium-High lines are not drawn (decision 5).
 | Knowlton – Oxford | Snyder Map 33, p. 249 | 0.5 | 9.0 | about 150 m |
 | Knowlton – Pahaquarry | Snyder Map 33, p. 249 | 1.5 | 7.5 | about 150 m |
 | Mansfield – Oxford | Snyder Map 33, p. 249 | 1.2 | 8.7 | about 150 m |
+
+### Medium-High lines (2 Dec 2026, decision B, private preview)
+
+Report 2's Medium-High lines are drawn dashed in TWX.a ("drawn approximately"), each with a note on its change
+after 1830 (the optional 4th element of the TWX.a entry). All of each line is dashed, including stretches that
+follow a present-day town line, because one side changed after 1830. The other 20 omitted lines stay listed only.
+Sources: Snyder, Bulletin 67 (https://www.nj.gov/dep/njgs/enviroed/oldpubs/bulletin67.pdf), county maps and
+chronologies as cited.
+
+| Line | 1830 line | Snyder map and page | km | Error | Change after 1830 (Snyder chronology) |
+|---|---|---|---|---|---|
+| 30 | New Providence – Westfield | Map 22, p. 135 | 5.9 | about 150 m | 1841 (P.L. p. 92): part of New Providence to Westfield, no change of mapped area. The line follows today's Berkeley Heights/Summit – Mountainside/Scotch Plains line; Snyder's map agrees within 130 m. |
+| 35 | Pequannock – Randolph | Map 27, p. 199 | 7.0 | about 300 m | 1831 (P.L. p. 41): Pequannock areas 72, 73 (now in Dover) to Randolph. Drawn along Snyder's green earlier-boundary line through Wharton and Dover; the page was fitted to six present-day corners there (Wharton, Dover, Mine Hill, Victory Gardens), within about 150 m. |
+| 63 | Readington – Tewksbury | Map 23, p. 159 | 16.2 | about 150 m | 1832 (p. 177): 15 acres (area 35) and 1861 (p. 228): area 34, Readington to Tewksbury. West and south of Snyder's straight line between area 15 and areas 34-35 the line is today's Tewksbury – Readington line; that straight line is extended to the Lamington River (traced edge within 190 m). |
+
+Not drawn:
+- Line 2 Harrington – New Barbadoes (Map 17, p. 91): the Bergen page fit is off by up to about 1.5 km around
+  Oradell and Snyder's areas there are under 1 km across, so a drawn line could fall in the wrong area. Needs a
+  hand fit to present-day corners first.
+- Lines 69 Franklin (Somerset) – North Brunswick, 70 Franklin – South Brunswick and 83 Middletown – South Amboy
+  were county lines in 1830. The "Historical counties, 1 June 1830" layer already draws them (Newberry Atlas), and
+  Snyder records the Somerset – Middlesex line changing in 1850, 1855, 1858 and 1878, so a line traced from his
+  present-day map would not place the 1830 line better. No separate township line is added.
