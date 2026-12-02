@@ -1,0 +1,10 @@
+# Records whose filing changed on purpose (Michelle's decisions, 2 Dec 2026). One page id per line.
+s5b7baa7c6ccbaa30 Franklin Twp. heading (A 222)
+sdb1419cfe0b5c43b Franklin Twp. heading (T 304)
+s2e962453ca3ded7b Franklin Twp. heading (T 150)
+s4b3c67bed49627b0 Newton (New Town) Twp. heading (A 223)
+s202bf0bb48400f67 Newton (New Town) Twp. heading (T 275)
+s3a6ddd643094ae38 Newton (New Town) Twp. heading, also Morris as written (T 276)
+sdce39a0a6493ad08 Wantage Twp. heading (T 289)
+s6f1c23e53597052d also listed at Steuben Co., N.Y. (T 482)
+s72f799711a6b8897 filed at Pompton Plains and Parsippany churches (MD 2)

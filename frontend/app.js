@@ -9,7 +9,7 @@
    ones use nyOn like the other New York counties). */
 /* which research region the map opens on: Northern NJ & NY unless the address asks for the second region */
 try{if(new URLSearchParams(location.search).get('region')==='susq')document.body.dataset.region='susq'}catch(e){}
-const EXTRA_COUNTIES={NJ:['Hudson','Hunterdon','Mercer','Middlesex','Monmouth','Somerset','Warren','Salem','Cape May','Cumberland'],NY:['Dutchess','Sullivan','Ulster',
+const EXTRA_COUNTIES={NJ:['Hudson','Hunterdon','Mercer','Middlesex','Monmouth','Somerset','Warren','Salem','Cape May','Cumberland'],NY:['Dutchess','Sullivan','Ulster','Steuben',
   /* the Upper Susquehanna & Southern Finger Lakes region (region2-map.js); Tioga is a county in both states, so its keys carry the state */
   'Broome','Tioga (NY)','Tompkins','Chemung','Schuyler','Cortland','Cayuga','Seneca','Chenango'],
   PA:['Bucks','Monroe','Northampton','Pike','Wayne','Bradford','Susquehanna','Tioga (PA)'],CT:['Fairfield','Litchfield','New Haven']};
@@ -31,6 +31,25 @@ const D_CTY={otn:'Rockland'};
    (MD 0, MD 1, MD 12 at Place D). They still show in the place's window on the map, as before.
    Keep in step with REC_HOLD in records.rs. */
 const REC_HOLD=new Set(['sccd689ee2beac12e','s32cc6ef3f35c7f1b','sa990d8529a862e7c']);
+/* Filing decisions of 30 Nov 2026 and 2 Dec 2026 (records review), by record id. Display only: no
+   record, citation or id is changed, and nothing here changes whether a record is listed, so
+   records.rs needs no counterpart.
+   HIST_TW: old townships with no present-day municipality drawn; each gets its own heading under
+   its county. REC_TW: [old township, county block the entry otherwise falls in]. An entry whose
+   own county differs from the old township's county stays there too (T 276: Morris as written). */
+const HIST_TW={franklin:{n:'Franklin Twp.',c:'Bergen',h:'franklin'},
+  newtown:{n:'Newton (New Town) Twp.',c:'Sussex',h:'newtown',note:'The 1793 militia entry for Simon Kent names Morris County as written and is also listed under Morris County. New Town was in Morris Co. 1751–53 and in Sussex Co. by 1793.'},
+  wantage:{n:'Wantage Twp.',c:'Sussex',h:'',note:'The 1830 census gives “Wantage (portions of Newtown)”.'}};
+const REC_TW={'s5b7baa7c6ccbaa30':['franklin','Bergen'],'sdb1419cfe0b5c43b':['franklin','Bergen'],'s2e962453ca3ded7b':['franklin','Bergen'],
+  's4b3c67bed49627b0':['newtown','Sussex'],'s202bf0bb48400f67':['newtown','Sussex'],'s3a6ddd643094ae38':['newtown','Morris'],
+  'sdce39a0a6493ad08':['wantage','Sussex']};
+/* A second listing in another county's block, with a note (T 482: county of record Tioga, N.Y.;
+   David Kent "of [Steuben?] Co."). */
+const REC_ALSO={'s6f1c23e53597052d':{from:'Tioga (NY)',to:'Steuben',note:'Also listed here at David Kent’s stated residence: the deed calls him “of [Steuben?] Co.” (reading uncertain). It is filed under Tioga County, N.Y., the county of the record.'}};
+/* Church records filed at the church, not at the place group they were entered under (MD 2: 1781
+   marriage at Pompton Plains, 1786 baptism at Parsippany, Hanover Twp.; no residence stated).
+   at: [municipality, map place key or '', place text when no map place]. */
+const REC_AT={'s72f799711a6b8897':{from:'D',at:[['pequannock','R',''],['hanover','','Parsippany church, Hanover Twp. (not marked on the map)']]}};
 const stateOf=c=>{for(const[st,l]of Object.entries(EXTRA_COUNTIES))if(l.includes(c))return st;return (typeof NYSET!=='undefined'&&NYSET.includes(c))?'NY':'NJ'};
 const histSrc=a=>a.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('; ');
 function tfHist(k){const mk=TFMUN[k];if(mk&&typeof MUN!=='undefined'&&MUN[mk])return`<p class="twh"><b>History.</b> ${MUN[mk].h}</p><p class="twsrc">Sources: ${histSrc(MUN[mk].s)}</p>`;const kk=k==='ny1'?'orangetown':k,o=OLDTW[kk];return o?`<p class="twh"><b>History.</b> ${o.h}</p><p class="twsrc">Sources: ${histSrc(o.s)}</p>`:''}
@@ -1355,7 +1374,7 @@ const coNote=(cc,cn)=>{
   return bits.join('; ')+'.'};
 const on=q=>TFT.find(x=>x[0]===q)[2]();
 const th='<table class="twt rec5"><thead><tr><th>Date</th><th>Name / Record</th><th>Type</th><th>Brief description</th><th class="vdh">View</th></tr></thead><tbody>';
-const mkOf=r=>{const o=[];if(r.pk)o.push('m:'+r.pk);if(r.k&&r.k[0]==='D'&&D[+r.k.slice(1)]){const pid=D[+r.k.slice(1)][0];Object.keys(TF).forEach(k=>{if((TF[k].tg||[]).some(g=>TG[g].ids.includes(pid)))o.push('t:'+k)})}if(r.tf)o.push('t:'+r.tf);return o.join(',')};
+const mkOf=r=>{if(r.mk!=null)return r.mk;const o=[];if(r.pk)o.push('m:'+r.pk);if(r.k&&r.k[0]==='D'&&D[+r.k.slice(1)]){const pid=D[+r.k.slice(1)][0];Object.keys(TF).forEach(k=>{if((TF[k].tg||[]).some(g=>TG[g].ids.includes(pid)))o.push('t:'+k)})}if(r.tf)o.push('t:'+r.tf);return o.join(',')};
 /* Expanded detail row. It carries the canonical citation, details and place in canon-* spans,
    which is where the record extractor reads them from, so the compact row above can be reworded. */
 const dRow=r=>{const bits=[];
@@ -1395,9 +1414,16 @@ const coll=m=>{
   if(on('deeds'))D.forEach((x,ix)=>{const pm=PMAP[x[0]];if(!(pm&&pm.slice(1).includes(m))||!tfYr(x[1]))return;const named=pm[0]==='n';
     rows.push({k:'D'+ix,id:sids().D[ix],sh:!named,tw:PL[x[0]][0],n:x[1],y:x[1],q:'deeds',c:tipEsc(x[2]),d:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':''),nm:'',en:RECLAB.deeds,ti:'',ds:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':''),ct:tipEsc(x[2]),ur:'',dt:String(x[1]),p:tipEsc(PL[x[0]][0])+`<span class="bs">${named?'named place':'township only'}</span>`+(named?'':' <span class="also">could lie in: '+munsOf(x[0]).map(shortN).join(', ')+'</span>')+(named?alsoIn(x[0]):'')})});
   /* Morris places: items of every kind. Indexed over r.items so the id lines up with the source. */
-  R.filter(r=>(PMAP['m:'+r.k]||[]).slice(1).includes(m)).forEach(r=>{const keep=new Set(itemsOf(r));r.items.forEach((i,ii)=>{if(!keep.has(i)||!inYr(i)||REC_HOLD.has(RID.M[r.k][ii]))return;
+  R.filter(r=>(PMAP['m:'+r.k]||[]).slice(1).includes(m)).forEach(r=>{const keep=new Set(itemsOf(r));r.items.forEach((i,ii)=>{if(!keep.has(i)||!inYr(i)||REC_HOLD.has(RID.M[r.k][ii])||REC_AT[RID.M[r.k][ii]])return;
     const q=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds',yy=yrsOf(i)[0]||0,named=PMAP['m:'+r.k][0]==='n';
     rows.push({k:'M'+r.k+':'+ii,id:sids().M[r.k][ii],sh:!named,tw:'',pk:r.k,n:yy,y:yy||'n.d.',q,c:'Place '+r.k,d:i,nm:'',en:RECLAB[q]||RECLAB.misc,ti:'',ds:i,ct:'',ur:'',dt:String(yy||'n.d.'),p:tipEsc(r.t)+`<span class="bs">${named?'named place':'township only'}</span>`+alsoIn('m:'+r.k)})})});
+  /* church records moved to the church (REC_AT); every listing carries the same map markers (the
+     churches that are on the map), so the record has one marker set wherever it is listed */
+  Object.entries(REC_AT).forEach(([id,a])=>{const r=R.find(z=>z.k===a.from);if(!r)return;const ii=RID.M[a.from].indexOf(id),i=r.items[ii];if(i==null||!inYr(i))return;
+    /* the same citation and place text in every listing: the record has one of each */
+    const pks=a.at.map(z=>z[1]).filter(Boolean),pl=a.at.map(([,k,t])=>{const z=k&&R.find(q=>q.k===k);return z?tipEsc(z.t):tipEsc(t)}).join('; ')+'<span class="bs">named place</span>';
+    a.at.forEach(([mu,pk,txt])=>{if(mu!==m)return;const q=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds',yy=yrsOf(i)[0]||0;
+      rows.push({k:'M'+a.from+':'+ii+'@'+m,id,mk:a.at.filter(z=>z[1]).map(z=>'m:'+z[1]).join(','),sh:!pk,tw:'',pk:pk||undefined,n:yy,y:yy||'n.d.',q,c:pks.map(z=>'Place '+z).join(', '),d:i,nm:'',en:RECLAB[q]||RECLAB.misc,ti:'',ds:i,ct:'',ur:'',dt:String(yy||'n.d.'),p:pl})})});
   /* tax lists, census, military, court, B/M/D and miscellaneous rows for the old townships that lie in this one */
   const ks=TFKEYS_OF(m),seenT=new Set(),seenR=new Set();
   ks.forEach(k=>{const t=TF[k];
@@ -1420,8 +1446,21 @@ function ctyOnlyRows(c){
   const mk=(oo,kind)=>chronoRows(oo).map(x=>{const m=x[4]||{};
     return{id:x[3],n:x[0]||0,y:x[0]||'n.d.',q:x[1],c:x[2],d:'',p:'',co:kind,cty:MUN_CTY[c],
            nm:m.nm||'',ti:m.ti||'',en:RECLAB[x[1]]||RECLAB.misc,ds:m.ds||'',ur:m.ur||'',pl:m.pl||''}});
-  return{nc:mk(split,'nc'),nn:mk(none,'nn')};
+  const nc=mk(split,'nc').filter(r=>!(REC_TW[r.id]&&HIST_TW[REC_TW[r.id][0]].c===c));
+  Object.entries(REC_ALSO).forEach(([id,a])=>{if(a.to!==c||!cActive(a.from))return;mkFrom(a.from).filter(r=>r.id===id).forEach(r=>nc.push(Object.assign({},r,{cty:MUN_CTY[c],note:a.note})))});
+  return{nc,nn:mk(none,'nn'),ht:histTwRows(c)};
 }
+/* rows of another county's county-level list, built the same way (used for REC_TW and REC_ALSO) */
+function mkFrom(c){const o=window.cmData(c);
+  return chronoRows(o).map(x=>{const m=x[4]||{};
+    return{id:x[3],n:x[0]||0,y:x[0]||'n.d.',q:x[1],c:x[2],d:'',p:'',co:'nc',cty:MUN_CTY[c],nm:m.nm||'',ti:m.ti||'',en:RECLAB[x[1]]||RECLAB.misc,ds:m.ds||'',ur:m.ur||'',pl:m.pl||''}})}
+/* Old townships of county c with no present-day municipality drawn (HIST_TW): their rows, by township */
+function histTwRows(c){const out={};
+  Object.entries(HIST_TW).filter(([,h])=>h.c===c).forEach(([k])=>{
+    const from=[...new Set(Object.values(REC_TW).filter(v=>v[0]===k).map(v=>v[1]))].filter(f=>cActive(f)||f===c);
+    const rows=[];from.forEach(f=>mkFrom(f).forEach(r=>{if(REC_TW[r.id]&&REC_TW[r.id][0]===k&&!rows.some(z=>z.id===r.id))rows.push(Object.assign({},r,{cty:MUN_CTY[c]}))}));
+    if(rows.length)out[k]=rows});
+  return out}
 /* Every record once, keyed by record id: the located records of the chosen townships plus the
    county-only records of the chosen counties. This is the single set the record-listing modes
    share. Nothing is reclassified here — each record keeps the type its own source gives it. */
@@ -1430,7 +1469,7 @@ function allRecordRows(){
   munIds().forEach(m=>{if(!munOn.has(m))return;
     coll(m).forEach(r=>{if(!r.id||seen.has(r.id))return;seen.add(r.id);out.push(r)})});
   MUN_ORDER.forEach(c=>{if(!cActive(c))return;const g=ctyOnlyRows(c);
-    g.nc.concat(g.nn).forEach(r=>{if(!r.id||seen.has(r.id))return;seen.add(r.id);out.push(r)})});
+    g.nc.concat(g.nn,...Object.values(g.ht||{})).forEach(r=>{if(!r.id||seen.has(r.id))return;seen.add(r.id);out.push(r)})});
   return out;
 }
 const rowHtml=r=>r.co?trCo(r):tr(r);
@@ -1453,11 +1492,16 @@ function buildYearList(){
     const tbl=(r,sec)=>`<table class="twt rec5" data-sec="${tipEsc(sec)}">${th.slice(th.indexOf('<thead>'))}${r.join('')}</tbody></table>`;
     const SEC_CO=MUN_CTY[c]+': records that name only the county, or no township',SEC_NP='Land and other records with no township given';
     let html='';
+    const notes=g.nc.filter(r=>r.note).map(r=>`<p class="why2">${r.note}</p>`).join('');
     if(a.length)html+=`<details class="ctyblk" id="co-${c}"><summary><span>${MUN_CTY[c]}: records that name only the county, or no township</span><span class="tc">${a.length} ${a.length===1?'record':'records'}</span></summary>`
-      +`<div class="twb"><p class="why2">These give only the county, so they are listed here rather than under a township. Any of them may relate to a location within ${MUN_CTY[c]}; none is counted in a township's own total.</p>${tbl(a,SEC_CO)}</div></details>`;
+      +`<div class="twb"><p class="why2">These give only the county, so they are listed here rather than under a township. Any of them may relate to a location within ${MUN_CTY[c]}; none is counted in a township's own total.</p>${notes}${tbl(a,SEC_CO)}</div></details>`;
     if(b.length)html+=`<details class="ctyblk" id="co-np-${c}"><summary><span>Land and other records with no township given</span><span class="tc">${b.length} ${b.length===1?'record':'records'}</span></summary>`
       +`<div class="twb"><p class="why2">The deed index gives no township for these, or they name no place; they are not all on the map.</p>${tbl(b,SEC_NP)}</div></details>`;
-    return{html,nc:a.length,nn:b.length}};
+    /* old townships with no present-day municipality drawn (HIST_TW), each under its own heading */
+    let hhtml='',hn=0;Object.entries(g.ht||{}).forEach(([k,rows])=>{const h=HIST_TW[k],sec=`${h.n} (historical township, ${MUN_CTY[c]})`;hn+=rows.length;
+      hhtml+=`<details class="shblk" id="ht-${k}" data-sec="${tipEsc(sec)}"><summary><span>${h.n} <span class="shap">(historical township; no present-day municipality drawn)</span></span><span class="tc">${rows.length} ${rows.length===1?'record':'records'}</span></summary>`
+        +`<div class="twb">${h.h?tfHist(h.h):''}${h.note?`<p class="why2">${h.note}</p>`:''}${tbl(sortRows(rows).map(trCo),sec)}</div></details>`});
+    return{html,nc:a.length,nn:b.length,hhtml,hn}};
   const sect=(t,n)=>{const h=document.createElement('h4');h.className='gsec';
     h.innerHTML=t+(n?`<span class="tc">${n}</span>`:'');return h};
   const coN={};MUN_ORDER.forEach(c=>{if(cActive(c)){const o=ctyOnly(c);coN[c]={nc:o.nc,nn:o.nn}}});
@@ -1477,6 +1521,7 @@ function buildYearList(){
       const w=document.createElement('div');w.className='gwrap';w.innerHTML=co.html;cfrag.appendChild(w)}
     /* Section C is assembled here but appended after Section B. */
     const cBlocks=[];
+    if(co.hhtml){const t=document.createElement('div');t.innerHTML=co.hhtml;[...t.children].forEach(d=>cBlocks.push(d))}
     plan.blocks.forEach(bk=>{if(!bk.ms.some(m=>munOn.has(m)))return;
       const rows=sortRows(bk.rows.slice()),det=document.createElement('details');det.id=bk.id;det.className='shblk';
       /* data-sec: the section name the record extractor stores (tools/extract/records.mjs); made from the data, not the heading */
@@ -1514,7 +1559,7 @@ function buildYearList(){
   /* County-only records now sit inside their own county above, so this box stays empty in
      county view. In A-Z view there are no county sections, so they are listed here. */
   let h='';
-  if(lbMode!=='county')MUN_ORDER.forEach(c=>{if(!cActive(c))return;const o=ctyOnly(c);if(o.html)h+=o.html});
+  if(lbMode!=='county')MUN_ORDER.forEach(c=>{if(!cActive(c))return;const o=ctyOnly(c);if(o.html)h+=o.html;if(o.hhtml)h+=o.hhtml});
   cbox.innerHTML=h;
 }
 
