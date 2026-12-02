@@ -574,7 +574,10 @@ function draw(){tipHide();
     drawTwx();
     TWPL.forEach(([a0,b0,t])=>{if(typeof TWX!=='undefined'&&TWX.h&&TWX.h.includes(t))return;const[a,b]=twLL(a0,b0,t);L(a,b,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle')});
     /* a county formed after 1830 (the stored label carries its year, e.g. "BRONX CO. (1914)") is a present-day name: grey */
-    CNTY.forEach(([a,b,t])=>{const y=(t.match(/\((1[89]\d\d)\)/)||[])[1];L(a,b,t,'cntylabel'+(y&&+y>1830?' cnty-later':'')+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle')});
+    /* two stored county names are shown elsewhere in their county so they do not cover place names (Michelle's approval,
+       2 Dec 2026): MORRIS CO. sat on Pequannock, BERGEN CO. on Saddle R. The stored CNTY data is unchanged. */
+    const CNTY_AT={'MORRIS CO.':[40.945,-74.585],'BERGEN CO.':[41.015,-74.052]};
+    CNTY.map(([a,b,t])=>CNTY_AT[t]?[CNTY_AT[t][0],CNTY_AT[t][1],t]:[a,b,t]).forEach(([a,b,t])=>{const y=(t.match(/\((1[89]\d\d)\)/)||[])[1];L(a,b,t,'cntylabel'+(y&&+y>1830?' cnty-later':'')+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle')});
   }
   if(showRds){
     ROADS.forEach(([pts,lab,la,lo,an,wh])=>{
