@@ -1157,7 +1157,8 @@ impl Mcp {
             return fail(LIVING);
         }
         let before = record_json(&r);
-        let d = ctx.derive(&list, r.source_group.as_deref(), &v);
+        let mut d = ctx.derive(&list, r.source_group.as_deref(), &v);
+        d.listed &= !recs::held(&r.legacy_hash);
         oft_db::update_entry(&mut tx, &mut r, v, &d)
             .await
             .map_err(internal)?;

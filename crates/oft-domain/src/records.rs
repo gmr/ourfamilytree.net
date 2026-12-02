@@ -280,6 +280,8 @@ struct Tf {
     rat: Vec<String>,
     tg: Vec<String>,
     tn: Option<Regex>,
+    /// The township's county (TF `c`).
+    c: String,
     /// Neither `ny` nor `off`, and in some present-day municipality (TFKEYS_OF in app.js).
     reach: bool,
 }
@@ -287,6 +289,8 @@ struct Tf {
 /// The parts of the datasets that decide how an entry is shown.
 pub struct Ctx {
     tf: Vec<Tf>,
+    /// Every PMAP key, stored or added in code (EXTRA_PMAP).
+    pmap_keys: Vec<String>,
     tflab: HashMap<String, String>,
     pl: HashMap<String, String>,
     tg: HashMap<String, Vec<String>>,
@@ -312,9 +316,21 @@ pub const EXTRA_COUNTIES: &[(&str, &str)] = &[
     ("Monmouth", "NJ"),
     ("Somerset", "NJ"),
     ("Warren", "NJ"),
+    ("Salem", "NJ"),
+    ("Cape May", "NJ"),
+    ("Cumberland", "NJ"),
     ("Dutchess", "NY"),
     ("Sullivan", "NY"),
     ("Ulster", "NY"),
+    ("Broome", "NY"),
+    ("Tioga (NY)", "NY"),
+    ("Tompkins", "NY"),
+    ("Chemung", "NY"),
+    ("Schuyler", "NY"),
+    ("Cortland", "NY"),
+    ("Cayuga", "NY"),
+    ("Seneca", "NY"),
+    ("Chenango", "NY"),
     ("Bucks", "PA"),
     ("Monroe", "PA"),
     ("Northampton", "PA"),
@@ -339,6 +355,43 @@ pub const EXTRA_COUNTIES: &[(&str, &str)] = &[
     ("Chenango", "NY"),
 ];
 
+/// Map places whose records had no modern municipality to be listed under, added in the website code
+/// (the stored PMAP is not changed). Keep in step with EXTRA_PMAP in frontend/app.js.
+pub const EXTRA_PMAP: &[(&str, &[&str])] = &[
+    ("m:D", &["n", "rockaway-twp"]),
+    (
+        "m:K",
+        &[
+            "t",
+            "hanover",
+            "morristown",
+            "denville",
+            "rockaway-twp",
+            "randolph",
+            "chatham-twp",
+            "chatham-borough",
+        ],
+    ),
+    ("m:R", &["n", "pequannock"]),
+];
+
+/// Entries of a listed place that stay out of the Records list: the 30 Nov 2026 review kept them
+/// pending (MD 0, MD 1, MD 12 at Place D). Keep in step with REC_HOLD in frontend/app.js.
+pub const REC_HOLD: &[&str] = &[
+    "sccd689ee2beac12e",
+    "s32cc6ef3f35c7f1b",
+    "sa990d8529a862e7c",
+];
+
+/// Whether an entry is held out of the Records list (REC_HOLD), by its page id.
+pub fn held(page_id: &str) -> bool {
+    REC_HOLD.contains(&page_id)
+}
+
+/// Deed places outside the drawn municipalities, listed with their county's county-level records.
+/// Keep in step with D_CTY in frontend/app.js.
+pub const D_CTY: &[(&str, &str)] = &[("otn", "Rockland")];
+
 fn strs(v: &Value) -> Vec<String> {
     v.as_array()
         .into_iter()
@@ -357,7 +410,13 @@ impl Ctx {
         };
         let mun = get("MUN")?.as_object().ok_or("MUN")?;
         let in_mun = |ms: &[String]| ms.iter().any(|m| mun.contains_key(m));
-        let pmap = get("PMAP")?.as_object().ok_or("PMAP")?;
+        let mut pmap = get("PMAP")?.as_object().ok_or("PMAP")?.clone();
+        for (k, v) in EXTRA_PMAP {
+            pmap.entry(*k).or_insert_with(|| {
+                Value::from(v.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+            });
+        }
+        let pmap = &pmap;
         let pmap_in: Vec<String> = pmap
             .iter()
             .filter(|(_, v)| in_mun(&strs(v).into_iter().skip(1).collect::<Vec<_>>()))
@@ -401,6 +460,7 @@ impl Ctx {
                 rat,
                 tg: tgs,
                 tn,
+                c: t["c"].as_str().unwrap_or("").to_string(),
                 reach,
             });
         }
@@ -436,6 +496,7 @@ impl Ctx {
                 .collect(),
             counties,
             pmap_in,
+            pmap_keys: pmap.keys().cloned().collect(),
             mun_order: {
                 let mut m = strs(get("MUN_ORDER")?);
                 for (c, _) in EXTRA_COUNTIES {
@@ -579,6 +640,10 @@ fn num_or_nd(n: i64) -> String {
 }
 
 impl Ctx {
+    fn pmap_has(&self, k: &str) -> bool {
+        self.pmap_keys.iter().any(|x| x == k)
+    }
+
     fn label(&self, q: &str) -> String {
         self.tflab.get(q).cloned().unwrap_or_else(|| "Misc".into())
     }
@@ -633,7 +698,11 @@ impl Ctx {
                     p: self.pl.get(pk).cloned().unwrap_or_default(),
                     mk,
                     year: None,
-                    listed: self.pmap_in.iter().any(|k| k == pk) && in_yr(int(v, 1)),
+                    listed: (self.pmap_in.iter().any(|k| k == pk)
+                        || D_CTY
+                            .iter()
+                            .any(|(k, c)| *k == pk && !self.pmap_has(pk) && self.county_active(c)))
+                        && in_yr(int(v, 1)),
                 }
             }
             "UNPLACED" | "UNPLACED_M" => {
@@ -739,8 +808,8 @@ impl Ctx {
                 listed: in_yr(int(r, 6)),
             };
         }
-        // A township the page knows but does not list (New York, or switched off): not listed.
-        let elsewhere = self.tf.iter().any(|t| self.matches(t, rk, place));
+        // A township the page cannot list (New York, switched off, or no modern municipality drawn)
+        // does not hide the record: it is listed with its county, the township as its place.
         let det = s(r, 9);
         let c = format!(
             "{} {}{}: {}{} {}{}",
@@ -768,7 +837,7 @@ impl Ctx {
             p: String::new(),
             mk: vec![],
             year: None,
-            listed: !elsewhere && self.county_active(s(r, 13)) && in_yr(int(r, 6)),
+            listed: self.county_active(s(r, 13)) && in_yr(int(r, 6)),
         }
     }
 
@@ -814,7 +883,16 @@ impl Ctx {
             p: String::new(),
             mk: vec![],
             year: None,
-            listed: rk == "essexnos" && self.county_active("Essex") && in_range,
+            listed: in_range
+                && if rk == "essexnos" {
+                    self.county_active("Essex")
+                } else {
+                    // A tax-list township the page cannot list: with its county.
+                    self.tf
+                        .iter()
+                        .find(|t| t.rat.iter().any(|x| x == rk))
+                        .is_some_and(|t| !t.reach && self.county_active(&t.c))
+                },
         }
     }
 }
@@ -1165,6 +1243,37 @@ mod tests {
         (sets.into_iter().map(|d| (d.name, d.value)).collect(), recs)
     }
 
+    /// Entries the 30 Nov 2026 review decided to add, listed by the 2 Dec 2026 code change (EXTRA_PMAP,
+    /// D_CTY, townships the page cannot list, new counties) or by filling their county field.
+    const NOW_LISTED: &[&str] = &[
+        // Place D, Beaver Brook (MD 2-11, MD 13)
+        "s72f799711a6b8897",
+        "sd01611fb5f157633",
+        "s6cffcdfa1e880f1a",
+        "s45d447785b1eb2c8",
+        "s2cb1d29a80086566",
+        "sa8332b603336d610",
+        "sb23ebc56506be2b8",
+        "s88ff9ff53b4ba5ad",
+        "s46cfa13fb1a49663",
+        "sa548fbf116d0ba41",
+        "sce5539d7e19354a3",
+        // Place K (MK 0), Place R (MR 0-2)
+        "s476e10bad8357a46",
+        "sbd0229e0c2db27c2",
+        "sf6064d1163337a2d",
+        "s69cb7a4c255e716c",
+        // D 4 Orangetown; Franklin and Newtown (A 222, A 223, T 150, T 275, T 276, T 289, T 304)
+        "sc3c31d4269fac47c",
+        "s5b7baa7c6ccbaa30",
+        "s4b3c67bed49627b0",
+        "s2e962453ca3ded7b",
+        "s202bf0bb48400f67",
+        "s3a6ddd643094ae38",
+        "sdce39a0a6493ad08",
+        "sdb1419cfe0b5c43b",
+    ];
+
     /// The ids, and every field the importer stores except sections, match what the page showed
     /// for all 900 records; the other entries are exactly the ones the page did not list.
     #[test]
@@ -1180,8 +1289,16 @@ mod tests {
             .collect();
         assert_eq!(page.len(), 900);
         let mut found = 0;
+        let mut added = 0;
         for e in &entries {
-            let d = ctx.derive(&e.list, e.group.as_deref(), &e.value);
+            let mut d = ctx.derive(&e.list, e.group.as_deref(), &e.value);
+            d.listed &= !held(&e.page_id);
+            if NOW_LISTED.contains(&e.page_id.as_str()) {
+                assert!(d.listed, "{} should now be listed", e.page_id);
+                added += 1;
+                ctx.check_entry(&e.list, &e.value).unwrap();
+                continue;
+            }
             match page.get(e.page_id.as_str()) {
                 Some(r) => {
                     found += 1;
@@ -1206,6 +1323,7 @@ mod tests {
             ctx.check_entry(&e.list, &e.value).unwrap();
         }
         assert_eq!(found, 900);
+        assert_eq!(added, NOW_LISTED.len());
         assert_eq!(entries.len(), 956);
     }
 
