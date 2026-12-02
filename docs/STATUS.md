@@ -76,7 +76,7 @@ their state below is read from their branches and pull requests.
 | 2 | 45 approved review entries are listed in Records as a private preview, not published (commit 0b4d0ed) | Michelle: publish or keep private | A `Records` thread |
 | 3 | Record edits through MCP on 2 Dec (25+ re-categorisations, e.g. Misc → Tax) | Check they are finished; section names refresh only after `just parity` + `just sections` | A `Records` thread with the connector |
 | 4 | Research database is empty (no profiles or family groups yet) | Michelle: start research entry when ready | A new `ACTIVE · Research · …` chat in the Project, with the connector |
-| 5 | Research/citation log (every finding with source URL) has no shared home yet | Michelle: choose where it lives (see Decisions) | Master thread to set up, once chosen |
+| 5 | Upload the starter `Research Log` file to the genealogy Project's knowledge and add the logging line to the Project instructions | Michelle: upload | Done in claude.ai, not in a thread |
 | 6 | Transcribed ratables: Drive search found nothing; files need uploading to Project knowledge, then Kent/Kint entries added as records | Michelle: upload files + source links | A new `ACTIVE · Records · Ratables import` chat |
 
 ## Decisions already made
@@ -91,12 +91,12 @@ their state below is read from their branches and pull requests.
   until Michelle publishes; no living people.
 - Every finding needs a citation with a URL.
 - Keep transcriptions as files (Project knowledge), not only in chat history.
+- The research/citation log lives in the genealogy Project's knowledge as `Research Log`, not in
+  this public repository (2 Dec). Project chats add entries; Claude Code threads cannot read it.
 - Finished cloud sessions are archived, not deleted (2 Dec). Project chats are renamed by
   Michelle inside the project.
 
 ## Open decisions
 
-- Where the research/citation log lives. This repository is **public**, so a log of private family
-  research should not go here. Options: a file in the Project's knowledge (simple; Project chats
-  only), or a private Google Doc (any chat with the Drive connector; the connector returned no
-  files on 2 Dec and may need reconnecting).
+None at the moment.
+
