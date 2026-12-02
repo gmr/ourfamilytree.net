@@ -59,8 +59,8 @@ their state below is read from their branches and pull requests.
 | Session (new title) | Work | State |
 |---|---|---|
 | ★ MASTER · Project status | This inventory and file | ACTIVE |
-| DONE · Site · MCP record write tools | `create_record`, `update_record`, `delete_record`, `update_township_history`; branch `claude/stoic-heisenberg-4poxrm` | DONE: merged to `main` 1 Dec; also wrote the data-management prompt for the Project |
-| OLD · Admin · Chat organization | Advice on archiving and on keeping transcriptions as Project knowledge files | OLD: superseded by the master thread |
+| DONE · Site · MCP record write tools (archived 2 Dec) | `create_record`, `update_record`, `delete_record`, `update_township_history`; branch `claude/stoic-heisenberg-4poxrm` | DONE: merged to `main` 1 Dec; also wrote the data-management prompt for the Project |
+| OLD · Admin · Chat organization (archived 2 Dec) | Advice on archiving and on keeping transcriptions as Project knowledge files | OLD: superseded by the master thread |
 
 ### Other branches
 
@@ -91,6 +91,8 @@ their state below is read from their branches and pull requests.
   until Michelle publishes; no living people.
 - Every finding needs a citation with a URL.
 - Keep transcriptions as files (Project knowledge), not only in chat history.
+- Finished cloud sessions are archived, not deleted (2 Dec). Project chats are renamed by
+  Michelle inside the project.
 
 ## Open decisions
 
@@ -98,5 +100,3 @@ their state below is read from their branches and pull requests.
   research should not go here. Options: a file in the Project's knowledge (simple; Project chats
   only), or a private Google Doc (any chat with the Drive connector; the connector returned no
   files on 2 Dec and may need reconnecting).
-- Whether to archive the DONE and OLD sessions (archiving keeps the conversation readable;
-  nothing is deleted).
