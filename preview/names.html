@@ -182,7 +182,7 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
 :root[data-theme="dark"]{--ctynow:#c3a6e8}
 #map .cty-line{fill:none;stroke:var(--ctynow);stroke-width:1.8;stroke-dasharray:9 3 2 3;stroke-opacity:.85;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 #map text.ctynow{font:600 12px var(--f-sans);fill:var(--ctynow);letter-spacing:.04em;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
-</style></head><body><div role="note" style="position:sticky;top:0;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 2.2, 2 Dec 2026 · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
+</style></head><body><div role="note" style="position:sticky;top:0;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 3.1 (Phase 3), 2 Dec 2026 · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";/* hide the page until the front-page layout script has arranged it (at most 3 s) */document.documentElement.classList.add("fp-wait");setTimeout(function(){document.documentElement.classList.remove("fp-wait")},3000);</script>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1067,7 +1067,7 @@ html.fp .fp-quick ul,html.fp .fp-quick p{font-size:14px;color:var(--m-sub)}
 
 /* two columns: the drop-downs in the left third, the map on the right */
 html.fp .ctlrow{margin:0!important}
-html.fp body .layout{display:grid;grid-template-columns:minmax(300px,32%) minmax(0,1fr);gap:28px;align-items:start;margin-top:24px}
+html.fp body .layout{display:grid;grid-template-columns:minmax(290px,27%) minmax(0,1fr);gap:24px;align-items:start;margin-top:24px}
 html.fp body .layout>.mainc{min-width:0}
 html.fp .fp-col{display:flex;flex-direction:column;gap:10px;position:sticky;top:16px}
 html.fp .fp-colh{margin:0;font:700 20px var(--m-serif);color:var(--m-ink)}
@@ -1103,6 +1103,15 @@ html.fp .yrbox{gap:8px!important}
 html.fp .yrbox input{min-height:44px!important;border:1px solid var(--m-field)!important;border-radius:8px!important;background:var(--m-card)!important;color:var(--m-ink)!important;font:600 15px var(--m-sans)!important}
 html.fp .yrnote{font-size:12.5px!important;color:var(--m-muted)!important}
 html.fp .fp-body .flist label.ck{min-height:40px!important;font-size:14.5px}
+/* hover box for markers and places (Phase 3, 3 Dec 2026): it had no style, so it appeared at the foot of the page;
+   now it floats beside the pointer and is kept inside the map (tipMove in app.js) */
+#tip{display:none;position:fixed;z-index:60;max-width:min(340px,calc(100vw - 32px));padding:10px 12px;background:var(--paper);color:var(--ink);
+  border:1px solid var(--rule);border-radius:10px;box-shadow:0 6px 24px rgba(15,23,42,.18);font:13.5px/1.45 var(--f-sans);pointer-events:none;overflow-wrap:anywhere}
+#tip b{font-weight:600}
+/* Map options in three groups (Phase 3, 3 Dec 2026) */
+html.fp .fp-lgrp{border:0;margin:0;padding:0 0 6px;min-width:0}
+html.fp .fp-lgrp+.fp-lgrp{border-top:1px solid var(--rule);padding-top:8px}
+html.fp .fp-lgrp>legend{padding:0;margin:0 0 2px;font:600 12px var(--f-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 html.fp .fp-body input[type=checkbox]{width:18px;height:18px;margin:0 10px 0 0}
 html.fp .fp-body details.legd{margin:12px 0 0!important;padding:0 12px!important;border:1px solid var(--m-rule)!important;border-radius:8px!important;background:var(--m-bg)!important}
 html.fp .fp-body details.legd>summary{font:600 14px var(--m-sans)!important;min-height:44px}

@@ -87,7 +87,12 @@ const rowsG=g=>TG[g].ids.flatMap(i=>rows(i));
 function tipEsc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function tipText(h,n){n=n||200;const d=document.createElement('div');d.innerHTML=h;const t=d.textContent.replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t}
 function tipShow(html,e){const t=document.getElementById('tip');t.innerHTML=html;t.style.display='block';tipMove(e)}
-function tipMove(e){const t=document.getElementById('tip');if(t.style.display!=='block')return;const w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+16,y=e.clientY+16;if(x+w>innerWidth-8)x=e.clientX-w-16;if(x<8)x=8;if(y+h>innerHeight-8)y=e.clientY-h-16;if(y<8)y=8;t.style.left=x+'px';t.style.top=y+'px'}
+/* the hover box stays inside the map while pointing at the map (Phase 3, 3 Dec 2026), otherwise inside the window */
+function tipMove(e){const t=document.getElementById('tip');if(t.style.display!=='block')return;const w=t.offsetWidth,h=t.offsetHeight;
+  const m=e.target&&e.target.closest&&e.target.closest('#map'),r=m?m.getBoundingClientRect():null;
+  const L=Math.max(8,r?r.left+6:8),T=Math.max(8,r?r.top+6:8),R=Math.min(innerWidth-8,r?r.right-6:innerWidth-8),B=Math.min(innerHeight-8,r?r.bottom-6:innerHeight-8);
+  let x=e.clientX+16,y=e.clientY+16;if(x+w>R)x=e.clientX-w-16;if(x<L)x=Math.max(L,Math.min(x,R-w));if(y+h>B)y=e.clientY-h-16;if(y<T)y=Math.max(T,Math.min(e.clientY+16,B-h));
+  t.style.left=x+'px';t.style.top=y+'px'}
 function tipHide(){const t=document.getElementById('tip');if(t)t.style.display='none'}
 function tipHook(g,fn){g.addEventListener('mouseenter',e=>tipShow(fn(),e));g.addEventListener('mousemove',tipMove);g.addEventListener('mouseleave',tipHide);
   g.addEventListener('focus',()=>{if(g.matches(':focus-visible')){const b=g.getBoundingClientRect();tipShow(fn(),{clientX:b.right,clientY:b.top})}});g.addEventListener('blur',tipHide);
@@ -2195,8 +2200,11 @@ const OVW=(function(){
       const[x,y]=P(c.l[0],c.l[1]),hw=(c.n.length*4+4)*k;if(x-hw<bx||x+hw>bx+bw||y<by+14*k||y>by+bh-(n?10:26)*k)return;
       /* the zoom box covers the top-left corner on wider screens: no county name under it */
       if(svg.clientWidth>720&&x-hw<bx+150*k&&y<by+240*k)return;
-      const pill=sm||far?null:PILL[c.n];if(sm&&!ours)return;if(sm&&PILL[c.n]&&!n)return;
+      let pill=sm||far?null:PILL[c.n];if(sm&&!ours)return;if(sm&&PILL[c.n]&&!n)return;
       const b=ours?el('g',{class:'ov-cty'+(on?'':' ov-off'),tabindex:0,role:'button','data-c':c.n,'aria-label':`${c.n} County${c.s==='NY'?', New York':''}: ${n?n+' record'+(n>1?'s':''):'no records yet'}. Show on the map`},g):g;
+      if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?26:17)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6*k+(n?24:12)*k;
+        /* a callout box that would be cut by the edge of the map is not drawn; the county keeps its plain name (Phase 3) */
+        if(px-ww/2<bx+4*k||px+ww/2>bx+bw-4*k||py-hh/2<by+4*k||py+hh/2>by+bh-4*k)pill=null}
       if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?26:17)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6*k+(n?24:12)*k;
         el('path',{d:`M${x.toFixed(1)},${y.toFixed(1)}L${px.toFixed(1)},${py.toFixed(1)}`,class:'ov-lead'},b);el('circle',{cx:x,cy:y,r:2.6*k,class:'ov-dot'},b);
         el('rect',{x:px-ww/2,y:py-hh/2,width:ww,height:hh,rx:7*k,class:'ov-pill'},b);
@@ -2228,9 +2236,11 @@ const OVW=(function(){
     const zv=svg.classList.contains('zov'),vis=c=>zv?c.matches('g.ovw,g.r2,g.ram,g.c1830'):!c.matches('g.ovw');
     /* the names to place: first region (Newberry) and second region (R2L.k, "Cayuga Co."), as [lat, lon, name, source] */
     const NAMES=on30?[...(typeof R2L!=='undefined'&&R2L.k?R2L.k.map(([a,b,t])=>[a,b,t.replace(/ Co\.$/,''),'r2']):[]),...C1830.m.map(([a,b,n])=>[a,b,n,'n'])]:[];
-    /* two different counties with one name (Tioga, Wayne, Delaware: Pa. and N.Y.; Middlesex: N.J. and Conn.) are told apart by state */
+    /* two different counties with one name (Tioga, Wayne, Delaware: Pa. and N.Y.; Middlesex: N.J. and Conn.) in view together are told apart by state */
     {const st=(a,b)=>a<41.36&&b>-75.2&&b<-73.9?'N.J.':(b>-73.75&&a>40.95&&a<42.06?'Conn.':(a<42&&b<-74.7?'Pa.':'N.Y.'));
-      const c={};NAMES.forEach(k=>{c[k[2]]=(c[k[2]]||0)+1});NAMES.forEach(k=>{if(c[k[2]]>1)k[4]=st(k[0],k[1])})}
+      const vb0=svg.viewBox.baseVal,inV=k=>{const[x,y]=P(k[0],k[1]);return x>=vb0.x&&x<=vb0.x+vb0.width&&y>=vb0.y&&y<=vb0.y+vb0.height};
+      /* only when both are in view, so a lone Warren is not labelled "WARREN, N.J." */
+      const c={};NAMES.forEach(k=>{if(inV(k))c[k[2]]=(c[k[2]]||0)+1});NAMES.forEach(k=>{if(c[k[2]]>1)k[4]=st(k[0],k[1])})}
     /* a present-day name that is the same as a nearby 1830 name is held back while the 1830 names are placed */
     const ctm=svg.getScreenCTM(),inv=ctm&&ctm.inverse(),held=[];
     if(inv&&NAMES.length)svg.querySelectorAll(NOWNM).forEach(t=>{const nm=t.textContent.replace(/, Pa\.$/,'').trim().toUpperCase();if(!nm)return;
@@ -2700,6 +2710,13 @@ const sumYears=()=>{const a=$('#yf0').value,b=$('#yf1').value;return a&&b?`${a}�
 const sumTypes=()=>{const on=TYPES.map(i=>$('#'+i)).filter(i=>i&&i.checked);return on.length===TYPES.length?'All types':on.length===0?'None':on.length===1?on[0].closest('label').textContent.trim():'Some types'};
 const sumLoc=()=>{const c=$('#mapsec .selareas .sa-chips');const t=(c&&c.textContent.trim())||'All locations';return t.length>28?t.slice(0,26)+'…':t};
 const lyr=layers.querySelector('.flist');
+/* Map options in three groups (Correction and Refinement Plan, Phase 3, 3 Dec 2026). The same checkboxes are moved, not
+   copied, so their handlers, defaults and the layer count stay as they were */
+{const G=[['Political boundaries',['c30l','ctyl','twpl']],['Geographic features',['ter','ram']],['Historical features',['rds','jl','wjs','pnames']]];
+  const lab=id=>{const i=lyr.querySelector('#'+id);return i&&i.closest('label')};const used=new Set();
+  const groups=G.map(([t,ids])=>{const f=el('fieldset',{class:'fp-lgrp'},el('legend',{},t));ids.forEach(id=>{const l=lab(id);if(l){f.append(l);used.add(id)}});return f});
+  const rest=[...lyr.querySelectorAll('label')];
+  lyr.replaceChildren(...groups);if(rest.length)groups[groups.length-1].append(...rest)}
 const sumLyr=()=>{const on=[...lyr.querySelectorAll('input[type=checkbox]')].filter(i=>i.checked);return on.length===0?'No layers':on.length===1?on[0].closest('label').textContent.trim():`${on.length} layers`};
 const sums=[];const refresh=()=>sums.forEach(f=>f());
 const step=(n,label,body,fn)=>{const d=el('details',{class:'fp-step'});const s=el('summary',{},el('span',{class:'fp-n','aria-hidden':'true'},String(n)),el('span',{class:'fp-lab'},label),el('span',{class:'fp-val'},''));
