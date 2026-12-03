@@ -2298,8 +2298,8 @@ draw();
    Old in-page links (#tw-…, #rat-…, #cosec-…, #sh-…, #records, #mapsec, #reference and its sections)
    still work: the page that holds the target is opened first. */
 const SHELL=(function(){
-  const PAGE_OF_PATH={'/':'map','/index.html':'map','/records':'records','/names':'names','/about':'about'};
-  const PATH_OF={map:'/',records:'/records',names:'/names',about:'/about'};
+  const _PB=location.pathname.replace(/[^/]*$/,'');const PAGE_OF_PATH={[_PB]:'map',[_PB+'index.html']:'map',[_PB+'records.html']:'records',[_PB+'names.html']:'names',[_PB+'about.html']:'about'};
+  const PATH_OF={map:_PB+'index.html',records:_PB+'records.html',names:_PB+'names.html',about:_PB+'about.html'};
   const TITLE={map:'Map',records:'Records',names:'Name Index',about:'About This Collection'};
   const TYPES=[['landall','land'],['ratall','tax'],['cenall','census'],['milall','military'],['courtall','court'],['bmdall','bmd'],['miscall','misc']];
   const NJ=MUN_ORDER.filter(c=>munIds(c).length),NY=MUN_ORDER.filter(c=>!munIds(c).length&&stateOf(c)==='NY');
