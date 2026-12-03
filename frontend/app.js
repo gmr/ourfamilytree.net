@@ -2738,8 +2738,7 @@ layers.remove();
 mapsec.querySelector('.maphead').remove();mapsec.querySelector('.msh')?.remove();
 filters.hidden=true;if(fbtn)fbtn.hidden=true;if(fhide)fhide.hidden=true;
 $('.layout').prepend(col);
-/* only one drop-down open at a time */
-col.addEventListener('toggle',e=>{if(e.target.matches('details.fp-step')&&e.target.open)col.querySelectorAll('details.fp-step[open]').forEach(d=>{if(d!==e.target)d.open=false})},true);
+/* several drop-downs may stay open at once (Phase 3.3) */
 /* the Records page's "Change areas & filters" opens the same column */
 const rf=$('#recfilt');if(rf)rf.addEventListener('click',()=>{if(document.body.classList.contains('fopen')){const d=col.querySelector('details.fp-step');if(d)d.open=true}});
 /* phones: the map comes straight after the drop-downs, the disclaimer after the map */
