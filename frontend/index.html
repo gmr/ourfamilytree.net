@@ -1426,6 +1426,21 @@ html.fp #satree .sa-n{display:none}
   html.fp .rtypes .arrl{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;min-height:32px}
   html.fp .rtypes label.rty{min-height:40px}
 }
+html.fp{--rec-open-bg:var(--cty-bg);--rec-open-bar:var(--cty-bar)}
+@media (prefers-color-scheme:dark){html.fp:not([data-theme="light"]){--rec-open-bg:#222a35;--rec-open-bar:#9db7d8}}
+html.fp[data-theme="dark"]{--rec-open-bg:#222a35;--rec-open-bar:#9db7d8}
+html.fp #records button.vdb[aria-expanded="true"]{background:var(--m-card);color:var(--m-ink);border-color:var(--rec-open-bar)}
+/* 5.3: an opened record is one shaded panel: its row and its Details share one background and one left bar */
+html.fp #records tr.rec:has(+tr.det:not([hidden]))>td{background:var(--rec-open-bg);border-bottom-color:transparent}
+html.fp #records tr.rec:has(+tr.det:not([hidden]))>td:first-child{box-shadow:inset 3px 0 0 var(--rec-open-bar)}
+html.fp #records table.twt tr.rec>td:first-child,html.fp #records table.twt thead th:first-child{padding-left:12px}
+html.fp #records table.twt tr.det>td{border-left:0!important;border-top:0!important;box-shadow:inset 3px 0 0 var(--rec-open-bar);padding:4px 12px 12px 12px!important;background:var(--rec-open-bg)!important}
+@media (max-width:720px){
+  html.fp #records table.twt.rec5 tr.rec>td:first-child{padding-left:0}
+  html.fp #records table.twt.rec5 tr.rec:has(+tr.det:not([hidden])){background:var(--rec-open-bg);box-shadow:inset 3px 0 0 var(--rec-open-bar);padding:10px 10px 6px 13px;border-bottom:0}
+  html.fp #records table.twt.rec5 tr.rec:has(+tr.det:not([hidden]))>td{background:none;box-shadow:none}
+  html.fp #records table.twt.rec5 tr.det>td{background:var(--rec-open-bg);box-shadow:inset 3px 0 0 var(--rec-open-bar);padding:0 10px 10px 13px}
+}
 </style>
 
 <div class="wrap">
