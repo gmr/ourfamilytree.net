@@ -1072,6 +1072,107 @@ html.fp .aboutlead,html.fp #reference .notes,html.fp .idxintro,html.fp .idxnote,
 html.fp #reference .notes{font-size:14.5px;line-height:1.6;color:var(--m-sub)}
 html.fp #reference p.notes+p.notes,html.fp #reference p.notes+ul.notes,html.fp #reference ul.notes+p.notes{margin-top:10px}
 html.fp .idxintro,html.fp .idxnote,html.fp #idx-notes p.zhint{font-size:13.5px;line-height:1.55;color:var(--m-sub)}
+/* ===== Phase 5: Records page (presentation only) ===== */
+/* browsing: secondary tabs, styled like the page tabs but smaller */
+html.fp #records #ordtop{display:block!important;padding:0!important;border:0!important;background:none!important;margin:4px 0 0!important}
+html.fp #ordtop .ordseg.rtabs{display:flex!important;flex-wrap:wrap;gap:0!important;border-bottom:1px solid var(--m-rule)}
+html.fp #ordtop .ordseg.rtabs button{position:relative;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;color:var(--m-sub)!important;font:600 15px var(--m-sans)!important;min-height:44px;padding:0 16px!important}
+html.fp #ordtop .ordseg.rtabs button:hover{color:var(--m-navy)!important}
+html.fp #ordtop .ordseg.rtabs button:hover::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:3px;background:var(--m-rule);border-radius:2px 2px 0 0}
+html.fp #ordtop .ordseg.rtabs button[aria-pressed=true]{color:var(--m-navy)!important;font-weight:700!important}
+html.fp #ordtop .ordseg.rtabs button[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:3px;background:var(--m-burg-ink);border-radius:2px 2px 0 0}
+html.fp #ordtop .p5off{display:none!important}
+/* display and sort: their own quiet row under the tabs */
+html.fp .recopts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin:10px 0 14px;font:500 13.5px var(--m-sans);color:var(--m-sub)}
+html.fp .recopts .arrl{font:600 12.5px var(--m-sans);color:var(--m-muted);margin-right:6px}
+html.fp .recopts .viewseg{display:flex;align-items:center;gap:0}
+html.fp .recopts .viewseg button{min-height:40px;padding:0 14px;font:600 13px var(--m-sans);border:1px solid var(--m-field)!important;background:var(--m-card)!important;color:var(--m-ink)!important;border-radius:0;box-shadow:none!important}
+html.fp .recopts .viewseg button:first-of-type{border-radius:8px 0 0 8px}
+html.fp .recopts .viewseg button:last-of-type{border-radius:0 8px 8px 0;margin-left:-1px}
+html.fp .recopts .viewseg button[aria-pressed=true]{background:var(--m-navy)!important;border-color:var(--m-navy)!important;color:var(--m-card)!important}
+html.fp .recopts .rsortw{display:flex;align-items:center}
+html.fp .recopts select{min-height:40px;padding:0 30px 0 10px;font:500 13.5px var(--m-sans);color:var(--m-ink);background-color:var(--m-card);border:1px solid var(--m-field);border-radius:8px}
+html.fp .recopts label.rtog{display:inline-flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+html.fp .recopts label.rtog input{width:18px;height:18px;accent-color:var(--m-burg);flex:none}
+html.fp .recopts [hidden]{display:none!important}
+/* record table: steadier columns, the place under the name, less padding, darker text */
+html.fp #records table.twt.rec5 td{padding:7px 10px 7px 0;border-top:1px solid var(--m-rule)}
+html.fp #records table.twt.rec5 th{padding:8px 10px 6px 0}
+html.fp #records table.twt.rec5 td.bd{color:var(--m-sub)}
+html.fp #records table.twt.rec5 td.nm{color:var(--m-ink)}
+html.fp #records .rloc{display:block;margin-top:2px;font:400 12.5px/1.4 var(--m-sans);color:var(--m-muted)}
+html.fp #records .rloc .bs,html.fp #records .rloc .also{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid var(--m-rule);border-radius:9px;font:500 11.5px/1.5 var(--m-sans);color:var(--m-muted)}
+@media (min-width:721px){
+  html.fp #records table.twt.rec5{table-layout:fixed;width:100%}
+  html.fp #records table.twt.rec5 th:nth-child(1){width:7.5em}
+  html.fp #records table.twt.rec5 th:nth-child(2){width:28%}
+  html.fp #records table.twt.rec5 th:nth-child(3){width:12.5em}
+  html.fp #records table.twt.rec5 th.vdh{width:6.5em}}
+/* record types: the agreed category names */
+html.fp .tbg{font:600 12px/1.3 var(--m-sans);white-space:normal}
+html.fp .tbg[data-l] .tbo{display:none}
+html.fp .tbg[data-l]::after{content:attr(data-l)}
+html.fp tr.will td.t .tbg{font-size:12px}
+html.fp tr.will td.t .tbg::before{content:"\25CF\00a0";font-size:12px}
+html.fp tr.will td.t .tbg[data-l]::after{content:"Wills and probate estates"}
+/* citations set apart from the description */
+html.fp #records dl.dets .df.cite dd{font:400 13px/1.5 var(--m-sans);color:var(--m-ink);border-left:3px solid var(--m-rule);padding-left:10px}
+/* By Record Type: the type tabs as smaller underline tabs */
+html.fp #records .tabs{gap:0;border-bottom:1px solid var(--m-rule);margin:0 0 12px}
+html.fp #records .tabs [role=tab]{position:relative;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--m-sub)!important;font:600 13.5px var(--m-sans)!important;min-height:40px;padding:0 12px!important;margin:0}
+html.fp #records .tabs [role=tab][aria-selected=true]{color:var(--m-navy)!important;font-weight:700!important}
+html.fp #records .tabs [role=tab][aria-selected=true]::after{content:"";position:absolute;left:6px;right:6px;bottom:-1px;height:3px;background:var(--m-burg-ink);border-radius:2px 2px 0 0}
+html.fp #records .tabs .tabn{font:500 12px var(--m-sans);color:var(--m-muted);margin-left:4px}
+/* By Date: decades as compact directory rows */
+html.fp #alllist details.dec{border-top:1px solid var(--m-rule)}
+html.fp #alllist details.dec:last-of-type{border-bottom:1px solid var(--m-rule)}
+html.fp #alllist details.dec[data-dec=und]{margin-top:16px;border-top:2px solid var(--m-rule)}
+html.fp #alllist details.dec>summary{display:flex!important;align-items:center;gap:6px;min-height:42px;padding:0 8px!important;font:600 15.5px var(--m-sans)!important;color:var(--m-ink);background:none!important;border:0!important;border-radius:0!important;cursor:pointer}
+html.fp #alllist details.dec>summary .an{flex:1}
+html.fp #alllist details.dec>summary .tc,html.fp #yrlist summary .tc{font:500 13px var(--m-sans);color:var(--m-muted);font-variant-numeric:tabular-nums;margin-left:auto}
+html.fp #alllist details.dec[open]>summary{border-bottom:1px solid var(--m-rule)!important}
+html.fp #alllist details.dec>table{margin:4px 0 10px 22px;width:calc(100% - 22px)!important}
+html.fp #alllist details.dec{margin:0!important;padding:0!important}
+/* By Area: compact directory rows instead of large coloured panels */
+html.fp #yrlist h3.stsec{display:flex;align-items:baseline;margin:18px 0 6px;font:700 18px var(--m-serif);color:var(--m-ink)}
+html.fp #yrlist h3.stsec .an{flex:1}
+html.fp #yrlist details.cty-d{margin:0!important;border:0!important;border-top:1px solid var(--m-rule)!important;border-radius:0!important;background:none!important}
+html.fp #yrlist details.cty-d>summary{min-height:44px;padding:0 8px!important;font:600 16px var(--m-sans)!important;border-radius:0!important;background:none!important}
+html.fp #yrlist details.cty-d[open]>summary{background:none!important;border-left:0!important;border-bottom:1px solid var(--m-rule)!important}
+html.fp #yrlist details.cty-d.empty{display:none}
+html.fp #yrlist.showempty details.cty-d.empty{display:block}
+html.fp #yrlist details.cty-d.empty>summary{color:var(--m-muted)}
+html.fp #yrlist .cty-b{padding:4px 0 10px 22px}
+html.fp #yrlist .asub{margin:12px 0 2px;font:600 12px var(--m-sans);letter-spacing:.04em;text-transform:uppercase;color:var(--m-muted)}
+html.fp #yrlist .cty-b details:not(.cty-d):not(.hist),html.fp #records #yrlist details.shblk,html.fp #records #yrlist details.ctyblk{margin:0!important;padding:0!important;border:0!important;border-bottom:1px solid var(--m-rule)!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+html.fp #yrlist .cty-b details:not(.cty-d):not(.hist)>summary,html.fp #records #yrlist details.ctyblk>summary,html.fp #records #yrlist details.shblk>summary{min-height:40px;padding:0 8px!important;font:500 15px var(--m-sans)!important;color:var(--m-ink);background:none!important;border:0!important;border-radius:0!important}
+html.fp #yrlist .cty-b details:not(.cty-d):not(.hist)[open]>summary{background:none!important;border-left:0!important;font-weight:600!important}
+html.fp #records #yrlist details:not(.shblk)>.twb,html.fp #records #yrlist details.shblk>.twb{border:0!important;background:none!important;padding:2px 0 10px 22px!important;border-radius:0!important}
+html.fp #yrlist .hjb{font:500 11.5px var(--m-sans);color:var(--m-muted);border:1px solid var(--m-rule);border-radius:10px;padding:1px 7px;margin-left:6px;white-space:nowrap}
+/* phones: each record becomes a short card (date and type, name and place, description) instead of a sideways-scrolling table */
+@media (max-width:720px){
+  html.fp #records table.twt.rec5{display:block;overflow:visible;table-layout:auto;width:100%!important;margin-left:0!important}
+  html.fp #records table.twt.rec5 thead{display:none}
+  html.fp #records table.twt.rec5 tbody{display:block}
+  html.fp #records table.twt.rec5 tr.rec{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:start;padding:10px 0;border-top:1px solid var(--m-rule)}
+  html.fp #records table.twt.rec5 tr.rec>td{padding:0;border:0;width:auto}
+  html.fp #records table.twt.rec5 td.y{grid-column:1;grid-row:1}
+  html.fp #records table.twt.rec5 td.t{grid-column:2;grid-row:1;white-space:normal}
+  html.fp #records table.twt.rec5 td.vd{grid-column:3;grid-row:1 / span 2;text-align:right}
+  html.fp #records table.twt.rec5 td.nm{grid-column:1 / 3;grid-row:2}
+  html.fp #records table.twt.rec5 td.bd{grid-column:1 / -1;grid-row:3}
+  html.fp #records table.twt.rec5 tr.det{display:block}
+  html.fp #records table.twt.rec5 tr.det[hidden]{display:none}
+  html.fp #records table.twt.rec5 tr.det>td{display:block;padding:0 0 10px;border:0}
+  html.fp #alllist details.dec>table,html.fp #records #yrlist .twb{margin-left:0!important}
+  html.fp #yrlist .cty-b,html.fp #records #yrlist details:not(.shblk)>.twb,html.fp #records #yrlist details.shblk>.twb{padding-left:12px!important}}
+/* histories fold away */
+html.fp #records details.hist{margin:2px 0 8px;border:0!important;background:none!important}
+html.fp #records details.hist>summary{min-height:36px;display:flex;align-items:center;padding:0!important;font:600 13.5px var(--m-sans)!important;color:var(--m-navy)!important;background:none!important;border:0!important;cursor:pointer}
+html.fp #records details.hist>p{max-width:75ch}
+/* cross-references: set apart from the records listed directly */
+html.fp #records p.xref{margin:8px 0;padding:6px 10px;border-left:3px solid var(--m-navy);background:var(--m-tint);font:400 13px/1.5 var(--m-sans);color:var(--m-sub);max-width:75ch}
+html.fp #records p.xref::before{content:"See also: ";font-weight:700;color:var(--m-navy)}
 html.fp .fp-thm{display:flex;align-items:center;gap:8px;padding-bottom:0;font:500 13px var(--m-sans);color:var(--m-muted)}
 html.fp .fp-thm select{min-height:44px;padding:0 30px 0 12px;border:1px solid var(--m-field);border-radius:8px;background:var(--m-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235c6675' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center;color:var(--m-ink);font:500 14px var(--m-sans);appearance:none;cursor:pointer}
 html.fp #thm{display:none!important}
