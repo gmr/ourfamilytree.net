@@ -2235,11 +2235,11 @@ const OVW=(function(){
       if(svg.clientWidth>720&&x-hw<bx+150*k&&y<by+240*k)return;
       const pill=sm||far?null:PILL[c.n];if(sm&&!ours)return;if(sm&&PILL[c.n]&&!n)return;
       const b=ours?el('g',{class:'ov-cty'+(on?'':' ov-off'),tabindex:0,role:'button','data-c':c.n,'aria-label':`${c.n} County${c.s==='NY'?', New York':''}: ${n?n+' record'+(n>1?'s':''):'no records yet'}. Show on the map`},g):g;
-      if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?30:18)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6.6*k+(n?26:16)*k;
+      if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?26:17)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6*k+(n?24:12)*k;
         el('path',{d:`M${x.toFixed(1)},${y.toFixed(1)}L${px.toFixed(1)},${py.toFixed(1)}`,class:'ov-lead'},b);el('circle',{cx:x,cy:y,r:2.6*k,class:'ov-dot'},b);
         el('rect',{x:px-ww/2,y:py-hh/2,width:ww,height:hh,rx:7*k,class:'ov-pill'},b);
-        const tx=px-(n?8*k:0);const t=el('text',{x:tx,y:py+(lines.length?-2.5:4.2)*k,class:'ov-pt','text-anchor':'middle'},b);t.textContent=pill[2];
-        lines.forEach((l,i)=>{const s=el('text',{x:tx,y:py+(10.5+i*11)*k,class:'ov-ps','text-anchor':'middle'},b);s.textContent=l});
+        const tx=px-(n?8*k:0);const t=el('text',{x:tx,y:py+(lines.length?-2:4)*k,class:'ov-pt','text-anchor':'middle'},b);t.textContent=pill[2];
+        lines.forEach((l,i)=>{const s=el('text',{x:tx,y:py+(9.5+i*10)*k,class:'ov-ps','text-anchor':'middle'},b);s.textContent=l});
         if(n){const nt=el('text',{x:px+ww/2-9*k,y:py+4*k,class:'ov-pn','text-anchor':'middle'},b);nt.textContent=n}
         return}
       const t=el('text',{x,y:y+5*k,class:'ov-cn'+(ours?'':' ov-other'),'text-anchor':'middle'},b);t.textContent=vfar?'':c.n;
@@ -2247,38 +2247,61 @@ const OVW=(function(){
         const nt=el('text',{x,y:y+23.5*k,class:'ov-nt','text-anchor':'middle'},b);nt.textContent=n;void tw}});
     svg.insertBefore(g,svg.firstChild);c30Names(g)}
   /* 1830 county names (C1830.m; Michelle's request, 2 Dec 2026): shown with the County lines 1830 layer at every zoom, in the
-     1830 line colour as "NAME 1830", one on-screen size. A name that would cover another name, a record count or a marker
-     moves a line down or up, and is left out if neither is clear. The second region has its own 1830 names (R2L.k). */
+     1830 line colour as "NAME", one on-screen size. A name that would cover another name, a record count or a marker
+     moves a line down or up, and is left out if neither is clear.
+     One label system for both regions (Correction and Refinement Plan, Phase 2, 3 Dec 2026): the second region's 1830
+     county names (R2L.k) are placed here too, by the same rules, and its river, lake and town names give way like the
+     first region's river and terrain names. Where a present-day county name is the same as the 1830 name at that place,
+     only the 1830 name is shown; the record count beside it stays, so the county can still be opened. */
   window.C30N=()=>{const o=svg.querySelector(':scope > g.ovw');if(o)c30Names(o)};
+  const R2LOW='.r2-names text,.r2-tnames text';
+  /* the present-day county names that can be the same as an 1830 name: overview names and the second region's names */
+  const NOWNM='text.ov-cn,g.r2 text.r2-cn,g.r2 g.r2-other text';
   function c30Names(ovg){const old=svg.querySelector(':scope > g.c30n');if(old)old.remove();
-    if(!showC30||typeof C1830==='undefined'||!C1830.m)return;
+    svg.querySelectorAll('text.nmdup').forEach(t=>t.classList.remove('nmdup'));
+    svg.querySelectorAll('text.ohide').forEach(t=>{t.classList.remove('ohide');if(t.dataset.oy!==undefined)t.setAttribute('y',t.dataset.oy)});
+    const on30=showC30&&typeof C1830!=='undefined'&&C1830.m;
     const g=el('g',{class:'c30n','pointer-events':'none'});svg.insertBefore(g,ovg.nextSibling);
     const sr=svg.getBoundingClientRect(),occ=[],shown=[];
     const zv=svg.classList.contains('zov'),vis=c=>zv?c.matches('g.ovw,g.r2,g.ram,g.c1830'):!c.matches('g.ovw');
+    /* the names to place: first region (Newberry) and second region (R2L.k, "Cayuga Co."), as [lat, lon, name, source] */
+    const NAMES=on30?[...(typeof R2L!=='undefined'&&R2L.k?R2L.k.map(([a,b,t])=>[a,b,t.replace(/ Co\.$/,''),'r2']):[]),...C1830.m.map(([a,b,n])=>[a,b,n,'n'])]:[];
+    /* a present-day name that is the same as a nearby 1830 name is held back while the 1830 names are placed */
+    const ctm=svg.getScreenCTM(),inv=ctm&&ctm.inverse(),held=[];
+    if(inv&&NAMES.length)svg.querySelectorAll(NOWNM).forEach(t=>{const nm=t.textContent.replace(/, Pa\.$/,'').trim().toUpperCase();if(!nm)return;
+      const r=t.getBoundingClientRect();if(!r.width)return;const q=svg.createSVGPoint();q.x=r.left+r.width/2;q.y=r.top+r.height/2;
+      const m=q.matrixTransform(inv),[la,lo]=unproj(m.x,m.y);
+      const k=NAMES.find(([a,b,n])=>n.toUpperCase()===nm&&Math.abs(a-la)<.45&&Math.abs(b-lo)<.6);
+      if(k){t.classList.add('nmdup');held.push([t,k])}});
     /* when zoomed out (decision 5 = A): state and county names first; river and terrain names show only where they fit */
     /* the Ramapo layer's own names (on from the start) are fitted first, so the 1830 names go round them when they fit */
     const LOW='text.ov-rivl,text.rivlabel,text.terlabel',low=[];
-    svg.querySelectorAll('text.ohide').forEach(t=>{t.classList.remove('ohide');if(t.dataset.oy!==undefined)t.setAttribute('y',t.dataset.oy)});
     if(zv)mapWords(svg);
     [...svg.children].forEach(c=>{if(c===g||!vis(c))return;
       const SEL='text,rect.ov-pill,rect.ov-n,[data-rid],circle';[...(c.matches(SEL)?[c]:[]),...c.querySelectorAll(SEL)].forEach(t=>{const r=t.getBoundingClientRect();
-        if(r.width>0&&r.height>0&&r.right>sr.left&&r.left<sr.right&&r.bottom>sr.top&&r.top<sr.bottom){if(zv&&t.matches(LOW)){low.push(t);return}occ.push(r);
+        if(r.width>0&&r.height>0&&r.right>sr.left&&r.left<sr.right&&r.bottom>sr.top&&r.top<sr.bottom){if((zv&&t.matches(LOW))||t.matches(R2LOW)){low.push(t);return}occ.push(r);
           /* on the historical map, a county already named by its own label (e.g. "MORRIS CO.") is not named again */
           if(!zv&&t.tagName==='text'&&!c.matches('g.r2'))shown.push((t.dataset.nm||t.textContent).toUpperCase())}})});
     const hit=r=>occ.some(o=>r.left<o.right+3&&r.right>o.left-3&&r.top<o.bottom+2&&r.bottom>o.top-2);
+    /* a river, lake, terrain or town name cut off by the edge of the map is left out until there is room for all of it */
+    const cut=r=>r.left<sr.left+2||r.right>sr.right-2||r.top<sr.top+2||r.bottom>sr.bottom-2;
     const vb=svg.viewBox.baseVal,u=vb.width/(svg.clientWidth||1);
-    const fit=t=>{const tr=t.hasAttribute('transform')||t.classList.contains('ramz');if(!tr&&t.dataset.oy===undefined)t.dataset.oy=t.getAttribute('y');
-      for(const dy of tr?[0]:[0,-14,14,-26,26]){if(!tr)t.setAttribute('y',+t.dataset.oy+dy*u);const r=t.getBoundingClientRect();if(!hit(r)){occ.push(r);return}}
+    const fit=t=>{const tr=t.hasAttribute('transform')||t.classList.contains('ramz')||!!t.closest('.r2-lab');if(!tr&&t.dataset.oy===undefined)t.dataset.oy=t.getAttribute('y');
+      for(const dy of tr?[0]:[0,-14,14,-26,26]){if(!tr)t.setAttribute('y',+t.dataset.oy+dy*u);const r=t.getBoundingClientRect();if(!hit(r)&&!cut(r)){occ.push(r);return}}
       if(!tr)t.setAttribute('y',t.dataset.oy);t.classList.add('ohide')};
     if(zv)low.filter(t=>t.classList.contains('ramz')).forEach(fit);
-    C1830.m.forEach(([a,b,n])=>{const N=n.toUpperCase();if(shown.some(t=>t===N||t.startsWith(N+' CO')))return;
+    const placedK=new Set();
+    NAMES.forEach(K=>{const[a,b,n,src]=K;const N=n.toUpperCase();if(shown.some(t=>t===N||t.startsWith(N+' CO')))return;
       const[x,y]=P(a,b);const q=el('g',{class:'c30lab'},g);
-      const t=el('text',{x:0,y:4,'text-anchor':'middle'},q);t.textContent=n.toUpperCase();
+      const t=el('text',{x:0,y:4,'text-anchor':'middle'},q);t.textContent=N;
       let placed=false;for(const dy of[0,15,-15,30,-30]){q.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1)) translate(0,${dy}px)`;
         const r=t.getBoundingClientRect();if(!r.width)break;if(r.left<sr.left+2||r.right>sr.right-2||r.top<sr.top+2||r.bottom>sr.bottom-2)continue;
         if(!hit(r)){occ.push(r);placed=true;break}}
-      if(!placed)q.remove();else{const ti=el('title',{},q);ti.textContent=n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)'}});
-    if(zv)low.filter(t=>!t.classList.contains('ramz')).forEach(fit)}
+      if(!placed)q.remove();else{placedK.add(K);const ti=el('title',{},q);ti.textContent=src==='r2'?n+' County about 1830 (sources: see About, Historical geography)':n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)'}});
+    /* a held-back present-day name comes back when its 1830 name could not be placed */
+    held.forEach(([t,k])=>{if(!placedK.has(k))t.classList.remove('nmdup')});
+    /* the river, lake and town names of the second region, and (zoomed out) the first region's river and terrain names */
+    low.filter(t=>!t.classList.contains('ramz')).forEach(fit)}
   svg.addEventListener('click',e=>{if(!svg.classList.contains('zov'))return;const t=e.target.closest&&e.target.closest('.ovw [data-c]');if(t){e.stopPropagation();
     /* the second click of a double-click lands while the map is already moving to the first county: ignore it */
     if(e.detail>1)return;goCounty(t.dataset.c)}});
@@ -2791,7 +2814,7 @@ window.BASEMAP=(function(){
         'line-width':['interpolate',['linear'],['zoom'],7,['*',['get','w'],.55],10,['*',['get','w'],.9],13,['*',['get','w'],1.3]]}},
       {id:'rivres',type:'line',source:'r',filter:['==',['get','r'],1],paint:{'line-color':k.river,'line-opacity':.7,'line-dasharray':[2,2],
         'line-width':['interpolate',['linear'],['zoom'],7,['*',['get','w'],.4],10,['*',['get','w'],.6],13,['*',['get','w'],.9]]}},
-      {id:'state',type:'line',source:'s',paint:{'line-color':k.ink,'line-opacity':.7,'line-width':2.4}}]}}
+      {id:'state',type:'line',source:'s',paint:{'line-color':k.ink,'line-opacity':.85,'line-width':2.8}}]}}
   /* present-day county lines only with the County boundaries (present-day) layer on (off by default; Michelle, 2 Dec 2026):
      the county lines shown otherwise are those of 1830 (County lines 1830 layer, drawn over the base) */
   function ctyFilter(){return ctyAll?['has','id']:['==',['get','id'],'__none__']}
@@ -2852,13 +2875,14 @@ const REGION2=(function(){
     R2G.lk.forEach(l=>e2('path',{d:l.r.map(r=>pth(r)+'Z').join(''),class:'r2-lake'},g));
     /* lines about 1830 (frontend/region2-lines.js, tools/region2_lines.py): town and township lines dotted, county lines
        dashed, both in the township colour; names of the 1830 towns and townships appear only when zoomed well in */
-    if(typeof R2L!=='undefined'){const h=e2('g',{class:'r2-1830'},g);
+    /* with the County lines 1830 layer, as in the first region (Phase 2, 3 Dec 2026); town lines show from 250% */
+    if(typeof R2L!=='undefined'){const h=e2('g',{class:'r2-1830'},g),c30=typeof showC30==='undefined'||showC30;
       R2L.t.forEach(p=>e2('path',{d:pth(p),class:'r2-tl'},h));
       /* county lines that changed after 1830 (C1830.x: Bradford's southern line, 1831; the lines in Seneca Lake, 1946) are
          replaced by the Newberry Atlas's 1830 line, documented and drawn approximately (Michelle's decision C, 1 Dec 2026) */
       const X=typeof C1830!=='undefined'?new Set(C1830.x):new Set();
-      R2L.c.forEach((p,i)=>X.has(i)||e2('path',{d:pth(p),class:'r2-cl'},h));
-      if(typeof C1830!=='undefined')C1830.l.forEach(l=>{if(l.r2)e2('path',{d:pth(l.p),class:'r2-cl r2-cla'},h)})}
+      if(c30)R2L.c.forEach((p,i)=>X.has(i)||e2('path',{d:pth(p),class:'r2-cl'},h));
+      if(c30&&typeof C1830!=='undefined')C1830.l.forEach(l=>{if(l.r2)e2('path',{d:pth(l.p),class:'r2-cl r2-cla'},h)})}
     R2G.rv.forEach(r=>r.p.forEach(p=>e2('path',{d:pth(p),class:'r2-riv r2-w'+r.w},g)));
     R2G.sl.forEach(p=>e2('path',{d:pth(p),class:'r2-state'},g));
     /* river and lake names appear once the map is zoomed in, where there is room for them */
@@ -2866,10 +2890,7 @@ const REGION2=(function(){
     R2G.rv.forEach(r=>{if(!r.la||r.w<2)return;const[x,y]=P2(r.la[0],r.la[1]),a=P2(r.la[2],r.la[3]),b=P2(r.la[4],r.la[5]);
       let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;lab(x,y,'r2-rivl',r.n,nm,ang)});
     R2G.lk.forEach(l=>{if(l.a<.004)return;const[x,y]=P2(l.l[0],l.l[1]);lab(x,y,'r2-lakel',l.n,nm)});
-    /* 1830 county names in the township colour, just below where the present-day names (grey) sit */
-    if(typeof R2L!=='undefined'&&R2L.k){const kn=e2('g',{class:'r2-knames'},g);R2L.k.forEach(([a,b,t])=>{const[x,y]=P2(a,b);
-      const q=lab(x,y,'r2-kn',null,kn),tx=e2('text',{x:0,y:19,'text-anchor':'middle'},q);tx.textContent=t.replace(/ Co\.$/,'').toUpperCase();
-      const ti=e2('title',{},q);ti.textContent=t.replace(' Co.',' County')+' about 1830'})}
+    /* 1830 county names: placed with the first region's 1830 names, by the same rules (C30N in app.js) */
     if(typeof R2L!=='undefined'){const tn=e2('g',{class:'r2-tnames'},g);R2L.n.forEach(([a,b,t,c])=>{const[x,y]=P2(a,b);
       const q=lab(x,y,'r2-tn',t,tn);const ti=e2('title',{},q);ti.textContent=t+', '+c.replace(/ \((PA|NY)\)$/,'')+' County, about 1830'})}
     [[42.06,-77.42,'NEW YORK'],[41.94,-77.42,'PENNSYLVANIA']].forEach(([a,b,t])=>{const[x,y]=P2(a,b);lab(x,y,'r2-st',t,g)});
@@ -2919,8 +2940,10 @@ const REGION2=(function(){
     if(ttl)ttl.textContent=two?T2.t:T1.t;if(sub)sub.textContent=two?T2.s:T1.s;
     try{const q=new URLSearchParams(location.search);if(two)q.set('region','susq');else q.delete('region');const s=q.toString();
       history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}}
-  window.onMapView=v=>{const[lat,lon]=unproj(v[0]+v[2]/2,v[1]+v[3]/2),z2=(P2(F.lat[0],F.lon[1])[0]-P2(F.lat[0],F.lon[0])[0])/v[2];
-    svg.classList.toggle('r2-near',z2>=1.6);svg.classList.toggle('r2-wide',z2<.7);svg.classList.toggle('r2-far',z2>=2.4);
+  /* one zoom scale for both regions (Phase 2, 3 Dec 2026): the switches use the zoom % shown beside the map, as in the
+     first region. River and lake names from 95%; town names with the town lines from 250% (ztw, app.js) */
+  window.onMapView=(v,base)=>{const[lat,lon]=unproj(v[0]+v[2]/2,v[1]+v[3]/2),pct=base?base[2]/v[2]:1;
+    svg.classList.toggle('r2-near',pct>=.95);svg.classList.toggle('r2-wide',pct<.44);
     mark(lat>F.lat[0]+.15&&lon<F.lon[1]+.15?'susq':'nj')};
   function go(r,anim){if(typeof Z==='undefined'||!Z)return;
     if(r==='susq'){if(typeof tfCur!=='undefined'&&tfCur){const c=document.getElementById('tfclose');if(c)c.click()}Z.goBox(F.lat,F.lon,anim?520:0)}

@@ -167,7 +167,7 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
 #map text.rivlabel.ramlab{fill:var(--ram-riv)}
 
 /* County lines 1830 layer (Newberry Atlas; how each line was drawn: p, d solid dashes; a dash-dot = drawn approximately) */
-#map .c30{fill:none;stroke:var(--hist);stroke-width:2.8px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#map .c30{fill:none;stroke:var(--hist);stroke-width:2.2px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #map .c30-a{stroke-dasharray:12 3 2 3}
 #map g.c30n{opacity:1}
 #map .c30lab{transform-box:view-box;transform-origin:0 0}
@@ -545,7 +545,13 @@ h2,#filters h2.fh,details.ref>summary,#tfout h3,#pop h3,.ht th.twh{font-family:v
 /* thin outline behind every map label; second lines (dates, later changes) smaller (decisions 4 and 5 = A, 2 Dec 2026) */
 #map tspan.lsub{font-size:.78em;font-weight:500;letter-spacing:.04em}
 #map tspan.ltw{font-size:.82em;font-weight:500}
-#map.zov text.ohide{display:none}
+#map.zov text.ohide,#map .r2 text.ohide{display:none}
+/* one label per feature (Phase 2, 3 Dec 2026): a present-day county name that is the same as the 1830 name shown there */
+#map text.nmdup{display:none}
+/* with the base map, it draws the state lines (solid, darkest): the overview's and second region's own copies are not drawn */
+#map.hasbase .ovw .ov-state,#map.hasbase .r2 .r2-state{display:none}
+/* township lines: one fine, subdued style in both regions */
+#map g.twx path{vector-effect:non-scaling-stroke;stroke-width:1.2px}
 #map path.twa-n{pointer-events:visibleStroke}
 #map text:not(.lk):not(.tfc){pointer-events:none}
 #map g.mk text,#map g.tm text{stroke:none}
@@ -834,7 +840,7 @@ button.vdb::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,4
 #map .ovw .ov-ours{fill:var(--ov-land);cursor:pointer}
 #map .ovw .ov-ours:hover{fill:color-mix(in srgb,var(--accent) 12%,var(--ov-land))}
 #map .ovw g.ov-off{opacity:.75}
-#map .ovw .ov-state{fill:none;stroke:var(--ink);stroke-opacity:.6;stroke-width:calc(1.6px * var(--ok,1));stroke-dasharray:calc(9px * var(--ok,1)) calc(4px * var(--ok,1));stroke-linejoin:round}
+#map .ovw .ov-state{fill:none;stroke:var(--ink);stroke-opacity:.85;stroke-width:calc(2.8px * var(--ok,1));stroke-linejoin:round}
 #map .ovw .ov-riv{fill:none;stroke:var(--ov-river);stroke-linecap:round;stroke-linejoin:round}
 #map .ovw .ov-rivl{font:italic 400 calc(12px * var(--ok,1)) var(--f-serif);fill:color-mix(in srgb,var(--river) 80%,var(--ink));paint-order:stroke;stroke:var(--ov-water);stroke-width:calc(3px * var(--ok,1))}
 #map .ovw .ov-rivl-land{stroke:var(--ov-land)}#map .ovw .ov-rivl-sub{font-size:calc(10.5px * var(--ok,1))}
@@ -846,8 +852,8 @@ button.vdb::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,4
 #map .ovw .ov-nt,#map .ovw .ov-pn{font:700 calc(11px * var(--ok,1)) var(--f-sans);fill:#fff;stroke:none;pointer-events:none}
 #map .ovw .ov-pn{fill:var(--accent)}
 #map .ovw .ov-pill{fill:var(--ov-pill);stroke:var(--ink);stroke-opacity:.7;stroke-width:calc(1px * var(--ok,1))}
-#map .ovw .ov-pt{font:600 calc(12.5px * var(--ok,1)) var(--f-serif);fill:var(--ink)}
-#map .ovw .ov-ps{font:400 calc(11px * var(--ok,1)) var(--f-serif);fill:var(--sub-ink)}
+#map .ovw .ov-pt{font:600 calc(11.5px * var(--ok,1)) var(--f-serif);fill:var(--ink)}
+#map .ovw .ov-ps{font:400 calc(10px * var(--ok,1)) var(--f-serif);fill:var(--sub-ink)}
 #map .ovw .ov-lead{stroke:var(--ink);stroke-opacity:.7;stroke-width:calc(1px * var(--ok,1))}
 #map .ovw .ov-dot{fill:var(--ink)}
 #map .ovw g.ov-cty:hover .ov-pill,#map .ovw g.ov-cty:focus-visible .ov-pill,#map .ovw g.ov-cty:focus-visible .ov-n{stroke:var(--accent);stroke-width:calc(2.5px * var(--ok,1));stroke-opacity:1}
@@ -1182,25 +1188,24 @@ body[data-region="susq"] #mapsec .r2src{display:block}
 #map .r2 .r2-lake{fill:var(--ov-water);stroke:var(--ov-river);stroke-width:.8px;vector-effect:non-scaling-stroke}
 #map .r2 .r2-riv{fill:none;stroke:var(--ov-river);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
 #map .r2 .r2-w3{stroke-width:3.2px}#map .r2 .r2-w2{stroke-width:2.1px}#map .r2 .r2-w1{stroke-width:1.2px}
-#map .r2 .r2-state{fill:none;stroke:var(--ink);stroke-opacity:.7;stroke-width:2.4px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+#map .r2 .r2-state{fill:none;stroke:var(--ink);stroke-opacity:.85;stroke-width:2.8px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
 #map .r2 .r2-lab{transform-box:view-box;transform-origin:0 0}
 #map .r2 text{paint-order:stroke;stroke-linejoin:round}
-#map .r2 .r2-tl{fill:none;stroke:var(--twp);stroke-width:1.2px;stroke-opacity:.8;stroke-dasharray:1 3.5;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
+#map .r2 .r2-tl{fill:none;stroke:var(--bound);stroke-width:1.2px;stroke-opacity:.55;stroke-dasharray:1 4;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
 #map .r2 .r2-cl.r2-cla{stroke-dasharray:12 3 2 3}
-#map .r2 .r2-cl{fill:none;stroke:var(--hist);stroke-width:2.8px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
-#map .r2 .r2-kn text{font:700 13px var(--f-serif);letter-spacing:.1em;fill:var(--hist);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;pointer-events:none}
+#map .r2 .r2-cl{fill:none;stroke:var(--hist);stroke-width:2.2px;stroke-dasharray:8 4;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+#map .r2 .r2-kn-unused text{font:700 13px var(--f-serif);letter-spacing:.1em;fill:var(--hist);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;pointer-events:none}
 #map .r2 .r2-tnames{display:none}
-#map.r2-far .r2-knames{display:none}
-#map.r2-far .r2-tnames{display:inline}
-#map .r2 .r2-tn text{font:italic 500 11.5px var(--f-serif);fill:var(--twp);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke}
+#map.ztw .r2-tnames{display:inline}
+#map .r2 .r2-tn text{font:600 12.5px var(--f-sans);fill:var(--ink);stroke:var(--paper);stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
 #map .r2 .r2-names{display:none}
 #map.r2-near .r2-names{display:inline}
-#map .r2 .r2-rivl text{font:italic 400 12px var(--f-serif);fill:color-mix(in srgb,var(--river) 80%,var(--ink));stroke:var(--ov-land);stroke-width:3px;pointer-events:none}
-#map .r2 .r2-lakel text{font:italic 400 12px var(--f-serif);fill:color-mix(in srgb,var(--river) 80%,var(--ink));stroke:var(--ov-water);stroke-width:3px;pointer-events:none}
+#map .r2 .r2-rivl text{font:italic 500 11px var(--f-display);fill:var(--sub-ink);stroke:var(--paper);stroke-width:3px;pointer-events:none}
+#map .r2 .r2-lakel text{font:italic 500 11px var(--f-display);fill:var(--sub-ink);stroke:var(--ov-water);stroke-width:3px;pointer-events:none}
 #map .r2 .r2-st text{font:600 13px var(--f-serif);letter-spacing:.18em;fill:var(--ink);opacity:.62;stroke:none;pointer-events:none}
 #map .r2 .r2-other text{font:400 12.5px var(--f-serif);fill:var(--muted);stroke:var(--ov-other);stroke-width:3px;pointer-events:none}
 #map .r2 g.r2-cty{cursor:pointer}
-#map .r2 .r2-cn{font:600 15px var(--f-serif);fill:color-mix(in srgb,var(--ink) 62%,var(--ov-land));stroke:var(--ov-land);stroke-width:3px}
+#map .r2 .r2-cn{font:600 14px var(--f-serif);fill:color-mix(in srgb,var(--ink) 62%,var(--ov-land));stroke:var(--ov-land);stroke-width:3px}
 #map .r2 g.r2-cty:hover .r2-cn,#map .r2 g.r2-cty:focus-visible .r2-cn{fill:var(--accent);text-decoration:underline}
 #map .r2 g.r2-cty:focus-visible{outline:none}
 #map .r2 g.r2-cty:focus-visible .r2-cn{stroke:var(--ov-land);stroke-width:4px}
