@@ -126,7 +126,7 @@ const isMisc=i=>/associators list|Rockaway church member|baptiz|marry at|m\. Pen
 let bmdOn=true;const isBMD=i=>/baptiz|marry|m\. Penelope|m\. Mary Bastedo|marriage index/.test(plain(i));
 /* data: served by /data.js */const bgOf=x=>/marry|\bm\. |marriage index/.test(plain(x))?'Marriages':'Births and baptisms';
 const itemsOf=r=>r.items.filter(i=>(ratOn||!isRatItem(i))&&(courtOn||!isCourt(i))&&((isBMD(i)?bmdOn:miscOn)||!isMisc(i))&&(landOn||isRatItem(i)||isCourt(i)||isMisc(i)));
-const ratRows=()=>RATS.filter(r=>(r[1]===0||(r[1]<=y1&&(r[4]||r[1])>=y0))&&ratTwOn(r[5])).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]);
+const ratRows=()=>RATS.filter(r=>((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0))&&ratTwOn(r[5])).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]);
 const isTL=r=>/tax list/i.test(r[2]);const ratKind=r=>isTL(r)?'<span class="kd tl">tax list</span>':'<span class="kd">ratable</span>';
 function renderRatList(){const rows=ratRows();document.getElementById('ratdet').hidden=!ratOn;
   const tws=RTO.filter(k=>rows.some(r=>r[5]===k));
@@ -168,7 +168,7 @@ const SWINE='NJ Supreme Court No. 29971, Parker v. Simon Kent (1766–1770): the
 let cenOn=true,milOn=true;
 /* TLR entries arrive as the page shows them: the server normalized their types and citations
    once, when they were stored (oft-domain records::normalize_tlr). */
-const tlVis=r=>(r[6]===0||(r[6]>=y0&&r[6]<=y1))&&(r[12]?ratTwOn(r[12]):cActive(r[13]));
+const tlVis=r=>((showUnd&&r[6]===0)||(r[6]>=y0&&r[6]<=y1))&&(r[12]?ratTwOn(r[12]):cActive(r[13]));
 const tlTag=r=>r[4]?'township only':'county only';
 const tlRow=r=>`<tr><td class="y">${tipEsc(r[5])}</td><td>${tipEsc(r[7]+' '+r[8])}</td><td>${tipEsc([r[4],r[3]].filter(Boolean).join(', '))} <span class="kd tl">${tlTag(r)}</span></td><td>${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''}</td><td class="b">${tipEsc(r[11])||(r[10]?'':'—')}${r[10]?(r[11]?' &middot; ':'')+'<a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}</td></tr>`;
 const tlTable=rs=>`<div class="tlw"><table class="ht tl"><thead><tr><th>Date</th><th>Name as written</th><th>Place</th><th>Record and note</th><th>Source</th></tr></thead><tbody>${rs.map(tlRow).join('')}</tbody></table></div>`;
@@ -204,6 +204,8 @@ function renderCM(){
 /* data: served by /data.js */
 const svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
 const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+/* showUnd: records without a year are shown whatever years are chosen (Record years > Include undated records; Michelle, 2 Dec 2026) */
+let showUnd=true;
 let view='all',y0=1000,y1=2100,showLbl=true,showTwp=true,showRds=false,showJL=false,showWJ=false,showTer=true,showRam=true,showCty=false,showC30=true,sel=null,layer='all',grpSet=new Set(),P;
 /* data: served by /data.js */
 /* data: served by /data.js */
@@ -412,7 +414,7 @@ function buildTwpList(){
 
 function rows(id){return D.filter(d=>d[0]===id&&d[1]>=y0&&d[1]<=y1&&landOn&&landVis(id))}
 const yrsOf=t=>[...t.replace(/<[^>]+>/g,' ').matchAll(/\b(1[78]\d\d)\b/g)].map(m=>+m[1]);
-const inYr=t=>{const ys=yrsOf(t);return !ys.length||ys.some(y=>y>=y0&&y<=y1)};
+const inYr=t=>{const ys=yrsOf(t);return (showUnd&&!ys.length)||ys.some(y=>y>=y0&&y<=y1)};
 function mShow(r){const dated=itemsOf(r).filter(i=>yrsOf(i).length);
   return (!grpSet.size||grpSet.has(r.g))&&(!dated.length||dated.some(inYr))&&landVis('m:'+r.k)&&(PMAP['m:'+r.k]||cActive('Morris'))&&itemsOf(r).length>0}
 
@@ -765,6 +767,7 @@ const seg=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.oncl
   document.querySelectorAll('#'+id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)});
 
 const r0=document.getElementById('y0'),r1=document.getElementById('y1');
+{const u=document.getElementById('yund');if(u)u.onchange=e=>{showUnd=e.target.checked;all();if(window.SHELL&&SHELL.refresh)try{SHELL.refresh()}catch(_){}}}
 function yrs(){y0=Math.min(+r0.value,+r1.value);y1=Math.max(+r0.value,+r1.value);
   document.getElementById('o0').textContent=y0;document.getElementById('o1').textContent=y1;if(window.yrSync)yrSync();all()}
 r0.oninput=r1.oninput=yrs;
@@ -1255,13 +1258,13 @@ document.getElementById('resgrp').addEventListener('click',e=>{const m=e.target.
 /* data: served by /data.js */
 const TFK=Object.keys(TF);let tfCur='';
 const tfLL=k=>{const t=TF[k];if(t.off)return null;if(t.ll)return t.ll;const w=t.lab&&TWPL.find(x=>x[2]===t.lab);if(w)return[w[0],w[1]];if(t.tg&&TGP[t.tg[0]])return[TGP[t.tg[0]][1],TGP[t.tg[0]][2]];const rs=R.filter(r=>(t.pl||'').includes(r.k));return rs.length?[rs.reduce((a,r)=>a+r.lat,0)/rs.length,rs.reduce((a,r)=>a+r.lon,0)/rs.length]:null};
-const tfYr=y=>y===0||(y>=y0&&y<=y1);
+const tfYr=y=>(showUnd&&y===0)||(y>=y0&&y<=y1);
 function tfData(k,allYears){const t=TF[k],o={deeds:[],rat:[],cen:[],mil:[],court:[],bmd:[],misc:[]};const yr=allYears?(()=>true):tfYr;
   const ids=(t.tg||[]).flatMap(g=>TG[g].ids);
   D.forEach(d=>{if(ids.includes(d[0])&&yr(d[1]))o.deeds.push([d[1],`<b>${d[1]}</b>, ${tipEsc(d[2])}: ${tipEsc(d[3])}${d[4]?' ('+tipEsc(d[4])+' ac)':''} <span class="im">${tipEsc(PL[d[0]][0])}</span>`])});
   R.forEach(r=>{if(!(t.pl||'').includes(r.k))return;r.items.forEach(i=>{if(!allYears&&!inYr(i))return;const c=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds';
     o[c].push([yrsOf(i)[0]||0,`<b>Place ${r.k}</b> (${r.t}): ${i}`])})});
-  RATS.forEach(r=>{if((t.rat||[]).includes(r[5])&&(allYears||r[1]===0||(r[1]<=y1&&(r[4]||r[1])>=y0)))o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`])});
+  RATS.forEach(r=>{if((t.rat||[]).includes(r[5])&&(allYears||(showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`])});
   TLR.forEach(r=>{if(!((t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;if(!yr(r[6]))return;
     (o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}`])});
   Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
@@ -1343,7 +1346,7 @@ function tfGo(k,zoom){tfCur=k||'';
        original entry is shown as written; no name is inferred from it. */
     TLR.forEach((r,ix)=>{if(r[13]!==c||tfHas(r)||!tfYr(r[6]))return;(o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}${r[4]?' ('+tipEsc(r[4])+')':''}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}`,sids().T[ix],
       {nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),ds:tipEsc(r[9]||r[2]||''),dt:tipEsc(r[5]||''),ct:tipEsc(r[11]||''),ur:r[10]||'',pl:tipEsc(r[4]||'')}])});
-    RATS.forEach((r,ix)=>{if(((c==='Essex'&&r[5]==='essexnos')||ratCty(r[5])===c)&&(r[1]===0||(r[1]<=y1&&(r[4]||r[1])>=y0))){const tw=r[5]==='essexnos'?'':ratTwN(r[5]);o.rat.push([r[1],`<b>${r[1]||'n.d.'}</b> ${tipEsc(r[0])}${tw?' ('+tipEsc(tw)+')':''}: ${r[2]}`,sids().A[ix],
+    RATS.forEach((r,ix)=>{if(((c==='Essex'&&r[5]==='essexnos')||ratCty(r[5])===c)&&((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0))){const tw=r[5]==='essexnos'?'':ratTwN(r[5]);o.rat.push([r[1],`<b>${r[1]||'n.d.'}</b> ${tipEsc(r[0])}${tw?' ('+tipEsc(tw)+')':''}: ${r[2]}`,sids().A[ix],
       {nm:tipEsc(r[0]),ti:'',ds:r[2]||'',dt:String(r[1]||'n.d.'),ct:'',ur:'',pl:tipEsc(tw)}])}});
     D.forEach((x,ix)=>{if(D_CTY[x[0]]!==c||PMAP[x[0]]||!tfYr(x[1]))return;const p=PL[x[0]]||[];
       o.deeds.push([x[1],`<b>${x[1]}</b> ${tipEsc(p[0]||'')}: ${tipEsc(x[3])}${x[4]?' ('+tipEsc(x[4])+' ac)':''} <span class="im">${tipEsc(x[2])}</span>`,sids().D[ix],
@@ -1495,7 +1498,7 @@ const coll=m=>{
   /* tax lists, census, military, court, B/M/D and miscellaneous rows for the old townships that lie in this one */
   const ks=TFKEYS_OF(m),seenT=new Set(),seenR=new Set();
   ks.forEach(k=>{const t=TF[k];
-    RATS.forEach((r,ix)=>{if(!(t.rat||[]).includes(r[5])||seenR.has(ix)||!on('rat'))return;if(!(r[1]===0||(r[1]<=y1&&(r[4]||r[1])>=y0)))return;seenR.add(ix);
+    RATS.forEach((r,ix)=>{if(!(t.rat||[]).includes(r[5])||seenR.has(ix)||!on('rat'))return;if(!((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))return;seenR.add(ix);
       rows.push({k:'A'+ix,id:sids().A[ix],sh:true,tf:k,tw:t.n,n:r[1],y:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),q:'rat',c:r[2],d:tipEsc(r[0])+(r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''),nm:tipEsc(r[0]),en:'',ti:'',ds:r[2],ct:r[3]?tipEsc(r[3]):'',ur:'',dt:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),p:tipEsc(t.n)+'<span class="bs">township only</span>'})});
     TLR.forEach((r,ix)=>{if(seenT.has(ix))return;if(!((t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;
       const q=TFLAB[r[0]]?r[0]:'misc';if(!on(q)||!tfYr(r[6]))return;seenT.add(ix);
@@ -2712,7 +2715,7 @@ const sumLoc=()=>{const c=$('#mapsec .selareas .sa-chips');const t=(c&&c.textCon
 const lyr=layers.querySelector('.flist');
 /* Map options in three groups (Correction and Refinement Plan, Phase 3, 3 Dec 2026). The same checkboxes are moved, not
    copied, so their handlers, defaults and the layer count stay as they were */
-{const G=[['Political boundaries',['c30l','ctyl','twpl']],['Geographic features',['ter','ram']],['Historical features',['rds','jl','wjs','pnames']]];
+{const G=[['Political Boundaries',['c30l','twpl','ctyl']],['Geographic Features',['ter','ram','rds']],['Historical Features',['jl','wjs','pnames']]];
   const lab=id=>{const i=lyr.querySelector('#'+id);return i&&i.closest('label')};const used=new Set();
   const groups=G.map(([t,ids])=>{const f=el('fieldset',{class:'fp-lgrp'},el('legend',{},t));ids.forEach(id=>{const l=lab(id);if(l){f.append(l);used.add(id)}});return f});
   const rest=[...lyr.querySelectorAll('label')];
@@ -2729,7 +2732,7 @@ col.append(el('h2',{class:'fp-colh'},'Explore the records'),el('p',{class:'fp-co
   step(1,'Location',[el('div',{class:'fp-goto'},el('p',{class:'fp-sub'},'Go to a place'),lb),el('p',{class:'fp-sub'},'Places to include'),selarea],sumLoc),
   step(2,'Record years',styears,sumYears),
   step(3,'Record types',sttypes,sumTypes),
-  step(4,'Map options',[el('p',{class:'fp-sub'},'Map layers'),lyr,legd],sumLyr),
+  step(4,'Map Layers',[lyr,legd],sumLyr),
   np,quick);
 layers.remove();
 mapsec.querySelector('.maphead').remove();mapsec.querySelector('.msh')?.remove();
