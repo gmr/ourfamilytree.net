@@ -2766,16 +2766,16 @@ const lyr=layers.querySelector('.flist');
   lyr.replaceChildren(...groups);if(rest.length)groups[groups.length-1].append(...rest)}
 const sumLyr=()=>{const on=[...lyr.querySelectorAll('input[type=checkbox]')].filter(i=>i.checked);return on.length===0?'No layers':on.length===1?on[0].closest('label').textContent.trim():`${on.length} layers`};
 const sums=[];const refresh=()=>sums.forEach(f=>f());
-const step=(n,label,body,fn)=>{const d=el('details',{class:'fp-step'});const s=el('summary',{},el('span',{class:'fp-n','aria-hidden':'true'},String(n)),el('span',{class:'fp-lab'},label),el('span',{class:'fp-val'},''));
-  const b=el('div',{class:'fp-body'});b.append(...[].concat(body));d.append(s,b);sums.push(()=>{s.querySelector('.fp-val').textContent=fn()});return d};
+const step=(n,label,body,fn)=>{const d=el('details',{class:'fp-step'});const s=el('summary',{},el('span',{class:'fp-n','aria-hidden':'true'},String(n)),el('span',{class:'fp-lab'},label));/* plain headings, no summary text (Phase 3, 3 Dec) */
+  const b=el('div',{class:'fp-body'});b.append(...[].concat(body));d.append(s,b);return d};
 sttypes.open=true;sttypes.querySelector('summary').hidden=true;
 const lb=loc.querySelector('.tfbar');
 legd.querySelector('summary').textContent='Map legend and marker key';
 const col=el('aside',{class:'fp-col','aria-label':'Choose what the map shows'});
 col.append(el('h2',{class:'fp-colh'},'Explore the records'),el('p',{class:'fp-colp'},'Click a county on the map, or narrow what it shows here.'),
   step(1,'Location',[el('div',{class:'fp-goto'},el('p',{class:'fp-sub'},'Go to a place'),lb),el('p',{class:'fp-sub'},'Places to include'),selarea],sumLoc),
-  step(2,'Record years',styears,sumYears),
-  step(3,'Record types',sttypes,sumTypes),
+  step(2,'Record Years',styears,sumYears),
+  step(3,'Record Types',sttypes,sumTypes),
   step(4,'Map Layers',[lyr,legd],sumLyr),
   np,quick);
 layers.remove();
