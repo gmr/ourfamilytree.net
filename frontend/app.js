@@ -450,7 +450,7 @@ function drawC1830(){if(typeof C1830==='undefined')return;const g=el('g',{class:
 function drawTwx(){if(typeof TWX==='undefined')return;const g=el('g',{class:'twx','pointer-events':'none'});
   TWX.l.forEach(([p])=>el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.3,'stroke-dasharray':'1 4','stroke-linecap':'round','stroke-opacity':G_BOUND_O},g));
   /* a 4th element is a change after 1830 (Snyder), named when the reader points at the line */
-  (TWX.a||[]).forEach(([p,ab,,note])=>{const e=el('path',{d:path(p),fill:'none',stroke:'var(--bound)','stroke-width':1.3,'stroke-dasharray':'6 4','stroke-linecap':'butt','stroke-opacity':G_BOUND_O},g);
+  (TWX.a||[]).forEach(([p,ab,,note])=>{const e=el('path',{d:path(p),class:'twa',fill:'none',stroke:'var(--bound)','stroke-width':1.3,'stroke-dasharray':'6 4','stroke-linecap':'butt','stroke-opacity':G_BOUND_O},g);
     if(note){e.classList.add('twa-n');el('title',{},e).textContent=ab.join('–')+' line, c. 1830, drawn approximately (Snyder). Changed later: '+note}});
   TWX.t.forEach(([a,b,t,k])=>{const[x,y]=P(a,b);const e=txt(x,y,t,'twplabel'+(showWJ&&inPoly(a,b,WJPOLY)?' wj':''),'middle');if(k)e.dataset.tk=k;g.appendChild(e)});
   (TWX.c||[]).forEach(([a,b,t])=>{const[x,y]=P(a,b);g.appendChild(cLab(txt(x,y,t,'cntylabel','middle'),t))})}
@@ -911,12 +911,18 @@ const Z=(()=>{
   svg.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
   /* double-click zooms in at the pointer; not on a marker (that opens it) or on an overview county (one click already zooms there) */
   svg.addEventListener('dblclick',e=>{if(performance.now()-autoAt<800||e.target.closest&&(e.target.closest('g.mk')||e.target.closest('.ovw [data-c]')))return;e.preventDefault();atScreen(2,e.clientX,e.clientY,true,240)});
-  document.getElementById('zin').onclick=()=>at(1.5,...mid(),true,240);
-  document.getElementById('zout').onclick=()=>at(1/1.5,...mid(),true,240);
+  /* + and − (buttons and keys) step through one fixed set of zoom levels, the same in both regions, so every
+     region shows the same percentages and 250% (township lines and names) can be chosen (Michelle, 2 Dec 2026) */
+  const ZLADDER=[25,33,50,67,100,150,200,225,250,300,400,500,600,800,1000,1200,1500];
+  function zstep(up){const cur=base[2]/(vb||base)[2]*100;
+    const nx=up?ZLADDER.find(z=>z>cur*1.1):[...ZLADDER].reverse().find(z=>z<cur/1.1);
+    if(nx)at(nx/cur,...mid(),true,240)}
+  document.getElementById('zin').onclick=()=>zstep(true);
+  document.getElementById('zout').onclick=()=>zstep(false);
   document.getElementById('zreset').onclick=()=>{vb=null;animateTo(base,280)};
   document.getElementById('pl').onclick=()=>nudge(-.25,0);document.getElementById('pr').onclick=()=>nudge(.25,0);
   document.getElementById('pu').onclick=()=>nudge(0,-.25);document.getElementById('pd').onclick=()=>nudge(0,.25);
-  svg.tabIndex=0;svg.addEventListener('keydown',e=>{const m={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];if(m){e.preventDefault();nudge(...m)}else if(e.key==='+'||e.key==='='){at(1.5,...mid(),true,240)}else if(e.key==='-'){at(1/1.5,...mid(),true,240)}});
+  svg.tabIndex=0;svg.addEventListener('keydown',e=>{const m={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];if(m){e.preventDefault();nudge(...m)}else if(e.key==='+'||e.key==='='){zstep(true)}else if(e.key==='-'){zstep(false)}});
   const wb=document.getElementById('zwide');
   /* the map is full width unless a township or county is picked (then its records open beside the map, as before); the button overrides */
   let wideUser=null,lastTf=null;
@@ -2222,6 +2228,9 @@ const OVW=(function(){
     const zv=svg.classList.contains('zov'),vis=c=>zv?c.matches('g.ovw,g.r2,g.ram,g.c1830'):!c.matches('g.ovw');
     /* the names to place: first region (Newberry) and second region (R2L.k, "Cayuga Co."), as [lat, lon, name, source] */
     const NAMES=on30?[...(typeof R2L!=='undefined'&&R2L.k?R2L.k.map(([a,b,t])=>[a,b,t.replace(/ Co\.$/,''),'r2']):[]),...C1830.m.map(([a,b,n])=>[a,b,n,'n'])]:[];
+    /* two different counties with one name (Tioga, Wayne, Delaware: Pa. and N.Y.; Middlesex: N.J. and Conn.) are told apart by state */
+    {const st=(a,b)=>a<41.36&&b>-75.2&&b<-73.9?'N.J.':(b>-73.75&&a>40.95&&a<42.06?'Conn.':(a<42&&b<-74.7?'Pa.':'N.Y.'));
+      const c={};NAMES.forEach(k=>{c[k[2]]=(c[k[2]]||0)+1});NAMES.forEach(k=>{if(c[k[2]]>1)k[4]=st(k[0],k[1])})}
     /* a present-day name that is the same as a nearby 1830 name is held back while the 1830 names are placed */
     const ctm=svg.getScreenCTM(),inv=ctm&&ctm.inverse(),held=[];
     if(inv&&NAMES.length)svg.querySelectorAll(NOWNM).forEach(t=>{const nm=t.textContent.replace(/, Pa\.$/,'').trim().toUpperCase();if(!nm)return;
@@ -2247,9 +2256,9 @@ const OVW=(function(){
       if(!tr)t.setAttribute('y',t.dataset.oy);t.classList.add('ohide')};
     if(zv)low.filter(t=>t.classList.contains('ramz')).forEach(fit);
     const placedK=new Set();
-    NAMES.forEach(K=>{const[a,b,n,src]=K;const N=n.toUpperCase();if(shown.some(t=>t===N||t.startsWith(N+' CO')))return;
+    NAMES.forEach(K=>{const[a,b,n,src]=K;const N=n.toUpperCase();if(shown.some(t=>t===N||t.startsWith(N+' CO')))return;const NS=K[4]?N+', '+K[4].toUpperCase():N;
       const[x,y]=P(a,b);const q=el('g',{class:'c30lab'},g);
-      const t=el('text',{x:0,y:4,'text-anchor':'middle'},q);t.textContent=N;
+      const t=el('text',{x:0,y:4,'text-anchor':'middle'},q);t.textContent=NS;
       let placed=false;for(const dy of[0,15,-15,30,-30]){q.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1)) translate(0,${dy}px)`;
         const r=t.getBoundingClientRect();if(!r.width)break;if(r.left<sr.left+2||r.right>sr.right-2||r.top<sr.top+2||r.bottom>sr.bottom-2)continue;
         if(!hit(r)){occ.push(r);placed=true;break}}

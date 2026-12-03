@@ -20,7 +20,8 @@ NEW1="const _PB=location.pathname.replace(/[^/]*\$/,'');const PAGE_OF_PATH={[_PB
 NEW2="const PATH_OF={map:_PB+'index.html',records:_PB+'records.html',names:_PB+'names.html',about:_PB+'about.html'};"
 grep -qF "$OLD1" preview/app.js && grep -qF "$OLD2" preview/app.js || { echo "page address lines not found in app.js" >&2; exit 1; }
 python3 -c "import sys;p='preview/app.js';s=open(p).read();s=s.replace(sys.argv[1],sys.argv[3]).replace(sys.argv[2],sys.argv[4]);open(p,'w').write(s)" "$OLD1" "$OLD2" "$NEW1" "$NEW2"
-BANNER='<div role="note" style="position:sticky;top:0;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>'
+VER="$(cat tools/preview_version.txt)"
+BANNER='<div role="note" style="position:sticky;top:0;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · '"$VER"' · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>'
 sed -e "s#<script src=\"data.js\"></script>#<script src=\"$DATA_URL\"></script>#" \
     -e 's#<meta charset=utf8>#<meta charset=utf8><meta name=robots content="noindex,nofollow">#' \
     -e "s|</style></head><body>|</style></head><body>$BANNER|" \
