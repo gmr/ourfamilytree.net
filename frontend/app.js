@@ -2462,7 +2462,7 @@ const SHELL=(function(){
       /* page navigation */
       const a=e.target.closest('a[href]');
       if(a&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!a.target){
-        if(a.dataset.page){e.preventDefault();go(a.dataset.page,'',true);window.scrollTo(0,0);return}
+        if(a.dataset.page){e.preventDefault();go(a.dataset.page,'',true);window.scrollTo(0,0);/* a mouse or touch click leaves no focus ring on the tab (Safari); Enter from the keyboard keeps focus */if(e.detail)a.blur();return}
         const h=a.getAttribute('href');
         if(h.length>1&&h[0]==='#'){const t=document.getElementById(decodeURIComponent(h.slice(1)));const p=pageOf(t);
           if(t&&p&&p!==page){e.preventDefault();if(p==='records')recBrowse=modeFor(t)||recBrowse;go(p,h,true);jump(h)}else if(t&&p){reveal(t)}}}
@@ -2722,17 +2722,24 @@ const lyr=layers.querySelector('.flist');
   lyr.replaceChildren(...groups);if(rest.length)groups[groups.length-1].append(...rest)}
 const sumLyr=()=>{const on=[...lyr.querySelectorAll('input[type=checkbox]')].filter(i=>i.checked);return on.length===0?'No layers':on.length===1?on[0].closest('label').textContent.trim():`${on.length} layers`};
 const sums=[];const refresh=()=>sums.forEach(f=>f());
-const step=(n,label,body,fn)=>{const d=el('details',{class:'fp-step'});const s=el('summary',{},el('span',{class:'fp-n','aria-hidden':'true'},String(n)),el('span',{class:'fp-lab'},label));/* plain headings, no summary text (Phase 3, 3 Dec) */
-  const b=el('div',{class:'fp-body'});b.append(...[].concat(body));d.append(s,b);return d};
+/* plain headings (Phase 3); a small burgundy dot when the panel's settings differ from the defaults (Phase 4, 3 Dec) */
+const step=(n,label,body,chg)=>{const d=el('details',{class:'fp-step'});const dot=el('span',{class:'fp-dot',hidden:''},el('span',{class:'vh'},' (changed from the default)'));
+  const s=el('summary',{},el('span',{class:'fp-n','aria-hidden':'true'},String(n)),el('span',{class:'fp-lab'},label,dot));
+  const b=el('div',{class:'fp-body'});b.append(...[].concat(body));d.append(s,b);sums.push(()=>{const c=!!chg();dot.hidden=!c;dot.title=c?'Changed from the default':''});return d};
+const isDef=i=>!i||i.checked===i.defaultChecked;
+const chgLoc=()=>sumLoc()!=='All locations';
+const chgYears=()=>{const y=$('#y0'),a=$('#yf0'),b=$('#yf1');return !!(y&&a&&b&&(a.value&&+a.value!==+y.min||b.value&&+b.value!==+y.max))||!isDef($('#yund'))};
+const chgTypes=()=>!TYPES.every(i=>isDef($('#'+i)));
+const chgLyr=()=>![...lyr.querySelectorAll('input[type=checkbox]')].every(isDef);
 sttypes.open=true;sttypes.querySelector('summary').hidden=true;
 const lb=loc.querySelector('.tfbar');
 legd.querySelector('summary').textContent='Map legend and marker key';
 const col=el('aside',{class:'fp-col','aria-label':'Choose what the map shows'});
 col.append(el('h2',{class:'fp-colh'},'Explore the records'),el('p',{class:'fp-colp'},'Click a county on the map, or narrow what it shows here.'),
-  step(1,'Location',[el('div',{class:'fp-goto'},el('p',{class:'fp-sub'},'Go to a place'),lb),el('p',{class:'fp-sub'},'Places to include'),selarea],sumLoc),
-  step(2,'Record Years',styears,sumYears),
-  step(3,'Record Types',sttypes,sumTypes),
-  step(4,'Map Layers',[lyr,legd],sumLyr),
+  step(1,'Location',[el('div',{class:'fp-goto'},el('p',{class:'fp-sub'},'Go to a place'),lb),el('p',{class:'fp-sub'},'Places to include'),selarea],chgLoc),
+  step(2,'Record Years',styears,chgYears),
+  step(3,'Record Types',sttypes,chgTypes),
+  step(4,'Map Layers',[lyr,legd],chgLyr),
   np,quick);
 layers.remove();
 mapsec.querySelector('.maphead').remove();mapsec.querySelector('.msh')?.remove();

@@ -182,7 +182,7 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
 :root[data-theme="dark"]{--ctynow:#c3a6e8}
 #map .cty-line{fill:none;stroke:var(--ctynow);stroke-width:1.8;stroke-dasharray:9 3 2 3;stroke-opacity:.85;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 #map text.ctynow{font:600 12px var(--f-sans);fill:var(--ctynow);letter-spacing:.04em;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
-</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 4.1 (Phase 4 interface and styling), 2 Dec 2026 · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
+</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 4.2 (Phase 4 refinements), 2 Dec 2026 · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";/* hide the page until the front-page layout script has arranged it (at most 3 s) */document.documentElement.classList.add("fp-wait");setTimeout(function(){document.documentElement.classList.remove("fp-wait")},3000);</script>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1109,6 +1109,9 @@ html.fp details.fp-step[open]{border-color:var(--m-navy);box-shadow:var(--m-shad
 html.fp details.fp-step[open]>summary{border-bottom:1px solid var(--m-rule);border-radius:var(--m-r) var(--m-r) 0 0}
 html.fp .fp-n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--m-navy);color:var(--m-num-ink);font:700 13px var(--m-sans)}
 html.fp .fp-lab{font:600 16px var(--m-serif);color:var(--m-ink)}
+html.fp .fp-dot{display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--m-burg-ink);vertical-align:2px}
+html.fp .fp-dot[hidden]{display:none}
+html.fp body .pnav a:focus:not(:focus-visible){outline:none!important;box-shadow:none}
 html.fp .fp-val{justify-self:end;font:500 13.5px var(--m-sans);color:var(--m-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 html.fp .fp-body{padding:14px 16px 16px}
 html.fp .fp-body .step{padding:0!important;border:0!important;margin:0!important}
