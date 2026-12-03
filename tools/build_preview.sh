@@ -12,7 +12,7 @@ rm -rf preview && mkdir -p preview
 cat $F/overview.js $F/basemap.js $F/townships.js $F/terrain.js $F/region2.js $F/region2-lines.js $F/counties1830.js \
     $F/app.js $F/basemap-map.js $F/region2-map.js > preview/app.js
 cp $F/vendor/maplibre-gl.js preview/maplibre-gl.js
-BANNER='<div role="note" style="position:sticky;top:0;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> &middot; Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>'
+BANNER='<div role="note" style="position:sticky;top:0;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>'
 sed -e "s#<script src=\"data.js\"></script>#<script src=\"$DATA_URL\"></script>#" \
     -e 's#<meta charset=utf8>#<meta charset=utf8><meta name=robots content="noindex,nofollow">#' \
     -e "s|</style></head><body>|</style></head><body>$BANNER|" \
