@@ -1422,10 +1422,12 @@ const RECLAB={deeds:'Land deed',rat:'Tax entry',cen:'Census entry',mil:'Military
    a preview is the source's own words, cut at a word break. The full text always remains
    in the expanded row, so the preview never stands in for the record. The type label is a
    last resort, for an entry that has no name, no title and no text to preview. */
-const stripTags=h=>String(h||'').replace(/<[^>]*>/g,' ').replace(/&[a-z]+;/g,' ').replace(/\s+/g,' ').trim();
-const preview=(h,n)=>{const t=stripTags(h);if(!t)return '';if(t.length<=n)return t;
+/* Phase 5.2: escaped characters are decoded, not dropped (an "&" in a deed's parties was lost:
+   "William S. & Lydia Ellis" showed as "William S. Lydia Ellis"); the shortened text is escaped again */
+const stripTags=h=>String(h||'').replace(/<[^>]*>/g,' ').replace(/&(amp|lt|gt|quot);/g,(_,e)=>({amp:'&',lt:'<',gt:'>',quot:'"'}[e])).replace(/&[a-z]+;/g,' ').replace(/\s+/g,' ').trim();
+const preview=(h,n)=>{const t=stripTags(h);if(!t)return '';if(t.length<=n)return tipEsc(t);
   const cut=t.slice(0,n),sp=cut.lastIndexOf(' ');
-  return (sp>n*0.55?cut.slice(0,sp):cut).replace(/[,;:.\-\s]+$/,'')+'…'};
+  return tipEsc((sp>n*0.55?cut.slice(0,sp):cut).replace(/[,;:.\-\s]+$/,''))+'…'};
 const nameCell=r=>r.nm||r.ti||preview(r.ds||r.d,64)||r.en||'—';
 /* Record ids. Each record keeps the id it was given, stored with it on the server and sent in
    RID (same shape: D, A, T, U, V lists and M by place, in list order), so editing a record never
@@ -1781,9 +1783,14 @@ all();
     box.hidden=false;/* the Name Index is its own page now, with its own Find a name box */
     const words=q.value.toLowerCase().split(/[\s,;:()"“”]+/).map(w=>w.replace(/^[.'’]+|[.'’]+$/g,'')).filter(Boolean);x.hidden=!words.length;
     const hit=t=>{t=t.toLowerCase();return words.every(w=>t.includes(w))};const af=window.__asFilter?window.__asFilter():null,act=words.length||af;
-    let shown=0,total=0;
+    const shown=new Set(),total=new Set();
     panels().forEach(p=>{
-      p.querySelectorAll('tbody tr, ul.notes > li, ul.chrono > li, .twr').forEach(r=>{const ok=(!words.length||hit(r.textContent))&&(!af||af(r));r.classList.toggle('rs-off',!ok);if(!p.hidden){total++;if(ok)shown++}});
+      /* a record row and its Details row are searched together, so a citation, place or detail
+         that is only in Details finds the record (Phase 5 fix); counts are of records, not rows */
+      p.querySelectorAll('tbody tr, ul.notes > li, ul.chrono > li, .twr').forEach(r=>{if(r.classList.contains('det'))return;
+        const d=r.classList.contains('rec')?r.nextElementSibling:null,hd=!!(d&&d.classList.contains('det'));
+        const ok=(!words.length||hit(r.textContent+' '+(hd?d.textContent:'')))&&(!af||af(r));r.classList.toggle('rs-off',!ok);if(hd)d.classList.toggle('rs-off',!ok);
+        if(ordMode==='type'?(/^p-(deeds|rat|cen|mil|court|wills|bmd|misc)$/.test(p.id)&&!!r.closest('.tylist')):!p.hidden){const k=r.dataset.rid||r;total.add(k);if(ok)shown.add(k)}});
       p.querySelectorAll('details').forEach(d=>{if(!act){d.classList.remove('rs-off');if(d.dataset.rsOpen){d.open=false;delete d.dataset.rsOpen}return}
         const rows=d.querySelectorAll('tbody tr, ul.notes > li, ul.chrono > li, .twr');if(!rows.length){d.classList.toggle('rs-off',!hit(d.querySelector('summary')?d.querySelector('summary').textContent:''));return}
         const any=[...rows].some(r=>!r.classList.contains('rs-off'));d.classList.toggle('rs-off',!any);if(any&&!d.open){d.open=true;d.dataset.rsOpen='1'}});
@@ -1812,7 +1819,7 @@ all();
       if(!m){m=document.createElement('p');m.className='rsnone';m.textContent='No matching records found.';p.appendChild(m)}
       const none=act&&![...p.querySelectorAll(ROWSEL)].some(r=>!r.classList.contains('rs-off'));
       m.hidden=!none});
-    n.textContent=!act||box.hidden?'':total?shown+' of '+total+' rows match':'no rows to search here'}finally{busy=false}}
+    n.textContent=!act||box.hidden?'':total.size?shown.size+' of '+total.size+(total.size===1?' record matches':' records match'):'no records to search here'}finally{busy=false}}
   window.rsRun=run;
   let tm=0;q.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,150)});
   q.addEventListener('keydown',e=>{if(e.key==='Escape'&&q.value){e.stopPropagation();q.value='';run()}});
@@ -2325,7 +2332,7 @@ const SHELL=(function(){
      keep the By Area (By-year) listing built, as the page always has, which is what the parity check reads. */
   function showPage(p){page=p;document.body.dataset.page=p;if(p==='records'&&ordMode!==recBrowse)setOrd(recBrowse);
     document.querySelectorAll('#pnav a').forEach(a=>{if(a.dataset.page===p)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-    document.title=TITLE[p]+' · Known Kent/Kint/Kindt Records';
+    document.title=TITLE[p]+' · Known Records for Kent/Kint';
     if(p==='map'&&typeof draw==='function')requestAnimationFrame(()=>{try{declutterSoon&&declutterSoon()}catch(e){}})}
 
   /* ---- selections in the URL ---- */
@@ -2394,7 +2401,7 @@ const SHELL=(function(){
   function boxState(ids){const n=ids.filter(m=>munOn.has(m)).length;return n===0?0:n===ids.length?2:1}
   function cb(key,st,lab){return `<input type="checkbox" data-k="${key}" aria-label="Include ${esc(lab)}"${st===2?' checked':''}${st===1?' data-mixed="1"':''}>`}
   function arrow(key,lab){const o=open.has(key);return `<button type="button" class="sa-arr" data-x="${key}" aria-expanded="${o}" aria-label="${o?'Collapse':'Expand'} ${esc(lab)}"></button>`}
-  function row(lvl,key,st,lab,goKey,n,hasKids){return `<div class="sa-row sa-${lvl}${st?' sa-on':''}">${hasKids?arrow(key,lab):'<span class="sa-sp"></span>'}${cb(key,st,lab)}<button type="button" class="sa-name" data-go="${goKey||''}"${goKey?'':' disabled'} title="${goKey?'Show '+esc(lab)+' on the map':esc(lab)}">${esc(lab)}</button><span class="sa-n">${n==null?'':n}</span></div>`}
+  function row(lvl,key,st,lab,goKey,n,hasKids){return `<div class="sa-row sa-${lvl}${st?' sa-on':''}">${hasKids?arrow(key,lab):'<span class="sa-sp"></span>'}${cb(key,st,lab)}<button type="button" class="sa-name" data-go="${goKey||''}"${goKey?'':' disabled'} title="${goKey?'Show '+esc(lab)+' on the map':esc(lab)}">${esc(lab)}</button></div>`}
   /* Step 1, Choose Location: one block per state (tick box, a plain-words status, and "Choose counties"
      opening the county → place list with its own tick boxes and counts) */
   function stStatus(st){
@@ -2404,9 +2411,10 @@ const SHELL=(function(){
     const on=names.filter(onOf);
     if(on.length===names.length&&!on.some(some))return 'All counties selected';if(!on.length)return 'No counties selected';
     return (on.length>3?on.length+' of '+names.length+' counties':on.map(c=>some(c)?c+' (some places)':c).join(', '))+' selected'}
+  /* Phase 5: one compact directory, State > County > Township: arrow (expand only), tick box (select only)
+     and name on one row; no status line, no "Choose counties" link and no counts */
   function stBlock(code,name,st,kids){const k='s:'+code,o=open.has(k);
-    return `<div class="sa-stb${st?' sa-on':''}"><label class="sa-sth">${cb(k,st,name)}<span class="sa-stn">${esc(name)}</span><span class="sa-n">${CNT[k]==null?'':CNT[k]}</span></label>`+
-      `<p class="sa-status">${esc(stStatus(code))}</p><button type="button" class="sa-arr sa-choose" data-x="${k}" aria-expanded="${o}">Choose counties</button>`+(o?'<div class="sa-kids">'+kids()+'</div>':'')+'</div>'}
+    return row('st',k,st,name,'',null,true)+(o?'<div class="sa-kids">'+kids()+'</div>':'')}
   const xRow=c=>row('co','x:'+c,XON.has(c)?2:0,c,'',CNT['c:'+c]||0,false);
   const mix=(a,b)=>a===b?a:1;
   /* a state with no records is not listed (its counties stay on the map and in the record tools) */
@@ -2415,7 +2423,7 @@ const SHELL=(function(){
     const njAll=Object.keys(MUN),xst=l=>l.length?(l.every(c=>XON.has(c))?2:l.some(c=>XON.has(c))?1:0):null;
     const njSt=XC.NJ.length?mix(boxState(njAll),xst(XC.NJ)):boxState(njAll),nySt=nyOn.size===0?0:NY.every(c=>nyOn.has(c))?2:1;
     let h=stBlock('NJ','New Jersey',njSt,()=>NJ.concat(XC.NJ).sort().map(c=>{if(!munIds(c).length)return xRow(c);const ids=munIds(c),st=boxState(ids);
-      return row('co','c:'+c,st,c,'c:'+c,CNT['c:'+c],true)+(open.has('c:'+c)?'<div class="sa-kids">'+ids.slice().sort((a,b)=>label(a).localeCompare(label(b))).map(m=>row('tw','m:'+m,munOn.has(m)?2:0,label(m),tfFor(m),CNT[m],false)).join('')+'</div>':'')}).join(''));
+      return row('co','c:'+c,st,c,'c:'+c,CNT['c:'+c],true)+(open.has('c:'+c)?'<div class="sa-kids">'+ids.slice().sort((a,b)=>label(a).localeCompare(label(b))).map((m,_,l)=>row('tw','m:'+m,munOn.has(m)?2:0,l.filter(x=>label(x)===label(m)).length>1?MUN[m].n:label(m),tfFor(m),CNT[m],false)).join('')+'</div>':'')}).join(''));
     if(hasRec('NY'))h+=stBlock('NY','New York',nySt,()=>NY.slice().sort().map(c=>row('co','n:'+c,nyOn.has(c)?2:0,c,'',CNT['c:'+c],false)).join(''));
     /* Pennsylvania and Connecticut are listed only once a record names one of their counties */
     if(XC.PA.length&&hasRec('PA'))h+=stBlock('PA','Pennsylvania',xst(XC.PA),()=>XC.PA.slice().sort().map(xRow).join(''));
@@ -2678,13 +2686,59 @@ const SHELL=(function(){
       const d=document.createElement('details');d.className='hist';const s=document.createElement('summary');s.textContent='History and sources';d.appendChild(s);
       h.before(d);const nx=h.nextElementSibling;d.appendChild(h);if(nx&&nx.matches('p.twsrc'))d.appendChild(nx)});
     L.querySelectorAll('p.shref,p.conote').forEach(p=>p.classList.add('xref'))}
+  /* ---- 5.2: the record count stays in the page for checking but is not shown; the Selected Areas row
+     goes; a compact row of record-type tick boxes drives the same type filters as the map ---- */
+  {const rc=document.getElementById('reccount');if(rc)rc.hidden=true;
+   const sa=rec.querySelector('.selareas');if(sa)sa.hidden=true}
+  const tyrow=document.createElement('div');tyrow.className='rtypes';tyrow.setAttribute('role','group');tyrow.setAttribute('aria-label','Record types to show');
+  tyrow.innerHTML='<span class="arrl">Record types</span>';
+  const TYNAME={landall:'Land',ratall:'Tax ratables and lists',cenall:'Census',milall:'Military',courtall:'Court, wills and probate',bmdall:'Births, marriages, deaths',miscall:'Miscellaneous'};
+  Object.keys(TYNAME).forEach(id=>{const src=document.getElementById(id);if(!src)return;const l=document.createElement('label');l.className='ck rty';
+    l.innerHTML=`<input type="checkbox" data-src="${id}"${src.checked?' checked':''}> ${TYNAME[id]}`;tyrow.appendChild(l)});
+  {const a=document.createElement('button');a.type='button';a.className='rtyall';a.textContent='All';tyrow.appendChild(a);
+   a.addEventListener('click',()=>{tyrow.querySelectorAll('input[data-src]').forEach(i=>{const s=document.getElementById(i.dataset.src);if(s&&!s.checked){s.checked=true;s.dispatchEvent(new Event('change',{bubbles:true}))}});tySync()})}
+  opts.after(tyrow);
+  tyrow.addEventListener('change',e=>{const i=e.target.closest('input[data-src]');if(!i)return;const s=document.getElementById(i.dataset.src);if(s&&s.checked!==i.checked){s.checked=i.checked;s.dispatchEvent(new Event('change',{bubbles:true}))}});
+  function tySync(){tyrow.querySelectorAll('input[data-src]').forEach(i=>{const s=document.getElementById(i.dataset.src);if(s)i.checked=s.checked})}
+  document.addEventListener('change',e=>{if(e.target&&TYNAME[e.target.id])setTimeout(tySync)});
+  /* only when the map's area choice narrows the list: one quiet line saying so, with a way back to all */
+  const geo=document.createElement('p');geo.className='rgeo';geo.hidden=true;geo.innerHTML='Showing records for the places chosen on the map only. <button type="button" data-sa="all">Show all places</button>';
+  tyrow.after(geo);
+  function geoSync(){const c=document.querySelector('#records .selareas .sa-chips');geo.hidden=!c||!!c.querySelector('.sa-all')}
+  /* ---- 5.2 search across By Record Type: tab counts show matches; if the open tab has none, the first
+     tab with matches opens ---- */
+  function typeSearch(){if(ordMode!=='type')return;const q=document.getElementById('rsq'),act=!!(q&&q.value.trim());
+    let first=null,cur=null;document.querySelectorAll('#records .tabs [role=tab]').forEach(b=>{const p=document.getElementById('p-'+b.dataset.t);if(!p)return;
+      const all=new Set([...p.querySelectorAll('tr.rec[data-rid]')].map(r=>r.dataset.rid)),hit=new Set([...p.querySelectorAll('tr.rec[data-rid]:not(.rs-off)')].map(r=>r.dataset.rid));
+      const n=b.querySelector('.tabn');if(n)n.textContent=act?hit.size:all.size;b.classList.toggle('rs-none',act&&!hit.size);
+      if(act&&hit.size&&!first)first=b.dataset.t;if(b.getAttribute('aria-selected')==='true')cur={t:b.dataset.t,n:hit.size}});
+    if(act&&cur&&!cur.n&&first)showTab(first)}
+  {const q=document.getElementById('rsq');if(q)q.addEventListener('input',()=>setTimeout(typeSearch,260))}
   const _y=buildYearList;buildYearList=function(){_y.apply(this,arguments);areaP5()};
   const _a=buildAllList;buildAllList=function(){_a.apply(this,arguments);decades();locs('#p-all')};
   const _t=buildTypeList;buildTypeList=function(){_t.apply(this,arguments);locs(TYSEL)};
-  const _o=setOrd;setOrd=function(o){_o.apply(this,arguments);modeSync()};
+  const _o=setOrd;setOrd=function(o){_o.apply(this,arguments);modeSync();setTimeout(()=>{if(window.rsRun&&document.getElementById('rsq').value.trim())rsRun();typeSearch();decSearch()},0)};
+  document.addEventListener('click',()=>setTimeout(geoSync,40));document.addEventListener('change',()=>setTimeout(geoSync,40));
   emp.addEventListener('change',areaP5);
-  areaP5();decades();locs('#p-all');locs(TYSEL);modeSync();
+  areaP5();decades();locs('#p-all');locs(TYSEL);modeSync();tySync();setTimeout(geoSync,300);
 }catch(e){console.error('records page layout',e)}})();
+/* Phase 5.2 (3 Dec 2026): tidier public record displays, display only. "(Timeline)" in generated titles and
+   descriptions, the repeated "named place" / "township only" labels and the "could lie in" lists are wrapped
+   or marked and hidden by CSS. The text stays in the page (the record extractor and the parity check read it),
+   and the stored records are unchanged. Real qualifiers in the record text ("possibly", "?", "approx.") stay. */
+(function(){const RX=/\s*\(Timeline\)/;
+  function tidy(root){if(!root||root.nodeType!==1||root.closest('#map,script,style'))return;
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>RX.test(n.nodeValue)&&n.parentElement&&!n.parentElement.closest('.tlx,script,style,#map')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP});
+    const ns=[];while(w.nextNode())ns.push(w.currentNode);
+    ns.forEach(n=>{const m=n.nodeValue.match(RX);if(!m)return;const mid=n.splitText(m.index);mid.splitText(m[0].length);const sp=document.createElement('span');sp.className='tlx';mid.replaceWith(sp);sp.appendChild(mid)});
+    const q=(sel,f)=>{if(root.matches&&root.matches(sel))f(root);root.querySelectorAll(sel).forEach(f)};
+    q('.bs:not(.bs-rep)',b=>{if(/^(named place|township only)$/i.test(b.textContent.trim()))b.classList.add('bs-rep')});
+    q('.also:not(.cli)',a=>{if(/^could lie in/i.test(a.textContent.trim()))a.classList.add('cli')});
+    q('p.twh:not(.cli)',p=>{const b=p.firstElementChild;if(b&&b.tagName==='B'&&/^Could lie in/i.test(b.textContent))p.classList.add('cli')})}
+  let pend=new Set(),sch=false;
+  new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{const e=n.nodeType===1?n:n.parentElement;if(e)pend.add(e)}));
+    if(!sch){sch=true;Promise.resolve().then(()=>{sch=false;const a=[...pend];pend=new Set();a.forEach(e=>{if(e.isConnected)tidy(e)})})}}).observe(document.body,{childList:true,subtree:true});
+  tidy(document.body)})();
 /* Go to Location: a searchable, scrollable menu grouped by state and county, built from the existing
    place list (#tfsel), which stays the single source of the choice; picking an entry selects it there,
    so zooming and the township panel behave exactly as before. */

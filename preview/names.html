@@ -182,8 +182,8 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
 :root[data-theme="dark"]{--ctynow:#c3a6e8}
 #map .cty-line{fill:none;stroke:var(--ctynow);stroke-width:1.8;stroke-dasharray:9 3 2 3;stroke-opacity:.85;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 #map text.ctynow{font:600 12px var(--f-sans);fill:var(--ctynow);letter-spacing:.04em;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
-</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 5.1 (Phase 5 Records page), 3 Dec 2026 · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
-<title>Known Kent/Kint/Kindt Records</title>
+</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 5.2 (Phase 5 refinements), 3 Dec 2026 · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
+<title>Known Records for Kent/Kint</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";/* hide the page until the front-page layout script has arranged it (at most 3 s) */document.documentElement.classList.add("fp-wait");setTimeout(function(){document.documentElement.classList.remove("fp-wait")},3000);</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -1384,20 +1384,62 @@ html[data-theme="dark"] #map .r2 .r2-nt{fill:#11161d}
 #map.r2-wide .r2-knames,#map.r2-wide .r2-other,#map.r2-wide .r2-st{display:none}
 #map>g.ram{pointer-events:none!important}
 
+/* ===== Phase 5.2 ===== */
+/* display-only tidying (text kept in the page): "(Timeline)", repeated precision labels, "could lie in" lists */
+.tlx,.bs.bs-rep,.also.cli,p.twh.cli{display:none!important}
+/* record-type tick boxes under Display and Sort */
+html.fp .rtypes{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin:-6px 0 12px;font:500 13.5px var(--m-sans);color:var(--m-ink)}
+html.fp .rtypes .arrl{font:600 12.5px var(--m-sans);color:var(--m-muted);margin-right:2px}
+html.fp .rtypes label.rty{display:inline-flex;align-items:center;gap:7px;min-height:40px;cursor:pointer}
+html.fp .rtypes label.rty input{width:18px;height:18px;margin:0;accent-color:var(--m-burg);flex:none}
+html.fp .rtypes .rtyall{min-height:40px;padding:0 6px;border:0;background:none;color:var(--m-burg-ink);font:600 13.5px var(--m-sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html.fp .rgeo{margin:-4px 0 12px;font:400 13.5px var(--m-sans);color:var(--m-sub)}
+html.fp .rgeo button{min-height:40px;padding:0 4px;border:0;background:none;color:var(--m-burg-ink);font:600 13.5px var(--m-sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html.fp #records .tabs [role=tab].rs-none{opacity:.55}
+/* tighter directory rows in all three views (rows keep a 40 px tap height) */
+html.fp #alllist details.dec>summary,html.fp #yrlist details.cty-d>summary,html.fp #yrlist .cty-b details:not(.cty-d):not(.hist)>summary,html.fp #records #yrlist details.ctyblk>summary,html.fp #records #yrlist details.shblk>summary{min-height:40px!important}
+html.fp #alllist details.dec[data-dec=und]{margin-top:10px}
+html.fp #alllist details.dec>table{margin:2px 0 6px 22px}
+html.fp #yrlist h3.stsec{margin:10px 0 2px!important;padding:0!important}
+html.fp #yrlist .cty-b{padding:0 0 6px 22px}
+html.fp #yrlist .asub{margin:8px 0 0}
+html.fp #records #yrlist details:not(.shblk)>.twb,html.fp #records #yrlist details.shblk>.twb{padding:0 0 6px 22px!important}
+html.fp #records details.hist{margin:0 0 2px}
+html.fp #records details.hist>summary{min-height:40px}
+html.fp #records p.xref{margin:4px 0}
+html.fp #records .tabs{margin:0 0 8px}
+html.fp #records .tp>p.zhint{margin:0 0 6px!important}
+/* Location: one compact State > County > Township directory: arrow, tick box, name */
+html.fp #satree .sa-row{grid-template-columns:36px 26px 1fr;min-height:40px;padding:0;background:none}
+html.fp #satree .sa-row.sa-on{background:none}
+html.fp #satree .sa-kids .sa-row{padding-left:22px}
+html.fp #satree .sa-kids .sa-kids .sa-row{padding-left:44px}
+html.fp #satree .sa-arr{width:36px;height:40px}
+html.fp #satree .sa-row input{width:18px;height:18px;margin:0 4px 0 0;accent-color:var(--m-burg)}
+html.fp #satree .sa-st .sa-name{font:600 15px var(--m-sans)}
+html.fp #satree .sa-co .sa-name{font:500 14.5px var(--m-sans)}
+html.fp #satree .sa-tw .sa-name{font:400 14px var(--m-sans)}
+html.fp #satree .sa-name{padding:4px 2px;color:var(--m-ink)}
+html.fp #satree .sa-n{display:none}
+@media (max-width:720px){
+  html.fp .rtypes{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;font-size:13px}
+  html.fp .rtypes .arrl{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;min-height:32px}
+  html.fp .rtypes label.rty{min-height:40px}
+}
 </style>
 
 <div class="wrap">
 <header class="ofhead"><div>
   <div class="eyebrow">Working file</div>
-  <h1>Known Kent/Kint/Kindt Records</h1>
-  <p class="subttl">Northern New Jersey to New York City</p>
+  <h1>Known Records for Kent/Kint</h1>
+  <p class="subttl">Northern New Jersey, Southern New York, New York City, and Neighboring Regions</p>
   <p class="lede" id="avail">A growing collection of historical records, 1721–1890. Only records collected and entered to date are included; this is not a comprehensive inventory of Kent, Kint, or Kindt records.</p>
   <p class="updated" id="updated" hidden></p>
 </div>
   <div class="thm" id="thm" role="group" aria-label="Colour theme"><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button><button type="button" data-t="system">System</button></div>
 </header>
 <nav class="pnav" id="pnav" aria-label="Main"><a href="index.html" data-page="map">Map</a><a href="records.html" data-page="records">Records</a><a href="names.html" data-page="names">Name Index</a><a href="about.html" data-page="about">About</a></nav>
-<div class="notice nbar" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg><div class="nb-t"><p>AI-assisted transcriptions may contain errors. Verify entries against original records. Citations are being added. Names alone do not establish relationships. Map locations are approximate unless documented.</p></div></div>
+<div class="notice nbar" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg><div class="nb-t"><p>This collection is a work in progress. Transcriptions, abstracts and AI-assisted entries may contain errors and should be verified against original records. Source citations are being added. Shared names and geographic proximity do not establish identity or kinship. Map locations are approximate unless otherwise documented.</p></div></div>
 <details class="howbox" id="quick"><summary>How to use this website</summary>
     <h3 class="hw">How to Use the Map and Records</h3>
     <h4 class="hw">Explore the Map</h4>
