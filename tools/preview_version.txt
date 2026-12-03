@@ -1,1 +1,1 @@
-Version 3.4 (Phase 3 approved headings), 2 Dec 2026
+Version 4.1 (Phase 4 interface and styling), 2 Dec 2026

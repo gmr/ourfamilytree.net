@@ -182,7 +182,7 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
 :root[data-theme="dark"]{--ctynow:#c3a6e8}
 #map .cty-line{fill:none;stroke:var(--ctynow);stroke-width:1.8;stroke-dasharray:9 3 2 3;stroke-opacity:.85;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 #map text.ctynow{font:600 12px var(--f-sans);fill:var(--ctynow);letter-spacing:.04em;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
-</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 3.4 (Phase 3 approved headings), 2 Dec 2026 · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
+</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 4.1 (Phase 4 interface and styling), 2 Dec 2026 · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
 <title>Known Kent/Kint/Kindt Records</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";/* hide the page until the front-page layout script has arranged it (at most 3 s) */document.documentElement.classList.add("fp-wait");setTimeout(function(){document.documentElement.classList.remove("fp-wait")},3000);</script>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1052,6 +1052,26 @@ html.fp .fp-right{display:flex;align-items:flex-end;gap:20px}
 /* page tabs: the earlier full-width row, about a sixth larger */
 html.fp body .pnav a{font-size:24px;min-height:60px;padding:0 26px}
 html.fp body .pnav a+a::before{top:18px;bottom:18px}
+/* Phase 4: navigation tabs. Selected = bold navy text + burgundy bar; hover = navy text + light grey bar
+   (no black underline); no pressed box after a mouse click. Keyboard focus ring kept (html.fp :focus-visible). */
+html.fp body .pnav a:hover{color:var(--m-navy);text-decoration:none}
+html.fp body .pnav a:not([aria-current=page]):hover::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--m-rule);border-radius:2px 2px 0 0}
+html.fp body .pnav a[aria-current=page]{color:var(--m-navy)}
+html.fp body .pnav a[aria-current=page]::after{background:var(--m-burg-ink)}
+html.fp body .pnav a:active{transform:none;box-shadow:none;background:none}
+html.fp :focus:not(:focus-visible){outline:none}
+/* Phase 4: expandable sections share one marker: a small triangle, pointing down when open */
+html.fp details:not(.fp-step)>summary{list-style:none}
+html.fp details:not(.fp-step)>summary::-webkit-details-marker{display:none}
+html.fp details:not(.fp-step)>summary::before{content:'\25B8';display:inline-block;flex:none;width:1em;margin-right:6px;color:var(--m-muted);font-size:.8em;font-style:normal;font-weight:400;text-decoration:none}
+html.fp details:not(.fp-step)[open]>summary::before{content:'\25BE'}
+html.fp #popb details>summary::before{content:none}
+/* Phase 4: explanatory paragraphs kept to a comfortable reading width */
+html.fp .aboutlead,html.fp #reference .notes,html.fp .idxintro,html.fp .idxnote,html.fp #idx-notes p,html.fp #idx-notes dd,html.fp .mapsrc{max-width:75ch}
+/* Phase 4: explanatory text one readable size and colour (About sections, Name Index notes) */
+html.fp #reference .notes{font-size:14.5px;line-height:1.6;color:var(--m-sub)}
+html.fp #reference p.notes+p.notes,html.fp #reference p.notes+ul.notes,html.fp #reference ul.notes+p.notes{margin-top:10px}
+html.fp .idxintro,html.fp .idxnote,html.fp #idx-notes p.zhint{font-size:13.5px;line-height:1.55;color:var(--m-sub)}
 html.fp .fp-thm{display:flex;align-items:center;gap:8px;padding-bottom:0;font:500 13px var(--m-sans);color:var(--m-muted)}
 html.fp .fp-thm select{min-height:44px;padding:0 30px 0 12px;border:1px solid var(--m-field);border-radius:8px;background:var(--m-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235c6675' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center;color:var(--m-ink);font:500 14px var(--m-sans);appearance:none;cursor:pointer}
 html.fp #thm{display:none!important}
