@@ -1272,7 +1272,7 @@ function tfData(k,allYears){const t=TF[k],o={deeds:[],rat:[],cen:[],mil:[],court
 /* Phase 5: the badge shows the agreed category name (data-l, drawn by CSS); the stored short label stays
    in the text, which the record extractor reads, so no record or section name changes. */
 const TYSTD={deeds:'Land',rat:'Tax ratables and lists',cen:'Census',mil:'Military',court:'Court',bmd:'Births, marriages, deaths',misc:'Miscellaneous'};
-const tbg=q=>`<span class="tbg" data-l="${TYSTD[q]||'Miscellaneous'}" style="--tc:var(--c-${(TFT.find(x=>x[0]===q)||TFT[6])[3]})"><span class="tbo" aria-hidden="true">${TFLAB[q]||'Misc'}</span></span>`;
+const tbg=q=>`<span class="tbg" data-l="${q==='bmd'?'B/M/D':TYSTD[q]||'Miscellaneous'}" title="${TYSTD[q]||'Miscellaneous'}" style="--tc:var(--c-${(TFT.find(x=>x[0]===q)||TFT[6])[3]})"><span class="tbo" aria-hidden="true">${TFLAB[q]||'Misc'}</span></span>`;
 function chronoRows(o){const a=[];TFT.forEach(([q,,on])=>{if(on())(o[q]||[]).forEach(x=>a.push([x[0],q,x[1],x[2],x[3]]))});a.sort((p,q)=>(p[0]||9999)-(q[0]||9999));return a}
 function chronoUL(o){const a=chronoRows(o);return a.length?`<ul class="chrono">${a.map(x=>`<li><span class="cy">${x[0]||'n.d.'}</span>${tbg(x[1])}<span class="ct">${x[2]}</span></li>`).join('')}</ul>`:''}
 const TFT=[['deeds','Land',()=>landOn,'land'],['rat','Tax Ratables/Lists',()=>ratOn,'tax'],['cen','Census',()=>cenOn,'cen'],['mil','Military',()=>milOn,'mil'],['court','Court',()=>courtOn,'court'],['bmd','B/M/D Records',()=>bmdOn,'bmd'],['misc','Miscellaneous',()=>miscOn,'misc']];
@@ -1453,26 +1453,69 @@ const th='<table class="twt rec5"><thead><tr><th>Date</th><th>Name / Record</th>
 const mkOf=r=>{if(r.mk!=null)return r.mk;const o=[];if(r.pk)o.push('m:'+r.pk);if(r.k&&r.k[0]==='D'&&D[+r.k.slice(1)]){const pid=D[+r.k.slice(1)][0];Object.keys(TF).forEach(k=>{if((TF[k].tg||[]).some(g=>TG[g].ids.includes(pid)))o.push('t:'+k)})}if(r.tf)o.push('t:'+r.tf);return o.join(',')};
 /* Expanded detail row. It carries the canonical citation, details and place in canon-* spans,
    which is where the record extractor reads them from, so the compact row above can be reworded. */
-const dRow=r=>{const bits=[];
+/* 5.4: the expanded record shows each fact once. dl.dsrc keeps the source fields exactly as before
+   (canon-c, canon-d, canon-p: what the record extractor and search read) but is not shown; dl.dview is
+   what the reader sees: a generic source (e.g. Church Record) labelled Source, a real citation labelled
+   Citation, and the details, place or entry only where the row above does not already show them. */
+const p5n=h=>stripTags(String(h||'').replace(/<a\b[^>]*>[\s\S]*?<\/a>/g,' ').replace(/<span class="im">[\s\S]*?<\/span>/g,' ')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const p5lead=h=>{const m=/^\s*<b>([^<]+)<\/b>\s*[:,]?\s*/.exec(h||'');return m?{dt:m[1].trim(),rest:h.slice(m[0].length)}:null};
+/* the row as shown: the date in full when a prose entry opens with it in bold (the year cell keeps its
+   text for the extractor; the full date is drawn from data-l), and that date not repeated in the name
+   and description; a record with no details of its own shows its source title as the description */
+function p5row(r){const yv=String(r.dt||r.y);let ds=r.ds||'',dl='';
+  const L=p5lead(ds||r.d),yr=String(r.n||'');
+  if(L&&yr&&/\d{4}/.test(L.dt)&&L.dt.includes(yr)){ds=L.rest;if(L.dt!==yv)dl=L.dt}
+  else if(r.co&&!r.nm){const m=/^\s*(\d{4})\s*:\s+/.exec(ds);if(m&&m[1]===String(r.y))ds=ds.slice(m[0].length)}
+  let bd=ds||r.ti||r.d||'\u2014';const name=nameCell(Object.assign({},r,{ds,d:ds||r.d}));
+  /* a prose entry short enough to show whole as its name is not repeated as its description */
+  if(!r.nm&&!r.ti&&name===preview(bd,1e6))bd='';
+  return {yv,dl:dl.replace(/"/g,'&quot;'),name,bd}}
+const p5ycell=v=>v.dl?`<td class="y" data-l="${v.dl}"><span class="yo">${v.yv}</span></td>`:`<td class="y">${v.yv}</td>`;
+const NONE_YET='<span class="none">None recorded yet</span>';
+/* a secondary source (Find a Grave, a county history) is marked as such */
+const p5sec=t=>/find\s*a\s*grave/i.test(stripTags(t))&&!/secondary/i.test(stripTags(t))?t+' <span class="sec">secondary source</span>':t;
+function dView(r,v){const f=[],shown=p5n(v.name+' '+v.bd),bdn=p5n(v.bd),W=new Set(p5n(v.yv+' '+v.dl+' '+v.name+' '+v.bd).split(' ')),
+  has=t=>{const n=p5n(t);return !n||shown.includes(n)||n.split(' ').every(w=>W.has(w))};
+  const add=(lab,html,cls)=>f.push(`<div class="df${cls?' '+cls:''}"><dt>${lab}</dt><dd>${html}</dd></div>`);
+  const rk=String(r.k||'');
+  if(r.co){
+    if(r.ti&&!has(r.ti))add('Source',p5sec(r.ti),'src');
+    add('Citation',r.ct||NONE_YET,'cite');
+    let pw=r.pl||'';
+    if(!r.ti&&!r.ct&&!has(r.c)){const t=stripTags(r.c),m=/\(([^()]*\bTwp\.?[^()]*)\)/.exec(t);if(m&&has(t.replace(m[0],' '))){if(!pw)pw=m[1]}else add('Record entry',r.c)}
+    add('Geography',r.co==='nn'?'No township given. A specific township cannot be assigned from this record alone.':'Names '+r.cty+' only, with no township. It may relate to any location within the county.'+(pw?' Place as written: '+pw+(/\.$/.test(pw)?'':'.'):''))}
+  else{
+    if(/^M/.test(rk)){const ks=String(r.c||'').replace(/Place /g,'');add('Map marker',ks,'mk')}
+    if(r.ti&&!has(r.ti))add('Source',p5sec(r.ti),'src');
+    const cit=/^T/.test(rk)?r.ct:/^A/.test(rk)?r.ct:/^D/.test(rk)?r.c:'';
+    add('Citation',cit||NONE_YET,'cite');
+    if(/^A/.test(rk)){const a=String(r.c||'').replace(/\s*<span class="im">[\s\S]*<\/span>\s*$/,'');if(!has(a))add('Assessment',a)}
+    {let d=String(r.d||'');const L=p5lead(d);if(L)d=L.rest;let dn=p5n(d);const nn=p5n(v.name.replace(/…$/,''));
+      if(nn&&dn.startsWith(nn))dn=dn.slice(nn.length).trim();
+      if(dn&&dn!==bdn&&!bdn.includes(dn))add('Details',d)}
+    add('Place',r.p||'\u2014','pl')}
+  if(r.ur)f.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
+  return `<dl class="dets dview">${f.join('')}</dl>`}
+const dRow=(r,v)=>{const bits=[];
   if(r.ti&&r.ti!==r.nm)bits.push(`<div class="df"><dt>Record</dt><dd>${r.ti}</dd></div>`);
   bits.push(`<div class="df cite"><dt>Citation</dt><dd class="canon-c">${r.c||'\u2014'}</dd></div>`);
   bits.push(`<div class="df"><dt>Details</dt><dd class="canon-d">${r.d||'\u2014'}</dd></div>`);
   bits.push(`<div class="df"><dt>Place</dt><dd class="canon-p">${r.p||'\u2014'}</dd></div>`);
   if(r.ur)bits.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
-  return `<tr class="det" hidden><td colspan="5"><dl class="dets">${bits.join('')}</dl></td></tr>`};
-const tr=r=>`<tr class="rec${WILLS.has(r.id)?' will':''}" data-rid="${r.id}" data-mk="${mkOf(r)}"><td class="y">${r.dt||r.y}</td><td class="nm">${nameCell(r)}</td><td class="t">${tbg(r.q)}</td><td class="bd">${r.ds||r.d||'\u2014'}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRow(r);
+  return `<tr class="det" hidden><td colspan="5"><dl class="dets dsrc" aria-hidden="true">${bits.join('')}</dl>${dView(r,v)}</td></tr>`};
+const tr=r=>{const v=p5row(r);return `<tr class="rec${WILLS.has(r.id)?' will':''}" data-rid="${r.id}" data-mk="${mkOf(r)}">${p5ycell(v)}<td class="nm">${v.name}</td><td class="t">${tbg(r.q)}</td><td class="bd">${v.bd}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRow(r,v)};
 /* County-only and no-township records. Same controls and expansion as every other row.
    canon-c holds the record exactly as the importer has always stored it, and canon-d and
    canon-p are present but empty, because these records carry no separate details or place
    field \u2014 nothing is invented to fill them. The geographic classification is shown, and any
    place the source itself supplies is repeated under it. */
-const dRowCo=r=>{const bits=[];
+const dRowCo=(r,v)=>{const bits=[];
   bits.push(`<div class="df"><dt>Record entry</dt><dd class="canon-c">${r.c||'\u2014'}</dd></div>`);
   bits.push(`<div class="df"><dt>Geography</dt><dd>${r.co==='nn'?'No township given. A specific township cannot be assigned from this record alone.':'Names '+r.cty+' only, with no township. It may relate to any location within the county.'}${r.pl?' Place as written: '+r.pl+'.':''}</dd></div>`);
   if(r.ur)bits.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
   bits.push(`<dd class="canon-d" hidden></dd><dd class="canon-p" hidden></dd>`);
-  return `<tr class="det" hidden><td colspan="5"><dl class="dets">${bits.join('')}</dl></td></tr>`};
-const trCo=r=>`<tr class="rec co${WILLS.has(r.id)?' will':''}" data-rid="${r.id}"><td class="y">${r.y}</td><td class="nm">${nameCell(r)}</td><td class="t">${tbg(r.q)}</td><td class="bd">${r.ds||'\u2014'}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRowCo(r);
+  return `<tr class="det" hidden><td colspan="5"><dl class="dets dsrc" aria-hidden="true">${bits.join('')}</dl>${dView(r,v)}</td></tr>`};
+const trCo=r=>{const v=p5row(Object.assign({},r,{dt:''}));v.yv=String(r.y);if(r.dt&&/^\d{4}$/.test(String(r.y))&&r.dt!==String(r.y)&&String(r.dt).includes(String(r.y)))v.dl=String(r.dt).replace(/"/g,'&quot;');return `<tr class="rec co${WILLS.has(r.id)?' will':''}" data-rid="${r.id}">${p5ycell(v)}<td class="nm">${v.name}</td><td class="t">${tbg(r.q)}</td><td class="bd">${v.bd}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRowCo(r,v)};
 let recSort='date',recRev=false;
 const rsTxt=h=>String(h||'').replace(/<[^>]*>/g,'').replace(/&[a-z]+;/g,' ').trim().toLowerCase();
 const sortRows=a=>a.sort((p,q)=>{
@@ -1499,6 +1542,7 @@ const coll=m=>{
     /* the same citation and place text in every listing: the record has one of each */
     const pks=a.at.map(z=>z[1]).filter(Boolean),pl=a.at.map(([,k,t])=>{const z=k&&R.find(q=>q.k===k);return z?tipEsc(z.t):tipEsc(t)}).join('; ')+'<span class="bs">named place</span>';
     a.at.forEach(([mu,pk,txt])=>{if(mu!==m)return;const q=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds',yy=yrsOf(i)[0]||0;
+      if(!on(q))return; /* 5.4: church records filed at the church follow the record-type boxes too */
       rows.push({k:'M'+a.from+':'+ii+'@'+m,id,mk:a.at.filter(z=>z[1]).map(z=>'m:'+z[1]).join(','),sh:!pk,tw:'',pk:pk||undefined,n:yy,y:yy||'n.d.',q,c:pks.map(z=>'Place '+z).join(', '),d:i,nm:'',en:RECLAB[q]||RECLAB.misc,ti:'',ds:i,ct:'',ur:'',dt:String(yy||'n.d.'),p:pl})})});
   /* tax lists, census, military, court, B/M/D and miscellaneous rows for the old townships that lie in this one */
   const ks=TFKEYS_OF(m),seenT=new Set(),seenR=new Set();
@@ -1521,7 +1565,7 @@ function ctyOnlyRows(c){
   Object.keys(o).forEach(q=>o[q].forEach(x=>((UA.has(x[1])||UB.has(x[1]))?none:split)[q].push(x)));
   const mk=(oo,kind)=>chronoRows(oo).map(x=>{const m=x[4]||{};
     return{id:x[3],n:x[0]||0,y:x[0]||'n.d.',q:x[1],c:x[2],d:'',p:'',co:kind,cty:MUN_CTY[c],
-           nm:m.nm||'',ti:m.ti||'',en:RECLAB[x[1]]||RECLAB.misc,ds:m.ds||'',ur:m.ur||'',pl:m.pl||''}});
+           nm:m.nm||'',ti:m.ti||'',en:RECLAB[x[1]]||RECLAB.misc,ds:m.ds||'',ur:m.ur||'',pl:m.pl||'',ct:m.ct||'',dt:m.dt||''}});
   const nc=mk(split,'nc').filter(r=>!(REC_TW[r.id]&&HIST_TW[REC_TW[r.id][0]].c===c));
   Object.entries(REC_ALSO).forEach(([id,a])=>{if(a.to!==c||!cActive(a.from))return;mkFrom(a.from).filter(r=>r.id===id).forEach(r=>nc.push(Object.assign({},r,{cty:MUN_CTY[c],note:a.note})))});
   return{nc,nn:mk(none,'nn'),ht:histTwRows(c)};
@@ -1529,7 +1573,7 @@ function ctyOnlyRows(c){
 /* rows of another county's county-level list, built the same way (used for REC_TW and REC_ALSO) */
 function mkFrom(c){const o=window.cmData(c);
   return chronoRows(o).map(x=>{const m=x[4]||{};
-    return{id:x[3],n:x[0]||0,y:x[0]||'n.d.',q:x[1],c:x[2],d:'',p:'',co:'nc',cty:MUN_CTY[c],nm:m.nm||'',ti:m.ti||'',en:RECLAB[x[1]]||RECLAB.misc,ds:m.ds||'',ur:m.ur||'',pl:m.pl||''}})}
+    return{id:x[3],n:x[0]||0,y:x[0]||'n.d.',q:x[1],c:x[2],d:'',p:'',co:'nc',cty:MUN_CTY[c],nm:m.nm||'',ti:m.ti||'',en:RECLAB[x[1]]||RECLAB.misc,ds:m.ds||'',ur:m.ur||'',pl:m.pl||'',ct:m.ct||'',dt:m.dt||''}})}
 /* Old townships of county c with no present-day municipality drawn (HIST_TW): their rows, by township */
 function histTwRows(c){const out={};
   Object.entries(HIST_TW).filter(([,h])=>h.c===c).forEach(([k])=>{
@@ -1767,7 +1811,7 @@ document.addEventListener('click',e=>{
   const row=b.closest('tr.rec'),d=row&&row.nextElementSibling;
   if(!d||!d.classList.contains('det'))return;
   const open=d.hidden;d.hidden=!open;row.classList.toggle('open',open);
-  b.setAttribute('aria-expanded',String(open));b.textContent=open?'Hide':'Details'});
+  b.setAttribute('aria-expanded',String(open));b.textContent=open?'Hide':'Details';if(e.detail)b.blur()});
 
 const _allY=all;all=function(){_allY();buildYearList();buildAllList();buildTypeList();applyView()};
 setOrd('year');
@@ -2601,7 +2645,7 @@ const SHELL=(function(){
       const k=[...r.cells].slice(0,4).map(c=>c.textContent.replace(/\s+/g,' ').trim()).join('|');if(!g.has(k))g.set(k,[]);g.get(k).push(r)});
     g.forEach(rs=>{if(rs.length<2)return;const det=r=>{const d=r.nextElementSibling;return d&&d.classList.contains('det')?d:null};
       const pl=r=>{const e=det(r)&&det(r).querySelector('.canon-p');return (e?((e.firstChild&&e.firstChild.nodeType===3?e.firstChild.textContent:e.textContent)||'').trim():'')||'no township given'};
-      const ci=r=>{const e=det(r)&&det(r).querySelector('.canon-c');return e?e.textContent.trim():''};
+      const ci=r=>{const e=det(r)&&(det(r).querySelector('dl.dview .cite dd')||det(r).querySelector('.canon-c'));return e?e.textContent.trim():''};
       const P=rs.map(pl),C=rs.map(ci),showP=new Set(P).size>1;
       /* within each place: the citation if it differs, else the entry's position among identical entries */
       const lab=rs.map((r,i)=>{const same=rs.map((x,j)=>j).filter(j=>P[j]===P[i]);let t=showP?P[i]:'';
@@ -2639,7 +2683,7 @@ const SHELL=(function(){
   const cont=tog('rcont','Show as one list');cont.closest('label').dataset.m='all';
   const emp=tog('rempty','Show counties with no records');emp.closest('label').dataset.m='year';
   const modeSync=()=>{opts.querySelectorAll('[data-m]').forEach(l=>l.hidden=l.dataset.m!==ordMode)};
-  /* ---- By Date: one expandable group per decade, undated last; or one continuous list ---- */
+  /* ---- By Date: one expandable group per decade, undated first; or one continuous list ---- */
   const openDec=new Set();let searching=false;
   function decades(){const box=document.getElementById('alllist');if(!box||ordMode!=='all')return;
     const tb=box.querySelector('table tbody'),thd=box.querySelector('table thead');if(!tb||!thd)return;
@@ -2651,7 +2695,7 @@ const SHELL=(function(){
     const frag=document.createDocumentFragment();let last=null;
     if(cont.checked){last=mk();ord.forEach(id=>put(last,id));frag.append(last)}
     else{const g=new Map();ord.forEach(id=>{const n=yr.get(id)||0,k=n>1000?String(Math.floor(n/10)*10):'und';if(!g.has(k))g.set(k,[]);g.get(k).push(id)});
-      const desc=recSort==='date'&&recRev;const keys=[...g.keys()].filter(k=>k!=='und').sort((a,b)=>desc?b-a:a-b);if(g.has('und'))keys.push('und');
+      const desc=recSort==='date'&&recRev;const keys=[...g.keys()].filter(k=>k!=='und').sort((a,b)=>desc?b-a:a-b);if(g.has('und'))keys.unshift('und');
       keys.forEach(k=>{const d=document.createElement('details');d.className='dec';d.dataset.dec=k;if(openDec.has(k))d.open=true;
         d.addEventListener('toggle',()=>{if(!searching){d.open?openDec.add(k):openDec.delete(k)}});
         const ids=g.get(k),s=document.createElement('summary');s.innerHTML=`<span class="an">${k==='und'?'Undated records':k+'s'}</span><span class="tc">${ids.length}</span>`;
@@ -2697,6 +2741,9 @@ const SHELL=(function(){
     l.innerHTML=`<input type="checkbox" data-src="${id}"${src.checked?' checked':''}> ${TYNAME[id]}`;tyrow.appendChild(l)});
   {const a=document.createElement('button');a.type='button';a.className='rtyall';a.textContent='All';tyrow.appendChild(a);
    a.addEventListener('click',()=>{tyrow.querySelectorAll('input[data-src]').forEach(i=>{const s=document.getElementById(i.dataset.src);if(s&&!s.checked){s.checked=true;s.dispatchEvent(new Event('change',{bubbles:true}))}});tySync()})}
+  {const n=document.createElement('button');n.type='button';n.className='rtyall';n.textContent='None';tyrow.appendChild(n);
+   n.addEventListener('click',()=>{tyrow.querySelectorAll('input[data-src]').forEach(i=>{const s=document.getElementById(i.dataset.src);if(s&&s.checked){s.checked=false;s.dispatchEvent(new Event('change',{bubbles:true}))}});tySync()})
+   const ab=document.createElement('span');ab.className='rtyab';tyrow.querySelectorAll('.rtyall').forEach(x=>ab.appendChild(x));tyrow.appendChild(ab)}
   opts.after(tyrow);
   tyrow.addEventListener('change',e=>{const i=e.target.closest('input[data-src]');if(!i)return;const s=document.getElementById(i.dataset.src);if(s&&s.checked!==i.checked){s.checked=i.checked;s.dispatchEvent(new Event('change',{bubbles:true}))}});
   function tySync(){tyrow.querySelectorAll('input[data-src]').forEach(i=>{const s=document.getElementById(i.dataset.src);if(s)i.checked=s.checked})}

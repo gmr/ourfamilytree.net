@@ -1441,6 +1441,38 @@ html.fp #records table.twt tr.det>td{border-left:0!important;border-top:0!import
   html.fp #records table.twt.rec5 tr.rec:has(+tr.det:not([hidden]))>td{background:none;box-shadow:none}
   html.fp #records table.twt.rec5 tr.det>td{background:var(--rec-open-bg);box-shadow:inset 3px 0 0 var(--rec-open-bar);padding:0 10px 10px 13px}
 }
+/* ===== Phase 5.4 ===== */
+html.fp .rtypes{gap:0 13px}
+html.fp .rtypes .rtyab{display:inline-flex;gap:2px;white-space:nowrap}
+html.fp .rtypes .rtyall{padding:0 4px}
+/* undated records come first */
+html.fp #alllist details.dec[data-dec=und]{margin-top:0!important;border-top:0!important;margin-bottom:8px;border-bottom:2px solid var(--m-rule)}
+/* larger expansion arrows */
+html.fp #records details:not(.fp-step)>summary::before{font-size:1em!important;width:1.1em}
+html.fp #satree .sa-arr::before{font-size:16px}
+/* tighter headings with a mouse; touch screens keep 40 px rows */
+@media (pointer:fine){
+  html.fp #alllist details.dec>summary,html.fp #yrlist details.cty-d>summary,html.fp #yrlist .cty-b details:not(.cty-d):not(.hist)>summary,html.fp #records #yrlist details.ctyblk>summary,html.fp #records #yrlist details.shblk>summary,html.fp #records details.hist>summary{min-height:32px!important}
+  html.fp #yrlist h3.stsec{margin:8px 0 0!important}
+  html.fp #yrlist .asub{margin:6px 0 0!important}
+  html.fp #yrlist .cty-b,html.fp #records #yrlist details:not(.shblk)>.twb,html.fp #records #yrlist details.shblk>.twb{padding-bottom:4px!important}}
+/* the full date of a prose entry, drawn in the date cell (the cell's own text, the year, stays for the record tools) */
+html.fp #records td.y[data-l] .yo{display:none}
+html.fp #records td.y[data-l]::after{content:attr(data-l)}
+html.fp #records td.y{white-space:normal;overflow-wrap:anywhere}
+/* expanded record: one pale blue panel; source fields kept in the page but not shown */
+html.fp{--rec-open-bg:#e8f0f9;--rec-open-bar:#5b7f9e}
+@media (prefers-color-scheme:dark){html.fp:not([data-theme="light"]){--rec-open-bg:#1c2836;--rec-open-bar:#9db7d8}}
+html.fp[data-theme="dark"]{--rec-open-bg:#1c2836;--rec-open-bar:#9db7d8}
+html.fp #records dl.dets.dsrc{display:none!important}
+html.fp #records dl.dview .df.src dd{font-style:italic;color:var(--m-sub)}
+html.fp #records dl.dview .none{font-style:italic;color:var(--m-muted)}
+html.fp #records dl.dview .df.cite dd{font-style:normal}
+html.fp #records dl.dview .sec{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid var(--m-rule);border-radius:9px;font:600 11px var(--m-sans);font-style:normal;color:var(--m-sub);text-transform:uppercase;letter-spacing:.04em}
+/* the place already shows under the name in By Date and By Record Type */
+html.fp #p-all dl.dview .df.pl,html.fp #records .tylist dl.dview .df.pl{display:none}
+/* no outline on Details / Hide after a mouse click; the keyboard ring stays */
+html.fp #records button.vdb:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
 </style>
 
 <div class="wrap">
