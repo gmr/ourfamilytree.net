@@ -1229,17 +1229,31 @@ const IDX=(()=>{
         if(STOP.has(p))return;p=FIX[p]||p;add(p+(last?suf:''),[x[2]],ref)})}};
   const yr=t=>{const y=(t.replace(/<[^>]+>/g,'').match(/\b1[78]\d\d\b/)||[])[0];return y?+y:0};
   const cut=t=>{t=t.replace(/<[^>]+>/g,'');return t.length>230?t.slice(0,228).replace(/\s+\S*$/,'')+' …':t};
+  /* Phase 6.2, display only: each reference as date, type, details, then place and source. Compiler's informal
+     notes and image/film references are left out of the index line (they stay in the record: Open record). */
+  const dec=t=>String(t||'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&rsquo;/g,'’').replace(/&ldquo;/g,'“').replace(/&rdquo;/g,'”').replace(/&middot;/g,'·').replace(/&[a-z]+;/g,' ');
+  const tidy=t=>dec(t).replace(/\s*Compiler[’']s note:\s*“[^”]*”\.?/g,'').replace(/\s*Compiler:\s*"[^"]*"\.?/g,'')
+    .replace(/\s*\((?:year in the )?compiler[’']s notes?\b[^)]*\)/gi,'').replace(/\s*\[image[^\]]*\]/gi,'')
+    .replace(/\s*\([^()]*\b(?:ark|IGN)\b[^()]*\)/g,'').replace(/\s+([.,;])/g,'$1').replace(/\s+/g,' ').replace(/^[\s,;:.]+|[\s,;:]+$/g,'').trim();
+  const clip=t=>t.length>200?t.slice(0,198).replace(/\s+\S*$/,'').replace(/[,;:]$/,'')+' …':t;
+  const DT=/\b(\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{4})\b/;
+  const lead=i=>{let m=String(i).match(/^<b>([^<]+)<\/b>(,|:)?\s*/);let dt='',so='',x=String(i);
+    if(m&&/\b1[6-9]\d\d/.test(m[1])){dt=dec(m[1]);x=x.slice(m[0].length);if(m[2]===','){const s2=dec(x).match(/^([^:]{1,70}):\s+/);if(s2){so=s2[1];x=dec(x).slice(s2[0].length)}}}
+    else if((m=dec(i).match(/^((?:c\. )?\d{4}s?(?:[–-]\d{2,4})?):\s*/))){dt=m[1];x=dec(i).slice(m[0].length)}
+    return {dt,x:clip(tidy(x)),so}};
   // deeds
-  D.forEach((d,ix)=>{const p=PL[d[0]];scan(d[3],{rid:RID.D[ix],k:'Land deed',tab:'deeds',y:d[1],t:(p?p[0]:'')+', '+d[1]+', '+d[2]+': '+d[3]+(d[4]?' ('+d[4]+' ac)':'')})});
-  UNPLACED.forEach((u,ix)=>scan(u,{rid:RID.U[ix],k:'Land deed, no township',tab:'deeds',a:'nodeeds',y:yr(u),t:cut(u)}));
+  D.forEach((d,ix)=>{const p=PL[d[0]];const m=dec(d[3]).match(DT);const dt=m?m[1]:String(d[1]||'');let x=dec(d[3]);if(m)x=x.replace(new RegExp(',?\\s*'+m[1].replace(/\./g,'\\.')),'');
+    scan(d[3],{rid:RID.D[ix],k:'Land deed',tab:'deeds',y:d[1],t:(p?p[0]:'')+', '+d[1]+', '+d[2]+': '+d[3]+(d[4]?' ('+d[4]+' ac)':''),dt,x:clip(tidy(x))+(d[4]?' ('+d[4]+' ac)':''),pl:p?p[0]:'',so:dec(d[2]).split(',')[0]})});
+  UNPLACED.forEach((u,ix)=>{const l=lead(u);scan(u,{rid:RID.U[ix],k:'Land deed, no township',tab:'deeds',a:'nodeeds',y:yr(u),t:cut(u),dt:l.dt||(yr(u)?String(yr(u)):''),x:l.x,pl:'No township given',so:l.so})});
   // Morris lettered places
   R.forEach(r=>{r.items.forEach((i,ix)=>{const c=isRatItem(i)?['Tax ratable','rat']:isCourt(i)?['Court record','court']:isMisc(i)?(isBMD(i)?['B/M/D record','bmd']:['Miscellaneous','misc']):['Morris place record','deeds'];
-    scan(i,{rid:(RID.M[r.k]||[])[ix],k:c[0],tab:c[1],y:yr(i),t:'Place '+r.k+' ('+r.t+'): '+cut(i)})})});
-  UNPLACED_M.forEach((u,ix)=>{const c=UCAT(u);scan(u,{rid:RID.V[ix],k:c==='court'?'Court record, no place':c==='misc'?(isBMD(u)?'B/M/D record':'Miscellaneous, no place'):'Land record, no place',tab:c==='court'?'court':c==='misc'?(isBMD(u)?'bmd':'misc'):'deeds',a:c==='deed'?'nodeeds':'',y:yr(u),t:cut(u)})});
-  scan(SWINE,{k:'Court record',tab:'court',y:1766,t:SWINE});
+    const l=lead(i);scan(i,{rid:(RID.M[r.k]||[])[ix],k:c[0],tab:c[1],y:yr(i),t:'Place '+r.k+' ('+r.t+'): '+cut(i),dt:l.dt||(yr(i)?String(yr(i)):''),x:l.x,pl:dec(r.t)+' (map marker '+r.k+')',so:l.so})})});
+  UNPLACED_M.forEach((u,ix)=>{const c=UCAT(u),l=lead(u);scan(u,{rid:RID.V[ix],dt:l.dt||(yr(u)?String(yr(u)):''),x:l.x,pl:'No place given',so:l.so,k:c==='court'?'Court record, no place':c==='misc'?(isBMD(u)?'B/M/D record':'Miscellaneous, no place'):'Land record, no place',tab:c==='court'?'court':c==='misc'?(isBMD(u)?'bmd':'misc'):'deeds',a:c==='deed'?'nodeeds':'',y:yr(u),t:cut(u)})});
+  scan(SWINE,{k:'Court record',tab:'court',y:1766,t:SWINE,dt:'1766–1770',x:'Parker v. Simon Kent: the Swine Field marker, near Swinefield Road and its bridge over the Passaic',pl:'Swine Field',so:'NJ Supreme Court No. 29971'});
   const TK={cen:'Census record',mil:'Military record',court:'Court record',misc:'Miscellaneous',bmd:'B/M/D record'};
   TLR.forEach((r,ix)=>{const sp=(r[8].match(/K[ei]n(?:t|et)t?/g)||['Kent']);
-    const ref={rid:RID.T[ix],k:TK[r[0]]+' ('+r[1]+')',tab:r[0],y:r[6],t:r[5]+': '+r[7]+' '+r[8]+([r[4],r[3]].filter(Boolean).length?', '+[r[4],r[3]].filter(Boolean).join(', '):'')+'. '+r[2]+(r[9]?'. '+r[9]:'')+(r[11]?' ('+r[11]+')':'')};
+    const ref={rid:RID.T[ix],k:TK[r[0]]+' ('+r[1]+')',tab:r[0],y:r[6],t:r[5]+': '+r[7]+' '+r[8]+([r[4],r[3]].filter(Boolean).length?', '+[r[4],r[3]].filter(Boolean).join(', '):'')+'. '+r[2]+(r[9]?'. '+r[9]:'')+(r[11]?' ('+r[11]+')':''),
+      dt:dec(r[5])||String(r[6]||''),x:clip(tidy((r[7]+' '+r[8]).replace(/\s+/g,' ').trim()+(r[9]?'. '+r[9]:r[2]?'. '+r[2]:''))),pl:[r[4],r[3]].filter(Boolean).join(', '),so:r[9]?dec(r[2]):''};
     const skipW=new Set(),c7=r[7].replace(/\s+/g,' ').trim();let cm;
     if(/^Sarah \(widow of David\)$|^Sarah \(Shipman\) \(Ellis\)$/.test(c7)){addW('David','Sarah','Shipman',sp,ref,true);skipW.add('Sarah')}
     else if((cm=c7.match(/^([A-Z][a-z]+(?: [A-Z]\.?)?),? (?:&|and) (?:wife )?([A-Z][a-z]+)(?: \(([A-Z][a-z]+)\)| ([A-Z][a-z]+))?$/))&&!FEM.has(cm[1])&&FEM.has(cm[2])){addW(cm[1],cm[2],cm[3]||cm[4]||'',sp,ref);skipW.add(cm[2])}
@@ -1253,9 +1267,9 @@ const IDX=(()=>{
     if(/^Sarah \(widow of\)$/.test(g))g='Sarah (widow)';
     if(!sp.length)sp.push('surname not given');
     const tl=isTL(r),isW=/^Widow /.test(r[0].trim())||/\(widow\)/i.test(r[0]),g0=g.replace(/ \(widow(?: of)?\)$/,'');
-    const rref={rid:RID.A[ix],k:tl?'Tax list':'Tax ratable',tab:'rat',a:'rat-'+r[5],y:r[1],t:RTW[r[5]].n+', '+(r[1]||'n.d.')+(r[4]?'–'+r[4]:'')+': '+r[0]+', '+r[2].replace(/^tax list, /,'')+(r[3]?' ('+r[3]+')':'')};
+    const rref={rid:RID.A[ix],k:tl?'Tax list':'Tax ratable',tab:'rat',a:'rat-'+r[5],y:r[1],t:RTW[r[5]].n+', '+(r[1]||'n.d.')+(r[4]?'–'+r[4]:'')+': '+r[0]+', '+r[2].replace(/^tax list, /,'')+(r[3]?' ('+r[3]+')':''),dt:(r[1]||'n.d.')+(r[4]?'–'+r[4]:''),x:clip(tidy(r[0]+', '+r[2].replace(/^tax list, ?/,'')+(r[3]?' ('+r[3]+')':''))),pl:RTW[r[5]].n,so:tl?'Tax list':'Tax ratable'};
     if(isW){if(FEM.has(g0))addW('',g0,'',sp,rref,true);else addW(g0,'','',sp,rref,true);return}
-    add(g,sp,{rid:RID.A[ix],k:tl?'Tax list':'Tax ratable',tab:'rat',a:'rat-'+r[5],y:r[1],t:RTW[r[5]].n+', '+(r[1]||'n.d.')+(r[4]?'–'+r[4]:'')+': '+r[0]+', '+r[2].replace(/^tax list, /,'')+(r[3]?' ('+r[3]+')':'')})});
+    add(g,sp,{rid:RID.A[ix],k:tl?'Tax list':'Tax ratable',tab:'rat',a:'rat-'+r[5],y:r[1],t:RTW[r[5]].n+', '+(r[1]||'n.d.')+(r[4]?'–'+r[4]:'')+': '+r[0]+', '+r[2].replace(/^tax list, /,'')+(r[3]?' ('+r[3]+')':''),dt:(r[1]||'n.d.')+(r[4]?'–'+r[4]:''),x:clip(tidy(r[0]+', '+r[2].replace(/^tax list, ?/,'')+(r[3]?' ('+r[3]+')':''))),pl:RTW[r[5]].n,so:tl?'Tax list':'Tax ratable'})});
   const all=[...m.values()].map(e=>({g:e.g,sp:e.sp,refs:e.refs,label:'Kent, '+e.g,sk:'Kent, '+e.g}));
   wm.forEach(e=>{const hus=e.h?e.h+' Kent':'';let label,sk;
     if(e.w){label='Kent, '+e.w+' ('+(e.maid||'____')+')'+(hus?', '+(e.widow?'widow':'wife')+' of '+hus:(e.widow?', widow':''));sk='Kent, '+e.w}
@@ -1264,10 +1278,13 @@ const IDX=(()=>{
   const cmp=new Intl.Collator('en',{sensitivity:'base',ignorePunctuation:true});
   return all.sort((a,b)=>cmp.compare(a.sk,b.sk)||(a.wife?1:0)-(b.wife?1:0)||cmp.compare(a.label,b.label));
 })();
+const IDXTY={deeds:'Land',rat:'Tax',cen:'Census',mil:'Military',court:'Court',bmd:'B/M/D',misc:'Misc.'};
 function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
   const norm=t=>t.toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ');
   const es=IDX.filter(e=>!q||q.split(' ').every(w=>norm(e.label+' '+[...e.sp].join(' ')).includes(w)));/* spellings as written (Kint, Kindt, Kintt) are searchable too */
-  document.getElementById('idxn').textContent=es.length+(es.length===1?' name entry':' name entries')+(q?' matching':'')+', '+es.reduce((n,e)=>n+e.refs.length,0).toLocaleString('en-US')+' references';
+  /* Phase 6.2: the overall counts are not shown; they stay on #idxlist (data-entries, data-references) for checking */
+  const il=document.getElementById('idxlist');il.dataset.entries=IDX.length;il.dataset.references=IDX.reduce((n,e)=>n+e.refs.length,0);
+  document.getElementById('idxn').textContent=q?(es.length===1?'1 name entry matches':es.length+' name entries match'):'';
   /* book-style index: entries under their given name's first letter, with an A-Z bar; "Record dates" are
      the earliest and latest dated records naming the entry (not a lifespan); the count is unique records */
   const letter=e=>((e.sk.replace(/^Kent,\s*/,'').match(/[A-Za-z]/)||['#'])[0]).toUpperCase();
@@ -1275,9 +1292,10 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
   let cur='';const used=new Set();
   const html=es.map(e=>{const ys=e.refs.map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=vs.length===1&&vs[0]==='surname not given'||!vs.length;
     const refs=uniq(e.refs).sort((a,b)=>(a.y||9999)-(b.y||9999));const L=letter(e);let head='';
-    if(L!==cur){cur=L;used.add(L);head=`<h4 class="idxL" id="idx-L-${L}">${L}</h4>`}
+    if(L!==cur){cur=L;used.add(L);head=`<h4 class="idxL" id="idx-L-${L}" tabindex="-1">${L}</h4>`}
     const yr=ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):'';
-    return head+`<details${q&&es.length<4?' open':''}><summary><span>${tipEsc(e.label)}</span><span class="im">${nos?'surname not written &middot; ':wr.length?'written '+wr.join(', ')+' &middot; ':''}${yr?'Record dates '+yr+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}</span></summary><ul>${refs.map(r=>`<li><b>${r.k}.</b> ${tipEsc(r.t)} <button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`).join('')}</ul></details>`}).join('');
+    return head+`<details${q&&es.length<4?' open':''}><summary><span class="in">${tipEsc(e.label)}</span><span class="im">${nos?'surname not written &middot; ':wr.length?'also written '+wr.join(', ')+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}${yr?(refs.length===1?' dated ':', dated ')+yr:''}</span></summary><ul class="irl">${refs.map(r=>{const tc=r.tab==='deeds'?'land':r.tab==='rat'?'tax':r.tab;const pl=[r.pl?tipEsc(r.pl):'',r.so&&r.so!==r.pl?'<i>'+tipEsc(r.so)+'</i>':''].filter(Boolean);
+      return `<li><span class="ir1"><b class="ird">${tipEsc(r.dt||'Undated')}</b> <span class="tbg irt" style="--tc:var(--c-${tc})">${IDXTY[r.tab]||'Misc'}</span> <span class="irx">${tipEsc(r.x||cut(r.t))}</span></span>${pl.length?`<span class="ir2">${pl.join(' &middot; ')}</span>`:''}<button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`}).join('')}</ul></details>`}).join('');
   document.getElementById('idxlist').innerHTML=es.length?html:'<p class="zhint">No name entries match.</p>';
   const az=document.getElementById('azbar');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')}
 document.getElementById('idxq').addEventListener('input',renderIdx);
@@ -1285,6 +1303,18 @@ document.getElementById('idxopen').onclick=()=>document.querySelectorAll('#idxli
 document.getElementById('idxclose').onclick=()=>document.querySelectorAll('#idxlist details').forEach(d=>d.open=false);
 document.getElementById('idxlist').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;showTab(b.dataset.tab);const t=(b.dataset.a&&document.getElementById(b.dataset.a))||document.getElementById('records');t.scrollIntoView({behavior:'smooth',block:'start'})});
 renderIdx();
+/* Phase 6.2: a letter jumps straight to its section (no smooth scrolling through the names in between) */
+const jumpTo=t=>{const h=document.documentElement;h.style.scrollBehavior='auto';t.scrollIntoView({block:'start',behavior:'instant'});requestAnimationFrame(()=>{h.style.scrollBehavior=''})};
+document.getElementById('azbar').addEventListener('click',e=>{const a=e.target.closest('a[href^="#idx-L-"]');if(!a)return;const t=document.getElementById(a.getAttribute('href').slice(1));if(!t)return;
+  e.preventDefault();jumpTo(t);t.focus({preventScroll:true});try{history.replaceState(history.state,'',a.getAttribute('href'))}catch(_){}});
+/* Phase 6.2: Back to Top, on every page once the reader has scrolled down. It only scrolls: searches, filters
+   and open entries stay as they are. Focus goes to the page title so keyboard users start again at the top. */
+(()=>{const b=document.createElement('button');b.type='button';b.className='totop';b.id='totop';b.hidden=true;b.title='Back to top';
+  b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5l-7 7m7-7l7 7M12 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="vh">Back to top</span>';
+  document.body.appendChild(b);let tk=0;const upd=()=>{tk=0;b.hidden=window.scrollY<480};
+  window.addEventListener('scroll',()=>{if(!tk)tk=requestAnimationFrame(upd)},{passive:true});upd();
+  b.addEventListener('click',()=>{const h=document.documentElement;h.style.scrollBehavior='auto';window.scrollTo({top:0,left:0,behavior:'instant'});requestAnimationFrame(()=>{h.style.scrollBehavior=''});
+    const t=document.querySelector('h1');if(t){if(!t.hasAttribute('tabindex'))t.setAttribute('tabindex','-1');t.focus({preventScroll:true})}upd()})})();
 /* ---- Resolved individuals & family groups: curated from the compiler's research notes (not generated) ---- */
 /* data: served by /data.js */
 function renderProfiles(){const B={pv:'Proven',pb:'Probable',pp:'Proposed',hy:'Hypothesis'};

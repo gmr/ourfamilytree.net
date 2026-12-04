@@ -182,7 +182,7 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
 :root[data-theme="dark"]{--ctynow:#c3a6e8}
 #map .cty-line{fill:none;stroke:var(--ctynow);stroke-width:1.8;stroke-dasharray:9 3 2 3;stroke-opacity:.85;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 #map text.ctynow{font:600 12px var(--f-sans);fill:var(--ctynow);letter-spacing:.04em;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
-</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 6.1 (Phase 6: Name Index), 3 Dec 2026 · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
+</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 6.2 (Phase 6: Name Index refinements), 3 Dec 2026 · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
 <title>Known Records for Kent/Kint</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";/* hide the page until the front-page layout script has arranged it (at most 3 s) */document.documentElement.classList.add("fp-wait");setTimeout(function(){document.documentElement.classList.remove("fp-wait")},3000);</script>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1501,6 +1501,46 @@ html.fp #idx-notes details.proj:last-child{border-bottom:1px solid var(--m-rule)
 html.fp #idx-notes details.proj>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px var(--m-sans);color:var(--m-ink)}
 html.fp #idx-notes .projb{padding:0 0 12px 24px;font:400 14px/1.6 var(--m-sans);color:var(--m-sub);max-width:75ch}
 html.fp #idx-notes .projb .rnsrc{margin:6px 0 0;font-size:12.5px;font-style:italic;color:var(--m-muted)}
+/* ===== Phase 6.2 ===== */
+html.fp #idx-notes .projb p{margin:0 0 6px;overflow-wrap:break-word}
+html.fp #idx-notes h4.projh{font:700 13px var(--m-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--m-navy);margin:18px 0 6px}
+html.fp #idx-notes h4.projh:first-of-type{margin-top:8px}
+html.fp #idx-notes h4.projh+details.proj{border-top:1px solid var(--m-rule)}
+html.fp #idx-notes details.proj:has(+h4.projh){border-bottom:1px solid var(--m-rule)}
+html.fp #idx-notes .awn{margin:8px 0;padding:8px 12px;border-left:3px solid var(--m-rule);background:var(--m-tint);border-radius:0 4px 4px 0}
+html.fp #idx-notes .awn h5{margin:0 0 2px;font:700 12.5px var(--m-sans);color:var(--m-navy)}
+html.fp #idx-notes .awn p{margin:0;color:var(--m-sub)}
+/* Name Index: names, then their references indented beneath, no bullets, wrapped lines aligned */
+html.fp #idxn:empty{display:none}
+html.fp #idxn{font:600 13.5px var(--m-sans);color:var(--m-sub)}
+html.fp h4.idxL{font:700 16px var(--m-sans);color:var(--m-navy);margin:14px 0 0;padding:0 0 3px;border-bottom:2px solid var(--m-rule);scroll-margin-top:12px}
+html.fp h4.idxL:focus{outline:none}html.fp h4.idxL:focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
+html.fp #idxlist details{border-bottom:1px solid var(--m-rule)}
+html.fp #idxlist summary{min-height:34px;padding:2px 0;gap:0 10px;align-items:baseline;font:600 15px/1.4 var(--m-sans);color:var(--m-ink)}
+html.fp #idxlist summary .in{padding-top:2px}
+@media (pointer:coarse){html.fp #idxlist summary{min-height:40px}}
+html.fp #idxlist summary .im{font:400 13px var(--m-sans);color:var(--m-muted)}
+html.fp #idxlist ul.irl{list-style:none;margin:0 0 8px;padding:0 0 0 28px;max-width:960px;color:var(--m-sub);font:400 13.5px/1.45 var(--m-sans)}
+html.fp #idxlist ul.irl li{margin:0;padding:3px 0;border-top:1px solid color-mix(in srgb,var(--m-rule) 60%,transparent);overflow-wrap:break-word;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:start}
+html.fp #idxlist ul.irl li:first-child{border-top:0}
+html.fp #idxlist .ir1{grid-column:1;color:var(--m-ink)}
+html.fp #idxlist .ir2{grid-column:1;display:block;font-size:12.5px;color:var(--m-muted)}
+html.fp #idxlist .ird{font-weight:600;color:var(--m-ink)}
+html.fp #idxlist .irt{font:600 12px var(--m-sans);margin:0 2px}
+html.fp #idxlist ul.irl button.go{grid-column:2;grid-row:1/span 2;align-self:center;font:600 13px var(--m-sans);color:var(--m-burg-ink);min-height:28px}
+@media (pointer:coarse){html.fp #idxlist ul.irl button.go{min-height:40px}}
+@media (max-width:600px){html.fp #idxlist ul.irl{padding-left:16px}html.fp #idxlist ul.irl li{grid-template-columns:1fr}html.fp #idxlist ul.irl button.go{grid-column:1;grid-row:auto;justify-self:start;padding-left:0}}
+/* A–Z on one line where it fits */
+@media (min-width:761px){html.fp #np-index .azbar{flex-wrap:nowrap;gap:2px}html.fp #np-index .azbar a,html.fp #np-index .azbar span{flex:1 1 0;min-width:24px;max-width:40px}}
+/* Back to Top (every page) */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.totop{position:fixed;right:16px;bottom:16px;z-index:900;width:44px;height:44px;border-radius:50%;border:1px solid var(--m-rule,#dfdad2);background:var(--m-card,#fff);color:var(--m-navy,#253c58);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.totop[hidden]{display:none}
+.totop:hover{background:var(--m-tint,#efe9e1);color:var(--m-burg-ink,#8b2635)}
+.totop:active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgba(0,0,0,.18)}
+.totop:focus{outline:none}.totop:focus-visible{outline:2px solid var(--m-focus,#8b2635);outline-offset:2px}
+@media print{.totop{display:none!important}}
+h1[tabindex="-1"]:focus{outline:none}
 </style>
 
 <div class="wrap">
@@ -1766,15 +1806,14 @@ html.fp #idx-notes .projb .rnsrc{margin:6px 0 0;font-size:12.5px;font-style:ital
     <p style="margin:0 0 6px"><button type="button" class="chip" id="idxback">&larr; Back to the records</button></p>
     <div class="ntabs" role="tablist" aria-label="Name Index sections"><button type="button" role="tab" id="nt-index" aria-controls="np-index" aria-selected="true">Kent Name Index</button><button type="button" role="tab" id="nt-proj" aria-controls="np-proj" aria-selected="false" tabindex="-1">Active Research Projects</button></div>
     <div id="np-index" role="tabpanel" aria-labelledby="nt-index">
-    <div class="idxbar"><label for="idxq">Find a name:</label><input type="search" id="idxq" placeholder="e.g. Jacob" autocomplete="off"><button type="button" class="chip" id="idxopen">Expand All</button><button type="button" class="chip" id="idxclose">Collapse All</button><b id="idxn"></b></div>
+    <div class="idxbar"><label for="idxq">Find a name:</label><input type="search" id="idxq" placeholder="e.g. Jacob" autocomplete="off"><button type="button" class="chip" id="idxopen">Expand All</button><button type="button" class="chip" id="idxclose">Collapse All</button><b id="idxn" aria-live="polite"></b></div>
     <nav class="azbar" id="azbar" aria-label="Given names A to Z"></nav>
     <p class="idxkey">One name entry may stand for several different people, and one person may appear under more than one name entry.</p>
     <details class="idxhow"><summary>How the Index Works</summary>
       <p class="zhint idxintro">An index of the names written in the records, like the index at the back of a published genealogy. Spellings Kent, Kint, Kindt and Kintt are grouped under Kent; each record keeps the spelling it was written with. Record dates are the earliest and latest dated records naming the entry, not a lifespan.</p>
       <p class="zhint idxnote"><b>How entries are built.</b> The index is made automatically from the names as written in every record on this page. There are several Jacob, Elias and John Kents here, and Henry and Hendrick, Simon and Simeon are kept apart as written. A married woman whose maiden name is not recorded is shown as &ldquo;Kent, Elizabeth (____), wife of Alexander Kent&rdquo;; a wife or widow with no given name is shown as &ldquo;Kent, [Wife of Jacob]&rdquo; or &ldquo;Kent, [Widow of Daniel]&rdquo;. The husband is matched by given name only. Click a name to open its records; &ldquo;open&rdquo; goes to the record on the Records page. The index covers all records, whatever areas or filters are selected.</p>
     </details>
-    <h3 class="idxh" id="idx-all">Kent, Kint, Kindt, Kintt</h3>
-    <div id="idxlist"></div>
+    <div id="idx-all"><div id="idxlist"></div></div>
     </div>
     <div id="np-proj" role="tabpanel" aria-labelledby="nt-proj" hidden>
     <p class="projintro">Ongoing genealogical investigations, working hypotheses, preliminary findings and unresolved questions. Research findings are subject to revision as additional evidence is discovered.</p>
@@ -1791,9 +1830,11 @@ html.fp #idx-notes .projb .rnsrc{margin:6px 0 0;font-size:12.5px;font-style:ital
     </div>
     <section class="rnotes" id="idx-notes" aria-labelledby="rnh"><h3 class="idxh" id="rnh">Compiler&rsquo;s Research Notes</h3>
       <p class="zhint">Research descriptions of selected individuals, kept separate from the Kent Name Index. They are the compiler&rsquo;s conclusions, not identifications of every record that names someone of the same name.</p>
-      <details class="proj"><summary>David D. Kent of Caldwell</summary><div class="projb">Born about 1757, probably in Essex County, New Jersey; died 12 January 1833 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.<p class="rnsrc">Sources: not yet added.</p></div></details>
-      <details class="proj"><summary>Elias Kent (multiple individuals)</summary><div class="projb">Several individuals named Elias Kent appear in records from the late eighteenth and early nineteenth centuries in northern New Jersey and southern New York. Their individual identities and lifespans have not all been established.<p class="rnsrc">Sources: not yet added.</p></div></details>
-      <details class="proj"><summary>Jacob Kent of Second Mountain</summary><div class="projb">Born 1 October 1752 or 1757 in Newark, Essex County, New Jersey (both reported years are kept until the question is resolved); died 2 June 1840 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.<p class="rnsrc">Sources: not yet added.</p></div></details>
+      <h4 class="projh" id="proj-active">Active Research Projects</h4>
+      <details class="proj"><summary>David D. Kent of Caldwell</summary><div class="projb"><p>Born about 1757, probably in Essex County, New Jersey; died 12 January 1833 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.</p><p class="rnsrc">Sources: not yet added.</p></div></details>
+      <details class="proj"><summary>Elias Kent (multiple individuals)</summary><div class="projb"><p>Several individuals named Elias Kent appear in records from the late eighteenth and early nineteenth centuries in northern New Jersey and southern New York. Their individual identities and lifespans have not all been established.</p><p class="rnsrc">Sources: not yet added.</p></div></details>
+      <h4 class="projh" id="proj-done">Completed Research Projects</h4>
+      <details class="proj"><summary>Jacob Kent of Second Mountain</summary><div class="projb"><p>Born 1 October 1752 or 1757 in Newark, Essex County, New Jersey; died 2 June 1840 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.</p><div class="awn"><h5>Administrator&rsquo;s Working Notes</h5><p>Both reported years are kept until the question is resolved.</p></div><p class="rnsrc">Sources: not yet added.</p></div></details>
     </section>
     </div>
   </div>
