@@ -46,7 +46,7 @@ window.BASEMAP=(function(){
         'line-width':['interpolate',['linear'],['zoom'],7,['*',['get','w'],.55],10,['*',['get','w'],.9],13,['*',['get','w'],1.3]]}},
       {id:'rivres',type:'line',source:'r',filter:['==',['get','r'],1],paint:{'line-color':k.river,'line-opacity':.7,'line-dasharray':[2,2],
         'line-width':['interpolate',['linear'],['zoom'],7,['*',['get','w'],.4],10,['*',['get','w'],.6],13,['*',['get','w'],.9]]}},
-      {id:'state',type:'line',source:'s',paint:{'line-color':k.ink,'line-opacity':.7,'line-width':2.4}}]}}
+      {id:'state',type:'line',source:'s',paint:{'line-color':k.ink,'line-opacity':.85,'line-width':2.8}}]}}
   /* present-day county lines only with the County boundaries (present-day) layer on (off by default; Michelle, 2 Dec 2026):
      the county lines shown otherwise are those of 1830 (County lines 1830 layer, drawn over the base) */
   function ctyFilter(){return ctyAll?['has','id']:['==',['get','id'],'__none__']}

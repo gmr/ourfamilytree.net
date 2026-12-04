@@ -28,13 +28,14 @@ const REGION2=(function(){
     R2G.lk.forEach(l=>e2('path',{d:l.r.map(r=>pth(r)+'Z').join(''),class:'r2-lake'},g));
     /* lines about 1830 (frontend/region2-lines.js, tools/region2_lines.py): town and township lines dotted, county lines
        dashed, both in the township colour; names of the 1830 towns and townships appear only when zoomed well in */
-    if(typeof R2L!=='undefined'){const h=e2('g',{class:'r2-1830'},g);
+    /* with the County lines 1830 layer, as in the first region (Phase 2, 3 Dec 2026); town lines show from 250% */
+    if(typeof R2L!=='undefined'){const h=e2('g',{class:'r2-1830'},g),c30=typeof showC30==='undefined'||showC30;
       R2L.t.forEach(p=>e2('path',{d:pth(p),class:'r2-tl'},h));
       /* county lines that changed after 1830 (C1830.x: Bradford's southern line, 1831; the lines in Seneca Lake, 1946) are
          replaced by the Newberry Atlas's 1830 line, documented and drawn approximately (Michelle's decision C, 1 Dec 2026) */
       const X=typeof C1830!=='undefined'?new Set(C1830.x):new Set();
-      R2L.c.forEach((p,i)=>X.has(i)||e2('path',{d:pth(p),class:'r2-cl'},h));
-      if(typeof C1830!=='undefined')C1830.l.forEach(l=>{if(l.r2)e2('path',{d:pth(l.p),class:'r2-cl r2-cla'},h)})}
+      if(c30)R2L.c.forEach((p,i)=>X.has(i)||e2('path',{d:pth(p),class:'r2-cl'},h));
+      if(c30&&typeof C1830!=='undefined')C1830.l.forEach(l=>{if(l.r2)e2('path',{d:pth(l.p),class:'r2-cl r2-cla'},h)})}
     R2G.rv.forEach(r=>r.p.forEach(p=>e2('path',{d:pth(p),class:'r2-riv r2-w'+r.w},g)));
     R2G.sl.forEach(p=>e2('path',{d:pth(p),class:'r2-state'},g));
     /* river and lake names appear once the map is zoomed in, where there is room for them */
@@ -42,10 +43,7 @@ const REGION2=(function(){
     R2G.rv.forEach(r=>{if(!r.la||r.w<2)return;const[x,y]=P2(r.la[0],r.la[1]),a=P2(r.la[2],r.la[3]),b=P2(r.la[4],r.la[5]);
       let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;lab(x,y,'r2-rivl',r.n,nm,ang)});
     R2G.lk.forEach(l=>{if(l.a<.004)return;const[x,y]=P2(l.l[0],l.l[1]);lab(x,y,'r2-lakel',l.n,nm)});
-    /* 1830 county names in the township colour, just below where the present-day names (grey) sit */
-    if(typeof R2L!=='undefined'&&R2L.k){const kn=e2('g',{class:'r2-knames'},g);R2L.k.forEach(([a,b,t])=>{const[x,y]=P2(a,b);
-      const q=lab(x,y,'r2-kn',null,kn),tx=e2('text',{x:0,y:19,'text-anchor':'middle'},q);tx.textContent=t.replace(/ Co\.$/,'').toUpperCase();
-      const ti=e2('title',{},q);ti.textContent=t.replace(' Co.',' County')+' about 1830'})}
+    /* 1830 county names: placed with the first region's 1830 names, by the same rules (C30N in app.js) */
     if(typeof R2L!=='undefined'){const tn=e2('g',{class:'r2-tnames'},g);R2L.n.forEach(([a,b,t,c])=>{const[x,y]=P2(a,b);
       const q=lab(x,y,'r2-tn',t,tn);const ti=e2('title',{},q);ti.textContent=t+', '+c.replace(/ \((PA|NY)\)$/,'')+' County, about 1830'})}
     [[42.06,-77.42,'NEW YORK'],[41.94,-77.42,'PENNSYLVANIA']].forEach(([a,b,t])=>{const[x,y]=P2(a,b);lab(x,y,'r2-st',t,g)});
@@ -95,8 +93,10 @@ const REGION2=(function(){
     if(ttl)ttl.textContent=two?T2.t:T1.t;if(sub)sub.textContent=two?T2.s:T1.s;
     try{const q=new URLSearchParams(location.search);if(two)q.set('region','susq');else q.delete('region');const s=q.toString();
       history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}}
-  window.onMapView=v=>{const[lat,lon]=unproj(v[0]+v[2]/2,v[1]+v[3]/2),z2=(P2(F.lat[0],F.lon[1])[0]-P2(F.lat[0],F.lon[0])[0])/v[2];
-    svg.classList.toggle('r2-near',z2>=1.6);svg.classList.toggle('r2-wide',z2<.7);svg.classList.toggle('r2-far',z2>=2.4);
+  /* one zoom scale for both regions (Phase 2, 3 Dec 2026): the switches use the zoom % shown beside the map, as in the
+     first region. River and lake names from 95%; town names with the town lines from 250% (ztw, app.js) */
+  window.onMapView=(v,base)=>{const[lat,lon]=unproj(v[0]+v[2]/2,v[1]+v[3]/2),pct=base?base[2]/v[2]:1;
+    svg.classList.toggle('r2-near',pct>=.95);svg.classList.toggle('r2-wide',pct<.44);
     mark(lat>F.lat[0]+.15&&lon<F.lon[1]+.15?'susq':'nj')};
   function go(r,anim){if(typeof Z==='undefined'||!Z)return;
     if(r==='susq'){if(typeof tfCur!=='undefined'&&tfCur){const c=document.getElementById('tfclose');if(c)c.click()}Z.goBox(F.lat,F.lon,anim?520:0)}
