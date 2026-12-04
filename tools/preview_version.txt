@@ -1,1 +1,1 @@
-Version 8.3 (Phase 8: phone zoom controls above the map)
+Version 8.4 (Property names on by default)

@@ -779,6 +779,8 @@ document.getElementById('ter').onchange=e=>{showTer=e.target.checked;draw()};
 {const r=document.getElementById('ram');if(r)r.onchange=e=>{showRam=e.target.checked;draw()}}
 /* Property Names (A-Z): show or hide the lettered places' name and date labels, then lay the labels out again */
 document.getElementById('pnames').onchange=e=>{document.getElementById('map').classList.toggle('pnames',e.target.checked);if(typeof declutterSoon==='function')declutterSoon()};
+/* on by default (4 Dec 2026); follows the box's state at load, so a browser that restores the visitor's last choice keeps it */
+document.getElementById('map').classList.toggle('pnames',document.getElementById('pnames').checked);
 document.getElementById('jl').onchange=e=>{showJL=e.target.checked;draw()};
 document.getElementById('wjs').onchange=e=>{showWJ=e.target.checked;draw()};
 document.getElementById('unplaced').innerHTML=UNPLACED.map(u=>`<li>${u}</li>`).join('');
