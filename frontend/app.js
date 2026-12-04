@@ -1223,7 +1223,7 @@ const IDX=(()=>{
 function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
   const norm=t=>t.toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ');
   const es=IDX.filter(e=>!q||q.split(' ').every(w=>norm(e.label+' '+[...e.sp].join(' ')).includes(w)));/* spellings as written (Kint, Kindt, Kintt) are searchable too */
-  document.getElementById('idxn').textContent=es.length+(es.length===1?' name':' names')+(q?' matching':'')+', '+es.reduce((n,e)=>n+e.refs.length,0)+' references';
+  document.getElementById('idxn').textContent=es.length+(es.length===1?' name entry':' name entries')+(q?' matching':'')+', '+es.reduce((n,e)=>n+e.refs.length,0).toLocaleString('en-US')+' references';
   /* book-style index: entries under their given name's first letter, with an A-Z bar; "Record dates" are
      the earliest and latest dated records naming the entry (not a lifespan); the count is unique records */
   const letter=e=>((e.sk.replace(/^Kent,\s*/,'').match(/[A-Za-z]/)||['#'])[0]).toUpperCase();
@@ -1234,7 +1234,7 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
     if(L!==cur){cur=L;used.add(L);head=`<h4 class="idxL" id="idx-L-${L}">${L}</h4>`}
     const yr=ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):'';
     return head+`<details${q&&es.length<4?' open':''}><summary><span>${tipEsc(e.label)}</span><span class="im">${nos?'surname not written &middot; ':wr.length?'written '+wr.join(', ')+' &middot; ':''}${yr?'Record dates '+yr+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}</span></summary><ul>${refs.map(r=>`<li><b>${r.k}.</b> ${tipEsc(r.t)} <button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`).join('')}</ul></details>`}).join('');
-  document.getElementById('idxlist').innerHTML=es.length?html:'<p class="zhint">No name matches.</p>';
+  document.getElementById('idxlist').innerHTML=es.length?html:'<p class="zhint">No name entries match.</p>';
   const az=document.getElementById('azbar');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')}
 document.getElementById('idxq').addEventListener('input',renderIdx);
 document.getElementById('idxopen').onclick=()=>document.querySelectorAll('#idxlist details').forEach(d=>d.open=true);
@@ -2788,6 +2788,17 @@ const SHELL=(function(){
   new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{const e=n.nodeType===1?n:n.parentElement;if(e)pend.add(e)}));
     if(!sch){sch=true;Promise.resolve().then(()=>{sch=false;const a=[...pend];pend=new Set();a.forEach(e=>{if(e.isConnected)tidy(e)})})}}).observe(document.body,{childList:true,subtree:true});
   tidy(document.body)})();
+/* ---- Phase 6: the Name Index page in two tabs, Kent Name Index (default) and Active Research Projects ---- */
+(function(){const tl=document.querySelector('#names .ntabs');if(!tl)return;const tabs=[...tl.querySelectorAll('[role=tab]')];
+  function sel(t,focus){tabs.forEach(b=>{const on=b===t;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;document.getElementById(b.getAttribute('aria-controls')).hidden=!on});if(focus)t.focus()}
+  tabs.forEach((b,i)=>{b.addEventListener('click',e=>{sel(b);if(e.detail)b.blur()});
+    b.addEventListener('keydown',e=>{let n=null;if(e.key==='ArrowRight')n=tabs[(i+1)%tabs.length];if(e.key==='ArrowLeft')n=tabs[(i+tabs.length-1)%tabs.length];if(e.key==='Home')n=tabs[0];if(e.key==='End')n=tabs[tabs.length-1];if(n){e.preventDefault();sel(n,true)}})});
+  /* a link to anything in Active Research Projects (or #projects) opens that tab */
+  function fromHash(){const h=location.hash.slice(1);if(!h)return;const t=h==='projects'?document.getElementById('np-proj'):document.getElementById(h);
+    if(t&&t.closest('#np-proj'))sel(tabs[1]);else if(t&&t.closest('#np-index'))sel(tabs[0])}
+  window.addEventListener('hashchange',fromHash);fromHash();
+  /* opening a record from the index keeps working; a search from elsewhere lands on the index tab */
+  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const t=document.getElementById(a.getAttribute('href').slice(1));if(t&&t.closest('#np-proj'))sel(tabs[1]);else if(t&&t.closest('#np-index'))sel(tabs[0])},true)})();
 /* Go to Location: a searchable, scrollable menu grouped by state and county, built from the existing
    place list (#tfsel), which stays the single source of the choice; picking an entry selects it there,
    so zooming and the township panel behave exactly as before. */

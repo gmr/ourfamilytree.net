@@ -1476,6 +1476,31 @@ html.fp #records button.vdb:focus:not(:focus-visible){outline:none!important;box
 /* 5.5: Select All tick box, set apart from the single types */
 html.fp .rtypes label.rtysel{font-weight:600;padding-right:13px;border-right:1px solid var(--m-rule)}
 @media (max-width:720px){html.fp .rtypes label.rtysel{padding-right:0;border-right:0;grid-column:1/-1}}
+/* ===== Phase 6: Name Index page ===== */
+html.fp #names .ntabs{display:flex;flex-wrap:wrap;gap:0;margin:4px 0 14px;border-bottom:1px solid var(--m-rule)}
+html.fp #names .ntabs [role=tab]{position:relative;background:none;border:0;border-radius:0;color:var(--m-sub);font:600 15px var(--m-sans);min-height:44px;padding:0 16px;cursor:pointer}
+html.fp #names .ntabs [role=tab]:hover{color:var(--m-navy)}
+html.fp #names .ntabs [role=tab]:hover::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:3px;background:var(--m-rule);border-radius:2px 2px 0 0}
+html.fp #names .ntabs [role=tab][aria-selected=true]{color:var(--m-navy);font-weight:700}
+html.fp #names .ntabs [role=tab][aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:3px;background:var(--m-burg-ink);border-radius:2px 2px 0 0}
+html.fp #names .ntabs [role=tab]:focus:not(:focus-visible){outline:none}
+html.fp #names .ntabs [role=tab]:focus-visible{outline:2px solid var(--m-focus);outline-offset:-2px}
+html.fp #np-index .idxbar{margin:0 0 6px}
+html.fp #np-index .idxbar input{width:260px;min-height:40px}
+html.fp #np-index .azbar{margin:4px 0 8px}
+html.fp .idxkey{margin:0 0 6px;font:600 13.5px/1.5 var(--m-sans);color:var(--m-ink);max-width:75ch}
+html.fp details.idxhow{margin:0 0 10px}
+html.fp details.idxhow>summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font:600 14px var(--m-sans);color:var(--m-navy)}
+html.fp details.idxhow>p{margin:4px 0 8px}
+html.fp #np-index h3#idx-all{margin-top:6px}
+html.fp .projintro{margin:0 0 12px;font:400 14.5px/1.6 var(--m-sans);color:var(--m-ink);max-width:75ch}
+html.fp #idx-notes{margin:0 0 18px;padding:0;border:0;background:none}
+html.fp #idx-notes>p.zhint{margin:2px 0 10px}
+html.fp #idx-notes details.proj{border-top:1px solid var(--m-rule)}
+html.fp #idx-notes details.proj:last-child{border-bottom:1px solid var(--m-rule)}
+html.fp #idx-notes details.proj>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px var(--m-sans);color:var(--m-ink)}
+html.fp #idx-notes .projb{padding:0 0 12px 24px;font:400 14px/1.6 var(--m-sans);color:var(--m-sub);max-width:75ch}
+html.fp #idx-notes .projb .rnsrc{margin:6px 0 0;font-size:12.5px;font-style:italic;color:var(--m-muted)}
 </style>
 
 <div class="wrap">
@@ -1739,8 +1764,20 @@ html.fp .rtypes label.rtysel{font-weight:600;padding-right:13px;border-right:1px
 <section class="sheet page-names" id="names" aria-labelledby="namesh"><h2 id="namesh">Name Index</h2>
   <div id="p-idx">
     <p style="margin:0 0 6px"><button type="button" class="chip" id="idxback">&larr; Back to the records</button></p>
-    <p class="zhint idxintro">An index of the names written in the records, like the index at the back of a published genealogy. Spellings Kent, Kint, Kindt and Kintt are grouped under Kent; each record keeps the spelling it was written with. <b>One entry may stand for several different people, and one person may appear under more than one entry.</b> Record dates are the earliest and latest dated records naming the entry, not a lifespan.</p>
-
+    <div class="ntabs" role="tablist" aria-label="Name Index sections"><button type="button" role="tab" id="nt-index" aria-controls="np-index" aria-selected="true">Kent Name Index</button><button type="button" role="tab" id="nt-proj" aria-controls="np-proj" aria-selected="false" tabindex="-1">Active Research Projects</button></div>
+    <div id="np-index" role="tabpanel" aria-labelledby="nt-index">
+    <div class="idxbar"><label for="idxq">Find a name:</label><input type="search" id="idxq" placeholder="e.g. Jacob" autocomplete="off"><button type="button" class="chip" id="idxopen">Expand All</button><button type="button" class="chip" id="idxclose">Collapse All</button><b id="idxn"></b></div>
+    <nav class="azbar" id="azbar" aria-label="Given names A to Z"></nav>
+    <p class="idxkey">One name entry may stand for several different people, and one person may appear under more than one name entry.</p>
+    <details class="idxhow"><summary>How the Index Works</summary>
+      <p class="zhint idxintro">An index of the names written in the records, like the index at the back of a published genealogy. Spellings Kent, Kint, Kindt and Kintt are grouped under Kent; each record keeps the spelling it was written with. Record dates are the earliest and latest dated records naming the entry, not a lifespan.</p>
+      <p class="zhint idxnote"><b>How entries are built.</b> The index is made automatically from the names as written in every record on this page. There are several Jacob, Elias and John Kents here, and Henry and Hendrick, Simon and Simeon are kept apart as written. A married woman whose maiden name is not recorded is shown as &ldquo;Kent, Elizabeth (____), wife of Alexander Kent&rdquo;; a wife or widow with no given name is shown as &ldquo;Kent, [Wife of Jacob]&rdquo; or &ldquo;Kent, [Widow of Daniel]&rdquo;. The husband is matched by given name only. Click a name to open its records; &ldquo;open&rdquo; goes to the record on the Records page. The index covers all records, whatever areas or filters are selected.</p>
+    </details>
+    <h3 class="idxh" id="idx-all">Kent, Kint, Kindt, Kintt</h3>
+    <div id="idxlist"></div>
+    </div>
+    <div id="np-proj" role="tabpanel" aria-labelledby="nt-proj" hidden>
+    <p class="projintro">Ongoing genealogical investigations, working hypotheses, preliminary findings and unresolved questions. Research findings are subject to revision as additional evidence is discovered.</p>
     <div class="idx-unpub" hidden><p class="zhint" style="margin:0 0 8px">This tab has three parts. <a href="#idx-fam">1. Established family groups</a> and <a href="#idx-ind">2. Identified individual profiles</a> are conclusions worked out so far, each with how firmly it is established. <a href="#idx-all">3. The complete name appearance index</a> lists every name in every record on this page, whether or not it has been sorted into a person.</p>
 <div class="fg-withdrawn" hidden><h3 class="idxh" id="idx-fam">1. Established Family Groups</h3>
     <p class="zhint" style="margin:0 0 6px">Confidence: <span class="cfb pv">Proven</span> a record states it directly; <span class="cfb pb">Probable</span> indirect evidence only; <span class="cfb pp">Proposed</span> a candidate, not established; <span class="cfb hy">Hypothesis</span> a working idea. Kinship is never inferred from a shared name alone. &ldquo;Show on map&rdquo; zooms the map to the township.</p>
@@ -1752,18 +1789,13 @@ html.fp .rtypes label.rtysel{font-weight:600;padding-right:13px;border-right:1px
     <div class="idxbar"><label for="indq">Search profiles:</label><input type="search" id="indq" placeholder="name, place, explanation…" autocomplete="off"><b id="indn"></b></div>
     <div id="indgrp"></div>
     </div>
-    <section class="rnotes" id="idx-notes" aria-labelledby="rnh"><h3 class="idxh" id="rnh">Compiler&rsquo;s research notes</h3>
-      <p class="zhint">Research descriptions of selected individuals, kept separate from the index of names below. They are the compiler&rsquo;s conclusions, not identifications of every record that names someone of the same name.</p>
-      <dl class="rnlist">
-        <div><dt>David D. Kent of Caldwell</dt><dd>Born about 1757, probably in Essex County, New Jersey; died 12 January 1833 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.<p class="rnsrc">Sources: not yet added.</p></dd></div>
-        <div><dt>Elias Kent (multiple individuals)</dt><dd>Several individuals named Elias Kent appear in records from the late eighteenth and early nineteenth centuries in northern New Jersey and southern New York. Their individual identities and lifespans have not all been established.<p class="rnsrc">Sources: not yet added.</p></dd></div>
-        <div><dt>Jacob Kent of Second Mountain</dt><dd>Born 1 October 1752 or 1757 in Newark, Essex County, New Jersey (both reported years are kept until the question is resolved); died 2 June 1840 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.<p class="rnsrc">Sources: not yet added.</p></dd></div>
-      </dl>
+    <section class="rnotes" id="idx-notes" aria-labelledby="rnh"><h3 class="idxh" id="rnh">Compiler&rsquo;s Research Notes</h3>
+      <p class="zhint">Research descriptions of selected individuals, kept separate from the Kent Name Index. They are the compiler&rsquo;s conclusions, not identifications of every record that names someone of the same name.</p>
+      <details class="proj"><summary>David D. Kent of Caldwell</summary><div class="projb">Born about 1757, probably in Essex County, New Jersey; died 12 January 1833 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.<p class="rnsrc">Sources: not yet added.</p></div></details>
+      <details class="proj"><summary>Elias Kent (multiple individuals)</summary><div class="projb">Several individuals named Elias Kent appear in records from the late eighteenth and early nineteenth centuries in northern New Jersey and southern New York. Their individual identities and lifespans have not all been established.<p class="rnsrc">Sources: not yet added.</p></div></details>
+      <details class="proj"><summary>Jacob Kent of Second Mountain</summary><div class="projb">Born 1 October 1752 or 1757 in Newark, Essex County, New Jersey (both reported years are kept until the question is resolved); died 2 June 1840 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.<p class="rnsrc">Sources: not yet added.</p></div></details>
     </section>
-    <h3 class="idxh" id="idx-all">Kent, Kint, Kindt, Kintt</h3><nav class="azbar" id="azbar" aria-label="Given names A to Z"></nav>
-    <p class="zhint idxnote"><b>How entries are built.</b> The index is made automatically from the names as written in every record on this page. There are several Jacob, Elias and John Kents here, and Henry and Hendrick, Simon and Simeon are kept apart as written. A married woman whose maiden name is not recorded is shown as &ldquo;Kent, Elizabeth (____), wife of Alexander Kent&rdquo;; a wife or widow with no given name is shown as &ldquo;Kent, [Wife of Jacob]&rdquo; or &ldquo;Kent, [Widow of Daniel]&rdquo;. The husband is matched by given name only. Click a name to open its records; &ldquo;open&rdquo; goes to the record on the Records page. The index covers all records, whatever areas or filters are selected.</p>
-    <div class="idxbar"><label for="idxq">Find a name:</label><input type="search" id="idxq" placeholder="e.g. Jacob" autocomplete="off"><button type="button" class="chip" id="idxopen">Expand All</button><button type="button" class="chip" id="idxclose">Collapse All</button><b id="idxn"></b></div>
-    <div id="idxlist"></div>
+    </div>
   </div>
 </section>
 <section class="sheet" id="reference" aria-labelledby="abouth">
