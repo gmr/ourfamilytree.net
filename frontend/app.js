@@ -1197,12 +1197,18 @@ const IDX=(()=>{
   const COMM=/\b(?:possib(?:le|ly)|probably|likely|presumabl[ey]|may be|might|maybe|believe[ds]?|I think|alleged|hypothes[ie]s|unconfirmed|not determined|not settled|unresolved|disagree|not yet pulled|not pulled|unassigned|duplicate|same (?:man|matter|event|person|john|as)|a different|name collision|no connection|is this|does land|or did|her question|her (?:fold3 )?notes|flagged|noted only|far outside|outside the six mapped|belongs to|still not placed|listed with the other|not seen|not matched|not cross-referenced|new initial variant|postdates|would (?:be|explain)|too late|workbook|timeline|compiler|side note|added detail|reading uncertain|whether|which (?:\w+ )?is not|(?:a|the) (?:second|third|fourth|other|separate) \w+ Kent|FAN|lead|leads|differs|confusion|in this (?:research|file|log)|corroborated|new name|ties \w+ to|relevant to|earliest of|bare (?:name|index)|question|unsure|not placed|identity|does not match|otherwise placed|per Michelle|Michelle['’]s|almost certainly|unrelated|different county|links the two|pairing|earliest confirmed|allied-surname|not merged|only basis|not linked|no link|asserted|caution|same extended|individuals?)\b/i;
   const unq=t=>t.replace(/"[^"]*"|“[^”]*”|'[^']{2,}'/g,' ');
   /* a sentence ends at . ! ? before a capital, but not after an initial or a common abbreviation */
-  const SPLIT=/((?<![\s(\[/][A-Z]\.)(?<!\b(?:v|vs|Co|Twp|Jr|Sr|Senr|Junr|No|St|Mr|Mrs|Dr|Rev|p|pp|ca|c|ux|Esq|Capt|Sgt|Lt|Gen|Col|Hon|ano|al|ac|Vol|Ch|Wm|Chas|Geo|Jas|Jno|Thos|Benj|Saml|Dan|Eliz|ft|rec|dec'd|Liber|Bk|Ft|Mt)\.)(?<=[.!?])\s+(?=[A-Z\[("“])|(?<=\.)\s+(?=(?:Likely|Possibly|Probably|Perhaps|Presumably|May be|Not |No link|No connection|Same |A name collision|Name collision)\b)|;\s+)/;
+  /* (no look-behind in these patterns: Safari before 16.4 cannot read it, and one unreadable pattern stops the whole page) */
+  const ABBR=/(?:^|[\s(\[\/])[A-Z]\.$|\b(?:v|vs|Co|Twp|Jr|Sr|Senr|Junr|No|St|Mr|Mrs|Dr|Rev|p|pp|ca|c|ux|Esq|Capt|Sgt|Lt|Gen|Col|Hon|ano|al|ac|Vol|Ch|Wm|Chas|Geo|Jas|Jno|Thos|Benj|Saml|Dan|Eliz|ft|rec|dec'd|Liber|Bk|Ft|Mt)\.$/,LEADW=/^(?:Likely|Possibly|Probably|Perhaps|Presumably|May be|Not |No link|No connection|Same |A name collision|Name collision)\b/;
+  const splitSeg=t=>{const out=[];let last=0,m;const re=/([.!?])(\s+)(?=[A-Z\[("“])|\.(\s+)(?=Likely|Possibly|Probably|Perhaps|Presumably|May be|Not |No link|No connection|Same |A name collision|Name collision)|;\s+/g;
+    while((m=re.exec(t))){if(m[0].charAt(0)===';'){out.push(t.slice(last,m.index),'; ');last=m.index+m[0].length;continue}
+      const ws=m[2]||m[3],end=m.index+1;if(ABBR.test(t.slice(0,end))&&!LEADW.test(t.slice(end+ws.length)))continue;
+      out.push(t.slice(last,end),ws);last=end+ws.length}
+    out.push(t.slice(last));return out};
   const noComm=(t,keepFirst)=>{t=dec(t).replace(/^UNRESOLVED:\s*/,'').replace(/\s*\[Birth year would be[^\]]*\](?:;.*)?$/i,'')
       .replace(/\s*\((?:[^()]*\b(?:workbook|Timeline|compiler|see note|reading uncertain|range as written)\b[^()]*)\)/gi,'')
       .replace(/\s*[(\[][^()\[\]]*[)\]]/g,(m,off,str)=>str[off-1]==='"'||str[off+m.length]==='"'?m:(COMM.test(unq(m))?'':m))
       .replace(/,\s*(?:likely|probably|possibly|presumably)\b[^.;]*/gi,'').replace(/\s*\bPage (\d+) - /g,' Page $1. ');
-    const parts=t.split(SPLIT);let out='',k=0;
+    const parts=splitSeg(t);let out='',k=0;
     let open=0,cap=0;const bal=x=>(x.match(/\(/g)||[]).length-(x.match(/\)/g)||[]).length;
     for(let n=0;n<parts.length;n+=2){const seg=parts[n],sep=parts[n+1]||'';if(seg===undefined)continue;
       if(open>0){open+=bal(seg);continue}  /* still inside a dropped parenthesis */
