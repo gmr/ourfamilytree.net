@@ -422,7 +422,7 @@ h4.twm{font:600 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase
 .twr{margin:4px 0 8px;font-size:13px}.twr ul{margin:2px 0 0;padding-left:18px}.twr li{margin:2px 0}
 
 /* reorganized layout: nav, filter panel, tabs, reference accordion */
-html{scroll-behavior:smooth}[id]{scroll-margin-top:52px}
+html{scroll-behavior:auto}[id]{scroll-margin-top:52px}
 /* the nav is sticky, so an anchored section stops below it instead of under it */
 #mapsec,#records,#reference,#tfsec,[id^="idx-"],[id^="rat-"]{scroll-margin-top:58px}
 /* About is the last section on the page, so without this there is nothing below it to
@@ -1520,16 +1520,17 @@ html.fp #idxlist summary{min-height:34px;padding:2px 0;gap:0 10px;align-items:ba
 html.fp #idxlist summary .in{padding-top:2px}
 @media (pointer:coarse){html.fp #idxlist summary{min-height:40px}}
 html.fp #idxlist summary .im{font:400 13px var(--m-sans);color:var(--m-muted)}
-html.fp #idxlist ul.irl{list-style:none;margin:0 0 8px;padding:0 0 0 28px;max-width:960px;color:var(--m-sub);font:400 13.5px/1.45 var(--m-sans)}
-html.fp #idxlist ul.irl li{margin:0;padding:3px 0;border-top:1px solid color-mix(in srgb,var(--m-rule) 60%,transparent);overflow-wrap:break-word;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:start}
+html.fp #idxlist ul.irl{list-style:none;margin:0 0 10px;padding:0 0 0 48px;max-width:1000px;color:var(--m-sub);font:400 14px/1.45 var(--m-sans)}
+html.fp #idxlist ul.irl li{margin:0;padding:4px 0;border-top:1px solid color-mix(in srgb,var(--m-rule) 60%,transparent);display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;column-gap:14px;align-items:baseline}
 html.fp #idxlist ul.irl li:first-child{border-top:0}
-html.fp #idxlist .ir1{grid-column:1;color:var(--m-ink)}
-html.fp #idxlist .ir2{grid-column:1;display:block;font-size:12.5px;color:var(--m-muted)}
-html.fp #idxlist .ird{font-weight:600;color:var(--m-ink)}
-html.fp #idxlist .irt{font:600 12px var(--m-sans);margin:0 2px}
-html.fp #idxlist ul.irl button.go{grid-column:2;grid-row:1/span 2;align-self:center;font:600 13px var(--m-sans);color:var(--m-burg-ink);min-height:28px}
+html.fp #idxlist .ird{font-weight:600;color:var(--m-ink);overflow-wrap:break-word}
+html.fp #idxlist .irb{min-width:0;overflow-wrap:break-word}
+html.fp #idxlist .ir1{display:block;color:var(--m-ink)}
+html.fp #idxlist .ir2{display:block;font-size:13px;color:var(--m-muted)}
+html.fp #idxlist .irt{font:600 12px var(--m-sans);margin:0 2px 0 0}
+html.fp #idxlist ul.irl button.go{align-self:center;font:600 13px var(--m-sans);color:var(--m-burg-ink);min-height:28px;padding:0 4px}
 @media (pointer:coarse){html.fp #idxlist ul.irl button.go{min-height:40px}}
-@media (max-width:600px){html.fp #idxlist ul.irl{padding-left:16px}html.fp #idxlist ul.irl li{grid-template-columns:1fr}html.fp #idxlist ul.irl button.go{grid-column:1;grid-row:auto;justify-self:start;padding-left:0}}
+@media (max-width:600px){html.fp #idxlist summary .im{flex-basis:100%;padding-left:var(--idx-name-x,28px)}html.fp #idxlist ul.irl{padding-left:28px}html.fp #idxlist ul.irl li{grid-template-columns:minmax(0,1fr);padding:6px 0}html.fp #idxlist ul.irl button.go{justify-self:start;padding-left:0}}
 /* A–Z on one line where it fits */
 @media (min-width:761px){html.fp #np-index .azbar{flex-wrap:nowrap;gap:2px}html.fp #np-index .azbar a,html.fp #np-index .azbar span{flex:1 1 0;min-width:24px;max-width:40px}}
 /* Back to Top (every page) */
@@ -1540,6 +1541,14 @@ html.fp #idxlist ul.irl button.go{grid-column:2;grid-row:1/span 2;align-self:cen
 .totop:active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgba(0,0,0,.18)}
 .totop:focus{outline:none}.totop:focus-visible{outline:2px solid var(--m-focus,#8b2635);outline-offset:2px}
 @media print{.totop{display:none!important}}
+/* ===== Phase 6.3 ===== */
+html.fp #names summary:focus:not(:focus-visible){outline:none!important}
+html.fp h4.idxL:focus:not(:focus-visible){outline:none!important}
+/* one reading width for the site intro and the Name Index text; no single words left on a last line */
+html.fp .fp-id{max-width:780px}
+html.fp body .ofhead .subttl{text-wrap:balance}
+html.fp body .ofhead .fp-lede,html.fp body .ofhead .lede,html.fp body .ofhead #avail{max-width:720px;text-wrap:pretty}
+html.fp #names p.idxkey,html.fp #names .idxhow p,html.fp #names .projintro,html.fp #idx-notes p,html.fp #idx-notes .projb{max-width:720px;text-wrap:pretty}
 h1[tabindex="-1"]:focus{outline:none}
 </style>
 
@@ -1830,11 +1839,8 @@ h1[tabindex="-1"]:focus{outline:none}
     </div>
     <section class="rnotes" id="idx-notes" aria-labelledby="rnh"><h3 class="idxh" id="rnh">Compiler&rsquo;s Research Notes</h3>
       <p class="zhint">Research descriptions of selected individuals, kept separate from the Kent Name Index. They are the compiler&rsquo;s conclusions, not identifications of every record that names someone of the same name.</p>
-      <h4 class="projh" id="proj-active">Active Research Projects</h4>
       <details class="proj"><summary>David D. Kent of Caldwell</summary><div class="projb"><p>Born about 1757, probably in Essex County, New Jersey; died 12 January 1833 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.</p><p class="rnsrc">Sources: not yet added.</p></div></details>
       <details class="proj"><summary>Elias Kent (multiple individuals)</summary><div class="projb"><p>Several individuals named Elias Kent appear in records from the late eighteenth and early nineteenth centuries in northern New Jersey and southern New York. Their individual identities and lifespans have not all been established.</p><p class="rnsrc">Sources: not yet added.</p></div></details>
-      <h4 class="projh" id="proj-done">Completed Research Projects</h4>
-      <details class="proj"><summary>Jacob Kent of Second Mountain</summary><div class="projb"><p>Born 1 October 1752 or 1757 in Newark, Essex County, New Jersey; died 2 June 1840 in Caldwell, Essex County, New Jersey. Served in the Revolutionary War.</p><div class="awn"><h5>Administrator&rsquo;s Working Notes</h5><p>Both reported years are kept until the question is resolved.</p></div><p class="rnsrc">Sources: not yet added.</p></div></details>
     </section>
     </div>
   </div>
