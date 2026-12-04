@@ -2479,7 +2479,6 @@ const SHELL=(function(){
   /* counties with no townships drawn, outside New York: one tick box each (XON) */
   const XC={NJ:MUN_ORDER.filter(c=>!munIds(c).length&&stateOf(c)==='NJ'),PA:MUN_ORDER.filter(c=>stateOf(c)==='PA'),CT:MUN_ORDER.filter(c=>stateOf(c)==='CT')};
   const XALL=[...XC.NJ,...XC.PA,...XC.CT];
-  const tlrN=c=>TLR.filter(r=>r[13]===c).length;
   const r0=document.getElementById('y0'),r1=document.getElementById('y1');
   const YMIN=+r0.min,YMAX=+r0.max;
   let page='map',applying=false,recBrowse='all';
@@ -2543,20 +2542,26 @@ const SHELL=(function(){
 
   /* ---- record counts for Select Area: unique records, counted once with everything ticked ---- */
   const CNT={};
+  /* Phase 8 (Group C): every county and state total is the number of unique records listed under it
+     on the Records page (By Area), counted from the rows themselves. A county's set includes its
+     historical-township blocks (HIST_TW, e.g. Franklin Twp. in Bergen, New Town Twp. in Sussex); a
+     state's total is the union of its counties' sets, so a record filed under a county in another
+     state (e.g. a Rockland Co., N.Y. deed) counts only there. Nothing here changes a record. */
   function countAreas(){
     const ridsIn=el=>el?[...el.querySelectorAll('tr[data-rid]')].map(r=>r.dataset.rid):[];
+    const SET={},add=(s,el)=>ridsIn(el).forEach(r=>s.add(r));
+    const htOf=(c,s)=>Object.keys(HIST_TW).forEach(k=>{if(HIST_TW[k].c===c)add(s,document.getElementById('ht-'+k))});
     NJ.forEach(c=>{const cs=new Set();const co=document.getElementById('cosec-'+c);
-      ridsIn(co&&co.nextElementSibling).forEach(r=>cs.add(r));CNT['co:'+c]=cs.size;
+      add(cs,co&&co.nextElementSibling);CNT['co:'+c]=cs.size;
       munIds(c).forEach(m=>{const d=document.getElementById('tw-'+m),s=new Set(ridsIn(d));
-        if(d)d.querySelectorAll('a[href^="#sh-"]').forEach(a=>ridsIn(document.getElementById(a.getAttribute('href').slice(1))).forEach(r=>s.add(r)));
+        if(d)d.querySelectorAll('a[href^="#sh-"]').forEach(a=>add(s,document.getElementById(a.getAttribute('href').slice(1))));
         CNT[m]=s.size;s.forEach(r=>cs.add(r))});
-      CNT['c:'+c]=cs.size});
-    const nj=new Set();document.querySelectorAll('#p-year tr[data-rid]').forEach(r=>nj.add(r.dataset.rid));CNT['s:NJ']=nj.size;
-    NY.forEach(c=>{CNT['c:'+c]=nyCount(c)+tlrN(c)});CNT['s:NY']=NY.reduce((n,c)=>n+CNT['c:'+c],0);
-    /* counties with no townships drawn: the records that name them (all years and types) */
-    XALL.forEach(c=>{CNT['c:'+c]=tlrN(c)});['PA','CT'].forEach(k=>{CNT['s:'+k]=XC[k].reduce((n,c)=>n+CNT['c:'+c],0)});
-    /* New Jersey's total leaves out records filed under New York, Pennsylvania or Connecticut counties */
-    const away=new Set();TLR.forEach((r,i)=>{if(r[13]&&stateOf(r[13])!=='NJ')away.add(RID.T[i])});CNT['s:NJ']=[...nj].filter(id=>!away.has(id)).length}
+      htOf(c,cs);SET[c]=cs;CNT['c:'+c]=cs.size});
+    /* counties with no townships drawn: their county-level blocks (and any historical-township block) */
+    [...NY,...XALL].forEach(c=>{const cs=new Set();add(cs,document.getElementById('co-'+c));add(cs,document.getElementById('co-np-'+c));
+      htOf(c,cs);SET[c]=cs;CNT['c:'+c]=cs.size});
+    const union=cs=>{const u=new Set();cs.forEach(c=>(SET[c]||[]).forEach(r=>u.add(r)));return u.size};
+    CNT['s:NJ']=union([...NJ,...XC.NJ]);CNT['s:NY']=union(NY);CNT['s:PA']=union(XC.PA);CNT['s:CT']=union(XC.CT)}
 
   /* ---- Select Area: State → County → place, with checkboxes, disclosure arrows and counts ---- */
   const open=new Set();
