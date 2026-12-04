@@ -1473,6 +1473,9 @@ html.fp #records dl.dview .sec{display:inline-block;margin-left:6px;padding:0 6p
 html.fp #p-all dl.dview .df.pl,html.fp #records .tylist dl.dview .df.pl{display:none}
 /* no outline on Details / Hide after a mouse click; the keyboard ring stays */
 html.fp #records button.vdb:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
+/* 5.5: Select All tick box, set apart from the single types */
+html.fp .rtypes label.rtysel{font-weight:600;padding-right:13px;border-right:1px solid var(--m-rule)}
+@media (max-width:720px){html.fp .rtypes label.rtysel{padding-right:0;border-right:0;grid-column:1/-1}}
 </style>
 
 <div class="wrap">

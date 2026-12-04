@@ -2680,7 +2680,7 @@ const SHELL=(function(){
   const sel=document.createElement('select');sel.id='rsort';sel.innerHTML=SORTS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');sw.appendChild(sel);opts.appendChild(sw);
   sel.addEventListener('change',()=>{const [f,d]=sel.value.split('-');recRev=(d==='new'||d==='za');allSort=(f==='date'&&d==='new')?'new':'old';setRecSort(f)});
   const tog=(id,t)=>{const l=document.createElement('label');l.className='ck rtog';l.innerHTML=`<input type="checkbox" id="${id}"> ${t}`;opts.appendChild(l);return l.querySelector('input')};
-  const cont=tog('rcont','Show as one list');cont.closest('label').dataset.m='all';
+  const cont=tog('rcont','Continuous List');cont.closest('label').dataset.m='all';
   const emp=tog('rempty','Show counties with no records');emp.closest('label').dataset.m='year';
   const modeSync=()=>{opts.querySelectorAll('[data-m]').forEach(l=>l.hidden=l.dataset.m!==ordMode)};
   /* ---- By Date: one expandable group per decade, undated first; or one continuous list ---- */
@@ -2739,14 +2739,16 @@ const SHELL=(function(){
   const TYNAME={landall:'Land',ratall:'Tax ratables and lists',cenall:'Census',milall:'Military',courtall:'Court, wills and probate',bmdall:'Births, marriages, deaths',miscall:'Miscellaneous'};
   Object.keys(TYNAME).forEach(id=>{const src=document.getElementById(id);if(!src)return;const l=document.createElement('label');l.className='ck rty';
     l.innerHTML=`<input type="checkbox" data-src="${id}"${src.checked?' checked':''}> ${TYNAME[id]}`;tyrow.appendChild(l)});
-  {const a=document.createElement('button');a.type='button';a.className='rtyall';a.textContent='All';tyrow.appendChild(a);
-   a.addEventListener('click',()=>{tyrow.querySelectorAll('input[data-src]').forEach(i=>{const s=document.getElementById(i.dataset.src);if(s&&!s.checked){s.checked=true;s.dispatchEvent(new Event('change',{bubbles:true}))}});tySync()})}
-  {const n=document.createElement('button');n.type='button';n.className='rtyall';n.textContent='None';tyrow.appendChild(n);
-   n.addEventListener('click',()=>{tyrow.querySelectorAll('input[data-src]').forEach(i=>{const s=document.getElementById(i.dataset.src);if(s&&s.checked){s.checked=false;s.dispatchEvent(new Event('change',{bubbles:true}))}});tySync()})
-   const ab=document.createElement('span');ab.className='rtyab';tyrow.querySelectorAll('.rtyall').forEach(x=>ab.appendChild(x));tyrow.appendChild(ab)}
+  /* 5.5: one Select All tick box: ticking selects every record type, unticking clears them all;
+     it shows a dash when only some are ticked. The single types stay independent. */
+  {const l=document.createElement('label');l.className='ck rty rtysel';l.innerHTML='<input type="checkbox" id="rtysel"> Select All';tyrow.querySelector('.arrl').after(l);
+   l.querySelector('input').addEventListener('change',e=>{const on=e.target.checked;
+     tyrow.querySelectorAll('input[data-src]').forEach(i=>{const s=document.getElementById(i.dataset.src);if(s&&s.checked!==on){s.checked=on;s.dispatchEvent(new Event('change',{bubbles:true}))}});tySync()})}
   opts.after(tyrow);
+  setTimeout(tySync);
   tyrow.addEventListener('change',e=>{const i=e.target.closest('input[data-src]');if(!i)return;const s=document.getElementById(i.dataset.src);if(s&&s.checked!==i.checked){s.checked=i.checked;s.dispatchEvent(new Event('change',{bubbles:true}))}});
-  function tySync(){tyrow.querySelectorAll('input[data-src]').forEach(i=>{const s=document.getElementById(i.dataset.src);if(s)i.checked=s.checked})}
+  function tySync(){const ins=[...tyrow.querySelectorAll('input[data-src]')];ins.forEach(i=>{const s=document.getElementById(i.dataset.src);if(s)i.checked=s.checked});
+    const sa=document.getElementById('rtysel');if(sa){const n=ins.filter(i=>i.checked).length;sa.checked=n===ins.length;sa.indeterminate=n>0&&n<ins.length}}
   document.addEventListener('change',e=>{if(e.target&&TYNAME[e.target.id])setTimeout(tySync)});
   /* only when the map's area choice narrows the list: one quiet line saying so, with a way back to all */
   const geo=document.createElement('p');geo.className='rgeo';geo.hidden=true;geo.innerHTML='Showing records for the places chosen on the map only. <button type="button" data-sa="all">Show all places</button>';
