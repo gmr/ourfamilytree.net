@@ -1,1 +1,1 @@
-Version 7.1 (Phase 7: website text and About page), 3 Dec 2026
+Version 7.2 (Phase 7: About page in two sections), 3 Dec 2026
