@@ -1,1 +1,1 @@
-Version 6.5 (Phase 6: record pop-up, Back to Top, text widths), 3 Dec 2026
+Version 7.1 (Phase 7: website text and About page), 3 Dec 2026
