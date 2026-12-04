@@ -1275,6 +1275,11 @@ html.fp body .mapbox>.zbar #pl,html.fp body .mapbox>.zbar #pr,html.fp body .mapb
 html.fp body .mapbox>.zbar button:hover{background:var(--m-tint)!important}
 html.fp body .mapbox>.zbar button:active{background:color-mix(in srgb,var(--m-navy) 14%,var(--m-tint))!important}
 html.fp body .mapbox>.zbar button:disabled{color:var(--m-field)!important;opacity:1}
+/* Phase 8 (decision A, 4 Dec): on phones and small tablets the zoom controls are one row along the top of the
+   map frame, above the map, so no township name or marker sits under them. Desktop keeps the column. */
+@media (max-width:720px){html.fp body .mapbox>.zbar{position:static!important;flex-direction:row!important;justify-content:flex-end!important;border-width:0 0 1px!important;border-radius:0!important;box-shadow:none!important}
+html.fp body .mapbox>.zbar button,html.fp body .mapbox>.zbar output{border-top:0!important;border-left:1px solid var(--m-rule)!important}
+html.fp body .mapbox>.zbar #zout{order:1}html.fp body .mapbox>.zbar #zlvl{order:2;height:44px!important;min-height:44px!important}html.fp body .mapbox>.zbar #zin{order:3}}
 html.fp body .cmbar,html.fp body #tfsec{border-radius:var(--m-r)}
 /* overview county counts: readable in dark mode */
 @media (prefers-color-scheme:dark){html.fp:not([data-theme="light"]) #map .ovw .ov-n{fill:#dbe5f1}html.fp:not([data-theme="light"]) #map .ovw .ov-nt{fill:#11161d}}
