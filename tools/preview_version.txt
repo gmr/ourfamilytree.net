@@ -1,1 +1,1 @@
-Version 6.4 (Phase 6: Name Index, Safari compatibility fix), 3 Dec 2026
+Version 6.5 (Phase 6: record pop-up, Back to Top, text widths), 3 Dec 2026

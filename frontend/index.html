@@ -1544,11 +1544,51 @@ html.fp #idxlist ul.irl button.go{align-self:center;font:600 13px var(--m-sans);
 /* ===== Phase 6.3 ===== */
 html.fp #names summary:focus:not(:focus-visible){outline:none!important}
 html.fp h4.idxL:focus:not(:focus-visible){outline:none!important}
-/* one reading width for the site intro and the Name Index text; no single words left on a last line */
-html.fp .fp-id{max-width:780px}
-html.fp body .ofhead .subttl{text-wrap:balance}
-html.fp body .ofhead .fp-lede,html.fp body .ofhead .lede,html.fp body .ofhead #avail{max-width:720px;text-wrap:pretty}
-html.fp #names p.idxkey,html.fp #names .idxhow p,html.fp #names .projintro,html.fp #idx-notes p,html.fp #idx-notes .projb{max-width:720px;text-wrap:pretty}
+/* ===== Phase 6.5 ===== */
+/* the site intro and the Name Index text run the full width of the content area, with ordinary line breaks */
+html.fp .fp-id{max-width:none;flex:1 1 0;min-width:0}
+@media (min-width:721px){html.fp .fp-top{position:relative;display:block}html.fp .fp-right{position:absolute;top:26px;right:0}html.fp body .ofhead h1,html.fp .fp-id .eyebrow{padding-right:190px}}
+@media (max-width:720px){html.fp .fp-id{flex:1 1 100%}html.fp .fp-right{flex:1 1 100%}}
+html.fp body .ofhead .subttl,html.fp body .ofhead .fp-lede,html.fp body .ofhead .lede,html.fp body .ofhead #avail{max-width:none;text-wrap:wrap}
+html.fp #names p,html.fp #names .idxintro,html.fp #names .idxnote,html.fp #names .projintro,html.fp #names .projb,html.fp #idx-notes p,html.fp #idx-notes dd{max-width:none;text-wrap:wrap}
+/* Back to Top: clear of the phone's home bar */
+.totop{right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 12px))}
+#pagetop{position:absolute;top:0;left:0;width:1px;height:320px;pointer-events:none;visibility:hidden}
+/* record pop-up (Name Index "Open record"): the pale blue expanded-record panel of the Records page */
+.rdlg-ov{position:fixed;inset:0;z-index:1000;background:rgba(20,24,32,.45);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.rdlg-ov[hidden]{display:none}
+.rdlg{width:min(680px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--m-card,#fff);color:var(--m-ink,#1f2a37);border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.3);overflow:hidden;font-family:var(--m-sans)}
+.rdlg:focus{outline:none}
+.rdlg-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 20px;border-bottom:1px solid var(--m-rule,#dfdad2)}
+.rdlg-hd h2{margin:0;font:600 18px/1.3 var(--m-serif,var(--f-display));color:var(--m-navy,#253c58)}
+.rdlg-b{overflow:auto;overscroll-behavior:contain;padding:16px 20px;-webkit-overflow-scrolling:touch}
+.rdlg-rec{background:var(--rec-open-bg,#e8f0f9);box-shadow:inset 3px 0 0 var(--rec-open-bar,#5b7f9e);padding:12px 14px 14px 17px;border-radius:4px}
+.rdlg-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font:600 14px/1.4 var(--m-sans);color:var(--m-ink)}
+.rdlg-top.will .tbg{font-size:0}.rdlg-top.will .tbg::before{content:"\25CF\00a0Wills";font-size:10.5px}
+.rdlg-nm{margin:6px 0 0;font:600 15px/1.45 var(--m-sans);color:var(--m-ink)}
+.rdlg-nm .bs{display:block;font-weight:400;font-size:13px;color:var(--m-sub)}
+.rdlg-bd{margin:4px 0 0;font:400 14px/1.55 var(--m-sans);color:var(--m-ink)}
+.rdlg-idx{margin:6px 0 0;font:400 14px/1.55 var(--m-sans)}.rdlg-idx .ir1,.rdlg-idx .ir2{display:block}.rdlg-idx .ir2{margin-top:4px;color:var(--m-sub)}
+.rdlg-view[hidden]{display:none}
+.rdlg-miss{margin:8px 0 0;font:italic 400 14px/1.5 var(--m-sans);color:var(--m-sub)}
+.rdlg dl.dview{margin-top:10px;font:400 14px/1.55 var(--m-sans)}
+.rdlg dl.dview dd{color:var(--m-ink)}
+.rdlg dl.dview .df.src dd{font-style:italic;color:var(--m-sub)}
+.rdlg dl.dview .df.cite dd{border-left:3px solid var(--m-rule);padding-left:10px}
+.rdlg dl.dview .none{font-style:italic;color:var(--m-muted)}
+.rdlg dl.dview .sec{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid var(--m-rule);border-radius:9px;font:600 11px var(--m-sans);font-style:normal;color:var(--m-sub);text-transform:uppercase;letter-spacing:.04em}
+.rdlg dl.dview a{color:var(--m-burg-ink,#8b2635)}
+.rdlg-ft{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:10px 20px 14px;border-top:1px solid var(--m-rule,#dfdad2)}
+.rdlg button{font:600 14px var(--m-sans);min-height:40px;padding:0 14px;border-radius:6px;cursor:pointer}
+.rdlg-x{border:0;background:none;color:var(--m-sub)}
+.rdlg-x span{font-size:20px;line-height:1;margin-left:4px}
+.rdlg-view{border:1px solid var(--m-rule,#dfdad2);background:var(--m-card,#fff);color:var(--m-burg-ink,#8b2635)}
+.rdlg-close{border:1px solid var(--m-navy,#253c58);background:var(--m-navy,#253c58);color:var(--m-num-ink,#fff)}
+.rdlg button:hover{filter:brightness(.95)}.rdlg-x:hover{color:var(--m-ink)}
+.rdlg button:active{transform:translateY(1px)}
+.rdlg button:focus:not(:focus-visible){outline:none}.rdlg button:focus-visible{outline:2px solid var(--m-focus,#8b2635);outline-offset:2px}
+@media (max-width:600px){.rdlg-ov{align-items:flex-end;padding:8px 0 0}.rdlg{width:100%;border-radius:12px 12px 0 0}.rdlg-b{padding:12px 14px}.rdlg-ft{padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))}.rdlg-ft button{flex:1 1 auto}}
+@media print{.rdlg-ov{display:none!important}}
 h1[tabindex="-1"]:focus{outline:none}
 </style>
 

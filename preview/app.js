@@ -1337,12 +1337,26 @@ document.getElementById('azbar').addEventListener('click',e=>{const a=e.target.c
   e.preventDefault();jumpTo(t);if(!e.detail)t.focus({preventScroll:true});try{history.replaceState(history.state,'',a.getAttribute('href'))}catch(_){}});
 /* Phase 6.2: Back to Top, on every page once the reader has scrolled down. It only scrolls: searches, filters
    and open entries stay as they are. Focus goes to the page title so keyboard users start again at the top. */
+/* Phase 6.5: works whichever element scrolls the page. Inside a host frame (such as the Claude preview
+   viewer) the page may scroll in the window, the html or body element, or another scroll box, so the
+   button watches all of them (scroll events are caught on the way down) and a 320px marker at the top of the
+   page tells it, from the reader's own screen, when the top is out of view. */
 (()=>{const b=document.createElement('button');b.type='button';b.className='totop';b.id='totop';b.hidden=true;b.title='Back to top';
   b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5l-7 7m7-7l7 7M12 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="vh">Back to top</span>';
-  document.body.appendChild(b);let tk=0;const upd=()=>{tk=0;b.hidden=window.pageYOffset<320};
-  window.addEventListener('scroll',()=>{if(!tk)tk=requestAnimationFrame(upd)},{passive:true});upd();
-  b.addEventListener('click',e=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;
-    if(!e.detail){const t=document.querySelector('h1');if(t){if(!t.hasAttribute('tabindex'))t.setAttribute('tabindex','-1');t.focus({preventScroll:true})}}else b.blur();upd()})})();
+  document.body.appendChild(b);
+  const top0=document.createElement('div');top0.id='pagetop';top0.setAttribute('aria-hidden','true');document.body.insertBefore(top0,document.body.firstChild);
+  const de=document.documentElement,bd=document.body,boxes=new Set();let tk=0,offTop=false;
+  const pos=()=>{let y=Math.max(window.pageYOffset||0,de.scrollTop||0,bd.scrollTop||0);boxes.forEach(x=>{if(x.isConnected)y=Math.max(y,x.scrollTop)});return y};
+  const upd=()=>{tk=0;b.hidden=!(offTop||pos()>=320)};
+  document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.nodeType===1&&t!==de&&t!==bd&&t.scrollHeight>t.clientHeight+400&&!t.closest('#map,.fp-col,.pop,.rdlg'))boxes.add(t);if(!tk)tk=requestAnimationFrame(upd)},{passive:true,capture:true});
+  window.addEventListener('scroll',()=>{if(!tk)tk=requestAnimationFrame(upd)},{passive:true});
+  window.addEventListener('resize',()=>{if(!tk)tk=requestAnimationFrame(upd)});
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>{es.forEach(x=>{offTop=!x.isIntersecting&&x.boundingClientRect.bottom<=0});upd()}).observe(top0);
+  upd();
+  b.addEventListener('click',e=>{try{window.scrollTo(0,0)}catch(_){}de.scrollTop=0;bd.scrollTop=0;boxes.forEach(x=>{x.scrollTop=0});
+    try{top0.scrollIntoView({block:'start'})}catch(_){}
+    if(!e.detail){const t=document.querySelector('h1');if(t){if(!t.hasAttribute('tabindex'))t.setAttribute('tabindex','-1');t.focus({preventScroll:true})}}else b.blur();
+    offTop=false;upd()})})();
 /* Phase 6.3: a mouse or touch click on a name (or project) heading leaves no focus outline; the keyboard keeps it */
 document.getElementById('names').addEventListener('click',e=>{const s=e.target.closest('summary');if(s&&e.detail)s.blur()});
 /* ---- Resolved individuals & family groups: curated from the compiler's research notes (not generated) ---- */
@@ -2948,8 +2962,7 @@ const SHELL=(function(){
 })();
 /* Name Index "Open record": opens the Records page (All Records) at that record, with its details
    shown. If the current filters hide it, the filters are cleared to All first. */
-window.addEventListener('click',e=>{const b=e.target.closest('#idxlist button.go[data-rid]');if(!b||!b.dataset.rid)return;
-  e.preventDefault();e.stopImmediatePropagation();const rid=b.dataset.rid;
+function openOnRecords(rid){
   const find=()=>document.querySelector('#p-all tr[data-rid="'+CSS.escape(rid)+'"]');
   SHELL.recBrowse='all';SHELL.go('records','',true);if(ordMode!=='all')setOrd('all');
   if(!find()){document.querySelectorAll('[data-sa="all"]').forEach((x,i)=>{if(!i)x.click()});document.querySelectorAll('[data-rt="all"]').forEach((x,i)=>{if(!i)x.click()});
@@ -2958,7 +2971,52 @@ window.addEventListener('click',e=>{const b=e.target.closest('#idxlist button.go
   requestAnimationFrame(()=>{const t=find();if(!t)return;for(let x=t.closest('details');x;x=x.parentElement&&x.parentElement.closest('details'))x.open=true;const d=t.nextElementSibling;
     if(d&&d.classList.contains('det')&&d.hidden){const vb=t.querySelector('button.vdb');if(vb)vb.click()}
     t.scrollIntoView({block:'center'});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2400);
-    const f=t.querySelector('button.vdb');if(f)f.focus({preventScroll:true})})},true);
+    const f=t.querySelector('button.vdb');if(f)f.focus({preventScroll:true})})}
+/* Phase 6.5: "Open record" in the Name Index shows the whole record in a pop-up, in the pale blue
+   expanded-record style of the Records page, built by the same code (rowHtml: the row and its dl.dview).
+   The record is looked up with every filter set to All for that moment only, so the filters chosen on
+   the map or the Records page neither hide it nor change. Closing it leaves the index exactly as it
+   was (scroll position, search, open entries); focus returns to the button that opened it. */
+(()=>{let byId=null;
+  const recIndex=()=>{if(byId)return byId;byId=new Map();
+    const sv={landOn,ratOn,courtOn,miscOn,bmdOn,cenOn,milOn,showUnd,y0,y1},mo=[...munOn],xo=[...XON],no=[...nyOn];
+    try{landOn=ratOn=courtOn=miscOn=bmdOn=cenOn=milOn=showUnd=true;y0=-1e9;y1=1e9;
+      Object.keys(MUN).forEach(m=>munOn.add(m));MUN_ORDER.forEach(c=>{XON.add(c);nyOn.add(c)});
+      allRecordRows().forEach(r=>{if(r.id&&!byId.has(r.id))byId.set(r.id,r)})}
+    catch(_){}
+    finally{({landOn,ratOn,courtOn,miscOn,bmdOn,cenOn,milOn,showUnd,y0,y1}=sv);
+      munOn.clear();mo.forEach(x=>munOn.add(x));XON.clear();xo.forEach(x=>XON.add(x));nyOn.clear();no.forEach(x=>nyOn.add(x))}
+    return byId};
+  window.__oftRecIndex=recIndex;
+  const ov=document.createElement('div');ov.className='rdlg-ov';ov.hidden=true;
+  ov.innerHTML='<div class="rdlg" role="dialog" aria-modal="true" aria-labelledby="rdlg-t" tabindex="-1"><div class="rdlg-hd"><h2 id="rdlg-t">Record</h2><button type="button" class="rdlg-x" aria-label="Close">Close <span aria-hidden="true">&times;</span></button></div><div class="rdlg-b"></div><div class="rdlg-ft"><button type="button" class="rdlg-view">View on Records Page</button><button type="button" class="rdlg-close">Close</button></div></div>';
+  document.body.appendChild(ov);
+  const dlg=ov.querySelector('.rdlg'),body=ov.querySelector('.rdlg-b');let opener=null,rid0='',bodyOv='';
+  const focusables=()=>[...dlg.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);
+  const close=()=>{if(ov.hidden)return;ov.hidden=true;document.documentElement.classList.remove('rdlg-open');document.body.style.overflow=bodyOv;
+    if(opener&&opener.isConnected){opener.focus({preventScroll:true});if(!kb)opener.blur()}opener=null};
+  let kb=false;
+  const open=(b,keyboard)=>{const rid=b.dataset.rid;rid0=rid;opener=b;kb=keyboard;const r=recIndex().get(rid);
+    const li=b.closest('li'),nm=(b.closest('details')&&b.closest('details').querySelector('summary b'))||null;
+    if(r){const t=document.createElement('tbody');t.innerHTML=rowHtml(r);const row=t.querySelector('tr.rec'),det=t.querySelector('tr.det');
+      const cell=c=>{const x=row&&row.querySelector(c);return x?x.innerHTML:''};const y=row&&row.querySelector('td.y');
+      const dt=y?(y.getAttribute('data-l')||y.textContent.trim()):'';const dv=det&&det.querySelector('dl.dview');
+      const bdh=cell('td.bd');
+      body.innerHTML=`<div class="rdlg-rec"><div class="rdlg-top${row&&row.classList.contains('will')?' will':''}"><span class="rdlg-dt">${dt||'Undated'}</span> ${cell('td.t')}</div><p class="rdlg-nm">${cell('td.nm')}</p>${bdh&&bdh!=='\u2014'?`<p class="rdlg-bd">${bdh}</p>`:''}${dv?dv.outerHTML:''}</div>`}
+    else{const dt=li&&li.querySelector('.ird'),x=li&&li.querySelector('.irb');
+      body.innerHTML=`<div class="rdlg-rec"><div class="rdlg-top"><span class="rdlg-dt">${dt?dt.innerHTML:'Undated'}</span></div><div class="rdlg-idx">${x?x.innerHTML:''}</div><p class="rdlg-miss">This record is not currently listed on the Records page, so only the Name Index details are shown.</p></div>`}
+    ov.querySelector('.rdlg-view').hidden=!r;
+    ov.hidden=false;document.documentElement.classList.add('rdlg-open');bodyOv=document.body.style.overflow;
+    body.scrollTop=0;requestAnimationFrame(()=>{(keyboard?ov.querySelector('.rdlg-x'):dlg).focus({preventScroll:true})})};
+  window.addEventListener('click',e=>{const b=e.target.closest('#idxlist button.go[data-rid]');if(!b||!b.dataset.rid)return;
+    e.preventDefault();e.stopImmediatePropagation();open(b,!e.detail)},true);
+  ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.rdlg-x,.rdlg-close')){close();return}
+    if(e.target.closest('button.rdlg-view')){const rid=rid0;opener=null;close();openOnRecords(rid)}});
+  document.addEventListener('keydown',e=>{if(ov.hidden)return;
+    if(e.key==='Escape'){e.preventDefault();kb=true;close();return}
+    if(e.key==='Tab'){const f=focusables();if(!f.length){e.preventDefault();return}const a=document.activeElement,i=f.indexOf(a);
+      if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i===f.length-1||i<0)){e.preventDefault();f[0].focus()}}},true);
+})();
 /* Record Types: select all / clear all */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rt]');if(!b)return;const on=b.dataset.rt==='all';
   ['landall','ratall','cenall','milall','courtall','bmdall','miscall'].forEach(id=>{const c=document.getElementById(id);if(c&&c.checked!==on){c.checked=on;c.dispatchEvent(new Event('change'))}})});
