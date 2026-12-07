@@ -1,1 +1,1 @@
-Version 9.9 (river labels: Hackensack River in full, set along the rivers)
+Version 9.9 (river labels: Hackensack River in full, consistent labels)
