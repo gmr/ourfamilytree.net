@@ -501,6 +501,9 @@ text.twplabel.tfon{fill:var(--accent);opacity:1;text-decoration:underline}
 #popz[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 #popb{overflow:auto;font-size:14px}#popb p{margin:0 0 6px;color:var(--muted);font-size:12.5px}#popb ul{margin:4px 0 0;padding-left:18px}#popb li{margin:3px 0}
 #pop .popf{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#pop .popf [hidden]{display:none!important}
+#alllist tr.fxo{display:none!important}#alllist details.dec.fxe{display:none!important}
+.recfx{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0 12px;padding:10px 14px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink)}.recfx[hidden]{display:none}.recfx p{margin:0;flex:1 1 280px;font-size:14px}
 #popx{position:absolute;top:8px;right:10px;border:0;background:none;color:var(--muted);font:600 22px var(--f-body);cursor:pointer;line-height:1}
 .oldtw{display:none}
 i.tmk{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);font:600 10px var(--f-mono);font-style:normal;color:var(--ink);flex:none}
@@ -550,7 +553,7 @@ h2,#filters h2.fh,details.ref>summary,#tfout h3,#pop h3,.ht th.twh{font-family:v
 /* thin outline behind every map label; second lines (dates, later changes) smaller (decisions 4 and 5 = A, 2 Dec 2026) */
 #map tspan.lsub{font-size:.78em;font-weight:500;letter-spacing:.04em}
 #map tspan.ltw{font-size:.82em;font-weight:500}
-/* Early Kent Records (Before 1800) layer: a ring round a marker with a record dated before 1800 (Dec 2026) */
+/* Early Kent Records (Through 1830) layer: a halo round a marker with a record dated 1830 or earlier (Dec 2026) */
 #map g.taxsq{cursor:pointer}#map g.taxsq:hover rect:not(.early),#map g.taxsq:focus-visible rect:not(.early){stroke:var(--accent);stroke-width:3}#map g.taxsq:focus{outline:none}
 #map .mk .early{fill:var(--accent);fill-opacity:.24;stroke:var(--accent);stroke-width:1.6;pointer-events:none}
 .erk{display:inline-block;width:16px;height:16px;border-radius:50%;border:1.6px solid var(--accent);background:color-mix(in srgb,var(--accent) 24%,transparent);box-sizing:border-box;vertical-align:-2px;margin-right:6px;flex:none}
@@ -862,6 +865,8 @@ button.vdb::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,4
 #map .ovw .ov-cn{font:600 calc(14px * var(--ok,1)) var(--f-serif);fill:color-mix(in srgb,var(--ink) 62%,var(--ov-land));paint-order:stroke;stroke:var(--ov-land);stroke-width:calc(3px * var(--ok,1));stroke-linejoin:round}
 #map .ovw .ov-cn.ov-other{font-weight:400;font-size:calc(13px * var(--ok,1));fill:var(--muted);stroke:var(--ov-other);pointer-events:none}
 #map .ovw g.ov-cty{cursor:pointer}
+#map .ovw .ov-cn.ov-later{font:700 calc(13px * var(--ok,1)) var(--f-serif);letter-spacing:.1em;fill:var(--hist)}
+#map .ovw .ov-cn.ov-later .ov-sub{font:italic 400 calc(10.5px * var(--ok,1)) var(--f-serif);letter-spacing:0;fill:var(--muted)}
 #map .ovw .ov-n{fill:var(--accent);stroke:none}
 #map .ovw .ov-nt,#map .ovw .ov-pn{font:700 calc(11px * var(--ok,1)) var(--f-sans);fill:#fff;stroke:none;pointer-events:none}
 #map .ovw .ov-pn{fill:var(--accent)}
@@ -1246,6 +1251,8 @@ html.fp .fp-body .flist label.ck{min-height:40px!important;font-size:14.5px}
 #tip{display:none;position:fixed;z-index:60;max-width:min(340px,calc(100vw - 32px));padding:10px 12px;background:var(--paper);color:var(--ink);
   border:1px solid var(--rule);border-radius:10px;box-shadow:0 6px 24px rgba(15,23,42,.18);font:13.5px/1.45 var(--f-sans);pointer-events:none;overflow-wrap:anywhere}
 #tip b{font-weight:600}
+/* 9.2 pop-up styling (Michelle, 7 Dec 2026): no coloured block before the title; one text style and spacing */
+#tip .tn{display:none}#tip .th{font-weight:700;font-size:14px;line-height:1.35;margin:0 0 2px}#tip .tb,#tip .tw,#tip .tm{color:var(--muted);font-size:12.5px}#tip .tb{margin-bottom:4px}#tip .tm{margin-top:6px}#tip ul{margin:4px 0 0;padding-left:18px}#tip li{margin:2px 0}
 /* Map options in three groups (Phase 3, 3 Dec 2026) */
 html.fp .fp-lgrp{border:0;margin:0;padding:0 0 4px;min-width:0}
 html.fp .fp-lgrp+.fp-lgrp{margin-top:6px}
@@ -1275,7 +1282,8 @@ html.fp body .mapbox>.zbar button,html.fp body .mapbox>.zbar output{width:44px!i
 html.fp body .mapbox>.zbar #zin{order:1;border-top:0!important}
 html.fp body .mapbox>.zbar #zlvl{order:2;font:600 11px var(--m-sans)!important;height:30px!important;min-height:30px!important;color:var(--m-muted)!important}
 html.fp body .mapbox>.zbar #zout{order:3}
-html.fp body .mapbox>.zbar #zreset{order:4;font-size:0!important}
+html.fp body .mapbox>.zbar #zreset{order:4;font:700 11px/1 var(--m-sans)!important;letter-spacing:.02em;flex-direction:column!important;gap:4px;height:56px!important;min-height:56px!important;color:var(--accent)!important}
+/* 9.2: Reset shows its word under the icon, so it reads as a button (Michelle, 7 Dec 2026) */
 html.fp body .mapbox>.zbar #zreset::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E") center/contain no-repeat}
 html.fp body .mapbox>.zbar #zshot{order:5}
 html.fp body .mapbox>.zbar #zshot span{display:none}
@@ -1287,7 +1295,7 @@ html.fp body .mapbox>.zbar button:disabled{color:var(--m-field)!important;opacit
    map frame, above the map, so no township name or marker sits under them. Desktop keeps the column. */
 @media (max-width:720px){html.fp body .mapbox>.zbar{position:static!important;flex-direction:row!important;justify-content:flex-end!important;border-width:0 0 1px!important;border-radius:0!important;box-shadow:none!important}
 html.fp body .mapbox>.zbar button,html.fp body .mapbox>.zbar output{border-top:0!important;border-left:1px solid var(--m-rule)!important}
-html.fp body .mapbox>.zbar #zout{order:1}html.fp body .mapbox>.zbar #zlvl{order:2;height:44px!important;min-height:44px!important}html.fp body .mapbox>.zbar #zin{order:3}}
+html.fp body .mapbox>.zbar #zout{order:1}html.fp body .mapbox>.zbar #zlvl{order:2;height:44px!important;min-height:44px!important}html.fp body .mapbox>.zbar #zin{order:3}html.fp body .mapbox>.zbar #zreset{flex-direction:row!important;width:auto!important;padding:0 14px!important;height:44px!important;min-height:44px!important;gap:6px;font-size:13px!important}}
 html.fp body .cmbar,html.fp body #tfsec{border-radius:var(--m-r)}
 /* overview county counts: readable in dark mode */
 @media (prefers-color-scheme:dark){html.fp:not([data-theme="light"]) #map .ovw .ov-n{fill:#dbe5f1}html.fp:not([data-theme="light"]) #map .ovw .ov-nt{fill:#11161d}}
@@ -1554,6 +1562,8 @@ html.fp #idxlist ul.irl button.go{align-self:center;font:600 13px var(--m-sans);
 .totop:active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgba(0,0,0,.18)}
 .totop:focus{outline:none}.totop:focus-visible{outline:2px solid var(--m-focus,#8b2635);outline-offset:2px}
 @media print{.totop{display:none!important}}
+/* 9.2: Back to Top never sits over an open window */
+html.pop-open .totop,html.rdlg-open .totop{display:none!important}
 /* ===== Phase 6.3 ===== */
 html.fp #names summary:focus:not(:focus-visible){outline:none!important}
 html.fp h4.idxL:focus:not(:focus-visible){outline:none!important}
@@ -1581,7 +1591,8 @@ html.fp #records details.hist>p,html.fp #records p.xref{max-width:var(--read-w);
 .rdlg-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 20px;border-bottom:1px solid var(--m-rule,#dfdad2)}
 .rdlg-hd h2{margin:0;font:600 18px/1.3 var(--m-serif,var(--f-display));color:var(--m-navy,#253c58)}
 .rdlg-b{overflow:auto;overscroll-behavior:contain;padding:16px 20px;-webkit-overflow-scrolling:touch}
-.rdlg-rec{background:var(--rec-open-bg,#e8f0f9);box-shadow:inset 3px 0 0 var(--rec-open-bar,#5b7f9e);padding:12px 14px 14px 17px;border-radius:4px}
+.rdlg-rec{background:transparent;box-shadow:none;padding:0;border-radius:0}
+/* 9.2: the record window and the map windows share one look: plain card, no tinted panel or coloured bar before the text */
 .rdlg-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font:600 14px/1.4 var(--m-sans);color:var(--m-ink)}
 .rdlg-top.will .tbg{font-size:0}.rdlg-top.will .tbg::before{content:"\25CF\00a0Wills";font-size:10.5px}
 .rdlg-nm{margin:6px 0 0;font:600 15px/1.45 var(--m-sans);color:var(--m-ink)}
@@ -1616,7 +1627,7 @@ h1[tabindex="-1"]:focus{outline:none}
   <div class="eyebrow">Working file</div>
   <h1>Known Records for Kent/Kint</h1>
   <p class="subttl">Northern New Jersey, Southern New York, New York City, and Neighboring Regions</p>
-  <p class="lede" id="avail">A growing collection of historical records, 1721–1890. This is not a comprehensive inventory of Kent, Kint, or Kindt records.</p>
+  <p class="lede" id="avail">A growing collection of historical records.</p>
   <p class="updated" id="updated" hidden></p>
 </div>
   <div class="thm" id="thm" role="group" aria-label="Colour theme"><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button><button type="button" data-t="system">System</button></div>
@@ -1707,10 +1718,10 @@ h1[tabindex="-1"]:focus{outline:none}
     <div class="selareas" aria-live="polite"><span class="sa-lab">Selected Areas</span><span class="sa-chips"></span><button type="button" class="chip" data-sa="clear">Clear All</button></div>
     <div class="rgsw" id="rgsw" role="group" aria-label="Research region"><span class="rgl">Region:</span><button type="button" data-r="nj" aria-pressed="true">Northern NJ &amp; NY</button><button type="button" data-r="susq" aria-pressed="false">Upper Susquehanna &amp; Finger Lakes</button><svg class="rgloc" id="rgloc" viewBox="0 0 64 48" aria-hidden="true"></svg></div>
     <div class="mapbox">
-    <div class="zbar" role="group" aria-label="Map controls"><button id="zout" aria-label="Zoom out">−</button><output id="zlvl">100%</output><button id="zin" aria-label="Zoom in">+</button><button id="pl" aria-label="Move left">◀</button><button id="pu" aria-label="Move up">▲</button><button id="pd" aria-label="Move down">▼</button><button id="pr" aria-label="Move right">▶</button><button id="zreset">Reset view</button><button id="zwide" aria-pressed="false">Full width</button><button id="zshot" class="zshot" title="Save a PNG picture of the map exactly as it is shown now, at the current zoom and position" aria-label="Screenshot: save a picture of the current map view"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h3.2l1.4-2.2h8.8l1.4 2.2H21v10H3z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Screenshot</span></button></div>
+    <div class="zbar" role="group" aria-label="Map controls"><button id="zout" aria-label="Zoom out">−</button><output id="zlvl">100%</output><button id="zin" aria-label="Zoom in">+</button><button id="pl" aria-label="Move left">◀</button><button id="pu" aria-label="Move up">▲</button><button id="pd" aria-label="Move down">▼</button><button id="pr" aria-label="Move right">▶</button><button id="zreset" title="Reset the map to its starting view (filters and layers stay as chosen)" aria-label="Reset map view to 100% (filters and layers stay as chosen)">Reset</button><button id="zwide" aria-pressed="false">Full width</button><button id="zshot" class="zshot" title="Save a PNG picture of the map exactly as it is shown now, at the current zoom and position" aria-label="Screenshot: save a picture of the current map view"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h3.2l1.4-2.2h8.8l1.4 2.2H21v10H3z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Screenshot</span></button></div>
     <div id="zmsg" aria-hidden="true">Hold Ctrl and scroll to zoom the map</div><svg id="map" role="img" aria-label="Map of Kent and Kint records in northern New Jersey"></svg>
     </div>
-    <p class="mapsrc">Base map: present-day state lines (and county lines, with <b>Present-day county boundaries</b> on) from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers from <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> and the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">U.S. Geological Survey</a>. Zoom in, or choose a county, for the historical map. <b>Brown capitals</b>: counties on 1 June 1830. <b>Grey names</b> with record counts: present-day counties. Township lines appear from 250% zoom.</p>
+    <p class="mapsrc">Base map: present-day state lines (and county lines, with <b>Present-day county boundaries</b> on) from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers from <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> and the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">U.S. Geological Survey</a>. Zoom in, or choose a county, for the historical map. <b>Brown capitals</b>: counties on 1 June 1830; Passaic and Union, formed later, show their formation year under the name. <b>Grey names</b> with record counts: present-day counties. Township lines appear from 250% zoom.</p>
     <p class="mapsrc r2src">Present-day county lines from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>; rivers, creeks and lakes from the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">USGS National Hydrography Dataset</a>. Brown lines show the map about 1830: <b>dashed</b> for county lines and <b>dotted</b> for town and township lines, placed from present-day boundaries and the dates each town was formed (<a href="https://www.newyorkfamilyhistory.org/knowledgebase/" rel="noopener">NYG&amp;B county pages</a>, New York; <a href="https://www.phmc.state.pa.us/bah/dam/rg/di/IncorporationDatesForMunicipalities/pdfs/" rel="noopener">Pennsylvania State Archives</a>). They are approximate: a line is left out where a later town was made from two older ones, or where land moved between towns after 1830. Grey lines and names are present-day counties; brown capitals are the counties about 1830 (hidden when zoomed in close, where the 1830 town names show). Zoom in for river, lake and 1830 town names.</p>
     <div id="cmbar" class="cmbar" role="group" aria-label="County-level records"></div>
     <div class="lstrip" aria-hidden="true"><span><i class="dot" style="background:var(--accent)"></i>Place named in the record</span><span><i class="dot" style="background:var(--tag)"></i>Approximate locality</span><span><i class="dot" style="background:var(--twp)"></i>Historical township only</span><span><i class="ring"></i>Township, with record count</span><span><i class="sqk"></i>Tax ratables &amp; lists (Tax Ratables layer)</span></div>
@@ -1727,7 +1738,7 @@ h1[tabindex="-1"]:focus{outline:none}
     <label class="ck"><input type="checkbox" id="ram" checked>Ramapo Mountains, Valley and River</label>
     <label class="ck"><input type="checkbox" id="pnames" checked>Property (A&ndash;Z)</label>
     <label class="ck"><input type="checkbox" id="taxl">Tax Ratables</label>
-    <label class="ck"><input type="checkbox" id="earlyl">Early Kent Records (Before 1800)</label>
+    <label class="ck"><input type="checkbox" id="earlyl">Early Kent Records (Through 1830)</label>
   </div>
   </div></details>
     <details class="legd" id="legd"><summary>Map Legend &amp; Marker Key</summary>
@@ -1736,7 +1747,7 @@ h1[tabindex="-1"]:focus{outline:none}
       <details class="lgg"><summary>Map Markers</summary>
       <span><i class="tmk">12</i><b>Numbered circle</b> &mdash; a township; the number is how many records name it, not counting its tax ratables and lists (see Square). Placed roughly in the middle of the township, not at a property.</span>
       <span><i class="sqk"></i><b>Square</b> &mdash; tax ratables and tax lists for an old township, shown when <b>Tax Ratables</b> is ticked in Map Layers; click it for the list. They are not counted in the township&rsquo;s numbered circle, so a name taxed every year does not swell the circle and no record is marked twice. All of them are listed on the Records page.</span>
-      <span><i class="erk" aria-hidden="true"></i><b>Halo</b> &mdash; with <b>Early Kent Records (Before 1800)</b> ticked, a soft burgundy halo marks every marker that has at least one record dated before 1800. It adds no markers and changes no counts.</span>
+      <span><i class="erk" aria-hidden="true"></i><b>Halo</b> &mdash; with <b>Early Kent Records (Through 1830)</b> ticked, a soft burgundy halo marks every marker that has at least one record dated 1830 or earlier. It adds no markers and changes no counts.</span>
       <span><b>Lettered marker</b> &mdash; one particular place named in the records, shown as soon as the detailed historical map appears when you zoom in. Tick <b>Property (A&ndash;Z)</b> in Map Layers to see the names and dates beside them, one press of + further in. A name is the person (or church) the records connect with the place &mdash; owner, occupant, tenant or heir, as each record states. It does not by itself mean that person owned the land; open the marker for the records. Its edge says how closely the place is located:</span>
       <span class="lgsub"><i class="dot pin-named"></i><b>Solid</b> &mdash; the record names this place</span>
       <span class="lgsub"><i class="dot pin-approx"></i><b>Dashed inner ring</b> &mdash; approximate, placed from a description</span>
@@ -2062,7 +2073,7 @@ h1[tabindex="-1"]:focus{outline:none}
 </div>
 
 <div id="tip" role="tooltip"></div>
-<div id="pop" role="dialog" aria-modal="false" aria-labelledby="poph" hidden><div class="popin"><button type="button" id="popz" aria-pressed="false" aria-label="Expand the window">⤢ Expand</button><button type="button" id="popx" aria-label="Close">×</button><h3 id="poph"></h3><div id="popb"></div><div class="popf"><button type="button" class="chip" id="popgo">Open the full list</button><button type="button" class="chip" id="popc">Close</button></div></div></div>
+<div id="pop" role="dialog" aria-modal="false" aria-labelledby="poph" hidden><div class="popin"><button type="button" id="popz" aria-pressed="false" aria-label="Expand the window">⤢ Expand</button><button type="button" id="popx" aria-label="Close">×</button><h3 id="poph"></h3><div id="popb"></div><div class="popf"><button type="button" class="chip prim" id="poprec" hidden>Open the full list</button><button type="button" class="chip" id="popgo">Open the full list</button><button type="button" class="chip" id="popc">Close</button></div></div></div>
 <script id="mljs" src="maplibre-gl.js" async></script>
 <script src="data.js"></script>
 <script src="app.js"></script>

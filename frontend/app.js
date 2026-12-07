@@ -112,10 +112,10 @@ function tipHook(g,fn){g.addEventListener('mouseenter',e=>tipShow(fn(),e));g.add
   g.addEventListener('focus',()=>{if(g.matches(':focus-visible')){const b=g.getBoundingClientRect();tipShow(fn(),{clientX:b.right,clientY:b.top})}});g.addEventListener('blur',tipHide);
   g.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')tipHide()})}
 function tipR(r){const all_=itemsOf(r),its=all_.filter(inYr),hid=all_.length-its.length,n=4;
-  return `<div class="th"><span class="tn" style="background:var(--pin)">${r.k}</span><span>${tipEsc(r.t)}</span></div><div class="tb">${BASIS[r.b]}</div><ul>${its.slice(0,n).map(i=>`<li>${tipEsc(tipText(i))}</li>`).join('')}</ul>${its.length>n?`<div class="tm">+${its.length-n} more. Click for the full entry.</div>`:'<div class="tm">Click to pin in the register.</div>'}${hid?`<div class="tm">${hid} more outside the selected years.</div>`:''}`}
+  return `<div class="th"><span class="tn" style="background:var(--pin)">${r.k}</span><span>Place ${r.k}: ${tipEsc(r.t)}</span></div><div class="tb">${BASIS[r.b]}</div><ul>${its.slice(0,n).map(i=>`<li>${tipEsc(tipText(i))}</li>`).join('')}</ul>${its.length>n?`<div class="tm">+${its.length-n} more. Click for a window listing them all.</div>`:'<div class="tm">Click for a window listing them all.</div>'}${hid?`<div class="tm">${hid} more outside the selected years.</div>`:''}`}
 function tipE(id,p,r){const n=6;
   const rs=r.slice().sort((a,b)=>a[1]-b[1]);
-  return `<div class="th"><span class="tn" style="background:var(--accent)">&nbsp;</span><span>${tipEsc(p[0])}</span></div><div class="tb">Township as recorded in the deeds</div><div class="tw">Places named: ${tipEsc(TG[id].ids.map(i=>PL[i][0]).join('; '))}</div><ul>${rs.slice(0,n).map(x=>`<li>${x[1]} · ${tipEsc(tipText(x[3],110))} <span style="color:var(--muted)">(${tipEsc(x[2])}${x[4]?', '+tipEsc(x[4])+' ac':''})</span></li>`).join('')}</ul>${rs.length>n?`<div class="tm">+${rs.length-n} more. Click for the full list.</div>`:'<div class="tm">Click to pin in the register.</div>'}`}
+  return `<div class="th"><span class="tn" style="background:var(--accent)">&nbsp;</span><span>${tipEsc(p[0])}</span></div><div class="tb">Township as recorded in the deeds</div><div class="tw">Places named: ${tipEsc(TG[id].ids.map(i=>PL[i][0]).join('; '))}</div><ul>${rs.slice(0,n).map(x=>`<li>${x[1]} · ${tipEsc(tipText(x[3],110))} <span style="color:var(--muted)">(${tipEsc(x[2])}${x[4]?', '+tipEsc(x[4])+' ac':''})</span></li>`).join('')}</ul>${rs.length>n?`<div class="tm">+${rs.length-n} more. Click for the full list.</div>`:'<div class="tm">Click for a window listing them all.</div>'}`}
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* people from the tax ratables (Pequannock ratable books and the ratable notes in the Morris records): township only, no lot */
@@ -155,8 +155,13 @@ const RPOS={westfield:{get ll(){return [TGP.westfield[1],TGP.westfield[2]]},dx:1
    layer is on; they are not counted in the township's numbered circle, so a man taxed every year does not inflate the
    circle and no record is marked twice. A township with no square keeps its tax records in its circle. */
 let taxLyr=false,earlyLyr=false;
+/* Early Kent Records layer: records dated up to and including this year (Michelle, 7 Dec 2026: through 1830) */
+const EARLY_MAX=1830;
 const tlrRat=k=>TLR.filter(r=>r[0]==='rat'&&r[12]===k&&((showUnd&&r[6]===0)||(r[6]>=y0&&r[6]<=y1))).map(r=>[(r[7]+' '+r[8]).trim(),r[6],tipEsc(r[2])+(r[9]?'. '+tipEsc(r[9]):''),'',0,k]);
 const taxRows=k=>ratRows().filter(r=>r[5]===k).concat(ratTwOn(k)?tlrRat(k):[]);
+/* the record ids behind a tax square (9.2: "Open the full list" shows exactly these on the Records page) */
+const taxRids=k=>{const a=ratRows().filter(r=>r[5]===k).map(r=>RID.A[RATS.indexOf(r)]);
+  if(ratTwOn(k))TLR.forEach((r,ix)=>{if(r[0]==='rat'&&r[12]===k&&((showUnd&&r[6]===0)||(r[6]>=y0&&r[6]<=y1)))a.push(RID.T[ix])});return a.filter(Boolean)};
 /* a township's tax records belong to its square when every one of its tax keys has a square */
 const taxSq=k=>!!(TF[k]&&TF[k].rat&&TF[k].rat.length&&TF[k].rat.every(q=>RPOS[q]));
 function drawRat(W,H){if(!ratOn||!taxLyr)return;
@@ -177,10 +182,10 @@ function drawRat(W,H){if(!ratOn||!taxLyr)return;
   if(x<0||x>W||y<0||y>H)return;
   const nm=RTW[k].n;
   const g=el('g',{class:'mk taxsq',tabindex:0,role:'button','aria-label':`${nm}: ${rows.length} tax ${rows.length===1?'entry':'entries'}. Open the list.`});
-  if(earlyLyr&&rows.some(r=>r[1]&&r[1]<1800))el('rect',{class:'early',x:x-13,y:y-13,width:26,height:26,rx:7},g);
+  if(earlyLyr&&rows.some(r=>r[1]&&r[1]<=EARLY_MAX))el('rect',{class:'early',x:x-13,y:y-13,width:26,height:26,rx:7},g);
   el('rect',{x:x-9,y:y-9,width:18,height:18,rx:4,fill:'var(--twp)',stroke:'var(--paper)','stroke-width':2},g);
-  const go=()=>{showTab('rat');const d=document.getElementById('ratdet');d.open=true;const t=document.getElementById('rat-'+k)||document.getElementById('ratbox');t.scrollIntoView({behavior:'smooth',block:'start'})};
-  const pop=()=>{tipHide();popShow(nm+': tax ratables and tax lists',`<p>${rows.length} ${rows.length===1?'entry':'entries'}${yr?', '+yr:''}, in the years chosen in Filters. Township only; the records give no lot. Names are as written; one name may be several men.</p><ul>${ppl.map(t=>`<li>${tipEsc(t)}</li>`).join('')}</ul>`,go)};
+  const go=()=>recFocusOpen(taxRids(k),nm+': tax ratables and tax lists');
+  const pop=()=>{tipHide();popShow(nm+': tax ratables and tax lists',`<p>${rows.length} ${rows.length===1?'entry':'entries'}${yr?', '+yr:''}, in the years chosen in Filters. Township only; the records give no lot. Names are as written; one name may be several men.</p><ul>${ppl.map(t=>`<li>${tipEsc(t)}</li>`).join('')}</ul>`,popHide,'',taxRids(k))};
   g.addEventListener('click',pop);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
   tipHook(g,()=>`<div class="th"><span class="tn" style="background:var(--twp)">&nbsp;</span><span>${nm}: tax ratables</span></div><div class="tb">Township only, no lot</div><ul>${ppl.map(t=>`<li>${tipEsc(t)}</li>`).join('')}</ul><div class="tm">Click for a window with all the names.</div>`);
   if(false){lnk(txt(x+14,y+4,nm,'placelabel'),go,'Open the tax records for this township');lnk(txt(x+14,y+16,'tax ratables '+yr,'yrlabel'),go,'Open the tax records for this township')}})}
@@ -268,6 +273,8 @@ const ovSmall=()=>window.innerWidth<600;
    (CSS max-height on #map); a map box wider than that shape shows more land east and west at the same scale,
    never stretched, up to the edge of the county outlines held in overview.js (OV_WIDEN). */
 const OV_WIDEN=1.22;
+/* New Jersey counties formed after 1 June 1830 that hold records (Snyder, Story of New Jersey's Civil Boundaries: Passaic 7 Feb 1837, Union 19 Mar 1857) */
+const OV_LATER={Passaic:1837,Union:1857};
 function ovBox(){const B=ovSmall()?OVBOX_S:OVBOX;let[x0,y0]=P(B.lat[1],B.lon[0]),[x1,y1]=P(B.lat[0],B.lon[1]),w=x1-x0,h=y1-y0;
   try{const s=document.getElementById('map');if(s){const a0=w/h;s.style.aspectRatio=a0.toFixed(4);const cw=s.clientWidth,ch=s.clientHeight;
     if(cw>0&&ch>0){const a=Math.min(cw/ch,a0*OV_WIDEN);if(a>a0*1.01){const nw=h*a;x0-=(nw-w)/2;w=nw}}}}catch(e){}
@@ -750,9 +757,9 @@ function draw(){tipHide();
     el('circle',{cx:x,cy:y,r:sel===key?14:10.5,fill:COL[r.b],stroke:sel===key?'var(--ink)':'var(--paper)','stroke-width':sel===key?3:2},g);
     /* approximate places carry a dashed inner ring (the marker colour itself no longer shows precision) */
     if(r.b==='tag')el('circle',{class:'pring',cx:x,cy:y,r:(sel===key?14:10.5)-3.2},g);
-    if(earlyLyr&&show&&itemsOf(r).filter(inYr).some(i=>{const y=yrsOf(i)[0];return y&&y<1800}))g.insertBefore(el('circle',{class:'early',cx:x,cy:y,r:(sel===key?14:10.5)+4.5}),g.firstChild);
+    if(earlyLyr&&show&&itemsOf(r).filter(inYr).some(i=>{const y=yrsOf(i)[0];return y&&y<=EARLY_MAX}))g.insertBefore(el('circle',{class:'early',cx:x,cy:y,r:(sel===key?14:10.5)+4.5}),g.firstChild);
     const t=el('text',{x,y:y+4,'text-anchor':'middle',class:'k'},g);t.textContent=r.k;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
-    const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();const its=itemsOf(r).filter(inYr);popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'Done')};
+    const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();const its=itemsOf(r).filter(inYr),ids=its.map(i=>(RID.M[r.k]||[])[r.items.indexOf(i)]).filter(Boolean);popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
     g.addEventListener('click',pop);tipHook(g,()=>tipR(r));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
     const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14:lb[1]),y+lb[2],lb[0],'placelabel pinlab'+(show?'':' dim')+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));tl.dataset.px=x;tl.dataset.py=y;try{if(tl.getAttribute('text-anchor')==='end'&&tl.getBBox().x<4){tl.setAttribute('text-anchor','start');tl.setAttribute('x',x+Math.abs(lb[1]));tl.setAttribute('y',+tl.getAttribute('y')+6)}}catch(e){}}
@@ -817,7 +824,7 @@ document.getElementById('ter').onchange=e=>{showTer=e.target.checked;draw()};
 document.getElementById('pnames').onchange=e=>{document.getElementById('map').classList.toggle('pnames',e.target.checked);if(typeof declutterSoon==='function')declutterSoon()};
 /* on by default (4 Dec 2026); follows the box's state at load, so a browser that restores the visitor's last choice keeps it */
 document.getElementById('map').classList.toggle('pnames',document.getElementById('pnames').checked);
-/* Tax Ratables and Early Kent Records (Before 1800) layers, both off by default (consolidated corrections, Dec 2026) */
+/* Tax Ratables and Early Kent Records (Through 1830) layers, both off by default (consolidated corrections, Dec 2026) */
 {const t=document.getElementById('taxl'),e=document.getElementById('earlyl');
  if(t){taxLyr=t.checked;t.onchange=()=>{taxLyr=t.checked;draw()}}
  if(e){earlyLyr=e.checked;e.onchange=()=>{earlyLyr=e.checked;draw()}}}
@@ -1388,12 +1395,12 @@ const tfLL=k=>{const t=TF[k];if(t.off)return null;if(t.ll)return t.ll;const w=t.
 const tfYr=y=>(showUnd&&y===0)||(y>=y0&&y<=y1);
 function tfData(k,allYears){const t=TF[k],o={deeds:[],rat:[],cen:[],mil:[],court:[],bmd:[],misc:[]};const yr=allYears?(()=>true):tfYr;
   const ids=(t.tg||[]).flatMap(g=>TG[g].ids);
-  D.forEach(d=>{if(ids.includes(d[0])&&yr(d[1]))o.deeds.push([d[1],`<b>${d[1]}</b>, ${tipEsc(d[2])}: ${tipEsc(d[3])}${d[4]?' ('+tipEsc(d[4])+' ac)':''} <span class="im">${tipEsc(PL[d[0]][0])}</span>`])});
-  R.forEach(r=>{if(!(t.pl||'').includes(r.k))return;r.items.forEach(i=>{if(!allYears&&!inYr(i))return;const c=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds';
-    o[c].push([yrsOf(i)[0]||0,`<b>Place ${r.k}</b> (${r.t}): ${i}`])})});
-  RATS.forEach(r=>{if((t.rat||[]).includes(r[5])&&(allYears||(showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`])});
-  TLR.forEach(r=>{if(!((t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;if(!yr(r[6]))return;
-    (o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}`])});
+  D.forEach((d,ix)=>{if(ids.includes(d[0])&&yr(d[1]))o.deeds.push([d[1],`<b>${d[1]}</b>, ${tipEsc(d[2])}: ${tipEsc(d[3])}${d[4]?' ('+tipEsc(d[4])+' ac)':''} <span class="im">${tipEsc(PL[d[0]][0])}</span>`,RID.D[ix]])});
+  R.forEach(r=>{if(!(t.pl||'').includes(r.k))return;r.items.forEach((i,ii)=>{if(!allYears&&!inYr(i))return;const c=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds';
+    o[c].push([yrsOf(i)[0]||0,`<b>Place ${r.k}</b> (${r.t}): ${i}`,(RID.M[r.k]||[])[ii]])})});
+  RATS.forEach((r,ix)=>{if((t.rat||[]).includes(r[5])&&(allYears||(showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`,RID.A[ix]])});
+  TLR.forEach((r,ix)=>{if(!((t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;if(!yr(r[6]))return;
+    (o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}`,RID.T[ix]])});
   Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
 /* data: served by /data.js */
 /* Phase 5: the badge shows the agreed category name (data-l, drawn by CSS); the stored short label stays
@@ -1453,17 +1460,17 @@ function tfGo(k,zoom){tfCur=k||'';
     if(taxSq(k))o.rat=[];
     popShow(t.n,`<p>${t.c} County. <b>${tot} ${tot===1?'record':'records'}</b> name this township in the years and record types chosen in Filters, in order of year. Township only: the marker is not a lot. AI-assisted transcriptions; check the original. Names are as written; one name may be several men.</p>`+
       chronoUL(o),
-      ()=>{tfGo(k);document.getElementById('tfsec').scrollIntoView({behavior:'smooth',block:'nearest'})},'Zoom to this township')}
+      ()=>{tfGo(k);document.getElementById('tfsec').scrollIntoView({behavior:'smooth',block:'nearest'})},'Zoom to this township',on.flatMap(x=>o[x[0]].map(e=>e[2])).filter(Boolean))}
   function drawTM(){const{W,H}=VIEWS[view];
     TFK.forEach(k=>{const q=tmPos(k);if(!q||!tmCty(k))return;let[x,y]=P(q[0],q[1]);y+=q[2];if(k==='hanover'){x-=34;y-=26}if(x<14||x>W-14||y<14||y>H-14)return;
       const o=tfData(k),on=TFT.filter(z=>z[2]()&&o[z[0]].length&&!(z[0]==='rat'&&taxSq(k))),tot=on.reduce((n,z)=>n+o[z[0]].length,0);if(!tot)return;
-      const early=on.reduce((n,z)=>n+o[z[0]].filter(x=>x[0]&&x[0]<1800).length,0);
-      const g=el('g',{class:'mk tm'+(k===tfCur?' on':''),'data-mk':'t:'+k,tabindex:0,role:'button','aria-label':`${TF[k].n}: ${tot} ${tot===1?'record':'records'}${earlyLyr&&early?`, ${early} before 1800`:''}. Open the list.`});
+      const early=on.reduce((n,z)=>n+o[z[0]].filter(x=>x[0]&&x[0]<=EARLY_MAX).length,0);
+      const g=el('g',{class:'mk tm'+(k===tfCur?' on':''),'data-mk':'t:'+k,tabindex:0,role:'button','aria-label':`${TF[k].n}: ${tot} ${tot===1?'record':'records'}${earlyLyr&&early?`, ${early} through 1830`:''}. Open the list.`});
       if(earlyLyr&&early)el('circle',{class:'early',cx:x,cy:y,r:(tot>99?14:12)+4.5},g);
       el('circle',{class:'c',cx:x,cy:y,r:tot>99?14:12},g);const n=el('text',{class:'n',x,y:y+3.7,'text-anchor':'middle'},g);n.textContent=tot;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
       
       g.addEventListener('click',()=>tmPop(k));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tmPop(k)}});
-      tipHook(g,()=>`<div class="th"><span>${tipEsc(TF[k].n)}</span></div><div class="tb">${tot} ${tot===1?'record':'records'} · township only${earlyLyr&&early?` · ${early} before 1800`:''}</div><ul style="list-style:none;padding-left:0">${on.map(z=>`<li><i class="cdot" style="background:var(--c-${z[3]})"></i>${z[1]}: ${o[z[0]].length}</li>`).join('')}</ul><div class="tm">Click for a window listing them all.</div>`);
+      tipHook(g,()=>`<div class="th"><span>${tipEsc(TF[k].n)}</span></div><div class="tb">${tot} ${tot===1?'record':'records'} · township only${earlyLyr&&early?` · ${early} through 1830`:''}</div><ul style="list-style:none;padding-left:0">${on.map(z=>`<li><i class="cdot" style="background:var(--c-${z[3]})"></i>${z[1]}: ${o[z[0]].length}</li>`).join('')}</ul><div class="tm">Click for a window listing them all.</div>`);
       if(showLbl&&!q[2]&&!TF[k].ny){const left=x>W-150;const tl=lnk(txt(x+(left?-18:18),y+4,tmShort(k),'placelabel',left?'end':'start'),()=>tmPop(k),'Open the records for this township');
         /* remember the circle this name belongs to, so the declutter pass can draw a leader
            line back to it if the name has to move to stay clear of a marker */
@@ -1491,7 +1498,7 @@ function tfGo(k,zoom){tfCur=k||'';
     Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
   function cmPop(c){tipHide();const o=cmData(c),on=TFT.filter(x=>x[2]()&&o[x[0]].length),tot=on.reduce((n,x)=>n+o[x[0]].length,0);
     popShow(CM[c].n+': county-only records',`<p><b>${tot} ${tot===1?'record':'records'}</b> that name ${CM[c].n} but no township (or a place this map does not mark), in the years and record types chosen in Filters. They are listed in the bar below the map, not placed on it. AI-assisted transcriptions; check the original. Names are as written; one name may be several men.</p>`+
-      chronoUL(o),popHide,'Done')}
+      chronoUL(o),popHide,'',on.flatMap(x=>o[x[0]].map(e=>e[2])).filter(Boolean))}
   window.cmData=cmData;window.CMLL=CM;
   /* county-only records: square badges in a bar below the map (not on the map, since they are not locations) */
   function drawCM(){const bar=document.getElementById('cmbar');if(!bar)return;
@@ -1514,14 +1521,19 @@ function tfGo(k,zoom){tfCur=k||'';
 
 /* pop-up window (used by the tax squares) */
 let popFn=null,popBack=null;
-function popShow(title,html,fn,lab){document.getElementById('popgo').textContent=lab||'Open the full list';popFn=fn;popBack=document.activeElement;document.getElementById('poph').textContent=title;document.getElementById('popb').innerHTML=html;const p=document.getElementById('pop');p.hidden=false;document.getElementById('popc').focus()}
+let popRids=[];
+function popShow(title,html,fn,lab,rids){const pg=document.getElementById('popgo'),pr=document.getElementById('poprec');popRids=(rids||[]).filter(Boolean);
+  /* 9.2: one button that opens these records on the Records page; a second button only when it does something else (no "Done" beside "Close") */
+  if(pr){pr.hidden=!popRids.length;pr.textContent='Open the full list ('+popRids.length+')'}
+  pg.hidden=!fn||fn===popHide;pg.textContent=lab||'Open the full list';popFn=fn;popBack=document.activeElement;document.getElementById('poph').textContent=title;document.getElementById('popb').innerHTML=html;const p=document.getElementById('pop');p.hidden=false;document.documentElement.classList.add('pop-open');document.getElementById('popc').focus()}
 function popSize(big){const w=document.querySelector('#pop .popin'),b=document.getElementById('popz');w.style.width='';w.style.height='';w.classList.remove('sized');w.classList.toggle('big',big);b.setAttribute('aria-pressed',big);b.textContent=big?'⤡ Restore':'⤢ Expand';b.setAttribute('aria-label',big?'Restore the window to its normal size':'Expand the window')}
-function popHide(){const p=document.getElementById('pop');if(p.hidden)return;p.hidden=true;popSize(false);if(popBack&&popBack.focus)try{popBack.focus()}catch(e){}}
+function popHide(){const p=document.getElementById('pop');if(p.hidden)return;p.hidden=true;document.documentElement.classList.remove('pop-open');popSize(false);if(popBack&&popBack.focus)try{popBack.focus()}catch(e){}}
 document.getElementById('popx').onclick=popHide;
 document.getElementById('popz').onclick=()=>popSize(!document.querySelector('#pop .popin').classList.contains('big'));
 try{new ResizeObserver(()=>{const w=document.querySelector('#pop .popin');w.classList.toggle('sized',!!(w.style.width||w.style.height))}).observe(document.querySelector('#pop .popin'))}catch(e){}
 document.getElementById('popc').onclick=popHide;
 document.getElementById('popgo').onclick=()=>{const f=popFn;popHide();f&&f()};
+{const pr=document.getElementById('poprec');if(pr)pr.onclick=()=>{const ids=popRids.slice(),t=document.getElementById('poph').textContent;popHide();recFocusOpen(ids,t)}}
 let popDownBg=false;document.getElementById('pop').addEventListener('pointerdown',e=>{popDownBg=e.target.id==='pop'});
 document.getElementById('pop').addEventListener('click',e=>{if(e.target.id==='pop'&&popDownBg)popHide();popDownBg=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')popHide()});
@@ -2401,9 +2413,14 @@ const OVW=(function(){
         lines.forEach((l,i)=>{const s=el('text',{x:tx,y:py+(9.5+i*10)*k,class:'ov-ps','text-anchor':'middle'},b);s.textContent=l});
         if(n){const nt=el('text',{x:px+ww/2-9*k,y:py+4*k,class:'ov-pn','text-anchor':'middle'},b);nt.textContent=n}
         return}
-      const t=el('text',{x,y:y+5*k,class:'ov-cn'+(ours?'':' ov-other'),'text-anchor':'middle'},b);t.textContent=vfar?'':c.n;
-      if(n){const tw=c.n.length*7.4*k,w=(String(n).length*7+12)*k;el('rect',{x:x-w/2,y:y+11*k,width:w,height:17*k,rx:8.5*k,class:'ov-n'},b);
-        const nt=el('text',{x,y:y+23.5*k,class:'ov-nt','text-anchor':'middle'},b);nt.textContent=n;void tw}});
+      /* 9.2 (Michelle, 7 Dec 2026): Passaic and Union, formed after 1830, are named like the other counties (brown capitals)
+         with their formation year on a second line, so they read as counties without looking like 1830 counties */
+      const lt=c.s==='NJ'&&OV_LATER[c.n]&&!vfar;
+      const t=el('text',{x,y:y+5*k,class:'ov-cn'+(ours?'':' ov-other')+(lt?' ov-later':''),'text-anchor':'middle'},b);t.textContent=vfar?'':(lt?c.n.toUpperCase():c.n);
+      if(lt){const u=document.createElementNS('http://www.w3.org/2000/svg','tspan');u.setAttribute('x',x);u.setAttribute('dy','1.15em');u.setAttribute('class','ov-sub');u.textContent='formed '+OV_LATER[c.n];t.appendChild(u)}
+      const dy=lt?12*k:0;
+      if(n){const tw=c.n.length*7.4*k,w=(String(n).length*7+12)*k;el('rect',{x:x-w/2,y:y+11*k+dy,width:w,height:17*k,rx:8.5*k,class:'ov-n'},b);
+        const nt=el('text',{x,y:y+23.5*k+dy,class:'ov-nt','text-anchor':'middle'},b);nt.textContent=n;void tw}});
     svg.insertBefore(g,svg.firstChild);c30Names(g)}
   /* 1830 county names (C1830.m; Michelle's request, 2 Dec 2026): shown with the County lines 1830 layer at every zoom, in the
      1830 line colour as "NAME", one on-screen size. A name that would cover another name, a record count or a marker
@@ -2849,7 +2866,8 @@ const SHELL=(function(){
      where the heading is the place; the By Area rows are what the record extractor reads) ---- */
   function locs(sel){document.querySelectorAll(sel).forEach(p=>p.querySelectorAll('tr.rec').forEach(tr=>{const td=tr.querySelector('td.nm');if(!td||td.querySelector('.rloc'))return;
     const d=tr.nextElementSibling;if(!d||!d.classList.contains('det'))return;let t='';const cp=d.querySelector('.canon-p');if(cp&&!cp.hidden&&cp.textContent.trim()&&cp.textContent.trim()!=='\u2014'){const s=document.createElement('span');s.className='rloc';s.innerHTML=cp.innerHTML;td.appendChild(s);return}
-    if(!t||t==='—'){t='';if(tr.classList.contains('co')){const g=[...d.querySelectorAll('.df')].find(x=>/Geography/.test((x.querySelector('dt')||{}).textContent||''));const gt=g?g.querySelector('dd').textContent:'';
+    if(!t||t==='—'){t='';const hk=REC_TW[tr.dataset.rid];/* 9.2: a record filed under a historical township heading in By Area names that township here too */
+    if(hk&&HIST_TW[hk[0]])t=HIST_TW[hk[0]].n+', '+hk[1]+' County';else if(tr.classList.contains('co')){const g=[...d.querySelectorAll('.df')].find(x=>/Geography/.test((x.querySelector('dt')||{}).textContent||''));const gt=g?g.querySelector('dd').textContent:'';
       t=/No township given/.test(gt)?'No township given':((gt.match(/^Names (.+?) only/)||[])[1]||'')?(gt.match(/^Names (.+?) only/)[1]+', county only'):''}}
     if(t){const s=document.createElement('span');s.className='rloc';s.textContent=t;td.appendChild(s)}}))}
   const TYSEL='#p-deeds,#p-rat,#p-cen,#p-mil,#p-court,#p-wills,#p-bmd,#p-misc';
@@ -3154,3 +3172,27 @@ H.classList.remove('fp-wait');
   const _y=buildYearList;buildYearList=function(){_y.apply(this,arguments);areaCC()};
   areaCC();
 }catch(e){console.error('records by area (Dec 2026)',e)}})();
+/* 9.2 (Michelle, 7 Dec 2026): "Open the full list" in a map pop-up (tax square, township, lettered place, county)
+   opens the Records page (All Records) showing only the records that pop-up lists, under a bar that names them,
+   with a "Show all records" button. The filters are not changed; records they hide are counted in the bar. */
+let recFx=null;
+function recFocusApply(){const box=document.getElementById('alllist');if(!box)return;let bar=document.getElementById('recfx');
+  if(!recFx){if(bar)bar.hidden=true;box.querySelectorAll('tr.fxo').forEach(t=>t.classList.remove('fxo'));box.querySelectorAll('details.dec.fxe').forEach(d=>d.classList.remove('fxe'));
+    box.querySelectorAll('[data-tc0]').forEach(e=>{e.textContent=e.dataset.tc0;delete e.dataset.tc0});return}
+  if(!bar){bar=document.createElement('div');bar.id='recfx';bar.className='recfx';box.parentNode.insertBefore(bar,box)}
+  let n=0;box.querySelectorAll('tr.rec').forEach(t=>{const on=recFx.ids.has(t.dataset.rid);t.classList.toggle('fxo',!on);const d=t.nextElementSibling;if(d&&d.classList.contains('det'))d.classList.toggle('fxo',!on);if(on)n++});
+  box.querySelectorAll('details.dec').forEach(d=>{const k=d.querySelectorAll('tr.rec:not(.fxo)').length;d.classList.toggle('fxe',!k);
+    const tc=d.querySelector(':scope>summary .tc');if(tc){if(tc.dataset.tc0===undefined)tc.dataset.tc0=tc.textContent;tc.textContent=k}if(k)d.open=true});
+  /* ids the map window lists that the Records page does not list at all (notes kept with a lettered place) are named apart from those the filters hide */
+  let idx=null;try{idx=window.__oftRecIndex&&window.__oftRecIndex()}catch(e){}
+  const notL=idx?[...recFx.ids].filter(x=>!idx.has(x)).length:0,miss=Math.max(0,recFx.ids.size-n-notL);
+  bar.innerHTML=`<p role="status"><b>${tipEsc(recFx.label)}</b>: showing the ${n} record${n===1?'':'s'} listed in the map window${miss>0?`; ${miss} more ${miss===1?'is':'are'} hidden by the filters or search now chosen`:''}${notL>0?`; ${notL} ${notL===1?'entry is a note':'entries are notes'} shown only on the map`:''}.</p><button type="button" class="chip prim" id="recfxx">Show all records</button>`;
+  bar.hidden=false;document.getElementById('recfxx').onclick=()=>{recFx=null;recFocusApply();const b=document.getElementById('p-all');if(b)b.scrollIntoView({block:'start'})}}
+function recFocusOpen(ids,label){if(!ids||!ids.length)return;recFx={ids:new Set(ids),label:label||'Records'};
+  SHELL.recBrowse='all';SHELL.go('records','',true);if(ordMode!=='all')setOrd('all');
+  const q=document.getElementById('rsq');if(q&&q.value){q.value='';q.dispatchEvent(new Event('input'))}
+  recFocusApply();requestAnimationFrame(()=>{const b=document.getElementById('recfx');if(b)b.scrollIntoView({block:'start'});const x=document.getElementById('recfxx');if(x)x.focus({preventScroll:true})})}
+(()=>{const _b=buildAllList;buildAllList=function(){_b.apply(this,arguments);recFocusApply()};
+  const _s=setOrd;setOrd=function(o){if(o!=='all'&&recFx){recFx=null;recFocusApply()}return _s.apply(this,arguments)};
+  const box=document.getElementById('alllist');if(box&&typeof MutationObserver!=='undefined'){let busy=false;
+    new MutationObserver(()=>{if(busy||!recFx)return;busy=true;try{recFocusApply()}finally{busy=false}}).observe(box,{childList:true})}})();
