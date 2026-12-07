@@ -17,7 +17,9 @@ domains:
 envs:
 - key: ADMIN_EMAILS
   scope: RUN_TIME
-  value: michelle@gavinroy.com,gavinmroy@gmail.com
+  # The real list of administrator emails is kept only in the DigitalOcean app settings, not in this public file.
+  # Before applying this file with doctl, copy the value from `doctl apps spec get <app-id>`.
+  value: SET-IN-DIGITALOCEAN
 - key: GOOGLE_CLIENT_ID
   scope: RUN_AND_BUILD_TIME
   value: 751488385288-lkm29gq3vp16me9365goo8vo41auuc1i.apps.googleusercontent.com

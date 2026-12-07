@@ -12,6 +12,8 @@ rm -rf preview && mkdir -p preview
 cat $F/overview.js $F/basemap.js $F/townships.js $F/terrain.js $F/region2.js $F/region2-lines.js $F/counties1830.js \
     $F/app.js $F/basemap-map.js $F/region2-map.js > preview/app.js
 cp $F/vendor/maplibre-gl.js preview/maplibre-gl.js
+# the site's own fonts and tab icon (index.html refers to them by relative path)
+cp -r $F/fonts preview/fonts && cp $F/favicon.svg preview/favicon.svg
 # Page addresses: the live site uses /records, /names, /about. The preview can sit in a sub-folder of another host
 # (for example raw.githack.com/.../preview/), so its tabs use records.html etc. next to index.html instead.
 OLD1="const PAGE_OF_PATH={'/':'map','/index.html':'map','/records':'records','/names':'names','/about':'about'};"

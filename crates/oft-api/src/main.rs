@@ -1,5 +1,6 @@
 use std::{net::SocketAddr, path::PathBuf, sync::Arc, time::Instant};
 
+use axum::http::{HeaderName, HeaderValue};
 use axum::{
     Router, middleware,
     routing::{get, post},
@@ -11,7 +12,9 @@ use rmcp::transport::streamable_http_server::{
 };
 use serde_json::Value;
 use tokio::sync::{Mutex, RwLock};
-use tower_http::trace::TraceLayer;
+use tower_http::{
+    compression::CompressionLayer, set_header::SetResponseHeaderLayer, trace::TraceLayer,
+};
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 mod auth;
@@ -252,6 +255,13 @@ async fn serve(pool: PgPool) -> Result<(), Error> {
         .route("/app.js", get(site::app_js))
         .route("/data.js", get(site::data_js))
         .route("/maplibre-gl.js", get(site::maplibre_js))
+        .route("/fonts/{name}", get(site::font))
+        .route("/favicon.svg", get(site::favicon))
+        .route("/favicon.ico", get(site::favicon))
+        .fallback(site::fallback)
+        // Page, script, data and fonts are sent compressed when the browser accepts it (gzip or Brotli);
+        // the MCP stream and sign-in pages, merged below, are not.
+        .layer(CompressionLayer::new())
         .route("/health", get(site::health))
         .route(
             "/.well-known/oauth-protected-resource",
@@ -275,6 +285,24 @@ async fn serve(pool: PgPool) -> Result<(), Error> {
                 ))
                 .service(mcp_service),
         )
+        // Basic browser safety instructions on every response: do not guess file types, do not let other
+        // sites show these pages inside a frame, and send only the site name when a visitor follows a link out.
+        .layer(SetResponseHeaderLayer::if_not_present(
+            HeaderName::from_static("x-content-type-options"),
+            HeaderValue::from_static("nosniff"),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            HeaderName::from_static("x-frame-options"),
+            HeaderValue::from_static("SAMEORIGIN"),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            HeaderName::from_static("content-security-policy"),
+            HeaderValue::from_static("frame-ancestors 'self'"),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            HeaderName::from_static("referrer-policy"),
+            HeaderValue::from_static("strict-origin-when-cross-origin"),
+        ))
         .layer(TraceLayer::new_for_http())
         .with_state(st.clone());
 
