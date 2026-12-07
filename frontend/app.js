@@ -3249,7 +3249,7 @@ const PN_ASSOC=[
 "David Bawldwin","David Beach","David Dobbins","David Garrabrant","David H. Riker","David Lacey",
 "David Lewis","David Meeker","David Mintanny","David Odgen","David Ogden","David Ogden, Jr.","David Phoenix",
 "David Pierson","David Sanderson","David Sergeant","David Taylor","Deborah Redding","Ebenezer S. Taylor",
-"Ebenezer Teed","Edward Hampton","Edward Manning","Edward W. Whitehead Jr.","Edwin Crosby","Elias A. Baldwin",
+"Ebenezer Teed","Edward Hampton","Edward W. Whitehead Jr.","Edwin Crosby","Elias A. Baldwin",
 "Elias Jonas","Elias Kind","Elijah Anderson","Elijah Gardner","Elijah Ward","Elisha Whitaker","Eliza Inghram",
 "Elizabeth Beach","Elizabeth Cole","Elizabeth J. Sigler","Elizabeth Mulliner","Elizabeth Sindlebox",
 "Enoch Beach","Enoch Earl","Enoch Leonard","Ephraim Vangieson","Ephraim Vanzile","Evert H. Van Ness",
@@ -3263,13 +3263,13 @@ const PN_ASSOC=[
 "Isaac Whitehead Jur","Isaac Winans","Israel Brundage","Israel Corbet","Israel Crane","Jabez Thompson",
 "Jacob Brown","Jacob Bush","Jacob Calp","Jacob Dehart","Jacob Dollar","Jacob Ford","Jacob Insoez",
 "Jacob Kintt","Jacob P. Van Ness","Jacob Redding","Jacob Rich","Jacob S. Van Ness","Jacob Smith",
-"James Alexander","James Ball","James C. Fallowfield","James Condit","James Gleen","James H. Taylor",
+"James Ball","James C. Fallowfield","James Condit","James Gleen","James H. Taylor",
 "James Kitchel","James Kitchell","James Kun","James Losey","James M. David","James Nicholson","James Parker",
 "James Riker","Jane Bush","Jane Munn","Jane Sindlebox","Jane Van Wagener","Jeremiah Martin","Jeremiah Moore",
 "Jesse Allerton","Jno Edwards","Job Bacorn","Job Baldwin","Job Brown","John A. Kanfield","John A. Kersted",
 "John Allerton","John Andrews","John Bartleson","John Bundage","John Camp","John Chambers","John Chandler",
 "John Chitterlin","John Clerk","John Coe Junr","John Colwell","John Condit","John Consellee","John Conseller",
-"John Cookfair","John Corey","John D. Jacobsen","John Delant","John Denn","John Doe","John Dow","John Dwayne",
+"John Cookfair","John Corey","John D. Jacobsen","John Delant","John Dow","John Dwayne",
 "John Edwards","John Emley","John F. Speer","John G. Corby","John Gould","John H. Miller","John H. Stephens",
 "John Hardy","John I. Vreeland Jr.","John J. Baldwin","John J. Snidle","John J. Vreeland","John L. Conklin",
 "John Ludlum","John M. Noe","John McGuire","John Meade","John Meeker","John Mintonye","John Morehouse",
@@ -3282,7 +3282,7 @@ const PN_ASSOC=[
 "Joseph Edwards","Joseph Ellis","Joseph Gould","Joseph Harrison","Joseph Hedden","Joseph L. Whymann",
 "Joseph Munn","Joseph P. Gould","Joseph S. Dodd","Joseph Sigler","Joseph Tomkins","Joseph Tuttle",
 "Joseph V. Baldwin","Joseph Warren","Joseph Williams","Josiah Beach","Josiah Kay","Josiah Steele",
-"Keziah Brundage","Lemuel Baldwin","Lemuel Cobb","Lewis Brown","Lewis Cass","Lewis Doane","Luke Parrot",
+"Keziah Brundage","Lemuel Baldwin","Lemuel Cobb","Lewis Brown","Lewis Doane","Luke Parrot",
 "Lydia Ellis","Margaret Courter","Margaret Wms","Mark W. Davis","Mary Bastedo","Mary Bursleds","Mary Evens",
 "Mary Freeman","Mary Gardinghause","Mary Holton","Mary Holts","Mary Massaker","Mary Redding",
 "Mary V. Knighton","Mary Van Gieson","Matilda Taylor","Matthew Bowden","Moses Decamp","Moses Edwards",
@@ -3292,9 +3292,9 @@ const PN_ASSOC=[
 "Peter Doremus","Peter I. Lasher","Peter Mackie","Peter Massaker","Peter Pech","Peter Peck","Peter Speer",
 "Peter Van Duesen","Peter Van Ness","Peter Vangiesen","Peter Zeliff","Phebe Convolyea","Phebe Price",
 "Philip Doyle","Philip J. Schuyler","Philip Pelton","Polly Vancey","Rachel Allerton","Rachel Ellenthorn",
-"Rachel Lewis","Ralph Conover","Reuben Ward","Richard Crumble","Richard Dill","Richard Fenn",
+"Rachel Lewis","Ralph Conover","Reuben Ward","Richard Crumble","Richard Dill",
 "Richard H. Francis","Richard J. Courter","Richard James","Richard Lewis","Richard Maybury","Richard Speer",
-"Richard Townley","Richard Vickory","Robert Bolton","Robert Dennes","Robert G. Collyer","Robert G. Colyer",
+"Richard Townley","Richard Vickory","Robert Dennes","Robert G. Collyer","Robert G. Colyer",
 "Robert Goble","Robert Gould","Robert Howard","Robert Silliman","Robert Stephens","Rynier Van Gieson",
 "Sally Peterson","Saml Totten","Samuel Ball","Samuel Chandler","Samuel Clawson","Samuel Farrand",
 "Samuel Foord","Samuel Gould","Samuel Headley","Samuel Johnson","Samuel Kin","Samuel Leonard","Samuel Moore",
@@ -3306,7 +3306,7 @@ const PN_ASSOC=[
 "Stephen Brown","Stephen Burnet","Stephen Corby","Stephen Day","Stephen Grover","Stephen H. Doty",
 "Stephen J. Gould","Stephen Munson","Stephen R. Grover","Stephen Roff","Susan C. Ely","Thomas C. Allen",
 "Thomas Curry","Thomas D. Gould","Thomas Day","Thomas Dewite","Thomas Force","Thomas Francisco",
-"Thomas Frott","Thomas Gould","Thomas Grier Evans","Thomas J. Smith","Thomas Lyon","Thomas Miles",
+"Thomas Frott","Thomas Gould","Thomas J. Smith","Thomas Lyon","Thomas Miles",
 "Thomas Millidge","Thomas O'Neil","Thomas Parrot","Thomas Parsel","Thomas Speer","Thomas Stager",
 "Thomas Van Riper","Thomas Venneper","Thomas Watkins","Thos Gardner","Timothy Ball","Timothy Crane",
 "Timothy Gould","Timothy Tuttle","Uriah Garrabrant","William Barton","William Berry","William Bond",
@@ -3315,10 +3315,15 @@ const PN_ASSOC=[
 "William Kirk","William M. Miller","William Mitchell","William Nicholson","William Price","William Rogers",
 "William Ryn","William S. Speer","William Smith","William Southwell","William Tucker","William W. Colfax",
 "William W. Love","Willm Burnett","Willm Cooper","Wm Corby","Wm Corey","Wm Hidden"];
+/* Authors, editors and archival references (cited sources, not people in the records): never bolded. */
+const PN_REF=["Lewis Cass","Edward Manning","Robert Bolton","Thomas Grier Evans","James Alexander"];
+/* Possibly fictitious legal parties (ejectment and writ forms): bolded as written, flagged on hover. */
+const PN_FICT=["John Doe","John Denn","Richard Fenn"];
 const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
   const STOP=new Set('The A An Lot Lots Book Books Land Lands Deed Deeds Will Wills Of In On At To From By For And Or See Also Names Name Place Tax Taxes Census Court Common Supreme Orphans Estate Estates County Co Co. Twp Twp. Township Town City Village New Old North South East West Upper Lower Little Great Jan Jan. Feb Feb. Mar Mar. Apr Apr. May Jun Jun. June Jul Jul. July Aug Aug. Sep Sep. Sept Sept. Oct Oct. Nov Nov. Dec Dec. January February March April August September October November December Lib Lib. Vol Vol. No No. Liber Page P. Pp. Witness Witnesses Wife Son Daughter Sons Daughters Widow\'s Heirs Executor Executors Administrator Plaintiff Defendant Grantor Grantee Recorded Index Docket Minutes Volume Item Image Images Note Notes Map Survey Surveys Mortgage Mortgages Release Quitclaim Inventory Abstract Transcription Timeline Church Presbyterian Reformed Methodist Baptist Dutch First Second Third Jersey York Essex Morris Bergen Sussex Passaic Union Hunterdon Warren Somerset Middlesex Monmouth Salem Orange Rockland Westchester Ulster Dutchess Newark Caldwell Pequannock Hanover Acquackanonk Bloomfield Livingston Franklin Saddle River Brook Bridge Road Mountain Mtn Hill Pond Plains Falls Valley Swamp Meadow Farm Forge Mill'.split(' '));
   const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+').replace(/['’]/g,"['’]");
-  const ASSOC_RE=typeof PN_ASSOC!=='undefined'&&PN_ASSOC.length?new RegExp('(?:'+PN_ASSOC.slice().sort((x,y)=>y.length-x.length).map(esc).join('|')+')(?![A-Za-z])','g'):null;
+  const REFSET=new Set(typeof PN_REF!=='undefined'?PN_REF:[]),FICTSET=new Set(typeof PN_FICT!=='undefined'?PN_FICT:[]);
+  const ASSOC_RE=typeof PN_ASSOC!=='undefined'&&PN_ASSOC.length?new RegExp('(?:'+PN_ASSOC.concat(typeof PN_FICT!=='undefined'?PN_FICT:[]).filter(x=>!REFSET.has(x)).sort((x,y)=>y.length-x.length).map(esc).join('|')+')(?![A-Za-z])','g'):null;
   const isTok=t=>{if(/^[A-Z]\.$/.test(t||''))return true;if(!t||STOP.has(t)||STOP.has(t.replace(/[.,]$/,'')))return false;
     if(/^\[[A-Z?][^\]\s]{0,6}\]\??$/.test(t))return true;                     /* [J.] [?] */
     if(/^[A-Z]\.$/.test(t))return true;                                        /* initials */
@@ -3357,19 +3362,26 @@ const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
     /* 3. associated names from the reviewed list (PN_ASSOC); "Israel & Keziah Brundage" takes in "Israel &" */
     if(ASSOC_RE){ASSOC_RE.lastIndex=0;while((m=ASSOC_RE.exec(s))){let a=m.index,b=a+m[0].length;
       if(a>0&&/[A-Za-z]/.test(s[a-1]))continue;
-      const sfx=s.slice(b).match(/^(?:,?\s+(?:Sr|Jr)\b\.?)/);if(sfx)b+=sfx[0].length;
-      const co=s.slice(0,a).match(/([A-Z][a-z]+)\s*&\s*$/);if(co&&isTok(co[1])&&!/\b[A-Z][A-Za-z.]*\s*$/.test(s.slice(0,a-co[0].length)))a-=co[0].length;
+      /* keep what is written right after the name with it: suffixes, "?" and "[?]", "[Glen/Gloon]", "/Ryan", "(er)", "(Kent)" */
+      const sfx=s.slice(b).match(/^(?:,?\s+(?:Sr|Jr|Senr|Junr|Jur)\b\.?)?(?:\?[a-z]{0,3})?(?:\([a-z?]{1,4}\))?(?:\s*\[(?:\?|[A-Z][A-Za-z\/]{0,15})\])?(?:\s*\(\?\))?(?:\/[A-Z][a-z]+)?(?:\s+\((?:Kent|Kint|Kindt|Kendt)\??\))?/);if(sfx)b+=sfx[0].length;
+      /* shared surname: "Israel & Keziah Brundage", "William S. & Lydia Ellis" (not after another name word, not a Kent) */
+      const co=s.slice(0,a).match(/([A-Z][a-z]+(?:\s+[A-Z]\.)?)\s*&\s*$/);
+      if(co&&isTok(co[1].split(/\s/)[0])&&!/^(?:Kent|Kint|Kindt|Kendt)$/.test(co[1])&&!/\b[A-Z][A-Za-z.]*\s*$/.test(s.slice(0,a-co[0].length)))a-=co[0].length;
       R.push([a,b])}}
     /* "w/Dennis Harrison", "against Timothy Crane": two or more name words */
     const wr=/(?:\bw\/|\bagainst\s+)(?=[A-Z])/g;while((m=wr.exec(s))){const st=m.index+m[0].length,e=right(s,st,2);if(e>st)R.push([st,e])}
     R.sort((x,y)=>x[0]-y[0]);const out=[];R.forEach(r=>{const l=out[out.length-1];if(l&&r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else out.push(r.slice())});
-    return out.filter(([a,b])=>b>a&&s.slice(a,b).trim().length>1)}
+    /* a flagged (possibly fictitious) name joined to another name gets its own bold, so it can carry the flag */
+    const sp=[];out.forEach(([a,b])=>{const t=s.slice(a,b);let hit=null;FICTSET.forEach(f=>{const k=t.indexOf(f);if(k>0&&!hit)hit=[k,f]});
+      if(!hit){sp.push([a,b]);return}const k=a+hit[0],e=k+hit[1].length,pre=s.slice(a,k).replace(/\s*(?:&|and|,)?\s*$/,'');
+      if(pre.length)sp.push([a,a+pre.length]);sp.push([k,e]);const post=s.slice(e,b).replace(/^\s*(?:&|and|,)?\s*/,'');if(post.length)sp.push([b-post.length,b])});
+    return sp.filter(([a,b])=>b>a&&s.slice(a,b).trim().length>1&&!REFSET.has(s.slice(a,b).trim()))}
   const SKIP='b,strong,script,style,a,button,input,select,textarea,summary .tc,.tbg,.pn,svg,code';
   function run(root){if(!root||!root.ownerDocument)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
       const p=n.parentElement;if(!p||!/[A-Z]/.test(n.nodeValue))return NodeFilter.FILTER_REJECT;return p.closest(SKIP)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
     const todo=[];for(let n=w.nextNode();n;n=w.nextNode())todo.push(n);
     todo.forEach(n=>{const s=n.nodeValue,rs=ranges(s);if(!rs.length)return;const f=document.createDocumentFragment();let i=0;
-      rs.forEach(([a,b])=>{if(a>i)f.appendChild(document.createTextNode(s.slice(i,a)));const e=document.createElement('b');e.className='pn';e.textContent=s.slice(a,b);f.appendChild(e);i=b});
+      rs.forEach(([a,b])=>{if(a>i)f.appendChild(document.createTextNode(s.slice(i,a)));const e=document.createElement('b');e.className='pn';e.textContent=s.slice(a,b);if(FICTSET.has(e.textContent.trim())){e.classList.add('pn-fict');e.title='Possibly a fictitious legal name (used in ejectment and writ forms)'}f.appendChild(e);i=b});
       if(i<s.length)f.appendChild(document.createTextNode(s.slice(i)));n.parentNode.replaceChild(f,n)})}
   /* everything that shows record text: Records, Name Index, map windows, record window, hover boxes */
   const roots=()=>['records','names','popb','tip'].map(id=>document.getElementById(id)).concat([...document.querySelectorAll('.rdlg-b')]).filter(Boolean);
