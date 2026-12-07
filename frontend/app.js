@@ -2437,7 +2437,10 @@ const OVW=(function(){
     svg.querySelectorAll('text.nmdup').forEach(t=>t.classList.remove('nmdup'));
     svg.querySelectorAll('text.ohide').forEach(t=>{t.classList.remove('ohide');if(t.dataset.oy!==undefined)t.setAttribute('y',t.dataset.oy)});
     const on30=showC30&&typeof C1830!=='undefined'&&C1830.m;
-    const g=el('g',{class:'c30n','pointer-events':'none'});svg.insertBefore(g,ovg.nextSibling);
+    const g=el('g',{class:'c30n','pointer-events':'none'});
+    /* 9.3 (Michelle, 7 Dec 2026): county names in front of the base layers (second region's terrain, lakes and rivers, the Ramapo
+       layer and the 1830 lines), still behind every record marker, which is drawn later */
+    {const lay=[...svg.querySelectorAll(':scope > g.ovw, :scope > g.r2, :scope > g.ram, :scope > g.c1830')];const last=lay[lay.length-1]||ovg;svg.insertBefore(g,last.nextSibling)}
     const sr=svg.getBoundingClientRect(),occ=[],shown=[];
     const zv=svg.classList.contains('zov'),vis=c=>zv?c.matches('g.ovw,g.r2,g.ram,g.c1830'):!c.matches('g.ovw');
     /* the names to place: first region (Newberry) and second region (R2L.k, "Cayuga Co."), as [lat, lon, name, source] */
@@ -3196,3 +3199,91 @@ function recFocusOpen(ids,label){if(!ids||!ids.length)return;recFx={ids:new Set(
   const _s=setOrd;setOrd=function(o){if(o!=='all'&&recFx){recFx=null;recFocusApply()}return _s.apply(this,arguments)};
   const box=document.getElementById('alllist');if(box&&typeof MutationObserver!=='undefined'){let busy=false;
     new MutationObserver(()=>{if(busy||!recFx)return;busy=true;try{recFocusApply()}finally{busy=false}}).observe(box,{childList:true})}})();
+/* 9.3 Expanded Map View (Michelle, 7 Dec 2026). "Expand Map" makes the map fill the browser window at the same
+   shape, so the view (viewBox) does not change: the same place, the same zoom percentage and the same zoom thresholds,
+   only drawn larger. Filters, layers, pop-ups and the map position are untouched (nothing is redrawn by the switch
+   itself). The control panel (Location, Record Years, Record Types, Map Layers) floats beside the map and can be hidden
+   and shown again; its sections open and close independently as before. "Exit Expanded View" (or Esc) returns. */
+(()=>{const btn=document.getElementById('mapxbtn'),svg=document.getElementById('map'),root=document.documentElement;if(!btn||!svg)return;
+  const bar=document.createElement('div');bar.id='mxbar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Expanded map');
+  bar.innerHTML='<button type="button" class="mxb" id="mxctl" aria-expanded="true">Hide controls</button><button type="button" class="mxb prim" id="mxexit">Exit Expanded View</button>';
+  document.body.appendChild(bar);const ctl=bar.querySelector('#mxctl'),ex=bar.querySelector('#mxexit');let sy=0;
+  const setCtl=open=>{root.classList.toggle('mx-noctl',!open);ctl.setAttribute('aria-expanded',open);ctl.textContent=open?'Hide controls':'Show controls'};
+  const nudge=()=>{try{window.dispatchEvent(new Event('resize'))}catch(e){}};
+  function enter(){if(root.classList.contains('mapx'))return;sy=window.scrollY;const w=svg.clientWidth,h=svg.clientHeight;if(w&&h)root.style.setProperty('--mx-ar',(w/h).toFixed(5));
+    root.classList.add('mapx');btn.setAttribute('aria-pressed','true');setCtl(window.innerWidth>760);requestAnimationFrame(nudge);ex.focus({preventScroll:true})}
+  function exit(){if(!root.classList.contains('mapx'))return;root.classList.remove('mapx','mx-noctl');btn.setAttribute('aria-pressed','false');
+    requestAnimationFrame(()=>{nudge();window.scrollTo(0,sy);btn.focus({preventScroll:true})})}
+  btn.addEventListener('click',()=>root.classList.contains('mapx')?exit():enter());
+  ex.addEventListener('click',exit);ctl.addEventListener('click',()=>setCtl(root.classList.contains('mx-noctl')));
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!root.classList.contains('mapx'))return;
+    const p=document.getElementById('pop');if((p&&!p.hidden)||root.classList.contains('rdlg-open'))return;exit()});
+  /* leaving the Map page leaves the expanded view */
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#pnav a')&&root.classList.contains('mapx'))exit()},true);
+  window.__mapx={enter,exit}})();
+/* 9.3 Bold personal names (Michelle, 7 Dec 2026). DISPLAY ONLY: the stored records are not changed; text is wrapped in
+   <b class="pn"> when it is shown. Spelling, punctuation, brackets and question marks are kept exactly as stored.
+   Found automatically, because the records do not mark names:
+     1. Kent, Kint, Kindt and Kendt with their given names or initials ("Moses & Margaret Kint", "Elias [J.] Kent",
+        "William T., Joanna B. and Mary E. W. Kent", "Helmer Kent Sr.", "Kent, Aaron"), with "(Kint)" style variants;
+     2. the parties either side of a deed arrow (A → B), a court "v." and a marriage "m.".
+   Other people named inside longer abstracts (a witness, a neighbour) are not found reliably this way and are left as written. */
+const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
+  const STOP=new Set('The A An Lot Lots Book Books Land Lands Deed Deeds Will Wills Of In On At To From By For And Or See Also Names Name Place Tax Taxes Census Court Common Supreme Orphans Estate Estates County Co Co. Twp Twp. Township Town City Village New Old North South East West Upper Lower Little Great Jan Jan. Feb Feb. Mar Mar. Apr Apr. May Jun Jun. June Jul Jul. July Aug Aug. Sep Sep. Sept Sept. Oct Oct. Nov Nov. Dec Dec. January February March April August September October November December Lib Lib. Vol Vol. No No. Liber Page P. Pp. Witness Witnesses Wife Son Daughter Sons Daughters Widow\'s Heirs Executor Executors Administrator Plaintiff Defendant Grantor Grantee Recorded Index Docket Minutes Volume Item Image Images Note Notes Map Survey Surveys Mortgage Mortgages Release Quitclaim Inventory Abstract Transcription Timeline Church Presbyterian Reformed Methodist Baptist Dutch First Second Third Jersey York Essex Morris Bergen Sussex Passaic Union Hunterdon Warren Somerset Middlesex Monmouth Salem Orange Rockland Westchester Ulster Dutchess Newark Caldwell Pequannock Hanover Acquackanonk Bloomfield Livingston Franklin Saddle River Brook Bridge Road Mountain Mtn Hill Pond Plains Falls Valley Swamp Meadow Farm Forge Mill'.split(' '));
+  const isTok=t=>{if(/^[A-Z]\.$/.test(t||''))return true;if(!t||STOP.has(t)||STOP.has(t.replace(/[.,]$/,'')))return false;
+    if(/^\[[A-Z?][^\]\s]{0,6}\]\??$/.test(t))return true;                     /* [J.] [?] */
+    if(/^[A-Z]\.$/.test(t))return true;                                        /* initials */
+    if(/^[A-Z][a-z]{1,4}\.$/.test(t))return true;                              /* Wm. Benj. Saml. */
+    return /^[A-Z][a-zA-Z'’-]*\??$/.test(t)&&!/^[A-Z]{3,}$/.test(t)};          /* John, McKinney, O'Brien; not BOOK */
+  /* walk left from position i over name tokens; returns the new start */
+  function left(s,i,min){let st=i,n=0;
+    for(;;){let sep='';if(n>0||/\s$/.test(s.slice(0,st))){const m=s.slice(0,st).match(/(\s*(?:&|and)\s*|,\s*|\s+)$/);if(!m)break;sep=m[1]}const end=st-sep.length;
+      const tm=s.slice(0,end).match(/(\[[^\]\s]{1,7}\]\??|[A-Za-z][A-Za-z'’.?-]*)$/);if(!tm)break;const tok=tm[1];
+      if(!isTok(tok))break;if(/,/.test(sep)&&!/^[A-Z]\.$/.test(tok))break;   /* "T., Joanna" yes; "Caldwell, John" no */
+      if(/[.]$/.test(tok)&&/\s/.test(sep)&&!/^[A-Z][a-z]{0,4}\.$/.test(tok))break;
+      st=end-tok.length;n++}
+    return n>=min?st:i}
+  function right(s,i,min){let en=i,n=0;
+    for(;;){const m=s.slice(en).match(/^(\s*(?:&|and)\s+|\s+)/);const sep=n?(m?m[1]:''):(m?m[1]:'');if(n&&!sep)break;
+      const st=en+sep.length,tm=s.slice(st).match(/^(\[[^\]\s]{1,7}\]\??|[A-Za-z][A-Za-z'’.?-]*)/);if(!tm)break;let tok=tm[1];
+      if(/\.$/.test(tok)&&!/^([A-Z]|[A-Z][a-z]{1,4}|Jr|Sr)\.$/.test(tok))tok=tok.replace(/\.$/,'');
+      if(!isTok(tok)&&!/^(Jr|Sr)\.?$/.test(tok))break;en=st+tok.length;n++}
+    return n>=min?en:i}
+  function ranges(s){const R=[];if(!s||s.length<4)return R;let m;
+    /* 1. Kent-family names */
+    const re=new RegExp('\\b'+SUR+'\\b','g');
+    while((m=re.exec(s))){let a=m.index,b=a+m[0].length;
+      const after=s.slice(b);if(/^\s*(?:Co\b|County|Island|Street|St\.|Road|Rd\.|place|Place)/.test(after)&&!/^\s*,/.test(after)){}
+      let a2=left(s,a,1);
+      if(a2===a){/* surname first: "Kent, Aaron O." */const k=after.match(/^,\s+/);if(k){const e=right(s,b+k[0].length,1);if(e>b+k[0].length)b=e;else continue}else continue}
+      a=a2;
+      const sfx=s.slice(b).match(/^(?:['’]s)?(?:,?\s+(?:Sr|Jr|II|III|2d|3d)\b\.?)?(?:\s*\((?:Kent|Kint|Kindt|Kendt|Kit)\??\))?/);if(sfx)b+=sfx[0].length;
+      R.push([a,b])}
+    /* 2. parties: A → B, A v. B, A m. B */
+    const pr=/\s+(→|v\.|vs\.|m\.)\s+/g;
+    while((m=pr.exec(s))){const ls=m.index,rs=m.index+m[0].length;
+      let le=ls;const tail=s.slice(0,le).match(/(\s*(?:&|and)\s*(?:al|wife|ux|others)\.?|\s+et\s+al\.?)$/);if(tail)le-=tail[0].length;
+      const la=left(s,le,1);if(la<le){const one=!/\s/.test(s.slice(la,le).trim());const pre=s.slice(0,la);if(!one||/(^|[,:;(]\s*|^\s*)$/.test(pre))R.push([la,le])}
+      const re2=right(s,rs,1);if(re2>rs){const one=!/\s/.test(s.slice(rs,re2).trim());const post=s.slice(re2);if(!one||/^\s*($|[,;(.)]|&)/.test(post))R.push([rs,re2])}}
+    /* "w/Dennis Harrison", "against Timothy Crane": two or more name words */
+    const wr=/(?:\bw\/|\bagainst\s+)(?=[A-Z])/g;while((m=wr.exec(s))){const st=m.index+m[0].length,e=right(s,st,2);if(e>st)R.push([st,e])}
+    R.sort((x,y)=>x[0]-y[0]);const out=[];R.forEach(r=>{const l=out[out.length-1];if(l&&r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else out.push(r.slice())});
+    return out.filter(([a,b])=>b>a&&s.slice(a,b).trim().length>1)}
+  const SKIP='b,strong,script,style,a,button,input,select,textarea,summary .tc,.tbg,.pn,svg,code';
+  function run(root){if(!root||!root.ownerDocument)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement;if(!p||!/[A-Z]/.test(n.nodeValue))return NodeFilter.FILTER_REJECT;return p.closest(SKIP)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
+    const todo=[];for(let n=w.nextNode();n;n=w.nextNode())todo.push(n);
+    todo.forEach(n=>{const s=n.nodeValue,rs=ranges(s);if(!rs.length)return;const f=document.createDocumentFragment();let i=0;
+      rs.forEach(([a,b])=>{if(a>i)f.appendChild(document.createTextNode(s.slice(i,a)));const e=document.createElement('b');e.className='pn';e.textContent=s.slice(a,b);f.appendChild(e);i=b});
+      if(i<s.length)f.appendChild(document.createTextNode(s.slice(i)));n.parentNode.replaceChild(f,n)})}
+  /* everything that shows record text: Records, Name Index, map windows, record window, hover boxes */
+  const roots=()=>['records','names','popb','tip'].map(id=>document.getElementById(id)).concat([...document.querySelectorAll('.rdlg-b')]).filter(Boolean);
+  let busy=false;const pend=new Set();let raf=0;
+  const flush=()=>{raf=0;busy=true;try{pend.forEach(n=>{if(n.isConnected)run(n)})}finally{pend.clear();obs.takeRecords();busy=false}};
+  const obs=typeof MutationObserver!=='undefined'?new MutationObserver(recs=>{if(busy)return;recs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)pend.add(n);else if(n.nodeType===3&&n.parentElement)pend.add(n.parentElement)}));
+    if(pend.size&&!raf)raf=requestAnimationFrame(flush)}):null;
+  function start(){busy=true;try{roots().forEach(r=>run(r))}finally{busy=false}
+    if(obs){roots().forEach(r=>obs.observe(r,{childList:true,subtree:true}));
+      /* the record window is added once, later */new MutationObserver(()=>{document.querySelectorAll('.rdlg-b').forEach(r=>{if(!r.dataset.pno){r.dataset.pno=1;obs.observe(r,{childList:true,subtree:true})}})}).observe(document.body,{childList:true})}}
+  return {ranges,run,start}})();
+PN.start();
