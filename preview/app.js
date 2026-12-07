@@ -1341,7 +1341,15 @@ const IDX=(()=>{
     if(/^Sarah \(widow of David\)$|^Sarah \(Shipman\) \(Ellis\)$/.test(c7)){addW('David','Sarah','Shipman',sp,ref,true);skipW.add('Sarah')}
     else if((cm=c7.match(/^([A-Z][a-z]+(?: [A-Z]\.?)?),? (?:&|and) (?:wife )?([A-Z][a-z]+)(?: \(([A-Z][a-z]+)\)| ([A-Z][a-z]+))?$/))&&!FEM.has(cm[1])&&FEM.has(cm[2])){addW(cm[1],cm[2],cm[3]||cm[4]||'',sp,ref);skipW.add(cm[2])}
     else if((cm=c7.match(/^([A-Z][a-z]+) (?:&|and) wife$/))&&!FEM.has(cm[1]))addW(cm[1],'','',sp,ref);
-    r[7].replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/,\s*(Jr|Sr)\b\.?/g,' $1.').replace(/\b(dec'd|Dec'd|decd|ux|wife|mother|Sgt)\b/g,' ').split(/,|&|\/| and /).forEach(p=>{p=p.replace(/\s+/g,' ').trim().replace(/\b(Jr|Sr)$/,'$1.');
+    /* Phase 9 Batch 3 (Michelle, 7 Dec 2026, option A), display only: "Widow Sarah" / "Wd Sarah" -> Kent, Sarah (Widow);
+       "Son Jacob" -> Kent, Jacob (Son); an abbreviated given name with an uncertain reading stays as written (Kent, Solm. [?]);
+       names separated by ";" are read one by one. The record text is not changed. */
+    const r7=r[7].split(/;|&| and /).map(q=>q.replace(/\s+/g,' ').trim()).filter(q=>{let mm;
+      if((mm=q.match(/^(?:Widow|Wid\.?|Wd\.?)\s+([A-Z][a-z]+)$/))){add(mm[1]+' (Widow)',sp,ref);return false}
+      if((mm=q.match(/^Son\s+([A-Z][a-z]+)$/))){add(mm[1]+' (Son)',sp,ref);return false}
+      if(/^[A-Z][a-z]{1,4}\.\s*\[\?\]$/.test(q)){add(q,sp,ref);return false}
+      return true}).join(', ');
+    r7.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/,\s*(Jr|Sr)\b\.?/g,' $1.').replace(/\b(dec'd|Dec'd|decd|ux|wife|mother|Sgt)\b/g,' ').split(/,|&|\/| and /).forEach(p=>{p=p.replace(/\s+/g,' ').trim().replace(/\b(Jr|Sr)$/,'$1.');
       if(/^[A-Z][a-z]+( [A-Z]\.?)*( (Jr|Sr)\.)?$/.test(p)&&!STOP.has(p)&&!skipW.has(p))add(p,sp,ref)})});
   // ratables and tax lists: the name is its own field
   RATS.forEach((r,ix)=>{let n=r[0];const sp=[];n.replace(/\b(Kent|Kintt|Kint|Kindt)\b/g,(a)=>{sp.push(a);return a});
