@@ -95,8 +95,12 @@ const REC_TW={'s5b7baa7c6ccbaa30':['franklin','Bergen'],'sdb1419cfe0b5c43b':['fr
    township headings, like Franklin. A record goes under one of these headings only when its own township field
    names it (franklin), or when its place as written begins with the township's name and its county as written is
    that township's county (Pompton Twp., "Pomptontax", Roxbury Twp., Roxbury). Display only: no record is changed. */
-HIST_TW.pompton={n:'Pompton Twp.',c:'Bergen',h:''};
-HIST_TW.roxbury={n:'Roxbury Twp.',c:'Morris',h:''};
+/* Histories approved by Michelle 7 Dec 2026 (Phase 9 Batch 4, option A), from Snyder's tables. Kept here because the
+   connector can change only the 23 existing township histories (update_township_history refuses new keys); move them to
+   OLDTW once a key can be added there. */
+const SNY='https://www.nj.gov/dep/njgs/enviroed/oldpubs/bulletin67.pdf';
+HIST_TW.pompton={n:'Pompton Twp.',c:'Bergen',h:'',ht:'Pompton Twp., Bergen Co., was formed 10 Apr 1797 from Franklin and Saddle River Twps. and incorporated 21 Feb 1798. Part went to West Milford Twp. in 1834, and in 1837 it was set off to Passaic Co. Pompton Lakes borough was formed from it in 1895; in 1918 the rest was divided into Bloomingdale, Ringwood and Wanaque boroughs, with the remainder to Pompton Lakes. Not the same place as Pompton Plains, in Pequannock Twp., Morris Co.',hs:[["Snyder, The Story of New Jersey's Civil Boundaries, p. 211",SNY]]};
+HIST_TW.roxbury={n:'Roxbury Twp.',c:'Morris',h:'',ht:'Roxbury Twp., Morris Co., was formed 24 Dec 1740 from Morris Twp. and received part of Pequannock and Hanover Twps. in 1758; it was incorporated 21 Feb 1798. Parts went to Washington Twp. (1798), Chester Twp. (1799) and Jefferson Twp. (1804), and later to Mount Olive Twp. (1871) and to Mount Arlington and Netcong boroughs (1890–1894).',hs:[["Snyder, The Story of New Jersey's Civil Boundaries, p. 197",SNY]]};
 const TW_PLACE={pompton:/^Pompton(?!\s*Plains)/i,roxbury:/^Roxbury\b/i};
 if(typeof RID!=='undefined'&&RID.T)TLR.forEach((r,ix)=>{const id=RID.T[ix];if(!id||REC_TW[id])return;
   let k=HIST_TW[r[12]]?r[12]:'';if(!k&&!r[12])k=Object.keys(TW_PLACE).find(q=>HIST_TW[q].c===r[13]&&TW_PLACE[q].test(r[4]||''))||'';
@@ -1341,12 +1345,12 @@ const IDX=(()=>{
     if(/^Sarah \(widow of David\)$|^Sarah \(Shipman\) \(Ellis\)$/.test(c7)){addW('David','Sarah','Shipman',sp,ref,true);skipW.add('Sarah')}
     else if((cm=c7.match(/^([A-Z][a-z]+(?: [A-Z]\.?)?),? (?:&|and) (?:wife )?([A-Z][a-z]+)(?: \(([A-Z][a-z]+)\)| ([A-Z][a-z]+))?$/))&&!FEM.has(cm[1])&&FEM.has(cm[2])){addW(cm[1],cm[2],cm[3]||cm[4]||'',sp,ref);skipW.add(cm[2])}
     else if((cm=c7.match(/^([A-Z][a-z]+) (?:&|and) wife$/))&&!FEM.has(cm[1]))addW(cm[1],'','',sp,ref);
-    /* Phase 9 Batch 3 (Michelle, 7 Dec 2026, option A), display only: "Widow Sarah" / "Wd Sarah" -> Kent, Sarah (Widow);
-       "Son Jacob" -> Kent, Jacob (Son); an abbreviated given name with an uncertain reading stays as written (Kent, Solm. [?]);
+    /* Phase 9 Batch 3 (Michelle, 7 Dec 2026: "Kent, Sarah, Widow"), display only: "Widow Sarah" / "Wd Sarah" -> Kent, Sarah, Widow;
+       "Son Jacob" -> Kent, Jacob, Son; an abbreviated given name with an uncertain reading stays as written (Kent, Solm. [?]);
        names separated by ";" are read one by one. The record text is not changed. */
     const r7=r[7].split(/;|&| and /).map(q=>q.replace(/\s+/g,' ').trim()).filter(q=>{let mm;
-      if((mm=q.match(/^(?:Widow|Wid\.?|Wd\.?)\s+([A-Z][a-z]+)$/))){add(mm[1]+' (Widow)',sp,ref);return false}
-      if((mm=q.match(/^Son\s+([A-Z][a-z]+)$/))){add(mm[1]+' (Son)',sp,ref);return false}
+      if((mm=q.match(/^(?:Widow|Wid\.?|Wd\.?)\s+([A-Z][a-z]+)$/))){add(mm[1]+', Widow',sp,ref);return false}
+      if((mm=q.match(/^Son\s+([A-Z][a-z]+)$/))){add(mm[1]+', Son',sp,ref);return false}
       if(/^[A-Z][a-z]{1,4}\.\s*\[\?\]$/.test(q)){add(q,sp,ref);return false}
       return true}).join(', ');
     r7.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/,\s*(Jr|Sr)\b\.?/g,' $1.').replace(/\b(dec'd|Dec'd|decd|ux|wife|mother|Sgt)\b/g,' ').split(/,|&|\/| and /).forEach(p=>{p=p.replace(/\s+/g,' ').trim().replace(/\b(Jr|Sr)$/,'$1.');
@@ -1816,7 +1820,7 @@ function buildYearList(){
     /* old townships with no present-day municipality drawn (HIST_TW), each under its own heading */
     let hhtml='',hn=0;Object.entries(g.ht||{}).forEach(([k,rows])=>{const h=HIST_TW[k],sec=`${h.n} (historical township, ${MUN_CTY[c]})`;hn+=rows.length;
       hhtml+=`<details class="shblk" id="ht-${k}" data-sec="${tipEsc(sec)}"><summary><span>${h.n} <span class="shap">(historical township; no present-day municipality drawn)</span></span><span class="tc">${rows.length} ${rows.length===1?'record':'records'}</span></summary>`
-        +`<div class="twb">${h.h?tfHist(h.h):''}${h.note?`<p class="why2">${h.note}</p>`:''}${tbl(sortRows(rows).map(trCo),sec)}</div></details>`});
+        +`<div class="twb">${h.h?tfHist(h.h):h.ht?`<p class="twh"><b>History.</b> ${h.ht}</p><p class="twsrc">Sources: ${histSrc(h.hs)}</p>`:''}${h.note?`<p class="why2">${h.note}</p>`:''}${tbl(sortRows(rows).map(trCo),sec)}</div></details>`});
     return{html,nc:a.length,nn:b.length,hhtml,hn}};
   const sect=(t,n)=>{const h=document.createElement('h4');h.className='gsec';
     h.innerHTML=t+(n?`<span class="tc">${n}</span>`:'');return h};
