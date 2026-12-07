@@ -308,6 +308,9 @@ g.mk.dim{opacity:.15}
 #map.zoomed{touch-action:none}
 /* markers, town dots and labels keep one size on screen once the map is magnified (see zsSetup in app.js) */
 #map .zs{transform-box:view-box;transform:scale(var(--zs,1))}
+/* river names set along the river: turned to its direction, kept the same size as the other map labels at every zoom
+   (scaled by --zs like them), lifted 5 px off the line */
+#map text.rivrot{transform-box:view-box;transform:rotate(var(--rot,0deg)) scale(var(--zs,1)) translate(0,-5px)}
 /* a larger, invisible tap area round each marker on touch screens */
 #map circle.hit{fill:transparent;stroke:none;pointer-events:none}
 @media (pointer:coarse){#map circle.hit{pointer-events:all}}

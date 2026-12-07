@@ -302,8 +302,10 @@ function setLX(e,v){e.setAttribute('x',v);e.querySelectorAll('tspan[x]').forEach
 const cLab=(e,t)=>{if(!e)return e;const[m,sub]=cName(t);e.textContent=m;e.dataset.nm=m;return twoLine(e,sub)};
 /* the name a label shows, without its second line or a "(twp.)" note: used to find one feature named twice */
 const lName=e=>(e.dataset.nm||(e.firstChild&&e.firstChild.nodeType===3?e.firstChild.textContent:e.textContent)).trim().toLowerCase();
+/* map labels shorten River to R. (naming standard, 2 Dec 2026); a label with data-full keeps its words in full
+   (Hackensack River, Michelle 7 Dec 2026) */
 function mapWords(root){root.querySelectorAll('text.rivlabel,text.terlabel,text.maplabel,text.ov-rivl,text.ridgelabel,text.terbig').forEach(e=>{
-  const n=e.firstChild;if(n&&n.nodeType===3){const v=mapWord(n.textContent);if(v!==n.textContent)n.textContent=v}})}
+  const n=e.firstChild;if(e.dataset.full)return;if(n&&n.nodeType===3){const v=mapWord(n.textContent);if(v!==n.textContent)n.textContent=v}})}
 /* ---- Passaic and Hudson courses (approved by Michelle, 1 Dec 2026) ---------------------------------
    The historical map's Passaic (RIVERS[0]) and Hudson (RIVERS[16]) were schematic. They are drawn here from
    the same sources as the 100% overview (OVG.rv in overview.js: Passaic, Natural Earth 1:10m; Hudson, the
@@ -649,7 +651,7 @@ function drawRivLabels(){if(!riversOnBase())return;
       q.forEach((p,i)=>{const d=Math.hypot(p[0]-tx,p[1]-ty);if(!best||d<best.d)best={d,q,i}})});
     if(!best)return;const{q,i}=best,A=q[Math.max(0,i-4)],B=q[Math.min(q.length-1,i+4)];
     let ang=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
-    const[x,y]=q[i],e=txt(x,y,t,'rivlabel','middle');e.setAttribute('transform',`rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}) translate(0 -5)`)});
+    const[x,y]=q[i],e=txt(x,y,t,'rivlabel rivrot','middle');e.style.setProperty('--rot',ang.toFixed(1)+'deg')});
   /* the reservoirs (present-day water over the old river courses) are named with the year they were placed in service */
   (TERG.res||[]).forEach(r=>{const o=r.p.reduce((a,b)=>b[0].length>a[0].length?b:a)[0];
     const la=o.reduce((s,p)=>s+p[0],0)/o.length,lo=o.reduce((s,p)=>s+p[1],0)/o.length,[x,y]=P(la,lo);
@@ -744,7 +746,7 @@ function draw(){tipHide();
     L(40.790,-74.243,'FIRST MTN','ridgelabel');L(40.800,-74.279,'SECOND MTN','ridgelabel');}
   else{L(40.775,-74.360,'Passaic River','rivlabel','start',6);L(40.958,-74.283,'Pompton R.','rivlabel','end',-6);L(40.893,-74.440,'Rockaway R.','rivlabel','start',0,16);L(41.000,-74.360,'Pequannock R.','rivlabel zsec',view==='morris'?'end':'start',view==='morris'?-8:0,view==='morris'?10:0);
     L(41.018,-74.492,'Green Pond','rivlabel zsec','end',-8);L(40.955,-74.535,'Burnt Meadow Br.','rivlabel zsec','end',-6);L(40.962,-74.462,'Beaver Br.','rivlabel zsec','start',8);L(40.846,-74.542,'Den Br.','rivlabel zsec','start',6,14);L(40.806,-74.462,'Whippany R.','rivlabel zsec','start',14,view==='morris'?36:30);
-    if(view==='all'){L(40.960,-74.092,'Saddle R.','rivlabel','start',6);L(40.930,-74.028,'Hackensack R.','rivlabel','start',6);L(41.000,-73.925,'Hudson R.','rivlabel','end',-8);}}
+    if(view==='all'){L(40.960,-74.0951,'Saddle R.','rivlabel','start',6);{const e=L(40.930,-74.0309,'Hackensack River','rivlabel','start',6);if(e)e.dataset.full='1'}L(40.985,-73.8936,'Hudson R.','rivlabel','start',8);}}
   /* towns */
   TOWNS.forEach(([a,b,t,c])=>{if(core?!c:c)return;if(!inb(a,b,4))return;const[x,y]=P(a,b);el('circle',{class:'tdot',cx:x,cy:y,r:2.2,fill:'var(--muted)'});
     const right=x>W-150,low=(t==='Chester'||t==='Mendham'||t==='Morris Plains'||t==='Charlottenburg'||t==='Madison'||t==='Whippany'||t==='Mt Pleasant');const tlo=TLO[t];if(tlo)txt(x+tlo[0],y+tlo[1],t,'ctx',tlo[2]);else txt(x+(right?-5:t==='Parsippany'?10:5),y+(low?14:-5),t,'ctx',right?'end':'start')});
@@ -1210,7 +1212,8 @@ function declutter(){try{tmNudge()}catch(e){}
     const far=svg.classList.contains('zfar');
     /* place names get the wide nearest-first search too, so a crowded one drifts a little
        rather than dropping off the map */
-    const cands=(r===2||(r===3&&far))?L_REC:L_CAND;
+    /* a name set along its river is never moved off the river (turned about its drawn point): it stays or yields */
+    const cands=e.classList.contains('rivrot')?[[0,0]]:(r===2||(r===3&&far))?L_REC:L_CAND;
     for(const[dx,dy]of cands){
       const b=lBox(e,dx,dy);if(!b)continue;
       if(obst.some(o=>lHit(b,o))||placed.some(p=>lHit(b,p)))continue;
