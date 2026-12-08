@@ -3115,11 +3115,12 @@ const SHELL=(function(){
     const mk=()=>{const t=document.createElement('table');t.className='twt rec5';t.innerHTML=thd.outerHTML+'<tbody></tbody>';return t};
     const put=(t,id)=>{const p=pairs.get(id);if(!p)return;t.tBodies[0].append(p[0]);if(p[1])t.tBodies[0].append(p[1]);pairs.delete(id)};
     const frag=document.createDocumentFragment();let last=null;
-    if(cont.checked){last=mk();ord.forEach(id=>put(last,id));frag.append(last)}
+    if(cont.checked){last=mk();/* 9.17: undated records first in the continuous list too, as in the decade groups (Phase 5.4); name sorts keep their own order */
+      const o2=recSort==='date'?ord.filter(id=>!(yr.get(id)>1000)).concat(ord.filter(id=>yr.get(id)>1000)):ord;o2.forEach(id=>put(last,id));frag.append(last)}
     else{const g=new Map();ord.forEach(id=>{const n=yr.get(id)||0,k=n>1000?String(Math.floor(n/10)*10):'und';if(!g.has(k))g.set(k,[]);g.get(k).push(id)});
       const desc=recSort==='date'&&recRev;const keys=[...g.keys()].filter(k=>k!=='und').sort((a,b)=>desc?b-a:a-b);if(g.has('und'))keys.unshift('und');
       keys.forEach(k=>{const d=document.createElement('details');d.className='dec';d.dataset.dec=k;if(openDec.has(k))d.open=true;
-        d.addEventListener('toggle',()=>{if(!searching){d.open?openDec.add(k):openDec.delete(k)}});
+        d.addEventListener('toggle',()=>{const q=document.getElementById('rsq');/* 9.17: the toggle event fires after the search has opened a group, so only a person's own open/close is remembered */if(!searching&&!(q&&q.value.trim())){d.open?openDec.add(k):openDec.delete(k)}});
         const ids=g.get(k),s=document.createElement('summary');s.innerHTML=`<span class="an">${k==='und'?'Undated records':k+'s'}</span><span class="tc">${ids.length}</span>`;
         last=mk();ids.forEach(id=>put(last,id));d.append(s,last);frag.append(d)})}
     if(pairs.size){if(!last){last=mk();frag.append(last)}[...pairs.keys()].forEach(id=>put(last,id))}
