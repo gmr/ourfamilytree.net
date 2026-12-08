@@ -1691,6 +1691,23 @@ main#main{display:contents}
   .sa-name{position:relative}.sa-name::after{content:"";position:absolute;left:0;right:0;top:50%;height:40px;transform:translateY(-50%)}
   details.lgg>summary{position:relative}details.lgg>summary::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px}
 }
+/* ---- Preview 9.16 (Michelle, 8 Dec 2026) ---- */
+/* 1. One style for every river label, both regions, every zoom: italic, medium weight, water blue, 12 px on screen */
+:root{--rlab:#2c6a9e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rlab:#7fb6e0}}
+:root[data-theme="dark"]{--rlab:#7fb6e0}
+svg#map text.rivlabel.rivlabel{font:italic 500 calc(12px * var(--rvz,1)) var(--f-display);fill:var(--rlab);letter-spacing:0;stroke-width:calc(3px * var(--rvz,1))}
+svg#map text.rivlabel.rivlabel:not(.zs):not(.rivrot){font-size:calc(12px * var(--upx,1));stroke-width:calc(3px * var(--upx,1))}
+svg#map .ovw text.ov-rivl{font:italic 500 calc(12px * var(--upx,1)) var(--f-display);fill:var(--rlab);stroke-width:calc(3px * var(--upx,1))}
+svg#map .ovw text.ov-rivl.ov-rivl-sub{font-size:calc(10.5px * var(--upx,1))}
+svg#map .r2 .r2-rivl text,svg#map .r2 .r2-lakel text{font:italic 500 12px var(--f-display);fill:var(--rlab)}
+/* 2. Overview county names keep one size on screen when zooming, like the 1830 county names; Passaic and Union keep
+   their brown capitals and "formed" line, at the 1830 names' size */
+svg#map .ovw .ov-cn{font-size:calc(14px * var(--upx,1));stroke-width:calc(3px * var(--upx,1))}
+svg#map .ovw .ov-cn.ov-other{font-size:calc(13px * var(--upx,1))}
+svg#map .ovw.ov-sm .ov-cn{font-size:calc(13px * var(--upx,1))}
+svg#map .ovw .ov-cn.ov-later{font-size:calc(13px * var(--upx,1));letter-spacing:.1em}
+svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));letter-spacing:0}
 </style>
 
 <a class="skip" href="#main">Skip to main content</a>
