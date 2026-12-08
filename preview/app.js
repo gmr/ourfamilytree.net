@@ -1508,7 +1508,29 @@ function tfRender(){const out=document.getElementById('tfout');const _s=document
   const t=TF[tfCur],o=tfData(tfCur),tot=TFT.reduce((n,[c,,on])=>n+(on()?o[c].length:0),0);
   out.innerHTML=`<h3>${t.n}</h3>${tfHist(tfCur)}<p class="zhint" style="margin:0 0 6px">${t.c} County${t.off?'. West of the map edge, so the map is not zoomed':''}. <b>${tot} ${tot===1?'record':'records'}</b> in the years and record types chosen in Filters, in order of year. Records that name only the county, or no place, are in the Records section below and not here. These are AI-assisted transcriptions; check the original.</p>`+
     (chronoUL(o)||'<p class="zhint">No record names this township in the selected years.</p>')}
-function tfMark(){document.querySelectorAll('#map text.twplabel').forEach(n=>{const lb=(n.firstChild&&n.firstChild.nodeType===3?n.firstChild.textContent:n.textContent).trim().toLowerCase();const k=n.dataset.tf||TFK.find(q=>TF[q].lab&&TF[q].lab.toLowerCase()===lb);if(!k)return;n.classList.add('tfc');n.dataset.tf=k;n.classList.toggle('tfon',k===tfCur);if(!n.querySelector('title')){const ti=document.createElementNS(NS,'title');ti.textContent='Open the records for this township';n.appendChild(ti)}})}
+function tfMark(){htMark();document.querySelectorAll('#map text.twplabel').forEach(n=>{const lb=(n.firstChild&&n.firstChild.nodeType===3?n.firstChild.textContent:n.textContent).trim().toLowerCase();const k=n.dataset.tf||TFK.find(q=>TF[q].lab&&TF[q].lab.toLowerCase()===lb);if(!k)return;n.classList.add('tfc');n.dataset.tf=k;n.classList.toggle('tfon',k===tfCur);if(!n.querySelector('title')){const ti=document.createElementNS(NS,'title');ti.textContent='Open the records for this township';n.appendChild(ti)}})}
+/* Pompton and Roxbury (Michelle, 8 Dec 2026): historical townships with records filed under them (REC_TW, Records page
+   headings) but no township marker (only these two were approved). Their names already drawn on the map (township names, from 250%) open a township
+   pop-up with the same filters, record-type switches and counting as the other township pop-ups. Display only: no
+   record, drawing or marker is added or changed. A record whose place as written does not say "Twp." or "Township" is
+   flagged in the list, because its township is read from that place name. */
+const HT_LAB=()=>['pompton','roxbury'].filter(k=>HIST_TW[k]&&!TF[k]&&Object.values(REC_TW).some(v=>v[0]===k));
+function htData(k){const o={deeds:[],rat:[],cen:[],mil:[],court:[],bmd:[],misc:[]};
+  TLR.forEach((r,ix)=>{const id=RID.T[ix];if(!REC_TW[id]||REC_TW[id][0]!==k||!tfYr(r[6]))return;
+    const as=/\b(Twp\.?|Township)(?![a-z])/i.test(r[4]||'')?'':` <span class="twa">Township read from the place as written, &ldquo;${tipEsc(r[4]||'')}&rdquo;; the record does not say &ldquo;Twp.&rdquo;</span>`;
+    (o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}${as}`,id])});
+  RATS.forEach((r,ix)=>{const id=RID.A[ix];if(!REC_TW[id]||REC_TW[id][0]!==k)return;if(!((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))return;
+    o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`,id])});
+  Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
+function htPop(k){tipHide();const t=HIST_TW[k],o=htData(k),on=TFT.filter(x=>x[2]()&&o[x[0]].length),tot=on.reduce((n,x)=>n+o[x[0]].length,0);
+  popShow(t.n,`<p>${t.c} County. <b>${tot} ${tot===1?'record':'records'}</b> filed with this historical township in the years and record types chosen in Filters, in order of year. It has no map marker. AI-assisted transcriptions; check the original. Names are as written; one name may be several men.</p>`+
+    (tot?chronoUL(o):'<p>None in the years and record types chosen in Filters.</p>'),null,null,on.flatMap(x=>o[x[0]].map(e=>e[2])).filter(Boolean));
+  const go=document.getElementById('popgo'),pop=document.getElementById('pop');if(go&&pop){go.hidden=true;
+    const mo=new MutationObserver(()=>{if(pop.hidden){go.hidden=false;mo.disconnect()}});mo.observe(pop,{attributes:true,attributeFilter:['hidden']})}}
+function htMark(){const ks=HT_LAB();document.querySelectorAll('#map text.twplabel').forEach(n=>{if(n.dataset.tf&&!n.dataset.ht)return;
+  const lb=(n.firstChild&&n.firstChild.nodeType===3?n.firstChild.textContent:n.textContent).trim().toLowerCase();
+  const k=ks.find(q=>HIST_TW[q].n.replace(/ Twp\.$/,'').toLowerCase()===lb);if(!k)return;
+  n.classList.add('tfc');n.dataset.ht=k;if(!n.querySelector('title')){const ti=document.createElementNS(NS,'title');ti.textContent='Open the records for this township';n.appendChild(ti)}})}
 function tfGo(k,zoom){tfCur=k||'';
   if(tfCur.slice(0,2)==='c:'){{const cc=tfCur.slice(2);if(NYSET.includes(cc)&&!nyOn.has(cc)){nyOn.add(cc);buildCBtns();view='all';draw();renderList()}}if(zoom!==false&&window.CMLL&&CMLL[tfCur.slice(2)]){const c=tfCur.slice(2),ext=(({Bergen:[[40.78,-74.25],[41.13,-73.91]],Essex:[[40.70,-74.38],[40.91,-74.12]],Passaic:[[40.84,-74.50],[41.20,-74.11]],Morris:[[40.67,-74.79],[41.08,-74.27]],Union:[[40.60,-74.47],[40.77,-74.20]],Rockland:[[41.00,-74.25],[41.35,-73.88]],Orange:[[41.15,-74.76],[41.62,-73.95]],Putnam:[[41.32,-73.98],[41.53,-73.51]],Westchester:[[40.88,-73.98],[41.37,-73.48]],Bronx:[[40.79,-73.93],[40.92,-73.75]],'New York':[[40.70,-74.02],[40.88,-73.91]],Kings:[[40.57,-74.04],[40.74,-73.83]],Queens:[[40.54,-73.96],[40.80,-73.70]],Richmond:[[40.49,-74.26],[40.65,-74.05]],Nassau:[[40.54,-73.77],[40.90,-73.42]],Suffolk:[[40.60,-73.50],[41.10,-71.85]]})[c]||[]).map(p=>[Math.min(VIEWS.all.lat[1],Math.max(VIEWS.all.lat[0],p[0])),Math.min(VIEWS.all.lon[1],Math.max(VIEWS.all.lon[0],p[1]))]),pts=[CMLL[c].ll].concat(ext,TFK.filter(k=>TF[k].c===c||(({Passaic:['acquackanonk','saddle']})[c]||[]).includes(k)).map(tfLL).filter(Boolean));
       const inV=v=>{const{lat:a,lon:o}=VIEWS[v];return pts.every(p=>p[0]>=a[0]&&p[0]<=a[1]&&p[1]>=o[0]&&p[1]<=o[1])};if(view!=='all'){view='all';draw();renderList()}
@@ -1536,7 +1558,7 @@ function tfGo(k,zoom){tfCur=k||'';
   document.getElementById('tfclose').onclick=()=>tfGo('');document.getElementById('tfprev').onclick=()=>step(-1);document.getElementById('tfnext').onclick=()=>step(1);
   /* Phase 8 (decision A, 4 Dec): a township name opens the same records pop-up as its marker, wherever the
      name sits; the pop-up's "Zoom to this township" button still zooms and lists the records below the map */
-  svg.addEventListener('click',e=>{const n=e.target.closest&&e.target.closest('text.twplabel.tfc');if(n&&TF[n.dataset.tf])tmPop(n.dataset.tf)});
+  svg.addEventListener('click',e=>{const n=e.target.closest&&e.target.closest('text.twplabel.tfc');if(n&&TF[n.dataset.tf])tmPop(n.dataset.tf);else if(n&&n.dataset.ht&&HIST_TW[n.dataset.ht])htPop(n.dataset.ht)});
   document.getElementById('tfout').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;e.preventDefault();showTab(b.dataset.tab);document.getElementById('records').scrollIntoView({behavior:'smooth',block:'start'})});
 
   /* one marker per township: count of records naming it, coloured dots for the kinds of record, pop-up with all of them */
