@@ -1576,7 +1576,7 @@ function tfGo(k,zoom){tfCur=k||'';
     TLR.forEach((r,ix)=>{if(r[13]!==c||tfHas(r)||!tfYr(r[6]))return;(o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}${r[4]?' ('+tipEsc(r[4])+')':''}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}`,sids().T[ix],
       {nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),ds:tipEsc(r[9]||r[2]||''),dt:tipEsc(r[5]||''),ct:tipEsc(r[11]||''),ur:r[10]||'',pl:tipEsc(r[4]||'')}])});
     RATS.forEach((r,ix)=>{if(((c==='Essex'&&r[5]==='essexnos')||ratCty(r[5])===c)&&((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0))){const tw=r[5]==='essexnos'?'':ratTwN(r[5]);o.rat.push([r[1],`<b>${r[1]||'n.d.'}</b> ${tipEsc(r[0])}${tw?' ('+tipEsc(tw)+')':''}: ${r[2]}`,sids().A[ix],
-      {nm:tipEsc(r[0]),ti:'',ds:r[2]||'',dt:String(r[1]||'n.d.'),ct:'',ur:'',pl:tipEsc(tw)}])}});
+      {nm:tipEsc(r[0]),ti:'',ds:r[2]||'',dt:String(r[1]||'n.d.'),ct:r[6]?tipEsc(r[6]):'',ur:'',pl:tipEsc(tw)}])}});
     D.forEach((x,ix)=>{if(D_CTY[x[0]]!==c||PMAP[x[0]]||!tfYr(x[1]))return;const p=PL[x[0]]||[];
       o.deeds.push([x[1],`<b>${x[1]}</b> ${tipEsc(p[0]||'')}: ${tipEsc(x[3])}${x[4]?' ('+tipEsc(x[4])+' ac)':''} <span class="im">${tipEsc(x[2])}</span>`,sids().D[ix],
       {nm:'',ti:'',ds:tipEsc(x[3]),dt:String(x[1]),ct:tipEsc(x[2]),ur:'',pl:tipEsc(p[0]||'')}])});
@@ -1720,6 +1720,7 @@ function dView(r,v){const f=[],shown=p5n(v.name+' '+v.bd),bdn=p5n(v.bd),W=new Se
     if(r.ti&&!has(r.ti))add('Source',p5sec(r.ti),'src');
     const cit=/^T/.test(rk)?r.ct:/^A/.test(rk)?r.ct:/^D/.test(rk)?r.c:'';
     add('Citation',cit||NONE_YET,'cite');
+    if(r.nt)add('Note',r.nt);
     if(/^A/.test(rk)){const a=String(r.c||'').replace(/\s*<span class="im">[\s\S]*<\/span>\s*$/,'');if(!has(a))add('Assessment',a)}
     {let d=String(r.d||'');const L=p5lead(d);if(L)d=L.rest;let dn=p5n(d);const nn=p5n(v.name.replace(/…$/,''));
       if(nn&&dn.startsWith(nn))dn=dn.slice(nn.length).trim();
@@ -1779,7 +1780,7 @@ const coll=m=>{
   const ks=TFKEYS_OF(m),seenT=new Set(),seenR=new Set();
   ks.forEach(k=>{const t=TF[k];
     RATS.forEach((r,ix)=>{if(!(t.rat||[]).includes(r[5])||seenR.has(ix)||!on('rat'))return;if(!((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))return;seenR.add(ix);
-      rows.push({k:'A'+ix,id:sids().A[ix],sh:true,tf:k,tw:t.n,n:r[1],y:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),q:'rat',c:r[2],d:tipEsc(r[0])+(r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''),nm:tipEsc(r[0]),en:'',ti:'',ds:r[2],ct:r[3]?tipEsc(r[3]):'',ur:'',dt:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),p:tipEsc(t.n)+'<span class="bs">township only</span>'})});
+      rows.push({k:'A'+ix,id:sids().A[ix],sh:true,tf:k,tw:t.n,n:r[1],y:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),q:'rat',c:r[2],d:tipEsc(r[0])+(r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''),nm:tipEsc(r[0]),en:'',ti:'',ds:r[2],ct:r[6]?tipEsc(r[6]):(r[3]?tipEsc(r[3]):''),nt:r[6]&&r[3]?tipEsc(r[3]):'',ur:'',dt:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),p:tipEsc(t.n)+'<span class="bs">township only</span>'})});
     TLR.forEach((r,ix)=>{if(seenT.has(ix))return;if(!((t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;
       const q=TFLAB[r[0]]?r[0]:'misc';if(!on(q)||!tfYr(r[6]))return;seenT.add(ix);
       rows.push({k:'T'+ix,id:sids().T[ix],sh:true,tf:k,tw:t.n,n:r[6],y:tipEsc(r[5]||r[6]||'n.d.'),q,c:tipEsc(r[2])+(r[11]?' <span class="im">'+tipEsc(r[11])+'</span>':''),d:tipEsc((r[7]+' '+r[8]).trim())+(r[9]?'. '+tipEsc(r[9]):'')+yLink(r[10]),nm:tipEsc((r[7]+' '+r[8]).trim()),en:'',ti:tipEsc(r[2]),ds:tipEsc(r[9]||''),ct:tipEsc(r[11]||''),ur:r[10]||'',dt:tipEsc(r[5]||r[6]||'n.d.'),p:tipEsc(t.n)+'<span class="bs">township only</span>'})})});
