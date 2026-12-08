@@ -1602,13 +1602,11 @@ html.fp #records details.hist>p,html.fp #records p.xref{max-width:var(--read-w);
 @media print{.rdlg-ov{display:none!important}}
 h1[tabindex="-1"]:focus{outline:none}
 
-/* County-click repair B (8 Dec 2026): county names open their county; outlines drawn only for context, and the 1830
-   lines, never take a click meant for the county underneath; the county opened on the Records page is highlighted */
+/* County-click repair B (8 Dec 2026): county names open their county's pop-up; outlines drawn only for context, and the
+   1830 lines, never take a click meant for the county underneath */
 #map .r2 .r2-c:not(.r2-ours),#map .r2 .r2-water,#map .r2 .r2-lake,#map g.c1830 path{pointer-events:none}
 #map g.c30lab[data-cgo] text,#map text.cntylabel[data-cgo]{pointer-events:all;cursor:pointer}
 #map g.c30lab[data-cgo]:hover text,#map text.cntylabel[data-cgo]:hover{fill:var(--accent);text-decoration:underline}
-#yrlist details.cty-d{outline:3px solid transparent;outline-offset:2px;transition:outline-color 1s}
-#yrlist details.cty-d.cty-hit{outline-color:var(--accent);transition:none}
 </style>
 
 <div class="wrap">

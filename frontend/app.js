@@ -2285,23 +2285,31 @@ const RS=(()=>{
    right one. Only counties this collection covers are clickable; an 1830 county with no present-day county of the
    same name at that place (Union, Pa.; Monroe, N.Y.; ...) stays plain text. */
 function oftCtyName(c){const st=stateOf(c);return c.replace(/ \((NY|PA)\)$/,'')+' County'+({NY:', N.Y.',PA:', Pa.',CT:', Conn.'}[st]||'')}
-function oftNoRecords(c){const nm=oftCtyName(c).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-  popShow(nm,'<p>No records are filed under '+nm+' yet. Records added to this county will be counted here and listed on the Records page.</p>',null);
-  /* nothing to open: only the window's own Close button is shown, and the other comes back once it closes */
+/* County pop-up (Michelle, 8 Dec 2026): clicking a county (its name, its count or its shape, at any zoom) opens a pop-up
+   on the map with the county's name and its county-only records: records filed under the county with no affiliated
+   township. A record the data gives a township (a township key, a township it is listed with, a tax list's township,
+   or an old township of REC_TW) stays with that township, even where no present-day municipality is drawn for it,
+   and is not shown here. Records follow the years and record types chosen in Filters. Nothing is reclassified:
+   this is display only, and the records come from the same lists as the Records page. */
+function oftTwAssigned(id){if(typeof REC_TW!=='undefined'&&REC_TW[id])return true;
+  const S=sids();let ix=S.T.indexOf(id);
+  if(ix>=0){const r=TLR[ix];return !!r[12]||TFK.some(k=>{const t=TF[k];return (t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))})}
+  ix=S.A.indexOf(id);if(ix>=0){const k=RATS[ix][5];return !!k&&k!=='essexnos'}
+  return false}
+function oftCountyRecs(c){const o={deeds:[],rat:[],cen:[],mil:[],court:[],bmd:[],misc:[]};if(!window.cmData)return o;
+  const g=ctyOnlyRows(c),want=new Set(g.nc.concat(g.nn).map(r=>r.id).filter(id=>id&&!oftTwAssigned(id))),seen=new Set();
+  const take=d=>Object.keys(o).forEach(q=>(d[q]||[]).forEach(x=>{if(want.has(x[2])&&!seen.has(x[2])){seen.add(x[2]);o[q].push(x)}}));
+  take(window.cmData(c));
+  /* a record also listed at a stated residence in this county (REC_ALSO) comes from its own county's list */
+  Object.keys(REC_ALSO).forEach(id=>{const a=REC_ALSO[id];if(a.to===c&&want.has(id)&&!seen.has(id))take(window.cmData(a.from))});
+  Object.keys(o).forEach(q=>o[q].sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
+function oftCountyPop(c){if(typeof tipHide==='function')tipHide();const o=oftCountyRecs(c),n=chronoRows(o).length;
+  const body=n?`<p><b>${n} county-only ${n===1?'record':'records'}</b>: ${n===1?'it names':'they name'} this county but no township, in the years and record types chosen in Filters. AI-assisted transcriptions; check the original. Names are as written; one name may be several men.</p>`+chronoUL(o)
+    :'<p>No county-only records are listed.</p>';
+  popShow(oftCtyName(c),body,null);
+  /* nothing further to open: only the window's own Close button is shown, and the other comes back once it closes */
   const go=document.getElementById('popgo'),pop=document.getElementById('pop');go.hidden=true;
   const mo=new MutationObserver(()=>{if(pop.hidden){go.hidden=false;mo.disconnect()}});mo.observe(pop,{attributes:true,attributeFilter:['hidden']})}
-/* the county's own section on Records > By Area: opened, scrolled to the top of the window and briefly highlighted */
-function oftOpenCounty(c){let n=0;try{n=(SHELL.counts||{})['c:'+c]||0}catch(e){}
-  if(!n){oftNoRecords(c);return}
-  try{if(typeof cActive==='function'&&!cActive(c)){if(stateOf(c)==='NY')nyOn.add(c);else XON.add(c);SHELL.geoChanged();SHELL.refresh()}
-    SHELL.recBrowse='year';SHELL.go('records','',true)}catch(e){}
-  let tries=0;const find=()=>{const h=document.getElementById('cosec-'+c);
-    const d=(h&&h.closest('details.cty-d'))||[...document.querySelectorAll('#yrlist details.cty-d')].filter(x=>x.dataset.cty===c)[0];
-    if(!d){if(++tries<60)setTimeout(find,50);else if(h)h.scrollIntoView({block:'start'});return}
-    d.open=true;d.scrollIntoView({block:'start'});d.classList.remove('cty-hit');void d.offsetWidth;d.classList.add('cty-hit');
-    setTimeout(()=>d.classList.remove('cty-hit'),2600);
-    const sm=d.querySelector(':scope > summary');if(sm){try{sm.focus({preventScroll:true})}catch(e){}}};
-  requestAnimationFrame(find)}
 /* which covered county a name stands for: a present-day county of that name near the name's place (lat, lon). An 1830
    county was often larger than the present-day one (1830 Essex held Union; 1830 Queens held Nassau), so "near" is the
    present-day outline widened by three quarters of its size; a same-named county far away (Union, Pa., 1830; Monroe,
@@ -2317,13 +2325,18 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
   return best?best.k:null}
 (function(){svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cgo]');if(!t)return;e.stopPropagation();
   /* the second click of a double-click lands while the first is still being acted on: ignore it */
-  if(e.detail>1)return;const c=t.dataset.cgo;
-  if(svg.classList.contains('zov')){if(t.dataset.r2&&typeof window.oftGoR2==='function')window.oftGoR2(c);else if(typeof window.oftGoCounty==='function')window.oftGoCounty(c)}
-  else oftOpenCounty(c)})})();
+  if(e.detail>1)return;oftCountyPop(t.dataset.cgo)});
+  /* a county name drawn under another layer's county shape (the second region's counties are above the 1830 names) still
+     opens its own county: the name under the pointer wins over the shape, never over a marker, a count or a link.
+     A drag, or a click another handler has already taken (research selection), is left alone. */
+  svg.addEventListener('click',e=>{if(e.defaultPrevented||!document.elementsFromPoint)return;
+    const top=e.target;if(top.closest&&top.closest('[data-cgo],g.mk,g.ov-cty,g.r2-cty,text.lk,text.tfc,a'))return;
+    const n=document.elementsFromPoint(e.clientX,e.clientY).filter(x=>x.closest&&x.closest('[data-cgo]'))[0];if(!n)return;
+    e.stopPropagation();if(e.detail>1)return;oftCountyPop(n.closest('[data-cgo]').dataset.cgo)},true)})();
 /* the historical map's county names (MORRIS, ESSEX (now Union), ORANGE, N.Y. ...): each opens the county it names */
 function oftTagCountyLabels(){svg.querySelectorAll('text.cntylabel').forEach(t=>{if(t.dataset.cgo!==undefined||t.dataset.cgo0)return;
   const k=oftCtyAt(t.dataset.nm||t.textContent);if(!k){t.dataset.cgo0='1';return}t.dataset.cgo=k;
-  const ti=document.createElementNS('http://www.w3.org/2000/svg','title');ti.textContent=oftCtyName(k)+': show its records';t.appendChild(ti)})}
+  const ti=document.createElementNS('http://www.w3.org/2000/svg','title');ti.textContent=oftCtyName(k)+': show its county-only records';t.appendChild(ti)})}
 const OVW=(function(){
   const NJC=new Set(['Essex','Morris','Passaic','Bergen','Union','Sussex']);
   const NYC=new Set(typeof NYSET!=='undefined'?NYSET:[]);
@@ -2335,10 +2348,8 @@ const OVW=(function(){
   const rng=r=>'M'+r.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L')+'Z';
   const line=pts=>'M'+pts.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L');
   /* a county the historical map covers zooms there; any other county opens its records (Records, By Area) */
-  function goCounty(c){const s=document.getElementById('tfsel');
-    if(s&&[...s.options].some(o=>o.value==='c:'+c)){s.value='c:'+c;s.dispatchEvent(new Event('change'));return}
-    oftOpenCounty(c)}
-  window.oftGoCounty=goCounty;
+  /* a county (its name, count or shape): its county-only records in a pop-up on the map (Michelle, 8 Dec 2026) */
+  function goCounty(c){oftCountyPop(c)}
   const isOurs=c=>MUN_ORDER.includes(c.n)&&stateOf(c.n)===c.s;
   const isOn=c=>c.s==='NY'?nyOn.has(c.n):(typeof cActive!=='function'||cActive(c.n));
   function render(){if(typeof OVG==='undefined'||!P)return;
@@ -2454,7 +2465,7 @@ const OVW=(function(){
         const r=t.getBoundingClientRect();if(!r.width)break;if(r.left<sr.left+2||r.right>sr.right-2||r.top<sr.top+2||r.bottom>sr.bottom-2)continue;
         if(!hit(r)){occ.push(r);placed=true;break}}
       if(!placed)q.remove();else{placedK.add(K);const ck=oftCtyAt(n,a,b);if(ck){q.dataset.cgo=ck;if(src==='r2')q.dataset.r2='1'}
-        const ti=el('title',{},q);ti.textContent=(src==='r2'?n+' County about 1830 (sources: see About, Historical geography)':n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)')+(ck?'. Click to show '+oftCtyName(ck)+'.':'')}});
+        const ti=el('title',{},q);ti.textContent=(src==='r2'?n+' County about 1830 (sources: see About, Historical geography)':n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)')+(ck?'. Click for its county-only records.':'')}});
     /* a held-back present-day name comes back when its 1830 name could not be placed */
     held.forEach(([t,k])=>{if(!placedK.has(k))t.classList.remove('nmdup')});
     /* the river, lake and town names of the second region, and (zoomed out) the first region's river and terrain names */

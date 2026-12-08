@@ -58,14 +58,8 @@ const REGION2=(function(){
     /* above the overview, below the historical map */
     const ov=svg.querySelector(':scope > g.ovw');svg.insertBefore(g,ov?ov.nextSibling:svg.firstChild)}
   /* a county: its records on the Records page (By Area), as for the other counties without townships drawn */
-  function goCounty(k){const c=R2G.c.find(x=>x.k===k);if(!c)return;const n=counts()['c:'+k]||0,name=NAME(c);
-    if(!n){popShow(name,`<p>No records are filed under ${esc(name)} yet. Records added to this county will be counted here and listed on the Records page.</p>`,null);
-      /* nothing to open: only the window's own Close button is shown, and the other comes back once it closes */
-      const go=document.getElementById('popgo'),pop=document.getElementById('pop');go.hidden=true;
-      const mo=new MutationObserver(()=>{if(pop.hidden){go.hidden=false;mo.disconnect()}});mo.observe(pop,{attributes:true,attributeFilter:['hidden']});return}
-    /* the county's own section on Records > By Area, opened and highlighted (app.js, county-click repair B) */
-    oftOpenCounty(k)}
-  window.oftGoR2=goCounty;
+  /* a county: its county-only records in a pop-up on the map, as in the first region (app.js oftCountyPop, 8 Dec 2026) */
+  function goCounty(k){if(R2G.c.some(x=>x.k===k))oftCountyPop(k)}
 
   /* ---- clicks and keys on the region's counties ---- */
   svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('g.r2 [data-k]');if(t&&e.detail<2){e.stopPropagation();goCounty(t.dataset.k)}});
