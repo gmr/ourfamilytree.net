@@ -1341,7 +1341,8 @@ function tfData(k,allYears){const t=TF[k],o={deeds:[],rat:[],cen:[],mil:[],court
   R.forEach(r=>{if(!(t.pl||'').includes(r.k))return;r.items.forEach(i=>{if(!allYears&&!inYr(i))return;const c=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds';
     o[c].push([yrsOf(i)[0]||0,`<b>Place ${r.k}</b> (${r.t}): ${i}`])})});
   RATS.forEach(r=>{if((t.rat||[]).includes(r[5])&&(allYears||(showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`])});
-  TLR.forEach(r=>{if(!((t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;if(!yr(r[6]))return;
+  /* a record whose own township key is this township is listed here too (Jonathan Kent, 1830 census, Chatham: Michelle, 8 Dec 2026) */
+  TLR.forEach(r=>{if(!((t.rat||[]).includes(r[12])||r[12]===k||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;if(!yr(r[6]))return;
     (o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}`])});
   Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
 /* data: served by /data.js */
@@ -1395,7 +1396,11 @@ function tfGo(k,zoom){tfCur=k||'';
   document.getElementById('tfout').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;e.preventDefault();showTab(b.dataset.tab);document.getElementById('records').scrollIntoView({behavior:'smooth',block:'start'})});
 
   /* one marker per township: count of records naming it, coloured dots for the kinds of record, pop-up with all of them */
-  const tmPos=k=>{const t=TF[k];if(t.off)return null;if(t.tg&&TGP[t.tg[0]])return[TGP[t.tg[0]][1],TGP[t.tg[0]][2],0];if(RPOS[k])return[RPOS[k].ll[0],RPOS[k].ll[1],0];const w=t.lab&&TWPL.find(x=>x[2]===t.lab);if(w)return[w[0],w[1],17];return t.ll?[t.ll[0],t.ll[1],0]:null};
+  /* townships marked "west of the map edge" on the old map that the continuous map now covers: a township marker at a
+     stated place (Michelle chose A, 8 Dec 2026). Newton (New Town) Twp., Sussex: marker at the present-day town of Newton,
+     41.0559 N, 74.7528 W (https://en.wikipedia.org/wiki/Newton,_New_Jersey; secondary). Township only: not a lot. */
+  const TM_AT={newtown:[41.0559,-74.7528]};
+  const tmPos=k=>{const t=TF[k];if(TM_AT[k])return[TM_AT[k][0],TM_AT[k][1],0];if(t.off)return null;if(t.tg&&TGP[t.tg[0]])return[TGP[t.tg[0]][1],TGP[t.tg[0]][2],0];if(RPOS[k])return[RPOS[k].ll[0],RPOS[k].ll[1],0];const w=t.lab&&TWPL.find(x=>x[2]===t.lab);if(w)return[w[0],w[1],17];return t.ll?[t.ll[0],t.ll[1],0]:null};
   const tmCty=k=>[TF[k].c].concat({newprov:['Union'],westfield:['Union'],springfield:['Union'],acquackanonk:['Passaic'],saddle:['Passaic']}[k]||[]).some(c=>cActive(c)||(typeof nyOn!=='undefined'&&nyOn.has(c)));
   const tmShort=k=>TF[k].n.replace(' and the Horseneck Tract','').replace(' and Morristown','').replace(' Twp.','').replace(' (Hardiston)','');
   function tmPop(k){tipHide();const t=TF[k],o=tfData(k),on=TFT.filter(x=>x[2]()&&o[x[0]].length),tot=on.reduce((n,x)=>n+o[x[0]].length,0);
@@ -1403,7 +1408,7 @@ function tfGo(k,zoom){tfCur=k||'';
       chronoUL(o),
       ()=>{tfGo(k);document.getElementById('tfsec').scrollIntoView({behavior:'smooth',block:'nearest'})},'Zoom to this township')}
   function drawTM(){const{W,H}=VIEWS[view];
-    TFK.forEach(k=>{const q=tmPos(k);if(!q||!tmCty(k))return;let[x,y]=P(q[0],q[1]);y+=q[2];if(k==='hanover'){x-=34;y-=26}if(x<14||x>W-14||y<14||y>H-14)return;
+    TFK.forEach(k=>{const q=tmPos(k);if(!q||!tmCty(k))return;let[x,y]=P(q[0],q[1]);y+=q[2];if(k==='hanover'){x-=34;y-=26}if(!TM_AT[k]&&(x<14||x>W-14||y<14||y>H-14))return;
       const o=tfData(k),on=TFT.filter(z=>z[2]()&&o[z[0]].length),tot=on.reduce((n,z)=>n+o[z[0]].length,0);if(!tot)return;
       const g=el('g',{class:'mk tm'+(k===tfCur?' on':''),'data-mk':'t:'+k,tabindex:0,role:'button','aria-label':`${TF[k].n}: ${tot} ${tot===1?'record':'records'}. Open the list.`});
       el('circle',{class:'c',cx:x,cy:y,r:tot>99?14:12},g);const n=el('text',{class:'n',x,y:y+3.7,'text-anchor':'middle'},g);n.textContent=tot;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
