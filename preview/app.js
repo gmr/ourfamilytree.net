@@ -338,7 +338,7 @@ function cName(t){let s=String(t).trim(),sub='',m;
   if((m=s.match(/\s*\(NOW ([^)]*)\)\s*$/i))){sub='(now '+m[1].toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+')';s=s.slice(0,m.index)}
   else if((m=s.match(/\s*\((1[6-9]\d\d)\)\s*$/))){sub='formed '+m[1];s=s.slice(0,m.index)}
   s=s.replace(/,\s*N\.Y\.\s*$/,'').replace(/\s+CO\.?(?=\s|$)/i,'').replace(/\s+/g,' ').trim();return[s.toUpperCase(),sub]}
-const mapWord=t=>t.replace(/\bRiver\b/g,'R.').replace(/\bMountains\b/g,'Mts.').replace(/\bMountain\b/g,'Mtn.').replace(/\b(Mtn|Mts)\b(?!\.)/g,'$1.');
+const mapWord=t=>t.replace(/\bR\.(?=\s|$)/g,'River').replace(/\bMountains\b/g,'Mts.').replace(/\bMountain\b/g,'Mtn.').replace(/\b(Mtn|Mts)\b(?!\.)/g,'$1.');
 /* a second line under a label, at the label's own x (declutter moves both together, setLX) */
 function twoLine(e,sub,cls='lsub'){if(!e||!sub)return e;const t=document.createElementNS('http://www.w3.org/2000/svg','tspan');
   t.setAttribute('x',e.getAttribute('x'));t.setAttribute('dy','1.1em');if(cls)t.setAttribute('class',cls);t.textContent=sub;e.appendChild(t);return e}
@@ -346,8 +346,8 @@ function setLX(e,v){e.setAttribute('x',v);e.querySelectorAll('tspan[x]').forEach
 const cLab=(e,t)=>{if(!e)return e;const[m,sub]=cName(t);e.textContent=m;e.dataset.nm=m;return twoLine(e,sub)};
 /* the name a label shows, without its second line or a "(twp.)" note: used to find one feature named twice */
 const lName=e=>(e.dataset.nm||(e.firstChild&&e.firstChild.nodeType===3?e.firstChild.textContent:e.textContent)).trim().toLowerCase();
-/* map labels shorten River to R. (naming standard, 2 Dec 2026); a label with data-full keeps its words in full
-   (Hackensack River, Michelle 7 Dec 2026) */
+/* map labels write River in full (Michelle, 8 Dec 2026; replaces the R. of the 2 Dec naming standard) and shorten
+   Mountain(s) to Mtn./Mts.; a label with data-full keeps its words exactly (Hackensack River, 7 Dec 2026) */
 function mapWords(root){root.querySelectorAll('text.rivlabel,text.terlabel,text.maplabel,text.ov-rivl,text.ridgelabel,text.terbig').forEach(e=>{
   const n=e.firstChild;if(e.dataset.full)return;if(n&&n.nodeType===3){const v=mapWord(n.textContent);if(v!==n.textContent)n.textContent=v}})}
 /* ---- Passaic and Hudson courses (approved by Michelle, 1 Dec 2026) ---------------------------------
@@ -941,7 +941,7 @@ const Z=(()=>{
   /* Markers and labels keep one size on screen once the map is magnified past MARK_PX (screen pixels per map
      unit): the map grows beneath them, so neighbouring places separate as you zoom in. Only the drawn size is
      changed (a CSS scale about each marker's own centre); no position is altered. */
-  const MARK_PX=1.33;let zsLast=1,settleT=0,ovLast=1;
+  const MARK_PX=1.33;let zsLast=1,settleT=0,ovLast=1,hitT=0;
   /* the map's size can settle after the first drawing (a phone's layout): draw the view again at the new size */
   try{new ResizeObserver(()=>{if(base&&svg.clientWidth)render(vb||base)}).observe(svg)}catch(e){}
   function zsFor(v){const w=svg.clientWidth||1000,h=svg.clientHeight||773;const ppu=Math.min(w/v[2],h/v[3]);return Math.min(1,MARK_PX/ppu)}
@@ -956,7 +956,7 @@ const Z=(()=>{
     const was=tier;tier=tierFor(k);svg.classList.toggle('zlo',tier===1);svg.classList.toggle('zmid',tier<3);svg.classList.toggle('zfar',tier>=4);
     /* a new tier means a different set of labels is on the map, so lay them out again */
     if(was!==tier&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}
-    clearTimeout(settleT);settleT=setTimeout(settle,160)}
+    clearTimeout(settleT);settleT=setTimeout(settle,160);clearTimeout(hitT);hitT=setTimeout(hitFit,200)}
   /* once the map stops moving: lay the labels out again if markers have changed size enough to open or close
      room between them, and leave a close-up frame (Essex or Morris) for the whole map once the view reaches past it */
   var c30T=0;
@@ -1113,7 +1113,7 @@ function zsSetup(){const svg=document.getElementById('map');if(!svg)return;
   svg.querySelectorAll('circle.tdot').forEach(c=>mark(c,+c.getAttribute('cx'),+c.getAttribute('cy')));
   svg.querySelectorAll('text').forEach(t=>{if(t.closest('g.mk')||t.closest('.ovw')||t.hasAttribute('transform'))return;
     if(t.dataset.px!==undefined)mark(t,+t.dataset.px,+t.dataset.py);else if(t.dataset.tx!==undefined)mark(t,+t.dataset.tx,+t.dataset.ty);
-    else mark(t,+(t.dataset.lx!==undefined?t.dataset.lx:t.getAttribute('x')),+(t.dataset.ly!==undefined?t.dataset.ly:t.getAttribute('y')))})}
+    else mark(t,+(t.dataset.lx!==undefined?t.dataset.lx:t.getAttribute('x')),+(t.dataset.ly!==undefined?t.dataset.ly:t.getAttribute('y')))});setTimeout(hitFit,60)}
 /* zoom % used when a township is chosen in Go to Location, whichever frame it opens in */
 const TWP_ZOOM=650;
 function lVis(e){try{return e.checkVisibility?e.checkVisibility():e.getClientRects().length>0}catch(_){return e.getClientRects().length>0}}
@@ -1418,7 +1418,7 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
   let cur='';const used=new Set();
   const html=es.map(e=>{const ys=e.refs.map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=vs.length===1&&vs[0]==='surname not given'||!vs.length;
     const refs=uniq(e.refs).sort((a,b)=>(a.y||9999)-(b.y||9999));const L=letter(e);let head='';
-    if(L!==cur){cur=L;used.add(L);head=`<h4 class="idxL" id="idx-L-${L}" tabindex="-1">${L}</h4>`}
+    if(L!==cur){cur=L;used.add(L);head=`<h4 class="idxL" id="idx-L-${L}" tabindex="-1" aria-level="3">${L}</h4>`}
     const yr=ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):'';
     return head+`<details${q&&es.length<4?' open':''}><summary><span class="in">${tipEsc(e.label)}</span><span class="im">${nos?'surname not written &middot; ':wr.length?'also written '+wr.join(', ')+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}${yr?(refs.length===1?' dated ':', dated ')+yr:''}</span></summary><ul class="irl">${refs.map(r=>{const tc=r.tab==='deeds'?'land':r.tab==='rat'?'tax':r.tab;const pl=[r.pl?tipEsc(r.pl):'',r.so&&r.so!==r.pl?'<i>'+tipEsc(r.so)+'</i>':''].filter(Boolean);
       return `<li><b class="ird">${tipEsc(r.dt||'Undated')}</b><span class="irb"><span class="ir1"><span class="tbg irt" style="--tc:var(--c-${tc})">${IDXTY[r.tab]||'Misc'}</span> <span class="irx">${tipEsc(r.x||cut(r.t))}</span></span>${pl.length?`<span class="ir2">${pl.join(' &middot; ')}</span>`:''}</span><button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`}).join('')}</ul></details>`}).join('');
@@ -3657,6 +3657,24 @@ const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
   return {ranges,run,start}})();
 PN.start();
 
+/* ---- technical audit, 7 Dec 2026 ---- */
+/* Touch screens: each marker's invisible tap circle (circle.hit) grows toward 40 px across on screen, but never
+   past half the distance to the nearest marker, so two tap areas never overlap; it never shrinks below the
+   size drawn before. The visible markers are not changed. Runs after each zoom or pan settles. */
+function hitFit(){try{
+  if(!window.matchMedia||!matchMedia('(pointer:coarse)').matches)return;
+  const svg=document.getElementById('map');if(!svg)return;
+  const L=[];svg.querySelectorAll('g.mk').forEach(g=>{const h=g.querySelector('circle.hit');if(!h||!g.getClientRects().length)return;
+    if(h.dataset.r0===undefined)h.dataset.r0=h.getAttribute('r');const r0=+h.dataset.r0;h.setAttribute('r',r0);
+    const b=h.getBoundingClientRect();if(!b.width)return;L.push({h,r0,ppu:b.width/(2*r0),x:b.left+b.width/2,y:b.top+b.height/2})});
+  L.forEach(a=>{let d=Infinity;L.forEach(b=>{if(b!==a){const q=Math.hypot(a.x-b.x,a.y-b.y);if(q<d)d=q}});
+    const px=Math.max(a.r0*a.ppu,Math.min(20,d/2));a.h.setAttribute('r',(px/a.ppu).toFixed(2))});
+}catch(e){}}
+/* Skip to main content: move focus to the first part of the page that is showing (filters on the map page). */
+(function(){const k=document.querySelector('a.skip');if(!k)return;k.addEventListener('click',e=>{e.preventDefault();
+  const t=['#filters','#records','#names','#reference'].map(q=>document.querySelector(q)).find(n=>n&&n.getClientRects().length);if(!t)return;
+  if(!t.hasAttribute('tabindex'))t.setAttribute('tabindex','-1');t.focus();t.scrollIntoView({block:'start'})})})();
+
 /* ---- The base map (approved by Michelle, 1 Dec 2026: one continuous map on a web-map engine, option C) ----
    MapLibre GL JS (frontend/vendor/maplibre-gl.js, served from this site; no account, key or other host) draws the land,
    the water and the present-day county and state lines (BASEG, frontend/basemap.js: U.S. Census Bureau 2020) under the
@@ -3778,7 +3796,7 @@ const REGION2=(function(){
     /* river and lake names appear once the map is zoomed in, where there is room for them */
     const nm=e2('g',{class:'r2-names'},g);
     R2G.rv.forEach(r=>{if(!r.la||r.w<2)return;const[x,y]=P2(r.la[0],r.la[1]),a=P2(r.la[2],r.la[3]),b=P2(r.la[4],r.la[5]);
-      let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;lab(x,y,'r2-rivl',r.n,nm,ang)});
+      let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;lab(x,y,'r2-rivl',typeof mapWord==='function'?mapWord(r.n):r.n,nm,ang)});
     R2G.lk.forEach(l=>{if(l.a<.004)return;const[x,y]=P2(l.l[0],l.l[1]);lab(x,y,'r2-lakel',l.n,nm)});
     /* 1830 county names: placed with the first region's 1830 names, by the same rules (C30N in app.js) */
     if(typeof R2L!=='undefined'){const tn=e2('g',{class:'r2-tnames'},g);R2L.n.forEach(([a,b,t,c])=>{const[x,y]=P2(a,b);
