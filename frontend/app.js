@@ -1341,8 +1341,7 @@ function tfData(k,allYears){const t=TF[k],o={deeds:[],rat:[],cen:[],mil:[],court
   R.forEach(r=>{if(!(t.pl||'').includes(r.k))return;r.items.forEach(i=>{if(!allYears&&!inYr(i))return;const c=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds';
     o[c].push([yrsOf(i)[0]||0,`<b>Place ${r.k}</b> (${r.t}): ${i}`])})});
   RATS.forEach(r=>{if((t.rat||[]).includes(r[5])&&(allYears||(showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`])});
-  /* a record whose own township key is this township is listed here too (Jonathan Kent, 1830 census, Chatham: Michelle, 8 Dec 2026) */
-  TLR.forEach(r=>{if(!((t.rat||[]).includes(r[12])||r[12]===k||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;if(!yr(r[6]))return;
+  TLR.forEach(r=>{if(!((t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;if(!yr(r[6]))return;
     (o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}`])});
   Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
 /* data: served by /data.js */
@@ -1396,11 +1395,7 @@ function tfGo(k,zoom){tfCur=k||'';
   document.getElementById('tfout').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;e.preventDefault();showTab(b.dataset.tab);document.getElementById('records').scrollIntoView({behavior:'smooth',block:'start'})});
 
   /* one marker per township: count of records naming it, coloured dots for the kinds of record, pop-up with all of them */
-  /* townships marked "west of the map edge" on the old map that the continuous map now covers: a township marker at a
-     stated place (Michelle chose A, 8 Dec 2026). Newton (New Town) Twp., Sussex: marker at the present-day town of Newton,
-     41.0559 N, 74.7528 W (https://en.wikipedia.org/wiki/Newton,_New_Jersey; secondary). Township only: not a lot. */
-  const TM_AT={newtown:[41.0559,-74.7528]};
-  const tmPos=k=>{const t=TF[k];if(TM_AT[k])return[TM_AT[k][0],TM_AT[k][1],0];if(t.off)return null;if(t.tg&&TGP[t.tg[0]])return[TGP[t.tg[0]][1],TGP[t.tg[0]][2],0];if(RPOS[k])return[RPOS[k].ll[0],RPOS[k].ll[1],0];const w=t.lab&&TWPL.find(x=>x[2]===t.lab);if(w)return[w[0],w[1],17];return t.ll?[t.ll[0],t.ll[1],0]:null};
+  const tmPos=k=>{const t=TF[k];if(t.off)return null;if(t.tg&&TGP[t.tg[0]])return[TGP[t.tg[0]][1],TGP[t.tg[0]][2],0];if(RPOS[k])return[RPOS[k].ll[0],RPOS[k].ll[1],0];const w=t.lab&&TWPL.find(x=>x[2]===t.lab);if(w)return[w[0],w[1],17];return t.ll?[t.ll[0],t.ll[1],0]:null};
   const tmCty=k=>[TF[k].c].concat({newprov:['Union'],westfield:['Union'],springfield:['Union'],acquackanonk:['Passaic'],saddle:['Passaic']}[k]||[]).some(c=>cActive(c)||(typeof nyOn!=='undefined'&&nyOn.has(c)));
   const tmShort=k=>TF[k].n.replace(' and the Horseneck Tract','').replace(' and Morristown','').replace(' Twp.','').replace(' (Hardiston)','');
   function tmPop(k){tipHide();const t=TF[k],o=tfData(k),on=TFT.filter(x=>x[2]()&&o[x[0]].length),tot=on.reduce((n,x)=>n+o[x[0]].length,0);
@@ -1408,7 +1403,7 @@ function tfGo(k,zoom){tfCur=k||'';
       chronoUL(o),
       ()=>{tfGo(k);document.getElementById('tfsec').scrollIntoView({behavior:'smooth',block:'nearest'})},'Zoom to this township')}
   function drawTM(){const{W,H}=VIEWS[view];
-    TFK.forEach(k=>{const q=tmPos(k);if(!q||!tmCty(k))return;let[x,y]=P(q[0],q[1]);y+=q[2];if(k==='hanover'){x-=34;y-=26}if(!TM_AT[k]&&(x<14||x>W-14||y<14||y>H-14))return;
+    TFK.forEach(k=>{const q=tmPos(k);if(!q||!tmCty(k))return;let[x,y]=P(q[0],q[1]);y+=q[2];if(k==='hanover'){x-=34;y-=26}if(x<14||x>W-14||y<14||y>H-14)return;
       const o=tfData(k),on=TFT.filter(z=>z[2]()&&o[z[0]].length),tot=on.reduce((n,z)=>n+o[z[0]].length,0);if(!tot)return;
       const g=el('g',{class:'mk tm'+(k===tfCur?' on':''),'data-mk':'t:'+k,tabindex:0,role:'button','aria-label':`${TF[k].n}: ${tot} ${tot===1?'record':'records'}. Open the list.`});
       el('circle',{class:'c',cx:x,cy:y,r:tot>99?14:12},g);const n=el('text',{class:'n',x,y:y+3.7,'text-anchor':'middle'},g);n.textContent=tot;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
@@ -2331,13 +2326,36 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
 (function(){svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cgo]');if(!t)return;e.stopPropagation();
   /* the second click of a double-click lands while the first is still being acted on: ignore it */
   if(e.detail>1)return;oftCountyPop(t.dataset.cgo)});
-  /* a county name drawn under another layer's county shape (the second region's counties are above the 1830 names) still
-     opens its own county: the name under the pointer wins over the shape, never over a marker, a count or a link.
-     A drag, or a click another handler has already taken (research selection), is left alone. */
-  svg.addEventListener('click',e=>{if(e.defaultPrevented||!document.elementsFromPoint)return;
-    const top=e.target;if(top.closest&&top.closest('[data-cgo],g.mk,g.ov-cty,g.r2-cty,text.lk,text.tfc,a'))return;
-    const n=document.elementsFromPoint(e.clientX,e.clientY).filter(x=>x.closest&&x.closest('[data-cgo]'))[0];if(!n)return;
-    e.stopPropagation();if(e.detail>1)return;oftCountyPop(n.closest('[data-cgo]').dataset.cgo)},true)})();
+  /* Every county click is resolved here from the map's own geometry, at every zoom (Michelle, 8 Dec 2026: below 200% the
+     clicks did not behave as above it on her device). The overview (to 200%) and the second region draw names and counts
+     with CSS transforms, and some browsers (Safari) do not hit-test those reliably, so the click is not left to the
+     browser's choice of element: a county name or count under the pointer (by its drawn box) wins; on the overview, the
+     county outline holding the point comes next. Markers, buttons, links and township names keep their own clicks;
+     a drag, or a click another handler has already taken (research selection), is left alone. */
+  const NOCTY='g.mk,g.tm,text.lk,text.tfc,a,button,.pin,[data-mk]';
+  /* drawn and visible: not display:none, hidden, or inside a layer faded out at this zoom */
+  const shown=t=>{for(let n=t;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity===0)return false}return true};
+  function ctyAtPoint(x,y,zv){let best=null;
+    const pad=1,inR=r=>r.width>0&&r.height>0&&x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
+    const lab=(g,key,r2)=>{if(!key)return;g.querySelectorAll('text,rect').forEach(t=>{if(t.classList.contains('ov-water')||t.classList.contains('r2-water'))return;
+      if(!shown(t))return;const r=t.getBoundingClientRect();if(!inR(r))return;const a=r.width*r.height;
+      if(!best||a<best.a)best={a,c:key,r2}})};
+    svg.querySelectorAll('g.c30lab[data-cgo]').forEach(g=>lab(g,g.dataset.cgo,!!g.dataset.r2));
+    if(!zv)svg.querySelectorAll('text.cntylabel[data-cgo]').forEach(t=>lab({querySelectorAll:()=>[t]},t.dataset.cgo));
+    if(zv){svg.querySelectorAll(':scope > g.ovw g.ov-cty[data-c]').forEach(g=>lab(g,g.dataset.c));
+      svg.querySelectorAll(':scope > g.r2 g.r2-cty[data-k]').forEach(g=>lab(g,g.dataset.k,true))}
+    if(best)return best.c;if(!zv)return null;
+    /* the county outline under the point: the second region's own counties, then the overview's */
+    const ctm=svg.getScreenCTM();if(!ctm)return null;const q=svg.createSVGPoint();q.x=x;q.y=y;const m=q.matrixTransform(ctm.inverse());
+    const paths=[...svg.querySelectorAll(':scope > g.r2 path.r2-c[data-k]'),...svg.querySelectorAll(':scope > g.ovw path.ov-c[data-c]')];
+    if(typeof SVGGeometryElement==='undefined'||!SVGGeometryElement.prototype.isPointInFill){
+      const el0=document.elementFromPoint(x,y),h=el0&&el0.closest&&el0.closest('path.ov-c[data-c],path.r2-c[data-k]');return h?(h.dataset.c||h.dataset.k):null}
+    for(const p of paths){let hit=false;try{hit=p.isPointInFill(m)}catch(e){}if(hit)return p.dataset.c||p.dataset.k}
+    return null}
+  svg.addEventListener('click',e=>{if(e.defaultPrevented)return;const top=e.target;
+    if(top&&top.closest&&top.closest(NOCTY))return;
+    const zv=svg.classList.contains('zov'),c=ctyAtPoint(e.clientX,e.clientY,zv);if(!c)return;
+    e.stopPropagation();e.preventDefault();if(e.detail>1)return;oftCountyPop(c)},true)})();
 /* the historical map's county names (MORRIS, ESSEX (now Union), ORANGE, N.Y. ...): each opens the county it names */
 function oftTagCountyLabels(){svg.querySelectorAll('text.cntylabel').forEach(t=>{if(t.dataset.cgo!==undefined||t.dataset.cgo0)return;
   const k=oftCtyAt(t.dataset.nm||t.textContent);if(!k){t.dataset.cgo0='1';return}t.dataset.cgo=k;
