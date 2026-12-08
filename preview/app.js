@@ -2354,6 +2354,60 @@ function oftCountyPop(c){if(typeof tipHide==='function')tipHide();const o=oftCou
   /* nothing further to open: only the window's own Close button is shown, and the other comes back once it closes */
   const go=document.getElementById('popgo'),pop=document.getElementById('pop');go.hidden=true;
   const mo=new MutationObserver(()=>{if(pop.hidden){go.hidden=false;mo.disconnect()}});mo.observe(pop,{attributes:true,attributeFilter:['hidden']})}
+/* County-only record counts (Michelle, 8 Dec 2026): a round marker, styled like the township count markers, beside
+   each county's name on the map. The number is the county-only pop-up's own count (oftCountyRecs: records that name
+   the county but no township, with the years and record types chosen in Filters); records filed with a historical
+   township are counted with that township, not here. A county with none shows no marker (as a township with none).
+   Placed after the county names, beside the name that names this county (a present-day name, else the 1830 name,
+   else the historical map's label): right, left, below or above, wherever it covers no name, marker or map control.
+   Drawn like the names (one size on screen) and clicked through the county-click resolver below. */
+function oftCountyCount(c){return chronoRows(oftCountyRecs(c)).length}
+function oftCountyMarks(occ,sr,zv){const old=svg.querySelector(':scope > g.ccm');if(old)old.remove();
+  /* only the part of the map that is on show (the map's box can clip it, as in the expanded view on a phone) */
+  {const pb=svg.parentNode&&svg.parentNode.getBoundingClientRect?svg.parentNode.getBoundingClientRect():null;
+    if(pb&&pb.width){const l=Math.max(sr.left,pb.left),t=Math.max(sr.top,pb.top),r=Math.min(sr.right,pb.right),b=Math.min(sr.bottom,pb.bottom);sr={left:l,top:t,right:r,bottom:b,width:r-l,height:b-t}}}
+  const ctm=svg.getScreenCTM();if(!ctm||!sr.width)return;const inv=ctm.inverse();
+  const vis=t=>{for(let n=t;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)return false}return true};
+  const inV=r=>r.right>sr.left&&r.left<sr.right&&r.bottom>sr.top&&r.top<sr.bottom;
+  const best={};
+  const add=(t,key,pr)=>{if(!t||!key||(best[key]&&best[key].pr<=pr)||!vis(t)||!cActive(key))return;let r=t.getBoundingClientRect();
+    /* far out the overview's names are blank and only the counts were shown: the marker stands at the name's own point */
+    if(!r.width&&t.tagName==='text'&&!t.textContent){const m=t.getScreenCTM();if(!m)return;const q=svg.createSVGPoint();q.x=+t.getAttribute('x');q.y=+t.getAttribute('y')-5;const s=q.matrixTransform(m);r={left:s.x,right:s.x,top:s.y,bottom:s.y,width:0,height:0,pt:1};pr=3}
+    else if(!r.width)return;if(!inV(r))return;best[key]={r,pr,t}};
+  if(zv)svg.querySelectorAll(':scope > g.ovw g.ov-cty[data-c]').forEach(g=>add(g.querySelector('rect.ov-pill')||g.querySelector('text.ov-cn'),g.dataset.c,0));
+  svg.querySelectorAll(':scope > g.r2 g.r2-cty[data-k]').forEach(g=>add(g.querySelector('text.r2-cn'),g.dataset.k,0));
+  svg.querySelectorAll('g.c30lab[data-cgo]').forEach(g=>add(g.querySelector('text'),g.dataset.cgo,1));
+  if(!zv)svg.querySelectorAll('text.cntylabel[data-cgo]').forEach(t=>add(t,t.dataset.cgo,2));
+  /* the map's own controls (zoom buttons, messages) are kept clear too */
+  const box=svg.parentNode,ctl=box?[...box.children].filter(e=>e!==svg&&!e.classList.contains('basemap')&&getComputedStyle(e).position==='absolute').map(e=>e.getBoundingClientRect()).filter(r=>r.width&&inV(r)):[];
+  /* in the expanded view the control panel and its buttons float over the map */
+  if(document.documentElement.classList.contains('mapx'))document.querySelectorAll('#mxbar,.fp-col').forEach(e=>{if(getComputedStyle(e).display==='none')return;const r=e.getBoundingClientRect();if(r.width&&inV(r))ctl.push(r)});
+  /* what is drawn and visible now (the label pass also counts names faded out at this zoom, which would leave no room) */
+  const vc=new Map(),seen=n=>{if(!n||n===svg)return true;if(vc.has(n))return vc.get(n);const cs=getComputedStyle(n);
+    const v=cs.display!=='none'&&cs.visibility!=='hidden'&&+cs.opacity>=.05&&seen(n.parentNode);vc.set(n,v);return v};
+  const busy=[];svg.querySelectorAll('text,circle,rect.ov-pill,[data-rid]').forEach(t=>{if(t.closest('g.ccm'))return;
+    if(t.tagName==='text'&&!t.textContent.trim())return;const r=t.getBoundingClientRect();if(!r.width||!inV(r)||!seen(t))return;busy.push({r,t})});
+  /* the marker's own name may touch its box, never be covered (the circle sits clear of it) */
+  const clash=(b,own)=>busy.some(x=>{const o=x.r;if(x.t===own)return b.left+4<o.right&&b.right-4>o.left&&b.top+4<o.bottom&&b.bottom-4>o.top;
+    return b.left<o.right+2&&b.right>o.left-2&&b.top<o.bottom+2&&b.bottom>o.top-2})||ctl.some(o=>b.left<o.right+2&&b.right>o.left-2&&b.top<o.bottom+2&&b.bottom>o.top-2);
+  const g=el('g',{class:'ccm'});
+  Object.keys(best).forEach(key=>{const n=oftCountyCount(key);if(!n)return;const{r,t:own}=best[key];
+    const R=n>99?14:12,H=R+4,cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2,sp=4+R;
+    const C=r.pt?[[cx,cy]]:[];
+    /* on the name's own line first (right, then left, a little further out each time), then under or over it */
+    if(!r.pt){[0,8,16].forEach(d=>C.push([r.right+sp+d,cy],[r.left-sp-d,cy]));
+      [[cx,r.bottom+sp-2],[cx,r.top-sp+2],[r.right+sp-6,r.bottom+R-2],[r.left-sp+6,r.bottom+R-2],[r.right+sp-6,r.top-R+2],[r.left-sp+6,r.top-R+2],[cx,r.bottom+sp+8],[cx,r.top-sp-8]].forEach(q=>C.push(q))}
+    let at=null;for(const[x,y]of C){const b={left:x-H,right:x+H,top:y-H,bottom:y+H};
+      if(b.left<sr.left+2||b.right>sr.right-2||b.top<sr.top+2||b.bottom>sr.bottom-2)continue;if(!clash(b,own)){at=[x,y,b];break}}
+    if(!at)return;occ.push(at[2]);busy.push({r:at[2]});
+    const q=svg.createSVGPoint();q.x=at[0];q.y=at[1];const m=q.matrixTransform(inv),nm=oftCtyName(key);
+    const k=el('g',{class:'ccmk',tabindex:0,role:'button','data-cgo':key,'aria-label':`${nm}: ${n} county-only ${n===1?'record':'records'}. Open the list.`},g);
+    k.style.transform=`translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px) scale(var(--ok,1))`;
+    el('circle',{class:'hit',cx:0,cy:0,r:17},k);el('circle',{class:'c',cx:0,cy:0,r:R},k);
+    const t=el('text',{class:'n',x:0,y:3.7,'text-anchor':'middle'},k);t.textContent=n;
+    const ti=el('title',{},k);ti.textContent=`County-only records: ${n} in ${nm} (no township named). Click for the list.`;
+    k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();oftCountyPop(key)}})});
+  if(g.childNodes.length)svg.appendChild(g);else g.remove()}
 /* which covered county a name stands for: a present-day county of that name near the name's place (lat, lon). An 1830
    county was often larger than the present-day one (1830 Essex held Union; 1830 Queens held Nassau), so "near" is the
    present-day outline widened by three quarters of its size; a same-named county far away (Union, Pa., 1830; Monroe,
@@ -2384,6 +2438,7 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
     const lab=(g,key,r2)=>{if(!key)return;g.querySelectorAll('text,rect').forEach(t=>{if(t.classList.contains('ov-water')||t.classList.contains('r2-water'))return;
       if(!shown(t))return;const r=t.getBoundingClientRect();if(!inR(r))return;const a=r.width*r.height;
       if(!best||a<best.a)best={a,c:key,r2}})};
+    svg.querySelectorAll(':scope > g.ccm g.ccmk[data-cgo]').forEach(g=>lab({querySelectorAll:()=>g.querySelectorAll('circle.hit')},g.dataset.cgo));
     svg.querySelectorAll('g.c30lab[data-cgo]').forEach(g=>lab(g,g.dataset.cgo,!!g.dataset.r2));
     if(!zv)svg.querySelectorAll('text.cntylabel[data-cgo]').forEach(t=>lab({querySelectorAll:()=>[t]},t.dataset.cgo));
     if(zv){svg.querySelectorAll(':scope > g.ovw g.ov-cty[data-c]').forEach(g=>lab(g,g.dataset.c));
@@ -2460,20 +2515,20 @@ const OVW=(function(){
       /* the zoom box covers the top-left corner on wider screens: no county name under it */
       if(svg.clientWidth>720&&x-hw<bx+150*k&&y<by+240*k)return;
       let pill=sm||far?null:PILL[c.n];if(sm&&!ours)return;if(sm&&PILL[c.n]&&!n)return;
-      const b=ours?el('g',{class:'ov-cty'+(on?'':' ov-off'),tabindex:0,role:'button','data-c':c.n,'aria-label':`${c.n} County${c.s==='NY'?', New York':''}: ${n?n+' record'+(n>1?'s':''):'no records yet'}. Show on the map`},g):g;
-      if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?26:17)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6*k+(n?24:12)*k;
+      const b=ours?el('g',{class:'ov-cty'+(on?'':' ov-off'),tabindex:0,role:'button','data-c':c.n,'aria-label':`${c.n} County${c.s==='NY'?', New York':''}: show its county-only records`},g):g;
+      if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?26:17)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6*k+12*k;
         /* a callout box that would be cut by the edge of the map is not drawn; the county keeps its plain name (Phase 3) */
         if(px-ww/2<bx+4*k||px+ww/2>bx+bw-4*k||py-hh/2<by+4*k||py+hh/2>by+bh-4*k)pill=null}
-      if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?26:17)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6*k+(n?24:12)*k;
+      if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?26:17)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6*k+12*k;
         el('path',{d:`M${x.toFixed(1)},${y.toFixed(1)}L${px.toFixed(1)},${py.toFixed(1)}`,class:'ov-lead'},b);el('circle',{cx:x,cy:y,r:2.6*k,class:'ov-dot'},b);
         el('rect',{x:px-ww/2,y:py-hh/2,width:ww,height:hh,rx:7*k,class:'ov-pill'},b);
-        const tx=px-(n?8*k:0);const t=el('text',{x:tx,y:py+(lines.length?-2:4)*k,class:'ov-pt','text-anchor':'middle'},b);t.textContent=pill[2];
+        const tx=px;const t=el('text',{x:tx,y:py+(lines.length?-2:4)*k,class:'ov-pt','text-anchor':'middle'},b);t.textContent=pill[2];
         lines.forEach((l,i)=>{const s=el('text',{x:tx,y:py+(9.5+i*10)*k,class:'ov-ps','text-anchor':'middle'},b);s.textContent=l});
-        if(n){const nt=el('text',{x:px+ww/2-9*k,y:py+4*k,class:'ov-pn','text-anchor':'middle'},b);nt.textContent=n}
+        /* the county-only count stands beside the box (oftCountyMarks), no longer inside it */
         return}
       const t=el('text',{x,y:y+5*k,class:'ov-cn'+(ours?'':' ov-other'),'text-anchor':'middle'},b);t.textContent=vfar?'':c.n;
-      if(n){const tw=c.n.length*7.4*k,w=(String(n).length*7+12)*k;el('rect',{x:x-w/2,y:y+11*k,width:w,height:17*k,rx:8.5*k,class:'ov-n'},b);
-        const nt=el('text',{x,y:y+23.5*k,class:'ov-nt','text-anchor':'middle'},b);nt.textContent=n;void tw}});
+      /* the county's number is now its county-only count, in a round marker beside the name (oftCountyMarks, 8 Dec 2026);
+         the count of all its records is no longer shown under the name */});
     svg.insertBefore(g,svg.firstChild);c30Names(g)}
   /* 1830 county names (C1830.m; Michelle's request, 2 Dec 2026): shown with the County lines 1830 layer at every zoom, in the
      1830 line colour as "NAME", one on-screen size. A name that would cover another name, a record count or a marker
@@ -2534,7 +2589,9 @@ const OVW=(function(){
       if(!placed)q.remove();else{placedK.add(K);const ck=oftCtyAt(n,a,b);if(ck){q.dataset.cgo=ck;if(src==='r2')q.dataset.r2='1'}
         const ti=el('title',{},q);ti.textContent=(src==='r2'?n+' County about 1830 (sources: see About, Historical geography)':n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)')+(ck?'. Click for its county-only records.':'')}});
     /* a held-back present-day name comes back when its 1830 name could not be placed */
-    held.forEach(([t,k])=>{if(!placedK.has(k))t.classList.remove('nmdup')});
+    held.forEach(([t,k])=>{if(!placedK.has(k)){t.classList.remove('nmdup');const r=t.getBoundingClientRect();if(r.width)occ.push(r)}});
+    /* county-only record counts beside the county names (8 Dec 2026), before the river and town names, which give way */
+    oftCountyMarks(occ,sr,zv);
     /* the river, lake and town names of the second region, and (zoomed out) the first region's river and terrain names */
     low.filter(t=>!t.classList.contains('ramz')).forEach(fit)}
   svg.addEventListener('click',e=>{if(!svg.classList.contains('zov'))return;const t=e.target.closest&&e.target.closest('.ovw [data-c]');if(t){e.stopPropagation();
@@ -3198,6 +3255,29 @@ H.classList.add('fp');
 }catch(e){console.error('front page layout',e)}
 H.classList.remove('fp-wait');
 })();
+/* Expand Map: carried over unchanged from Preview 9.3 (Phase 9, not yet published) so it can be reviewed with CC-5 (8 Dec 2026) */
+/* 9.3 Expanded Map View (Michelle, 7 Dec 2026). "Expand Map" makes the map fill the browser window at the same
+   shape, so the view (viewBox) does not change: the same place, the same zoom percentage and the same zoom thresholds,
+   only drawn larger. Filters, layers, pop-ups and the map position are untouched (nothing is redrawn by the switch
+   itself). The control panel (Location, Record Years, Record Types, Map Layers) floats beside the map and can be hidden
+   and shown again; its sections open and close independently as before. "Exit Expanded View" (or Esc) returns. */
+(()=>{const btn=document.getElementById('mapxbtn'),svg=document.getElementById('map'),root=document.documentElement;if(!btn||!svg)return;
+  const bar=document.createElement('div');bar.id='mxbar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Expanded map');
+  bar.innerHTML='<button type="button" class="mxb" id="mxctl" aria-expanded="true">Hide controls</button><button type="button" class="mxb prim" id="mxexit">Exit Expanded View</button>';
+  document.body.appendChild(bar);const ctl=bar.querySelector('#mxctl'),ex=bar.querySelector('#mxexit');let sy=0;
+  const setCtl=open=>{root.classList.toggle('mx-noctl',!open);ctl.setAttribute('aria-expanded',open);ctl.textContent=open?'Hide controls':'Show controls'};
+  const nudge=()=>{try{window.dispatchEvent(new Event('resize'))}catch(e){}};
+  function enter(){if(root.classList.contains('mapx'))return;sy=window.scrollY;const w=svg.clientWidth,h=svg.clientHeight;if(w&&h)root.style.setProperty('--mx-ar',(w/h).toFixed(5));
+    root.classList.add('mapx');btn.setAttribute('aria-pressed','true');setCtl(window.innerWidth>760);requestAnimationFrame(nudge);ex.focus({preventScroll:true})}
+  function exit(){if(!root.classList.contains('mapx'))return;root.classList.remove('mapx','mx-noctl');btn.setAttribute('aria-pressed','false');
+    requestAnimationFrame(()=>{nudge();window.scrollTo(0,sy);btn.focus({preventScroll:true})})}
+  btn.addEventListener('click',()=>root.classList.contains('mapx')?exit():enter());
+  ex.addEventListener('click',exit);ctl.addEventListener('click',()=>setCtl(root.classList.contains('mx-noctl')));
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!root.classList.contains('mapx'))return;
+    const p=document.getElementById('pop');if((p&&!p.hidden)||root.classList.contains('rdlg-open'))return;exit()});
+  /* leaving the Map page leaves the expanded view */
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#pnav a')&&root.classList.contains('mapx'))exit()},true);
+  window.__mapx={enter,exit}})();
 
 /* ---- The base map (approved by Michelle, 1 Dec 2026: one continuous map on a web-map engine, option C) ----
    MapLibre GL JS (frontend/vendor/maplibre-gl.js, served from this site; no account, key or other host) draws the land,
@@ -3330,10 +3410,9 @@ const REGION2=(function(){
     R2G.c.forEach(c=>{const[x,y]=P2(c.l[0],c.l[1]);
       if(!c.o){if(x<X0||x>X1||y<Y0||y>Y1)return;lab(x,y,'r2-other',c.n+(c.s==='PA'?', Pa.':''),g);return}
       const n=cnt['c:'+c.k]||0,b=lab(x,y,'r2-cty',null,g);b.setAttribute('tabindex','0');b.setAttribute('role','button');b.dataset.k=c.k;
-      b.setAttribute('aria-label',`${NAME(c)}: ${n?n+' record'+(n>1?'s':''):'no records yet'}. Show the records`);
+      b.setAttribute('aria-label',`${NAME(c)}: show its county-only records`);
       const t=e2('text',{x:0,y:5,class:'r2-cn','text-anchor':'middle'},b);t.textContent=c.n;
-      if(n){const w=String(n).length*7+12;e2('rect',{x:-w/2,y:11,width:w,height:17,rx:8.5,class:'r2-n'},b);
-        const nt=e2('text',{x:0,y:23.5,class:'r2-nt','text-anchor':'middle'},b);nt.textContent=n}});
+      /* its county-only count stands beside the name (oftCountyMarks in app.js, 8 Dec 2026) */void n});
     /* above the overview, below the historical map */
     const ov=svg.querySelector(':scope > g.ovw');svg.insertBefore(g,ov?ov.nextSibling:svg.firstChild)}
   /* a county: its records on the Records page (By Area), as for the other counties without townships drawn */
