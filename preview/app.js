@@ -949,7 +949,10 @@ const Z=(()=>{
     const k=ke(v);ov=ov?k<TOV+.03:k<TOV-.03;svg.classList.toggle('zov',ov);
     const zs=zsFor(v);window.ZS=zs;svg.style.setProperty('--zs',zs.toFixed(4));
     lvl.textContent=Math.round(base[2]/v[2]*100)+'%';document.getElementById('zout').disabled=v[2]>=maxW()-.5;
-    {const cw=svg.clientWidth,ch=svg.clientHeight;if(cw&&ch)svg.style.setProperty('--ok',(1/Math.min(cw/v[2],ch/v[3])).toFixed(4))}svg.classList.toggle('zout',v[2]>base[2]*1.12);
+    {const cw=svg.clientWidth,ch=svg.clientHeight;if(cw&&ch){const u=1/Math.min(cw/v[2],ch/v[3]);svg.style.setProperty('--ok',u.toFixed(4));
+      /* Preview 9.16 (Michelle, 8 Dec 2026): river labels and overview county names keep one size on screen at every zoom.
+         --upx turns screen pixels into map units; --rvz does the same for labels that already scale by --zs */
+      svg.style.setProperty('--upx',u.toFixed(5));svg.style.setProperty('--rvz',(u/zs).toFixed(5))}}svg.classList.toggle('zout',v[2]>base[2]*1.12);
     /* township lines and names appear from about 250% (Michelle, 2 Dec 2026); county lines show at every zoom */
     {const tw=base[2]/v[2]>=2.45;if(tw!==svg.classList.contains('ztw')){svg.classList.toggle('ztw',tw);if(typeof declutterSoon==='function')declutterSoon();clearTimeout(c30T);c30T=setTimeout(()=>{if(typeof window.C30N==='function')window.C30N()},700)}}
     if(window.BASEMAP)BASEMAP.sync(v);if(typeof window.onMapView==='function')window.onMapView(v,base);document.getElementById('zin').disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01;svg.classList.toggle('zoomed',!!vb);
@@ -3581,8 +3584,11 @@ const PN_ASSOC=[
 const PN_REF=["Lewis Cass","Edward Manning","Robert Bolton","Thomas Grier Evans","James Alexander"];
 /* Possibly fictitious legal parties (ejectment and writ forms): bolded as written, flagged on hover. */
 const PN_FICT=["John Doe","John Denn","Richard Fenn"];
+/* Preview 9.16 (Michelle, 8 Dec 2026: review the whole collection, including newly added records): names found by
+   tools/extract/names_check.mjs that the list above missed, as written in the records. Display only. */
+PN_ASSOC.push("Aaron Ogden","Alfred S. Pell","Adelia Pell","Allerton, John","Alward, John","Andrew McMyer","Peter Dickerson","Barney Debow","Bethuel Pierson","Chandler, William","Christiana Hamma","George P. Martin","Daniel Baldwin","David D. Crane","Elias Dayton","Elizabeth Camp","Emma Pierson","France Speer","J. Francis Burnett","Frederick Fredericks","Mrs. Galt","George Bush","Gerard Blazier","Gerard Crane","Henry Stagg","Horace Bailey","Horace Davenport","Ira Corby","Jedidiah Allen","Jeremiah Ballard","Jno J. Chetwood","John Flahavan","John Hill","John Vreeland","Josiah Pierson","Mitchell Gould","Oswald Foord","Penelope Carter","Peter Dickinson","Peter Egbertson","Phebe Burnett","Colin Robertson","Samuel L. Tuttle","Samuel Potter","Sarah Ann Boman","Silas Howell","Solomon Mead","Stephen R. Hames","Susannah West","Theodocia Johnston","Zadock Baldwin","Malley, Simon & Maritje","Mary DeCamp","Ramsdell, Thomas F.","Ruttenber, E. M.","Leatie Earl","Miss Earl","Sarah (Shipman) Ellis","Matthias Ogden","Archilaus Lewis","Azariah Craine","Barentje Helling","Charlotte Davis","Clarissa Morse","Cristian Holton","Egbert Howland","Ellis Cook","Epenetus Howe","Euphemia A. Leonard","Evan Jones","Ezra Halsey","Ferdinand Mulliner","Helemach Vangeisen","Helen R. Anderson","Jeremh Mulford","Jerome Beers","Jo Baldwin","Joel Dobbin","Jonah Smith","Justus A. Burnet","Justus A. Burnett","Larance Holton","Lawrence Holts","Leonard D. Clift","Manning Force","Marrias Glanvell","Eliz Williams","Jurry Andriesen","Mathew Lum","Matthias D. Hunt","Philander S. Pierson","Phillip J. Schuyler","Rebecka Waldrom","Richardson Gray","Robt Goble","Rolph Conover","Rosanna Tiebow","Rufus Harrison","Salamon Davis","Thaddeus Crane","Thaddeus Russell","Zacharia Baldwin","Post, Junr John","R. I. Van Giesen","John De/D. Kent","Phebe, Daniel (Dec'd) Kent","Pierson, David","Sarah Ann","Maurice [?] Glanville","DAVID KENT","Stephen, William, David and John Kent","Saml Hayes","Samuel Pierson","Thos Ball","Euphemia [Kribelia?] Leonard","Lord Stirling","Jona[than] Pierson","Thomas Meeker","John Rutherfurd","Jonathan Deare","A[ndrew] Bell","Peter Van Gieson","Jona. Wade","Timo. Meeker","Nadiah[?] Potter","Stephen Crane");
 const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
-  const STOP=new Set('The A An Lot Lots Book Books Land Lands Deed Deeds Will Wills Of In On At To From By For And Or See Also Names Name Place Tax Taxes Census Court Common Supreme Orphans Estate Estates County Co Co. Twp Twp. Township Town City Village New Old North South East West Upper Lower Little Great Jan Jan. Feb Feb. Mar Mar. Apr Apr. May Jun Jun. June Jul Jul. July Aug Aug. Sep Sep. Sept Sept. Oct Oct. Nov Nov. Dec Dec. January February March April August September October November December Lib Lib. Vol Vol. No No. Liber Page P. Pp. Witness Witnesses Wife Son Daughter Sons Daughters Widow\'s Heirs Executor Executors Administrator Plaintiff Defendant Grantor Grantee Recorded Index Docket Minutes Volume Item Image Images Note Notes Map Survey Surveys Mortgage Mortgages Release Quitclaim Inventory Abstract Transcription Timeline Church Presbyterian Reformed Methodist Baptist Dutch First Second Third Jersey York Essex Morris Bergen Sussex Passaic Union Hunterdon Warren Somerset Middlesex Monmouth Salem Orange Rockland Westchester Ulster Dutchess Newark Caldwell Pequannock Hanover Acquackanonk Bloomfield Livingston Franklin Saddle River Brook Bridge Road Mountain Mtn Hill Pond Plains Falls Valley Swamp Meadow Farm Forge Mill'.split(' '));
+  const STOP=new Set('Admr Admx Adm Exr Exrs Exx Esq The A An Lot Lots Book Books Land Lands Deed Deeds Will Wills Of In On At To From By For And Or See Also Names Name Place Tax Taxes Census Court Common Supreme Orphans Estate Estates County Co Co. Twp Twp. Township Town City Village New Old North South East West Upper Lower Little Great Jan Jan. Feb Feb. Mar Mar. Apr Apr. May Jun Jun. June Jul Jul. July Aug Aug. Sep Sep. Sept Sept. Oct Oct. Nov Nov. Dec Dec. January February March April August September October November December Lib Lib. Vol Vol. No No. Liber Page P. Pp. Witness Witnesses Wife Son Daughter Sons Daughters Widow\'s Heirs Executor Executors Administrator Plaintiff Defendant Grantor Grantee Recorded Index Docket Minutes Volume Item Image Images Note Notes Map Survey Surveys Mortgage Mortgages Release Quitclaim Inventory Abstract Transcription Timeline Church Presbyterian Reformed Methodist Baptist Dutch First Second Third Jersey York Essex Morris Bergen Sussex Passaic Union Hunterdon Warren Somerset Middlesex Monmouth Salem Orange Rockland Westchester Ulster Dutchess Newark Caldwell Pequannock Hanover Acquackanonk Bloomfield Livingston Franklin Saddle River Brook Bridge Road Mountain Mtn Hill Pond Plains Falls Valley Swamp Meadow Farm Forge Mill'.split(' '));
   const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+').replace(/['’]/g,"['’]");
   const REFSET=new Set(typeof PN_REF!=='undefined'?PN_REF:[]),FICTSET=new Set(typeof PN_FICT!=='undefined'?PN_FICT:[]);
   const ASSOC_RE=typeof PN_ASSOC!=='undefined'&&PN_ASSOC.length?new RegExp('(?:'+PN_ASSOC.concat(typeof PN_FICT!=='undefined'?PN_FICT:[]).filter(x=>!REFSET.has(x)).sort((x,y)=>y.length-x.length).map(esc).join('|')+')(?![A-Za-z])','g'):null;
@@ -3595,25 +3601,33 @@ const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
   function left(s,i,min){let st=i,n=0;
     for(;;){let sep='';if(n>0||/\s$/.test(s.slice(0,st))){const m=s.slice(0,st).match(/(\s*(?:&|and)\s*|,\s*|\s+)$/);if(!m)break;sep=m[1]}const end=st-sep.length;
       const tm=s.slice(0,end).match(/(\[[^\]\s]{1,7}\]\??|[A-Za-z][A-Za-z'’.?-]*)$/);if(!tm)break;const tok=tm[1];
-      if(!isTok(tok))break;if(/,/.test(sep)&&!/^[A-Z]\.$/.test(tok))break;   /* "T., Joanna" yes; "Caldwell, John" no */
+      if(!isTok(tok)){/* "Jacob Jun Kent", "Henry Kenney Jun. Kent": a Jun between name words */
+        if(!(n===0&&/^(?:Jun|Junr|Jur|Sen|Senr)\.?$/.test(tok)&&/[A-Z][a-z]+\s+$/.test(s.slice(0,end-tok.length))))break}
+      if(/,/.test(sep)&&!/^[A-Z]\.$/.test(tok))break;   /* "T., Joanna" yes; "Caldwell, John" no */
       if(/[.]$/.test(tok)&&/\s/.test(sep)&&!/^[A-Z][a-z]{0,4}\.$/.test(tok))break;
       st=end-tok.length;n++}
     return n>=min?st:i}
   function right(s,i,min){let en=i,n=0;
     for(;;){const m=s.slice(en).match(/^(\s*(?:&|and)\s+|\s+)/);const sep=n?(m?m[1]:''):(m?m[1]:'');if(n&&!sep)break;
       const st=en+sep.length,tm=s.slice(st).match(/^(\[[^\]\s]{1,7}\]\??|[A-Za-z][A-Za-z'’.?-]*)/);if(!tm)break;let tok=tm[1];
-      if(/\.$/.test(tok)&&!/^([A-Z]|[A-Z][a-z]{1,4}|Jr|Sr)\.$/.test(tok))tok=tok.replace(/\.$/,'');
-      if(!isTok(tok)&&!/^(Jr|Sr)\.?$/.test(tok))break;en=st+tok.length;n++}
+      let stop=false;if(/^(?:Kent|Kint|Kindt|Kendt)\.$/.test(tok)){tok=tok.slice(0,-1);stop=true}
+      else if(/\.$/.test(tok)&&!/^([A-Z]|[A-Z][a-z]{1,4}|Jr|Sr)\.$/.test(tok)){tok=tok.replace(/\.$/,'');stop=true}
+      if(!isTok(tok)&&!/^(Jr|Sr)\.?$/.test(tok))break;en=st+tok.length;n++;if(stop)break}  /* a full stop ends the name ("Jacob Kent. Dated") */
     return n>=min?en:i}
   function ranges(s){const R=[];if(!s||s.length<4)return R;let m;
     /* 1. Kent-family names */
-    const re=new RegExp('\\b'+SUR+'\\b','g');
+    const re=new RegExp('\\b'+SUR+'(s?)\\b','g');
     while((m=re.exec(s))){let a=m.index,b=a+m[0].length;
+      /* "Hendrick Kents", "two Elias Kents": only after a given name (never "the Kents") */
+      if(m[1]){const l=left(s,a,1);if(l===a||new RegExp('\\b'+SUR+'s?\\b').test(s.slice(l,a)))continue}
       const after=s.slice(b);if(/^\s*(?:Co\b|County|Island|Street|St\.|Road|Rd\.|place|Place)/.test(after)&&!/^\s*,/.test(after)){}
       let a2=left(s,a,1);
-      if(a2===a){/* surname first: "Kent, Aaron O." */const k=after.match(/^,\s+/);if(k){const e=right(s,b+k[0].length,1);if(e>b+k[0].length)b=e;else continue}else continue}
+      if(a2===a){/* surname first: "Kent, Aaron O." */const k=after.match(/^,\s+/);if(k){const e=right(s,b+k[0].length,1);if(e>b+k[0].length)b=e;else continue}
+        /* tax-list form inside quotes, no comma: "Kent Daniel", "Kent G. John", "Kent Moses Junior", "Kent Smiel[iel] widow" */
+        else if(/["“]\s*$/.test(s.slice(0,a))&&/^\s+[A-Z]/.test(after)){const e=right(s,b,1);if(e>b){b=e;const j=s.slice(b).match(/^\s+(?:Junior|Senior)\b|^\[[a-z]{1,6}\]/);if(j)b+=j[0].length}else continue}
+        else continue}
       a=a2;
-      const sfx=s.slice(b).match(/^(?:['’]s)?(?:,?\s+(?:Sr|Jr|II|III|2d|3d)\b\.?)?(?:\s*\((?:Kent|Kint|Kindt|Kendt|Kit)\??\))?/);if(sfx)b+=sfx[0].length;
+      const sfx=s.slice(b).match(/^(?:\/(?:Kent|Kint|Kindt|Kendt)\b)?(?:['’]s)?(?:,?\s+(?:Sr|Jr|II|III|2d|3d)\b\.?)?(?:\s*\((?:Kent|Kint|Kindt|Kendt|Kit)\??\))?/);if(sfx)b+=sfx[0].length;
       R.push([a,b])}
     /* 2. parties: A → B, A v. B, A m. B */
     const pr=/\s+(→|v\.|vs\.|m\.)\s+/g;
@@ -3630,6 +3644,18 @@ const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
       const co=s.slice(0,a).match(/([A-Z][a-z]+(?:\s+[A-Z]\.)?)\s*&\s*$/);
       if(co&&isTok(co[1].split(/\s/)[0])&&!/^(?:Kent|Kint|Kindt|Kendt)$/.test(co[1])&&!/\b[A-Z][A-Za-z.]*\s*$/.test(s.slice(0,a-co[0].length)))a-=co[0].length;
       R.push([a,b])}}
+    /* Preview 9.16: given names listed after a family word: "Children: Catharine, John, Sarah ... and Jacob", "Children by
+       Sarah: Lewis, Elias", "Wife, Anne,", "Son, John.", "sons Joseph and Richard", "heirs Mary Jane (m. ...), William",
+       "Widow Sarah & Son". Each given name is bolded on its own; the list stops at the first word that is not a name. */
+    const kin=/\b(?:[Cc]hildren(?:\s+named|\s+by\s+[A-Z][a-z]+)?\s*[:—–-]\s*|[Cc]hildren\s*—\s*|[Hh]eirs\s+|[Ss]ons?\s*[,:]?\s+|[Dd]aughters?\s*[,:]?\s+|[Ww]ife\s*,?\s+|[Ww]idow\s+)(?=[A-Z])/g;
+    const GN=/^([A-Z][a-z]+(?:\s+(?:Ann|Jane|Maria|Eliza|Elizabeth|Margaret|Catharine|Mary))?)(\s*\([^)]{1,40}\))?(\s*'[A-Z][a-z]+')?/;
+    while((m=kin.exec(s))){let i=m.index+m[0].length;
+      for(let c=0;c<20;c++){const g=s.slice(i).match(GN);if(!g)break;const w=g[1];if(STOP.has(w.split(/\s/)[0])||/^(?:Kent|Kint|Kindt|Kendt|Esq)$/.test(w))break;
+        R.push([i,i+w.length]);i+=g[0].length;const sep=s.slice(i).match(/^(?:,\s*(?:and\s+|&\s*)?|\s+(?:and|&)\s+)(?=[A-Z])/);if(!sep)break;i+=sep[0].length}}
+    /* by X: "Children by Sarah:" and "; by Helen:" */
+    const by=/\bby\s+([A-Z][a-z]+)\s*:/g;while((m=by.exec(s))){if(!/[Cc]hildren|;\s*$/.test(s.slice(Math.max(0,m.index-40),m.index)))continue;const st=m.index+m[0].indexOf(m[1]);if(!STOP.has(m[1]))R.push([st,st+m[1].length]);
+      let i=m.index+m[0].length;const sp=s.slice(i).match(/^\s*/);i+=sp[0].length;
+      for(let c=0;c<20;c++){const g=s.slice(i).match(GN);if(!g)break;const w=g[1];if(STOP.has(w.split(/\s/)[0]))break;R.push([i,i+w.length]);i+=g[0].length;const sep=s.slice(i).match(/^(?:,\s*(?:and\s+|&\s*)?|\s+(?:and|&)\s+)(?=[A-Z])/);if(!sep)break;i+=sep[0].length}}
     /* "w/Dennis Harrison", "against Timothy Crane": two or more name words */
     const wr=/(?:\bw\/|\bagainst\s+)(?=[A-Z])/g;while((m=wr.exec(s))){const st=m.index+m[0].length,e=right(s,st,2);if(e>st)R.push([st,e])}
     R.sort((x,y)=>x[0]-y[0]);const out=[];R.forEach(r=>{const l=out[out.length-1];if(l&&r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else out.push(r.slice())});
