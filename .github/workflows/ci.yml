@@ -1,8 +1,9 @@
 name: CI
 
+# Runs on every branch, so the exact code is checked before anyone is asked to publish it, and on main.
+# The site is deployed only by the last job, after every check has passed (see "deploy" below).
 on:
   push:
-    branches: [main]
   pull_request:
 
 env:
@@ -24,7 +25,7 @@ jobs:
       - run: cargo test --workspace
 
   e2e:
-    name: Seed, parity and MCP smoke test
+    name: Seed, parity, essential browser checks and MCP smoke test
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -58,4 +59,50 @@ jobs:
       - run: cd tools/extract && npm ci && npx playwright install --with-deps chromium
       - run: mkdir -p data && cd tools/extract && node records.mjs http://localhost:8080/ ../../data/records-site.json
       - run: python3 tools/parity.py seed/records.json data/records-site.json
+      # search, filters, map, pop-ups, Name Index, script errors (the real server, original records)
+      - run: cd tools/extract && node essential.mjs http://localhost:8080/ 900
       - run: python3 tools/mcp_smoke.py
+
+  snapshot:
+    name: Today's records (read-only snapshot of the live data)
+    runs-on: ubuntu-latest
+    env:
+      PW_CHANNEL: chromium
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: cd tools/extract && npm ci && npx playwright install --with-deps chromium
+      # Compares with the live code: origin/main on a branch; on main, the version that was live before this push.
+      - run: |
+          BASE_REF=origin/main
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ -n "${{ github.event.before }}" ] \
+             && git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then BASE_REF="${{ github.event.before }}"; fi
+          BASE_REF="$BASE_REF" sh tools/snapshot_check.sh
+
+  # The site is deployed from here, only after all three jobs pass, and only for main. It stays switched off
+  # (and DigitalOcean keeps deploying on every push, as before) until someone with DigitalOcean access:
+  #   1. turns off "Autodeploy" for the app in DigitalOcean (App > Settings > Source), and
+  #   2. adds the repository secret DIGITALOCEAN_ACCESS_TOKEN and the repository variable DO_APP_ID on GitHub.
+  deploy:
+    name: Deploy (only after every check has passed)
+    needs: [check, e2e, snapshot]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      DO_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+      DO_APP_ID: ${{ vars.DO_APP_ID }}
+    steps:
+      - name: Not set up yet
+        if: env.DO_TOKEN == '' || env.DO_APP_ID == ''
+        run: echo "Deploy from GitHub is not set up; DigitalOcean deploys on push as before."
+      - uses: digitalocean/action-doctl@v2
+        if: env.DO_TOKEN != '' && env.DO_APP_ID != ''
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+      - name: Deploy the checked commit
+        if: env.DO_TOKEN != '' && env.DO_APP_ID != ''
+        run: doctl apps create-deployment "$DO_APP_ID" --wait
