@@ -41,7 +41,7 @@ const REGION2=(function(){
     /* river and lake names appear once the map is zoomed in, where there is room for them */
     const nm=e2('g',{class:'r2-names'},g);
     R2G.rv.forEach(r=>{if(!r.la||r.w<2)return;const[x,y]=P2(r.la[0],r.la[1]),a=P2(r.la[2],r.la[3]),b=P2(r.la[4],r.la[5]);
-      let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;lab(x,y,'r2-rivl',r.n,nm,ang)});
+      let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;lab(x,y,'r2-rivl',typeof mapWord==='function'?mapWord(r.n):r.n,nm,ang)});
     R2G.lk.forEach(l=>{if(l.a<.004)return;const[x,y]=P2(l.l[0],l.l[1]);lab(x,y,'r2-lakel',l.n,nm)});
     /* 1830 county names: placed with the first region's 1830 names, by the same rules (C30N in app.js) */
     if(typeof R2L!=='undefined'){const tn=e2('g',{class:'r2-tnames'},g);R2L.n.forEach(([a,b,t,c])=>{const[x,y]=P2(a,b);

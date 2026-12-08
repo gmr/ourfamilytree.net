@@ -294,7 +294,7 @@ function cName(t){let s=String(t).trim(),sub='',m;
   if((m=s.match(/\s*\(NOW ([^)]*)\)\s*$/i))){sub='(now '+m[1].toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+')';s=s.slice(0,m.index)}
   else if((m=s.match(/\s*\((1[6-9]\d\d)\)\s*$/))){sub='formed '+m[1];s=s.slice(0,m.index)}
   s=s.replace(/,\s*N\.Y\.\s*$/,'').replace(/\s+CO\.?(?=\s|$)/i,'').replace(/\s+/g,' ').trim();return[s.toUpperCase(),sub]}
-const mapWord=t=>t.replace(/\bRiver\b/g,'R.').replace(/\bMountains\b/g,'Mts.').replace(/\bMountain\b/g,'Mtn.').replace(/\b(Mtn|Mts)\b(?!\.)/g,'$1.');
+const mapWord=t=>t.replace(/\bR\.(?=\s|$)/g,'River').replace(/\bMountains\b/g,'Mts.').replace(/\bMountain\b/g,'Mtn.').replace(/\b(Mtn|Mts)\b(?!\.)/g,'$1.');
 /* a second line under a label, at the label's own x (declutter moves both together, setLX) */
 function twoLine(e,sub,cls='lsub'){if(!e||!sub)return e;const t=document.createElementNS('http://www.w3.org/2000/svg','tspan');
   t.setAttribute('x',e.getAttribute('x'));t.setAttribute('dy','1.1em');if(cls)t.setAttribute('class',cls);t.textContent=sub;e.appendChild(t);return e}
@@ -302,8 +302,8 @@ function setLX(e,v){e.setAttribute('x',v);e.querySelectorAll('tspan[x]').forEach
 const cLab=(e,t)=>{if(!e)return e;const[m,sub]=cName(t);e.textContent=m;e.dataset.nm=m;return twoLine(e,sub)};
 /* the name a label shows, without its second line or a "(twp.)" note: used to find one feature named twice */
 const lName=e=>(e.dataset.nm||(e.firstChild&&e.firstChild.nodeType===3?e.firstChild.textContent:e.textContent)).trim().toLowerCase();
-/* map labels shorten River to R. (naming standard, 2 Dec 2026); a label with data-full keeps its words in full
-   (Hackensack River, Michelle 7 Dec 2026) */
+/* map labels write River in full (Michelle, 8 Dec 2026; replaces the R. of the 2 Dec naming standard) and shorten
+   Mountain(s) to Mtn./Mts.; a label with data-full keeps its words exactly (Hackensack River, 7 Dec 2026) */
 function mapWords(root){root.querySelectorAll('text.rivlabel,text.terlabel,text.maplabel,text.ov-rivl,text.ridgelabel,text.terbig').forEach(e=>{
   const n=e.firstChild;if(e.dataset.full)return;if(n&&n.nodeType===3){const v=mapWord(n.textContent);if(v!==n.textContent)n.textContent=v}})}
 /* ---- Passaic and Hudson courses (approved by Michelle, 1 Dec 2026) ---------------------------------
