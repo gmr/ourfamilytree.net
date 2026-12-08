@@ -2278,6 +2278,52 @@ const RS=(()=>{
    shown; from 125% the detailed map fades in and the overview fades out (CSS on #map.zlo). The
    detailed map is drawn exactly as before underneath it: no geometry, marker or popup changes.
    Clicking a county (or its count) goes there as Go to Location does, which zooms in to the detail. */
+/* ---- County names and the Records page (county-click repair B, 8 Dec 2026) ----------------------------
+   A county name opens the county it names: on the overview (below 125%) as its count and its shape do, and on the
+   detailed map as that county's records on the Records page (By Area). The click no longer falls through to
+   whatever county lies under the letters, so a name moved off its own county to avoid crowding still opens the
+   right one. Only counties this collection covers are clickable; an 1830 county with no present-day county of the
+   same name at that place (Union, Pa.; Monroe, N.Y.; ...) stays plain text. */
+function oftCtyName(c){const st=stateOf(c);return c.replace(/ \((NY|PA)\)$/,'')+' County'+({NY:', N.Y.',PA:', Pa.',CT:', Conn.'}[st]||'')}
+function oftNoRecords(c){const nm=oftCtyName(c).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  popShow(nm,'<p>No records are filed under '+nm+' yet. Records added to this county will be counted here and listed on the Records page.</p>',null);
+  /* nothing to open: only the window's own Close button is shown, and the other comes back once it closes */
+  const go=document.getElementById('popgo'),pop=document.getElementById('pop');go.hidden=true;
+  const mo=new MutationObserver(()=>{if(pop.hidden){go.hidden=false;mo.disconnect()}});mo.observe(pop,{attributes:true,attributeFilter:['hidden']})}
+/* the county's own section on Records > By Area: opened, scrolled to the top of the window and briefly highlighted */
+function oftOpenCounty(c){let n=0;try{n=(SHELL.counts||{})['c:'+c]||0}catch(e){}
+  if(!n){oftNoRecords(c);return}
+  try{if(typeof cActive==='function'&&!cActive(c)){if(stateOf(c)==='NY')nyOn.add(c);else XON.add(c);SHELL.geoChanged();SHELL.refresh()}
+    SHELL.recBrowse='year';SHELL.go('records','',true)}catch(e){}
+  let tries=0;const find=()=>{const h=document.getElementById('cosec-'+c);
+    const d=(h&&h.closest('details.cty-d'))||[...document.querySelectorAll('#yrlist details.cty-d')].filter(x=>x.dataset.cty===c)[0];
+    if(!d){if(++tries<60)setTimeout(find,50);else if(h)h.scrollIntoView({block:'start'});return}
+    d.open=true;d.scrollIntoView({block:'start'});d.classList.remove('cty-hit');void d.offsetWidth;d.classList.add('cty-hit');
+    setTimeout(()=>d.classList.remove('cty-hit'),2600);
+    const sm=d.querySelector(':scope > summary');if(sm){try{sm.focus({preventScroll:true})}catch(e){}}};
+  requestAnimationFrame(find)}
+/* which covered county a name stands for: a present-day county of that name near the name's place (lat, lon). An 1830
+   county was often larger than the present-day one (1830 Essex held Union; 1830 Queens held Nassau), so "near" is the
+   present-day outline widened by three quarters of its size; a same-named county far away (Union, Pa., 1830; Monroe,
+   N.Y.; Wayne, N.Y.) is not taken for the covered one. Without a place (the historical map's labels), the name alone. */
+function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)return null;
+  const keys=MUN_ORDER.filter(c=>c.replace(/ \((NY|PA)\)$/,'').toLowerCase()===N);if(!keys.length)return null;
+  if(a==null)return keys.length===1?keys[0]:null;
+  const[x,y]=P(a,b);let best=null;
+  keys.forEach(k=>{const p=svg.querySelector('g.ovw path.ov-c[data-c="'+k+'"]')||svg.querySelector('g.r2 path.r2-c[data-k="'+k+'"]');if(!p)return;
+    let bb;try{bb=p.getBBox()}catch(e){return}const m=Math.max(bb.width,bb.height)*.75;
+    if(x<bb.x-m||x>bb.x+bb.width+m||y<bb.y-m||y>bb.y+bb.height+m)return;
+    const d=Math.hypot(x-(bb.x+bb.width/2),y-(bb.y+bb.height/2));if(!best||d<best.d)best={d,k}});
+  return best?best.k:null}
+(function(){svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cgo]');if(!t)return;e.stopPropagation();
+  /* the second click of a double-click lands while the first is still being acted on: ignore it */
+  if(e.detail>1)return;const c=t.dataset.cgo;
+  if(svg.classList.contains('zov')){if(t.dataset.r2&&typeof window.oftGoR2==='function')window.oftGoR2(c);else if(typeof window.oftGoCounty==='function')window.oftGoCounty(c)}
+  else oftOpenCounty(c)})})();
+/* the historical map's county names (MORRIS, ESSEX (now Union), ORANGE, N.Y. ...): each opens the county it names */
+function oftTagCountyLabels(){svg.querySelectorAll('text.cntylabel').forEach(t=>{if(t.dataset.cgo!==undefined||t.dataset.cgo0)return;
+  const k=oftCtyAt(t.dataset.nm||t.textContent);if(!k){t.dataset.cgo0='1';return}t.dataset.cgo=k;
+  const ti=document.createElementNS('http://www.w3.org/2000/svg','title');ti.textContent=oftCtyName(k)+': show its records';t.appendChild(ti)})}
 const OVW=(function(){
   const NJC=new Set(['Essex','Morris','Passaic','Bergen','Union','Sussex']);
   const NYC=new Set(typeof NYSET!=='undefined'?NYSET:[]);
@@ -2291,8 +2337,8 @@ const OVW=(function(){
   /* a county the historical map covers zooms there; any other county opens its records (Records, By Area) */
   function goCounty(c){const s=document.getElementById('tfsel');
     if(s&&[...s.options].some(o=>o.value==='c:'+c)){s.value='c:'+c;s.dispatchEvent(new Event('change'));return}
-    try{if(!cActive(c)){if(stateOf(c)==='NY')nyOn.add(c);else XON.add(c);SHELL.geoChanged();SHELL.refresh()}
-      SHELL.recBrowse='year';SHELL.go('records','',true);requestAnimationFrame(()=>{const t=document.getElementById('cosec-'+c);if(t)t.scrollIntoView({block:'start'})})}catch(e){}}
+    oftOpenCounty(c)}
+  window.oftGoCounty=goCounty;
   const isOurs=c=>MUN_ORDER.includes(c.n)&&stateOf(c.n)===c.s;
   const isOn=c=>c.s==='NY'?nyOn.has(c.n):(typeof cActive!=='function'||cActive(c.n));
   function render(){if(typeof OVG==='undefined'||!P)return;
@@ -2362,7 +2408,7 @@ const OVW=(function(){
   const R2LOW='.r2-names text,.r2-tnames text';
   /* the present-day county names that can be the same as an 1830 name: overview names and the second region's names */
   const NOWNM='text.ov-cn,g.r2 text.r2-cn,g.r2 g.r2-other text';
-  function c30Names(ovg){const old=svg.querySelector(':scope > g.c30n');if(old)old.remove();
+  function c30Names(ovg){oftTagCountyLabels();const old=svg.querySelector(':scope > g.c30n');if(old)old.remove();
     svg.querySelectorAll('text.nmdup').forEach(t=>t.classList.remove('nmdup'));
     svg.querySelectorAll('text.ohide').forEach(t=>{t.classList.remove('ohide');if(t.dataset.oy!==undefined)t.setAttribute('y',t.dataset.oy)});
     const on30=showC30&&typeof C1830!=='undefined'&&C1830.m;
@@ -2407,7 +2453,8 @@ const OVW=(function(){
       let placed=false;for(const dy of[0,15,-15,30,-30]){q.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1)) translate(0,${dy}px)`;
         const r=t.getBoundingClientRect();if(!r.width)break;if(r.left<sr.left+2||r.right>sr.right-2||r.top<sr.top+2||r.bottom>sr.bottom-2)continue;
         if(!hit(r)){occ.push(r);placed=true;break}}
-      if(!placed)q.remove();else{placedK.add(K);const ti=el('title',{},q);ti.textContent=src==='r2'?n+' County about 1830 (sources: see About, Historical geography)':n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)'}});
+      if(!placed)q.remove();else{placedK.add(K);const ck=oftCtyAt(n,a,b);if(ck){q.dataset.cgo=ck;if(src==='r2')q.dataset.r2='1'}
+        const ti=el('title',{},q);ti.textContent=(src==='r2'?n+' County about 1830 (sources: see About, Historical geography)':n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)')+(ck?'. Click to show '+oftCtyName(ck)+'.':'')}});
     /* a held-back present-day name comes back when its 1830 name could not be placed */
     held.forEach(([t,k])=>{if(!placedK.has(k))t.classList.remove('nmdup')});
     /* the river, lake and town names of the second region, and (zoomed out) the first region's river and terrain names */

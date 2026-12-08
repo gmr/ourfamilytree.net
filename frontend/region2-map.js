@@ -63,8 +63,9 @@ const REGION2=(function(){
       /* nothing to open: only the window's own Close button is shown, and the other comes back once it closes */
       const go=document.getElementById('popgo'),pop=document.getElementById('pop');go.hidden=true;
       const mo=new MutationObserver(()=>{if(pop.hidden){go.hidden=false;mo.disconnect()}});mo.observe(pop,{attributes:true,attributeFilter:['hidden']});return}
-    try{if(typeof cActive==='function'&&!cActive(k)){if(c.s==='NY')nyOn.add(k);else XON.add(k);SHELL.geoChanged();SHELL.refresh()}
-      SHELL.recBrowse='year';SHELL.go('records','',true);requestAnimationFrame(()=>{const t=document.getElementById('cosec-'+k);if(t)t.scrollIntoView({block:'start'})})}catch(e){}}
+    /* the county's own section on Records > By Area, opened and highlighted (app.js, county-click repair B) */
+    oftOpenCounty(k)}
+  window.oftGoR2=goCounty;
 
   /* ---- clicks and keys on the region's counties ---- */
   svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('g.r2 [data-k]');if(t&&e.detail<2){e.stopPropagation();goCounty(t.dataset.k)}});
