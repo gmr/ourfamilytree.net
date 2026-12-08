@@ -51,20 +51,14 @@ const REGION2=(function(){
     R2G.c.forEach(c=>{const[x,y]=P2(c.l[0],c.l[1]);
       if(!c.o){if(x<X0||x>X1||y<Y0||y>Y1)return;lab(x,y,'r2-other',c.n+(c.s==='PA'?', Pa.':''),g);return}
       const n=cnt['c:'+c.k]||0,b=lab(x,y,'r2-cty',null,g);b.setAttribute('tabindex','0');b.setAttribute('role','button');b.dataset.k=c.k;
-      b.setAttribute('aria-label',`${NAME(c)}: ${n?n+' record'+(n>1?'s':''):'no records yet'}. Show the records`);
+      b.setAttribute('aria-label',`${NAME(c)}: show its county-only records`);
       const t=e2('text',{x:0,y:5,class:'r2-cn','text-anchor':'middle'},b);t.textContent=c.n;
-      if(n){const w=String(n).length*7+12;e2('rect',{x:-w/2,y:11,width:w,height:17,rx:8.5,class:'r2-n'},b);
-        const nt=e2('text',{x:0,y:23.5,class:'r2-nt','text-anchor':'middle'},b);nt.textContent=n}});
+      /* its county-only count stands beside the name (oftCountyMarks in app.js, 8 Dec 2026) */void n});
     /* above the overview, below the historical map */
     const ov=svg.querySelector(':scope > g.ovw');svg.insertBefore(g,ov?ov.nextSibling:svg.firstChild)}
   /* a county: its records on the Records page (By Area), as for the other counties without townships drawn */
-  function goCounty(k){const c=R2G.c.find(x=>x.k===k);if(!c)return;const n=counts()['c:'+k]||0,name=NAME(c);
-    if(!n){popShow(name,`<p>No records are filed under ${esc(name)} yet. Records added to this county will be counted here and listed on the Records page.</p>`,null);
-      /* nothing to open: only the window's own Close button is shown, and the other comes back once it closes */
-      const go=document.getElementById('popgo'),pop=document.getElementById('pop');go.hidden=true;
-      const mo=new MutationObserver(()=>{if(pop.hidden){go.hidden=false;mo.disconnect()}});mo.observe(pop,{attributes:true,attributeFilter:['hidden']});return}
-    try{if(typeof cActive==='function'&&!cActive(k)){if(c.s==='NY')nyOn.add(k);else XON.add(k);SHELL.geoChanged();SHELL.refresh()}
-      SHELL.recBrowse='year';SHELL.go('records','',true);requestAnimationFrame(()=>{const t=document.getElementById('cosec-'+k);if(t)t.scrollIntoView({block:'start'})})}catch(e){}}
+  /* a county: its county-only records in a pop-up on the map, as in the first region (app.js oftCountyPop, 8 Dec 2026) */
+  function goCounty(k){if(R2G.c.some(x=>x.k===k))oftCountyPop(k)}
 
   /* ---- clicks and keys on the region's counties ---- */
   svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('g.r2 [data-k]');if(t&&e.detail<2){e.stopPropagation();goCounty(t.dataset.k)}});

@@ -1,1 +1,1 @@
-Version 9.11 (Batch 6: new separate Citation field for tax-list rows; 53 proposed tax-index citations shown in it, preview data only; records unchanged)
+Version 9.12 (combined: Phase 9 through 9.11 + county clicks CC-5; Chatham/New Town left out; records unchanged)
