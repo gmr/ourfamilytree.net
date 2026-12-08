@@ -960,13 +960,16 @@ const D_FIELDS: [Field; 5] = [
     f("details", 3, Kind::Text, 4000),
     f("acres", 4, Kind::Text, 50),
 ];
-const RATS_FIELDS: [Field; 6] = [
+/// `citation` (index 6) is optional: entries without one keep their six fields unchanged, and the
+/// seventh is added only when a citation is set (removed again when it is cleared).
+const RATS_FIELDS: [Field; 7] = [
     f("name", 0, Kind::Text, 200),
     f("year", 1, Kind::Year, 0),
     f("entry", 2, Kind::Markup, 2000),
     f("note", 3, Kind::Text, 1000),
     f("year_to", 4, Kind::OptYear, 0),
     f("township", 5, Kind::Township, 0),
+    f("citation", 6, Kind::Text, 1000),
 ];
 const TEXT_FIELD: [Field; 1] = [f("text", usize::MAX, Kind::Markup, 4000)];
 
@@ -999,6 +1002,12 @@ pub fn entry_fields(list: &str, v: &Value) -> Value {
             v.clone()
         } else {
             v[fd.idx].clone()
+        };
+        // an optional field the entry does not have yet (a tax-list citation) reads as empty
+        let x = if x.is_null() && matches!(fd.kind, Kind::Text) {
+            json!("")
+        } else {
+            x
         };
         m.insert(fd.name.into(), x);
     }
@@ -1097,6 +1106,12 @@ impl Ctx {
         };
         if fd.idx == usize::MAX {
             *v = out;
+        } else if let Some(a) = v.as_array_mut().filter(|a| fd.idx >= a.len()) {
+            // an optional trailing field (RATS citation): added only when it has text
+            if out != json!("") {
+                a.resize(fd.idx, Value::Null);
+                a.push(out);
+            }
         } else {
             v[fd.idx] = out;
         }
@@ -1138,6 +1153,10 @@ impl Ctx {
             } else if was_will && !changes.contains_key("subcategory") {
                 out[1] = json!(name);
             }
+        }
+        // a cleared tax-list citation leaves the entry with its original six fields
+        if list == "RATS" && out.as_array().map(Vec::len) == Some(7) && out[6] == json!("") {
+            out.as_array_mut().unwrap().truncate(6);
         }
         if list == "TLR" && out[1] == WILLS_SUB && out[0] != "court" {
             return Err(format!(
@@ -1183,7 +1202,10 @@ impl Ctx {
             "D" => 5,
             _ => 6,
         };
-        if v.as_array().map(Vec::len) != Some(n) {
+        let len = v.as_array().map(Vec::len);
+        // a RATS entry may carry a seventh field, its citation (text)
+        let rats_cited = list == "RATS" && len == Some(7) && v[6].is_string();
+        if len != Some(n) && !rats_cited {
             return Err(format!("a {list} record must have {n} fields"));
         }
         if list == "TLR" && !self.tflab.contains_key(s(v, 0)) {
@@ -1328,6 +1350,42 @@ mod tests {
         assert_eq!(found, 900);
         assert_eq!(added, NOW_LISTED.len());
         assert_eq!(entries.len(), 956);
+    }
+
+    /// A tax-list citation is a separate, optional seventh field: setting it leaves the other six
+    /// unchanged, clearing it restores the original six-field entry, and entries without one are untouched.
+    #[test]
+    fn rats_citation_is_an_optional_separate_field() {
+        let (mut sets, _) = seed();
+        let entries = split_seed(&mut sets).unwrap();
+        let ctx = Ctx::new(&sets).unwrap();
+        let e = entries.iter().find(|e| e.list == "RATS").unwrap();
+        let orig = e.value.clone();
+        assert_eq!(entry_fields("RATS", &orig)["citation"], json!(""));
+        let mut v = orig.clone();
+        let mut ch = Map::new();
+        ch.insert(
+            "citation".into(),
+            json!("Tax Lists Index, p. 901, index entry \"X\"."),
+        );
+        ctx.apply("RATS", &mut v, &ch).unwrap();
+        assert_eq!(v.as_array().unwrap().len(), 7);
+        assert_eq!(&v.as_array().unwrap()[..6], &orig.as_array().unwrap()[..]);
+        ctx.check_entry("RATS", &v).unwrap();
+        assert_eq!(
+            ctx.derive("RATS", None, &v).c,
+            ctx.derive("RATS", None, &orig).c
+        );
+        ch.insert("citation".into(), json!(""));
+        ctx.apply("RATS", &mut v, &ch).unwrap();
+        assert_eq!(v, orig);
+        let mut none = orig.clone();
+        ctx.apply("RATS", &mut none, &Map::new()).unwrap();
+        assert_eq!(none, orig);
+        assert!(
+            ctx.check_entry("RATS", &json!(["a", 1790, "b", "", null, "", 5]))
+                .is_err()
+        );
     }
 
     #[test]

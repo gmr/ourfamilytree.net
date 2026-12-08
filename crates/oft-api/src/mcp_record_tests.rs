@@ -449,6 +449,40 @@ async fn update_record_keeps_ids_and_research() {
 }
 
 #[tokio::test]
+async fn tax_list_citation_is_added_beside_the_entry() {
+    let Some(t) = setup().await else { return };
+    let r = t.seeded("RATS").await;
+    let id = r.id.to_string();
+    let six = r.entry.clone().unwrap().as_array().unwrap().clone();
+    assert_eq!(six.len(), 6);
+
+    let cite = "Tax Lists Index, Vol. 2, p. 901, index entry \"KENT, X\". Index only.";
+    ok_v(
+        t.mcp
+            .update_record(update(&id, json!({"citation": cite})), t.p())
+            .await,
+    );
+    let m = t.record(&id).await;
+    let e = m.entry.clone().unwrap();
+    let a = e.as_array().unwrap();
+    assert_eq!((a.len(), &a[..6], &a[6]), (7, &six[..], &json!(cite)));
+    assert_eq!((m.id, m.legacy_hash.clone()), (r.id, r.legacy_hash.clone()));
+    assert!(t.page().await["RATS"].as_array().unwrap().contains(&e));
+
+    ok_v(
+        t.mcp
+            .update_record(update(&id, json!({"citation": ""})), t.p())
+            .await,
+    );
+    assert_eq!(
+        t.record(&id).await.entry,
+        r.entry,
+        "cleared: six fields again"
+    );
+    t.done().await;
+}
+
+#[tokio::test]
 async fn delete_record_is_a_soft_delete() {
     let Some(t) = setup().await else { return };
     let r = t.seeded("RATS").await;

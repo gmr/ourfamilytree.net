@@ -1,1 +1,1 @@
-Version 9.10 (Batch 6: 53 proposed tax-index citations shown beside existing citations; records unchanged)
+Version 9.11 (Batch 6: new separate Citation field for tax-list rows; 53 proposed tax-index citations shown in it, preview data only; records unchanged)

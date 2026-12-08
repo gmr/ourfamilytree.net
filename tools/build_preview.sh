@@ -34,4 +34,8 @@ echo '<!doctype html><meta charset=utf8><meta name=robots content=noindex><title
 # Optional preview-only overlay (never on the live site): tools/preview_extra.js, loaded after app.js.
 if [ -f tools/preview_extra.js ]; then cp tools/preview_extra.js preview/preview-extra.js
   for p in index records names about; do sed -i 's#</body>#<script src="preview-extra.js"></script></body>#' preview/$p.html; done; fi
+# Optional preview-only data overlay (never on the live site): tools/preview_data.js, loaded right after data.js
+# and before app.js. It may only add to this page's in-memory copy of the data.
+if [ -f tools/preview_data.js ]; then cp tools/preview_data.js preview/preview-data.js
+  for p in index records names about; do python3 -c "import sys;p=sys.argv[1];t=sys.argv[2];s=open(p).read();assert s.count(t)==1;open(p,'w').write(s.replace(t,t+'<script src=\"preview-data.js\"></script>'))" preview/$p.html "<script src=\"$DATA_URL\"></script>"; done; fi
 echo "preview built: $(ls preview | tr '\n' ' ')"
