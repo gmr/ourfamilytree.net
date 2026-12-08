@@ -3623,8 +3623,15 @@ function hitFit(){try{
   const L=[];svg.querySelectorAll('g.mk').forEach(g=>{const h=g.querySelector('circle.hit');if(!h||!g.getClientRects().length)return;
     if(h.dataset.r0===undefined)h.dataset.r0=h.getAttribute('r');const r0=+h.dataset.r0;h.setAttribute('r',r0);
     const b=h.getBoundingClientRect();if(!b.width)return;L.push({h,r0,ppu:b.width/(2*r0),x:b.left+b.width/2,y:b.top+b.height/2})});
+  /* consolidated preview 9.15: a tap area also stops at the edge of anything else that opens on a tap (county names,
+     county-only count markers), so a tap on those keeps opening them (Michelle: touch areas must not
+     interfere with neighbours) */
+  const shown=t=>{for(let n=t;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity===0)return false}return true};
+  const O=[];svg.querySelectorAll('g.c30lab[data-cgo] text,text.cntylabel[data-cgo],g.ccmk circle.hit,g.ov-cty[data-c] text,g.ov-cty[data-c] rect:not(.ov-water)').forEach(t=>{
+    const r=t.getBoundingClientRect();if(r.width&&r.height&&shown(t))O.push(r)});
   L.forEach(a=>{let d=Infinity;L.forEach(b=>{if(b!==a){const q=Math.hypot(a.x-b.x,a.y-b.y);if(q<d)d=q}});
-    const px=Math.max(a.r0*a.ppu,Math.min(20,d/2));a.h.setAttribute('r',(px/a.ppu).toFixed(2))});
+    let e=Infinity;O.forEach(r=>{const q=Math.hypot(Math.max(r.left-a.x,0,a.x-r.right),Math.max(r.top-a.y,0,a.y-r.bottom));if(q<e)e=q});
+    const px=Math.max(a.r0*a.ppu,Math.min(20,d/2,e));a.h.setAttribute('r',(px/a.ppu).toFixed(2))});
 }catch(e){}}
 /* Skip to main content: move focus to the first part of the page that is showing (filters on the map page). */
 (function(){const k=document.querySelector('a.skip');if(!k)return;k.addEventListener('click',e=>{e.preventDefault();
