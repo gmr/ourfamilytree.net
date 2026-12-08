@@ -1607,6 +1607,29 @@ h1[tabindex="-1"]:focus{outline:none}
 #map .r2 .r2-c:not(.r2-ours),#map .r2 .r2-water,#map .r2 .r2-lake,#map g.c1830 path{pointer-events:none}
 #map g.c30lab[data-cgo] text,#map text.cntylabel[data-cgo]{pointer-events:all;cursor:pointer}
 #map g.c30lab[data-cgo]:hover text,#map text.cntylabel[data-cgo]:hover{fill:var(--accent);text-decoration:underline}
+/* county-only record counts beside county names (8 Dec 2026): the township count marker's look, one size on screen */
+#map.zov>g.ccm{opacity:1;pointer-events:auto}
+#map g.ccmk{transform-box:view-box;transform-origin:0 0;cursor:pointer;outline:none}
+#map g.ccmk .hit{fill:transparent;stroke:none;pointer-events:all}
+#map g.ccmk .c{fill:var(--tmk);stroke:var(--mk-ring);stroke-width:2;pointer-events:all}
+#map g.ccmk text.n{font:700 10.5px var(--f-mono);fill:var(--tmk-ink);stroke:none;pointer-events:none}
+#map g.ccmk:hover .c,#map g.ccmk:focus-visible .c{stroke:var(--pin-lab);stroke-width:3}
+/* 9.3 Expanded Map View (Michelle, 7 Dec 2026): same view, drawn larger; the control panel floats and can be hidden */
+.rgsw .mapxbtn{margin-left:auto;border-color:var(--rule);font-weight:600}
+html.mapx,html.mapx body{overflow:hidden}
+html.mapx body::before{content:"";position:fixed;inset:0;background:var(--paper);z-index:790}
+html.mapx body .mapbox,html.mapx.fp body .mapbox{position:fixed!important;inset:0;margin:auto;z-index:800;width:min(100vw,calc(100vh * var(--mx-ar,1.25)));height:min(100vh,calc(100vw / var(--mx-ar,1.25)));border-radius:0!important}
+html.mapx body #map{width:100%!important;height:100%!important}
+#mxbar{display:none}
+html.mapx #mxbar{display:flex;position:fixed;top:10px;left:12px;z-index:860;gap:8px;flex-wrap:wrap}
+#mxbar .mxb{min-height:44px;padding:0 16px;border:1.5px solid var(--accent);border-radius:8px;background:var(--paper);color:var(--accent);font:600 14px var(--f-sans);cursor:pointer;box-shadow:0 2px 10px rgba(15,23,42,.18)}
+#mxbar .mxb.prim{background:var(--accent);color:#fff}
+#mxbar .mxb:hover{filter:brightness(.95)}#mxbar .mxb:active{transform:translateY(1px)}
+html.mapx body .fp-col,html.mapx.fp body .fp-col{display:flex!important;position:fixed!important;left:12px;top:64px;bottom:auto;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 76px)!important;overflow-y:auto!important;z-index:850;background:var(--m-card,var(--paper));border:1px solid var(--m-rule,var(--rule));border-radius:10px;box-shadow:0 8px 30px rgba(15,23,42,.22);padding:12px!important}
+html.mapx.mx-noctl body .fp-col{display:none!important}
+html.mapx body .fp-col>.fp-note,html.mapx body .fp-colp{display:none}
+html.mapx body>[role=note]{display:none}
+html.mapx #pop{z-index:1000}html.mapx #tip{z-index:1001}html.mapx .totop{display:none!important}
 </style>
 
 <div class="wrap">
@@ -1703,7 +1726,7 @@ h1[tabindex="-1"]:focus{outline:none}
     <button type="button" class="fhide-btn" id="fhide" aria-controls="filters" aria-expanded="true">Hide filters</button>
     <div class="ctlrow maploc"><div class="ctljump"><div class="tfbar tftop"><span class="arrl" id="tflab">Go to Location</span><div class="locmenu" id="locmenu"><button type="button" class="locbtn" id="locbtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tflab locbtn"><span id="loccur">Entire map</span></button><div class="locpop" id="locpop" hidden><input type="search" id="locq" placeholder="Search places…" aria-label="Search places" autocomplete="off" role="combobox" aria-controls="loclist" aria-expanded="true" aria-autocomplete="list"><div class="loclist" id="loclist" role="listbox" aria-label="Places"></div></div></div><select id="tfsel" hidden aria-hidden="true" tabindex="-1"></select><button type="button" class="chip" id="tfgo" hidden>Select</button><button type="button" class="chip" id="tfprev" aria-label="Previous township">◀</button><button type="button" class="chip" id="tfnext" aria-label="Next township">▶</button></div></div></div></div>
     <div class="selareas" aria-live="polite"><span class="sa-lab">Selected Areas</span><span class="sa-chips"></span><button type="button" class="chip" data-sa="clear">Clear All</button></div>
-    <div class="rgsw" id="rgsw" role="group" aria-label="Research region"><span class="rgl">Region:</span><button type="button" data-r="nj" aria-pressed="true">Northern NJ &amp; NY</button><button type="button" data-r="susq" aria-pressed="false">Upper Susquehanna &amp; Finger Lakes</button><svg class="rgloc" id="rgloc" viewBox="0 0 64 48" aria-hidden="true"></svg></div>
+    <div class="rgsw" id="rgsw" role="group" aria-label="Research region"><span class="rgl">Region:</span><button type="button" data-r="nj" aria-pressed="true">Northern NJ &amp; NY</button><button type="button" data-r="susq" aria-pressed="false">Upper Susquehanna &amp; Finger Lakes</button><svg class="rgloc" id="rgloc" viewBox="0 0 64 48" aria-hidden="true"></svg><button type="button" id="mapxbtn" class="mapxbtn" aria-pressed="false" title="Make the map fill the browser window">&#x2922; Expand Map</button></div>
     <div class="mapbox">
     <div class="zbar" role="group" aria-label="Map controls"><button id="zout" aria-label="Zoom out">−</button><output id="zlvl">100%</output><button id="zin" aria-label="Zoom in">+</button><button id="pl" aria-label="Move left">◀</button><button id="pu" aria-label="Move up">▲</button><button id="pd" aria-label="Move down">▼</button><button id="pr" aria-label="Move right">▶</button><button id="zreset">Reset view</button><button id="zwide" aria-pressed="false">Full width</button><button id="zshot" class="zshot" title="Save a PNG picture of the map exactly as it is shown now, at the current zoom and position" aria-label="Screenshot: save a picture of the current map view"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h3.2l1.4-2.2h8.8l1.4 2.2H21v10H3z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Screenshot</span></button></div>
     <div id="zmsg" aria-hidden="true">Hold Ctrl and scroll to zoom the map</div><svg id="map" role="img" aria-label="Map of Kent and Kint records in northern New Jersey"></svg>
@@ -1737,7 +1760,7 @@ h1[tabindex="-1"]:focus{outline:none}
       <span class="lgsub"><i class="dot pin-approx"></i><b>Dashed inner ring</b> &mdash; approximate, placed from a description</span>
       <span class="lgsub"><i class="dot pin-twp"></i><b>Hollow</b> &mdash; historical township only, nothing closer</span>
       <span id="swleg">&#9671; <b>Swine Field</b> &mdash; a court case, not a deed</span>
-      <span><b>County-only records</b> have no map marker; they are listed under their county on the Records page.</span>
+      <span><i class="tmk">3</i><b>County-only records</b> &mdash; the numbered circle beside a county name: records that name the county but no township, in the years and record types chosen in Filters. Records filed with a historical township are counted with that township. Click the circle or the county name to list them.</span>
       </details>
       <details class="lgg"><summary>Record Types</summary>
       <p class="lgn">Inside a pop-up window, a coloured dot marks each kind of record:</p>
