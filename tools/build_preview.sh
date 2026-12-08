@@ -31,4 +31,7 @@ grep -q "$DATA_URL" preview/index.html || { echo "data.js tag not found in index
 for p in records names about; do cp preview/index.html preview/$p.html; done
 printf 'User-agent: *\nDisallow: /\n' > preview/robots.txt
 echo '<!doctype html><meta charset=utf8><meta name=robots content=noindex><title>Preview</title><p>Not found. <a href="/">Open the preview</a>.' > preview/404.html
+# Optional preview-only overlay (never on the live site): tools/preview_extra.js, loaded after app.js.
+if [ -f tools/preview_extra.js ]; then cp tools/preview_extra.js preview/preview-extra.js
+  for p in index records names about; do sed -i 's#</body>#<script src="preview-extra.js"></script></body>#' preview/$p.html; done; fi
 echo "preview built: $(ls preview | tr '\n' ' ')"
