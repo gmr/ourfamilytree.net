@@ -1,1 +1,1 @@
-Version 9.16 (9.15 + one river label style, Passaic/Union label size, missed personal names in bold; records unchanged)
+Version 9.17 (9.16 + Continuous List: undated records first in date order, decades close again after a search is cleared; records unchanged)
