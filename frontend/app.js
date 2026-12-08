@@ -1471,6 +1471,12 @@ function tfMark(){htMark();document.querySelectorAll('#map text.twplabel').forEa
    record, drawing or marker is added or changed. A record whose place as written does not say "Twp." or "Township" is
    flagged in the list, because its township is read from that place name. */
 const HT_LAB=()=>['pompton','roxbury'].filter(k=>HIST_TW[k]&&!TF[k]&&Object.values(REC_TW).some(v=>v[0]===k));
+/* Numbered circles for Pompton and Roxbury (Michelle, 8 Dec 2026), placed as other township circles without a
+   place group are: under the township's own name on the map (the circle stands 17 units below the name point).
+   Roxbury: its name point on the historical map (TWPL); Pompton: its name point on the 1830 township layer (TWX.t),
+   since the historical map has no Pompton township name. No new place is asserted. */
+const htPos=k=>{const n=HIST_TW[k].n.replace(/ Twp\.$/,'');const w=TWPL.find(x=>x[2]===n);if(w)return[w[0],w[1],17];
+  const t=typeof TWX!=='undefined'&&TWX.t.find(x=>x[2]===n&&(!x[3]||x[3]===n));return t?[t[0],t[1],17]:null};
 function htData(k){const o={deeds:[],rat:[],cen:[],mil:[],court:[],bmd:[],misc:[]};
   TLR.forEach((r,ix)=>{const id=RID.T[ix];if(!REC_TW[id]||REC_TW[id][0]!==k||!tfYr(r[6]))return;
     const as=/\b(Twp\.?|Township)(?![a-z])/i.test(r[4]||'')?'':` <span class="twa">Township read from the place as written, &ldquo;${tipEsc(r[4]||'')}&rdquo;; the record does not say &ldquo;Twp.&rdquo;</span>`;
@@ -1479,7 +1485,7 @@ function htData(k){const o={deeds:[],rat:[],cen:[],mil:[],court:[],bmd:[],misc:[
     o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`,id])});
   Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
 function htPop(k){tipHide();const t=HIST_TW[k],o=htData(k),on=TFT.filter(x=>x[2]()&&o[x[0]].length),tot=on.reduce((n,x)=>n+o[x[0]].length,0);
-  popShow(t.n,`<p>${t.c} County. <b>${tot} ${tot===1?'record':'records'}</b> filed with this historical township in the years and record types chosen in Filters, in order of year. It has no map marker. AI-assisted transcriptions; check the original. Names are as written; one name may be several men.</p>`+
+  popShow(t.n,`<p>${t.c} County. <b>${tot} ${tot===1?'record':'records'}</b> filed with this historical township in the years and record types chosen in Filters, in order of year. Township only: the circle is not a lot. AI-assisted transcriptions; check the original. Names are as written; one name may be several men.</p>`+
     (tot?chronoUL(o):'<p>None in the years and record types chosen in Filters.</p>'),null,null,on.flatMap(x=>o[x[0]].map(e=>e[2])).filter(Boolean));
   const go=document.getElementById('popgo'),pop=document.getElementById('pop');if(go&&pop){go.hidden=true;
     const mo=new MutationObserver(()=>{if(pop.hidden){go.hidden=false;mo.disconnect()}});mo.observe(pop,{attributes:true,attributeFilter:['hidden']})}}
@@ -1539,7 +1545,16 @@ function tfGo(k,zoom){tfCur=k||'';
       if(showLbl&&!q[2]&&!TF[k].ny){const left=x>W-150;const tl=lnk(txt(x+(left?-18:18),y+4,tmShort(k),'placelabel',left?'end':'start'),()=>tmPop(k),'Open the records for this township');
         /* remember the circle this name belongs to, so the declutter pass can draw a leader
            line back to it if the name has to move to stay clear of a marker */
-        tl.dataset.tx=x;tl.dataset.ty=y;tl.dataset.tf=k}})}
+        tl.dataset.tx=x;tl.dataset.ty=y;tl.dataset.tf=k}});
+    /* Pompton and Roxbury: the same circle, count, halo, hover box and keys, opening their township pop-up */
+    HT_LAB().forEach(k=>{const q=htPos(k);if(!q||!cActive(HIST_TW[k].c))return;let[x,y]=P(q[0],q[1]);y+=q[2];if(x<14||x>W-14||y<14||y>H-14)return;
+      const o=htData(k),on=TFT.filter(z=>z[2]()&&o[z[0]].length),tot=on.reduce((n,z)=>n+o[z[0]].length,0);if(!tot)return;
+      const early=on.reduce((n,z)=>n+o[z[0]].filter(x=>x[0]&&x[0]<=EARLY_MAX).length,0),nm=HIST_TW[k].n;
+      const g=el('g',{class:'mk tm','data-mk':'h:'+k,tabindex:0,role:'button','aria-label':`${nm}: ${tot} ${tot===1?'record':'records'}${earlyLyr&&early?`, ${early} through 1830`:''}. Open the list.`});
+      if(earlyLyr&&early)el('circle',{class:'early',cx:x,cy:y,r:(tot>99?14:12)+4.5},g);
+      el('circle',{class:'c',cx:x,cy:y,r:tot>99?14:12},g);const n=el('text',{class:'n',x,y:y+3.7,'text-anchor':'middle'},g);n.textContent=tot;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
+      g.addEventListener('click',()=>htPop(k));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();htPop(k)}});
+      tipHook(g,()=>`<div class="th"><span>${tipEsc(nm)}</span></div><div class="tb">${tot} ${tot===1?'record':'records'} · township only${earlyLyr&&early?` · ${early} through 1830`:''}</div><ul style="list-style:none;padding-left:0">${on.map(z=>`<li><i class="cdot" style="background:var(--c-${z[3]})"></i>${z[1]}: ${o[z[0]].length}</li>`).join('')}</ul><div class="tm">Click for a window listing them all.</div>`)})}
   document.getElementById('popb').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;e.preventDefault();popHide();showTab(b.dataset.tab==='deeds'?'deeds':b.dataset.tab);document.getElementById('records').scrollIntoView({behavior:'smooth',block:'start'})});
   /* one square marker per county for records that name only the county, or no place */
   const CM={Essex:{n:'Essex County',ll:[40.806,-74.290]},Morris:{n:'Morris County',ll:[40.930,-74.345]},Bergen:{n:'Bergen County',ll:[40.955,-74.112]},Sussex:{n:'Sussex County',ll:[41.105,-74.630]},Passaic:{n:'Passaic County',ll:[40.945,-74.215]},Union:{n:'Union County',ll:[40.672,-74.385]},Rockland:{n:'Rockland County, N.Y.',ll:[41.150,-74.020]},Orange:{n:'Orange County, N.Y.',ll:[41.400,-74.310]},Putnam:{n:'Putnam County, N.Y.',ll:[41.430,-73.750]},Westchester:{n:'Westchester County, N.Y.',ll:[41.120,-73.780]},Bronx:{n:'Bronx County, N.Y.',ll:[40.850,-73.860]},'New York':{n:'New York County, N.Y.',ll:[40.780,-73.965]},Kings:{n:'Kings County, N.Y.',ll:[40.650,-73.950]},Queens:{n:'Queens County, N.Y.',ll:[40.710,-73.820]},Richmond:{n:'Richmond County, N.Y.',ll:[40.580,-74.150]},Nassau:{n:'Nassau County, N.Y.',ll:[40.730,-73.590]},Suffolk:{n:'Suffolk County, N.Y.',ll:[40.850,-73.450]}};
