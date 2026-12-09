@@ -593,6 +593,10 @@ h2,#filters h2.fh,details.ref>summary,#tfout h3,#pop h3,.ht th.twh{font-family:v
 #map.zov text.ohide,#map .r2 text.ohide{display:none}
 /* one label per feature (Phase 2, 3 Dec 2026): a present-day county name that is the same as the 1830 name shown there */
 #map text.nmdup{display:none}
+/* 9.20 (9 Dec 2026): present-day county names that do not fit on a phone-sized map (app.js c30Names) */
+#map text.nmcut{display:none}
+/* 9.20 (9 Dec 2026): the list of overlapping markers (app.js, item B) */
+#popb .mkpick{display:flex;flex-direction:column;gap:6px;margin-top:8px}#popb .mkchoice{text-align:left;width:100%;font-weight:600;line-height:1.3;padding:8px 12px}#popb .mkchoice:hover{border-color:var(--accent);color:var(--accent)}
 /* with the base map, it draws the state lines (solid, darkest): the overview's and second region's own copies are not drawn */
 #map.hasbase .ovw .ov-state,#map.hasbase .r2 .r2-state{display:none}
 /* township lines and names: one style in both regions, the Finger Lakes look Michelle chose as the reference (2 Dec 2026):
