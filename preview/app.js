@@ -2776,7 +2776,8 @@ const OVW=(function(){
         const touch0=k=>o.r.left<k.right&&o.r.right>k.left&&o.r.top<k.bottom&&o.r.bottom>k.top;
         if(edgeCut(o.r)||kept.some(k=>ovl(o.r,k))){if(!nudge(o,kept)&&(edgeCut(o.r)||kept.some(touch0))){o.t.classList.add('nmcut');return}}kept.push(o.r)})};
     nowPass([]);
-    [...svg.children].forEach(c=>{if(c===g||!vis(c))return;
+    /* 9.20: the count markers of the last layout are not obstacles (they are placed again below); counting them made names and markers alternate between two layouts */
+    [...svg.children].forEach(c=>{if(c===g||c.matches('g.ccm')||!vis(c))return;
       const SEL='text,rect.ov-pill,rect.ov-n,[data-rid],circle';[...(c.matches(SEL)?[c]:[]),...c.querySelectorAll(SEL)].forEach(t=>{const r=t.getBoundingClientRect();
         if(r.width>0&&r.height>0&&r.right>sr.left&&r.left<sr.right&&r.bottom>sr.top&&r.top<sr.bottom){if((zv&&t.matches(LOW))||t.matches(R2LOW)){low.push(t);return}occ.push(r);
           /* on the historical map, a county already named by its own label (e.g. "MORRIS CO.") is not named again */
