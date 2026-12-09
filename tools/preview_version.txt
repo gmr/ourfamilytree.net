@@ -1,1 +1,1 @@
-Version 9.19 (9.18 + map selection review: round count markers answer inside the circle only, nothing hidden answers a click, overlapping names choose the nearest; records unchanged)
+Version 9.19 (9.18 + map selection review: round count markers answer inside the circle only, hidden names never answer a tap, overlapping names choose the nearest, visible markers and names beat invisible tap rings, markers cut off at the map edge do not answer; records unchanged)
