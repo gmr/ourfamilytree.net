@@ -2542,8 +2542,11 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
   function ctyAtPoint(x,y,zv){let best=null;
     const pad=1,inR=r=>r.width>0&&r.height>0&&x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
     const lab=(g,key,r2)=>{if(!key)return;g.querySelectorAll('text,rect').forEach(t=>{if(t.classList.contains('ov-water')||t.classList.contains('r2-water'))return;
-      if(!shown(t))return;const r=t.getBoundingClientRect();if(!inR(r))return;const a=r.width*r.height;
-      if(!best||a<best.a)best={a,c:key,r2}})};
+      if(!shown(t))return;const r=t.getBoundingClientRect();if(!inR(r))return;
+      /* 9.19 (Michelle, 9 Dec 2026): a round count marker answers inside its circle only, not in the corners of its square box (a tap in Monmouth beside the Middlesex count opened Middlesex) */
+      if(t.tagName==='circle'&&Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2)>r.width/2+pad)return;const a=r.width*r.height;
+      /* 9.19: where two names or counts overlap, the one whose middle is nearest the pointer wins (was: the smallest box), so a tap on the middle of a name always opens that name */
+      const d=Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2);if(!best||d<best.d-.5||(Math.abs(d-best.d)<=.5&&a<best.a))best={a,d,c:key,r2}})};
     svg.querySelectorAll(':scope > g.ccm g.ccmk[data-cgo]').forEach(g=>lab({querySelectorAll:()=>g.querySelectorAll('circle.hit')},g.dataset.cgo));
     svg.querySelectorAll('g.c30lab[data-cgo]').forEach(g=>lab(g,g.dataset.cgo,!!g.dataset.r2));
     if(!zv)svg.querySelectorAll('text.cntylabel[data-cgo]').forEach(t=>lab({querySelectorAll:()=>[t]},t.dataset.cgo));
@@ -3660,6 +3663,24 @@ function hitFit(){try{
     let e=Infinity;O.forEach(r=>{const q=Math.hypot(Math.max(r.left-a.x,0,a.x-r.right),Math.max(r.top-a.y,0,a.y-r.bottom));if(q<e)e=q});
     const px=Math.max(a.r0*a.ppu,Math.min(20,d/2,e));a.h.setAttribute('r',(px/a.ppu).toFixed(2))});
 }catch(e){}}
+/* 9.19 (Michelle, 9 Dec 2026, map selection review): the larger invisible tap ring round a marker (touch screens) never wins over
+   something you can see. A tap on another marker's visible circle or letter, or on a township or county name, opens that one, even where this ring overlaps it
+   (the lettered markers G and J at Hanover); a ring whose marker lies outside the visible map (cut off at the edge) does nothing,
+   so a tap at the edge never opens a marker you cannot see. Marker sizes and positions are unchanged. */
+(function(){const svg=document.getElementById('map');if(!svg)return;
+  const shown=t=>{for(let n=t;n&&n!==svg&&n.nodeType===1;n=n.parentNode){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)return false}return true};
+  const viewRect=()=>{let r=svg.getBoundingClientRect();const pb=svg.parentNode&&svg.parentNode.getBoundingClientRect?svg.parentNode.getBoundingClientRect():r;
+    return {left:Math.max(r.left,pb.left,0),top:Math.max(r.top,pb.top,0),right:Math.min(r.right,pb.right,innerWidth),bottom:Math.min(r.bottom,pb.bottom,innerHeight)}};
+  svg.addEventListener('click',e=>{const h=e.target;if(!h||!h.classList||!h.classList.contains('hit'))return;const own=h.closest('g.mk');if(!own)return;
+    const x=e.clientX,y=e.clientY;
+    /* a visible part of another marker under the finger */
+    for(const el of document.elementsFromPoint(x,y)){if(el===svg)break;if(el.classList&&el.classList.contains('hit'))continue;
+      const g=el.closest&&el.closest('g.mk,text.tfc,text.lk,[data-cgo]');if(!g||!shown(el))continue;if(g===own)return;
+      e.stopPropagation();e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y,detail:e.detail}));return}
+    /* the marker itself cut off by the edge of the map: only its visible part answers */
+    const c=own.querySelector('circle.c')||own.querySelector('circle:not(.hit)');const v=viewRect();
+    if(c){const b=c.getBoundingClientRect(),cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;
+      if((cx<v.left||cx>v.right||cy<v.top||cy>v.bottom)&&Math.hypot(x-cx,y-cy)>b.width/2){e.stopPropagation();e.preventDefault()}}},true)})();
 /* Skip to main content: move focus to the first part of the page that is showing (filters on the map page). */
 (function(){const k=document.querySelector('a.skip');if(!k)return;k.addEventListener('click',e=>{e.preventDefault();
   const t=['#filters','#records','#names','#reference'].map(q=>document.querySelector(q)).find(n=>n&&n.getClientRects().length);if(!t)return;

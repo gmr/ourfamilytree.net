@@ -1,1 +1,1 @@
-Version 9.18 (9.17 + unseen township tap areas off at the 100% overview on touch screens: tapping PASSAIC opens Passaic County; records unchanged)
+Version 9.19 (9.18 + map selection review: round count markers answer inside the circle only, nothing hidden answers a click, overlapping names choose the nearest; records unchanged)
