@@ -338,6 +338,9 @@ g.mk.dim{opacity:.15}
 /* a larger, invisible tap area round each marker on touch screens */
 #map circle.hit{fill:transparent;stroke:none;pointer-events:none}
 @media (pointer:coarse){#map circle.hit{pointer-events:all}}
+/* 9.18 (Michelle, 9 Dec 2026): at the 100% overview the township and place markers are faded out (opacity 0); their tap areas go
+   with them, so an unseen circle (e.g. Pompton under the PASSAIC name) no longer takes a tap meant for the county name */
+@media (pointer:coarse){#map.zov>*:not(g.ovw):not(g.c30n):not(g.ccm) circle.hit{pointer-events:none}}
 .grid.wide{grid-template-columns:1fr}
 .grid.noside > section:not(#mapsec){display:none}
 .tftop{margin:0 0 10px}.tftop select{flex:0 1 420px}

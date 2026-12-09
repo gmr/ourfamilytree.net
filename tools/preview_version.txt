@@ -1,1 +1,1 @@
-Version 9.17 (9.16 + Continuous List: undated records first in date order, decades close again after a search is cleared; records unchanged)
+Version 9.18 (9.17 + unseen township tap areas off at the 100% overview on touch screens: tapping PASSAIC opens Passaic County; records unchanged)
