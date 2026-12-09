@@ -959,22 +959,24 @@ const Z=(()=>{
     const was=tier;tier=tierFor(k);svg.classList.toggle('zlo',tier===1);svg.classList.toggle('zmid',tier<3);svg.classList.toggle('zfar',tier>=4);
     /* a new tier means a different set of labels is on the map, so lay them out again */
     if(was!==tier&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}
+    if(typeof oftCcmFollow==='function')oftCcmFollow();
     clearTimeout(settleT);settleT=setTimeout(settle,160);clearTimeout(hitT);hitT=setTimeout(hitFit,200)}
   /* once the map stops moving: lay the labels out again if markers have changed size enough to open or close
      room between them, and leave a close-up frame (Essex or Morris) for the whole map once the view reaches past it */
-  var c30T=0;
+  var c30T=0,c30R=0;
   function settle(){if(animId||drag||pinch)return;
     if(view!=='all'&&base){const v=vb||base,{W,H:HH}=VIEWS[view],m=.04*v[2];
       if(v[0]<-m||v[1]<-m||v[0]+v[2]>W+m||v[1]+v[3]>HH+m){view='all';draw();if(typeof renderList==='function')renderList();return}}
     const zs=window.ZS||1;if(Math.abs(Math.log(zs/zsLast))>.1&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}
     /* zoomed out past the opening view: the overview's names are laid out again for the new scale */
     const ow=Math.max(base[2],(vb||base)[2]);if(Math.abs(Math.log(ow/ovLast))>.05&&typeof OVW!=='undefined'&&OVW){ovLast=ow;OVW.render()}
-    /* 1830 county names: laid out again for the labels now on the map (after the labels' own layout) */
-    clearTimeout(c30T);c30T=setTimeout(()=>{if(typeof window.C30N==='function')window.C30N()},700)}
+    /* 1830 county names: laid out again for the labels now on the map (after the labels' own layout).
+       9.20 (Michelle, 9 Dec 2026): two frames after the labels' layout instead of 0.7 s later, so names and count markers settle as the zoom ends */
+    clearTimeout(c30T);cancelAnimationFrame(c30R);c30R=requestAnimationFrame(()=>{c30R=requestAnimationFrame(()=>{c30R=0;if(typeof window.C30N==='function')window.C30N()})})}
   function show(){stopAnim();render(vb||base)}
   function tick(ts){if(!aStart)aStart=ts;const t=Math.min(1,(ts-aStart)/aDur),e=1-Math.pow(1-t,3);
     render([0,1,2,3].map(i=>aFrom[i]+(aTo[i]-aFrom[i])*e));
-    if(t<1)animId=requestAnimationFrame(tick);else{animId=null;render(aTo)}}
+    if(t<1)animId=requestAnimationFrame(tick);else{animId=null;render(aTo);/* 9.20: a finished zoom settles at once */clearTimeout(settleT);settle()}}
   function animateTo(target,dur){stopAnim();aFrom=rd();aTo=target;aStart=0;aDur=dur||220;animId=requestAnimationFrame(tick)}
   const clampW=w=>Math.max(base[2]/ZMAX,Math.min(maxW(),w));
   /* the one place a view is limited: width first, then position for that width, inside the whole map; null = the start view */
@@ -2512,6 +2514,19 @@ function oftCountyPop(c){if(typeof tipHide==='function')tipHide();const o=oftCou
    else the historical map's label): right, left, below or above, wherever it covers no name, marker or map control.
    Drawn like the names (one size on screen) and clicked through the county-click resolver below. */
 function oftCountyCount(c){return chronoRows(oftCountyRecs(c)).length}
+/* 9.20 (Michelle, 9 Dec 2026): count markers no longer jump after a zoom. Each marker keeps its place beside its county's name while the map
+   moves (oftCcmFollow, run with every redraw of the view), and the later re-placement keeps the same side unless that side is now taken. */
+var CCM_SIDE={};
+function oftCcmOwner(key,pr){const q=CSS&&CSS.escape?CSS.escape(key):key.replace(/"/g,'\\"');let t=null;
+  if(pr===0)t=svg.querySelector(':scope > g.ovw g.ov-cty[data-c="'+q+'"] rect.ov-pill')||svg.querySelector(':scope > g.ovw g.ov-cty[data-c="'+q+'"] text.ov-cn')||svg.querySelector(':scope > g.r2 g.r2-cty[data-k="'+q+'"] text.r2-cn');
+  else if(pr===1){const g=svg.querySelector('g.c30lab[data-cgo="'+q+'"]');t=g&&g.querySelector('text')}
+  else if(pr===2)t=svg.querySelector('text.cntylabel[data-cgo="'+q+'"]');return t}
+function oftCcmFollow(){const g=svg.querySelector(':scope > g.ccm');if(!g)return;const ctm=svg.getScreenCTM();if(!ctm)return;const inv=ctm.inverse();
+  g.querySelectorAll('g.ccmk').forEach(k=>{const o=k._ccm;if(!o)return;let t=o.t&&o.t.isConnected?o.t:(o.t=oftCcmOwner(o.key,o.pr));if(!t)return;
+    /* its name is no longer on the map (the overview's names when zooming in): the marker waits, unseen, for the new layout */
+    const r=t.getBoundingClientRect(),gone=!r.width||(!!t.closest('g.ovw')&&!svg.classList.contains('zov'));k.style.visibility=gone?'hidden':'';if(gone)return;
+    const q=svg.createSVGPoint();q.x=r.left+o.x[0]*r.width+o.x[1];q.y=r.top+o.y[0]*r.height+o.y[1];const m=q.matrixTransform(inv);
+    k.style.transform=`translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px) scale(var(--ok,1))`})}
 function oftCountyMarks(occ,sr,zv){const old=svg.querySelector(':scope > g.ccm');if(old)old.remove();
   /* only the part of the map that is on show (the map's box can clip it, as in the expanded view on a phone) */
   {const pb=svg.parentNode&&svg.parentNode.getBoundingClientRect?svg.parentNode.getBoundingClientRect():null;
@@ -2547,12 +2562,16 @@ function oftCountyMarks(occ,sr,zv){const old=svg.querySelector(':scope > g.ccm')
     /* on the name's own line first (right, then left, a little further out each time), then under or over it */
     if(!r.pt){[0,8,16].forEach(d=>C.push([r.right+sp+d,cy],[r.left-sp-d,cy]));
       [[cx,r.bottom+sp-2],[cx,r.top-sp+2],[r.right+sp-6,r.bottom+R-2],[r.left-sp+6,r.bottom+R-2],[r.right+sp-6,r.top-R+2],[r.left-sp+6,r.top-R+2],[cx,r.bottom+sp+8],[cx,r.top-sp-8]].forEach(q=>C.push(q))}
-    let at=null;for(const[x,y]of C){const b={left:x-H,right:x+H,top:y-H,bottom:y+H};
-      if(b.left<sr.left+2||b.right>sr.right-2||b.top<sr.top+2||b.bottom>sr.bottom-2)continue;if(!clash(b,own)){at=[x,y,b];break}}
+    /* 9.20 (Michelle, 9 Dec 2026): the place chosen last time is tried first, so a marker stays beside its name after a zoom instead of hopping to another side */
+    const ord=C.map((q,i)=>i),ls=CCM_SIDE[key];if(ls!=null&&ls<C.length){ord.splice(ls,1);ord.unshift(ls)}
+    let at=null;for(const i of ord){const[x,y]=C[i];const b={left:x-H,right:x+H,top:y-H,bottom:y+H};
+      if(b.left<sr.left+2||b.right>sr.right-2||b.top<sr.top+2||b.bottom>sr.bottom-2)continue;if(!clash(b,own)){at=[x,y,b,i];break}}
     if(!at)return;occ.push(at[2]);busy.push({r:at[2]});
     const q=svg.createSVGPoint();q.x=at[0];q.y=at[1];const m=q.matrixTransform(inv),nm=oftCtyName(key);
     const k=el('g',{class:'ccmk',tabindex:0,role:'button','data-cgo':key,'aria-label':`${nm}: ${n} county-only ${n===1?'record':'records'}. Open the list.`},g);
-    k.style.transform=`translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px) scale(var(--ok,1))`;
+    k.style.transform=`translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px) scale(var(--ok,1))`;CCM_SIDE[key]=at[3];
+    /* 9.20: where it stands relative to its name (a side of the name plus a gap in screen pixels), so it can follow the name while the map zooms */
+    if(!r.pt){const rel=(a,lo,hi)=>a>hi?[1,a-hi]:(a<lo?[0,a-lo]:[.5,a-(lo+hi)/2]);k._ccm={key,t:own,pr:best[key].pr,x:rel(at[0],r.left,r.right),y:rel(at[1],r.top,r.bottom)}}
     el('circle',{class:'hit',cx:0,cy:0,r:17},k);el('circle',{class:'c',cx:0,cy:0,r:R},k);
     const t=el('text',{class:'n',x:0,y:3.7,'text-anchor':'middle'},k);t.textContent=n;
     const ti=el('title',{},k);ti.textContent=`County-only records: ${n} in ${nm} (no township named). Click for the list.`;
@@ -2700,6 +2719,8 @@ const OVW=(function(){
   const NOWNM='text.ov-cn,g.r2 text.r2-cn,g.r2 g.r2-other text';
   function c30Names(ovg){oftTagCountyLabels();const old=svg.querySelector(':scope > g.c30n');if(old)old.remove();
     svg.querySelectorAll('text.nmdup').forEach(t=>t.classList.remove('nmdup'));
+    svg.querySelectorAll('text.nmcut').forEach(t=>t.classList.remove('nmcut'));
+    svg.querySelectorAll('text.nmnudge').forEach(t=>{t.classList.remove('nmnudge');t.setAttribute('x',t.dataset.nx0);t.setAttribute('y',t.dataset.ny0)});
     svg.querySelectorAll('text.ohide').forEach(t=>{t.classList.remove('ohide');if(t.dataset.oy!==undefined)t.setAttribute('y',t.dataset.oy)});
     const on30=showC30&&typeof C1830!=='undefined'&&C1830.m;
     const g=el('g',{class:'c30n','pointer-events':'none'});
@@ -2726,6 +2747,29 @@ const OVW=(function(){
     /* the Ramapo layer's own names (on from the start) are fitted first, so the 1830 names go round them when they fit */
     const LOW='text.ov-rivl,text.rivlabel,text.terlabel',low=[];
     if(zv)mapWords(svg);
+    /* 9.20 (Michelle, 9 Dec 2026, item A): on a phone-sized map, a present-day (grey) county name that is cut by the edge of the map or
+       runs into another county name is left out until there is room (zooming in); the 1830 names keep their place first.
+       Lettering is not changed; wider maps (tablet, desktop) are not affected. */
+    const narrow=(svg.clientWidth||1000)<600;
+    const vr=(()=>{const pb=svg.parentNode&&svg.parentNode.getBoundingClientRect?svg.parentNode.getBoundingClientRect():sr;return {left:Math.max(sr.left,pb.left),top:Math.max(sr.top,pb.top),right:Math.min(sr.right,pb.right),bottom:Math.min(sr.bottom,pb.bottom)}})();
+    const nowShown=t=>{if(t.classList.contains('nmdup')||t.classList.contains('nmcut'))return null;for(let n=t;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)return null}
+      const r=t.getBoundingClientRect();return r.width&&r.height&&r.right>vr.left&&r.left<vr.right&&r.bottom>vr.top&&r.top<vr.bottom?r:null};
+    const edgeCut=r=>r.left<vr.left+1||r.right>vr.right-1||r.top<vr.top+1||r.bottom>vr.bottom-1;
+    const ovl=(a,b)=>a.left<b.right+3&&a.right>b.left-3&&a.top<b.bottom+3&&a.bottom>b.top-3;
+    const u0=svg.viewBox.baseVal.width/(svg.clientWidth||1);
+    /* a name that runs into another is first moved a little (up, down, then sideways) before it is left out */
+    const nudge=(o,kept)=>{const t=o.t;if([...t.children].some(c=>c.hasAttribute('x')||c.hasAttribute('y')||c.hasAttribute('dy')))return false;
+      if(t.dataset.nx0===undefined){t.dataset.nx0=t.getAttribute('x');t.dataset.ny0=t.getAttribute('y')}const x0=+t.dataset.nx0,y0=+t.dataset.ny0;const cm=t.getScreenCTM(),uu=cm?1/(Math.hypot(cm.a,cm.b)||1):u0;
+      for(const[dx,dy]of[[0,-12],[0,12],[0,-22],[0,22],[-18,0],[18,0]]){t.setAttribute('x',x0+dx*uu);t.setAttribute('y',y0+dy*uu);const r=t.getBoundingClientRect();
+        if(!edgeCut(r)&&!kept.some(k=>ovl(r,k))){t.classList.add('nmnudge');o.r=r;return true}}
+      t.setAttribute('x',x0);t.setAttribute('y',y0);return false};
+    const nowPass=(first,back)=>{if(!narrow)return;const kept=first.slice();
+      const L=[...svg.querySelectorAll(NOWNM)].map(t=>({t,r:nowShown(t)})).filter(o=>o.r);
+      /* the brown "formed" names (Passaic, Union) and names that are a county's only name first, then names of counties with records on the map, then the rest */
+      const pri=o=>{if(o.t.classList.contains('ov-later'))return -1;if(back&&back.has(o.t))return 0;const g=o.t.closest('[data-c]')||o.t.closest('[data-k]'),k=g&&(g.dataset.c||g.dataset.k);return k&&typeof oftCountyCount==='function'&&oftCountyCount(k)>0?1:2};
+      L.map((o,i)=>[pri(o),i,o]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(([,,o])=>{/* Passaic and Union (formed 1837, 1857) always keep their approved labels */if(o.t.classList.contains('ov-later')){kept.push(o.r);return}
+        if((edgeCut(o.r)||kept.some(k=>ovl(o.r,k)))&&!nudge(o,kept))o.t.classList.add('nmcut');else kept.push(o.r)})};
+    nowPass([]);
     [...svg.children].forEach(c=>{if(c===g||!vis(c))return;
       const SEL='text,rect.ov-pill,rect.ov-n,[data-rid],circle';[...(c.matches(SEL)?[c]:[]),...c.querySelectorAll(SEL)].forEach(t=>{const r=t.getBoundingClientRect();
         if(r.width>0&&r.height>0&&r.right>sr.left&&r.left<sr.right&&r.bottom>sr.top&&r.top<sr.bottom){if((zv&&t.matches(LOW))||t.matches(R2LOW)){low.push(t);return}occ.push(r);
@@ -2749,7 +2793,9 @@ const OVW=(function(){
       if(!placed)q.remove();else{placedK.add(K);const ck=oftCtyAt(n,a,b);if(ck){q.dataset.cgo=ck;if(src==='r2')q.dataset.r2='1'}
         const ti=el('title',{},q);ti.textContent=(src==='r2'?n+' County about 1830 (sources: see About, Historical geography)':n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)')+(ck?'. Click for its county-only records.':'')}});
     /* a held-back present-day name comes back when its 1830 name could not be placed */
-    held.forEach(([t,k])=>{if(!placedK.has(k)){t.classList.remove('nmdup');const r=t.getBoundingClientRect();if(r.width)occ.push(r)}});
+    const back=new Set();held.forEach(([t,k])=>{if(!placedK.has(k)){t.classList.remove('nmdup');back.add(t);const r=t.getBoundingClientRect();if(r.width)occ.push(r)}});
+    /* 9.20 item A: a present-day name brought back, or one now touching a placed 1830 name, gives way on a phone */
+    nowPass([...g.querySelectorAll('g.c30lab text')].map(t=>t.getBoundingClientRect()).filter(r=>r.width),back);
     /* county-only record counts beside the county names (8 Dec 2026), before the river and town names, which give way */
     oftCountyMarks(occ,sr,zv);
     /* the river, lake and town names of the second region, and (zoomed out) the first region's river and terrain names */
@@ -3707,6 +3753,24 @@ function hitFit(){try{
     let e=Infinity;O.forEach(r=>{const q=Math.hypot(Math.max(r.left-a.x,0,a.x-r.right),Math.max(r.top-a.y,0,a.y-r.bottom));if(q<e)e=q});
     const px=Math.max(a.r0*a.ppu,Math.min(20,d/2,e));a.h.setAttribute('r',(px/a.ppu).toFixed(2))});
 }catch(e){}}
+/* 9.20 (Michelle, 9 Dec 2026, item B): markers drawn on top of one another (the lettered markers G and J at Hanover, D and Q near
+   Rockaway) can each be chosen. A click or tap where two or more markers overlap opens a short list of the markers there, and each
+   entry opens that marker's own window. Where only one marker is under the pointer it opens at once, as before. Marker positions and
+   sizes are unchanged. Keyboard users already reach every marker with the Tab key. */
+(function(){const svg=document.getElementById('map');if(!svg)return;let pass=false;
+  const shown=t=>{for(let n=t;n&&n!==svg&&n.nodeType===1;n=n.parentNode){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)return false}return true};
+  const shapeOf=g=>g.querySelector('circle.c')||g.querySelector('circle:not(.hit):not(.pring):not(.early)')||g.querySelector('rect:not(.early)');
+  function under(x,y,pad){const out=[];svg.querySelectorAll('g.mk[role=button]').forEach(g=>{if(g.closest('.ovw'))return;const c=shapeOf(g);if(!c||!shown(c))return;const b=c.getBoundingClientRect();if(!b.width)return;
+      const cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;
+      const inside=c.tagName==='circle'?Math.hypot(x-cx,y-cy)<=b.width/2+pad:(x>=b.left-pad&&x<=b.right+pad&&y>=b.top-pad&&y<=b.bottom+pad);
+      if(inside)out.push({g,d:Math.hypot(x-cx,y-cy)})});return out.sort((a,b)=>a.d-b.d).map(o=>o.g)}
+  svg.addEventListener('click',e=>{if(pass||e.detail>1)return;const touch=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
+    const gs=under(e.clientX,e.clientY,touch?3:0);if(gs.length<2)return;
+    e.stopImmediatePropagation();e.preventDefault();if(typeof tipHide==='function')tipHide();
+    const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    popShow(gs.length+' markers at this spot','<p>These markers overlap on the map. Choose one to open it.</p><div class="mkpick">'+gs.map((g,i)=>'<button type="button" class="chip mkchoice" data-i="'+i+'">'+esc(g.getAttribute('aria-label')||'Marker')+'</button>').join('')+'</div>',null);
+    document.querySelectorAll('#popb .mkchoice').forEach(b=>b.addEventListener('click',()=>{const g=gs[+b.dataset.i];popHide();pass=true;
+      try{g.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))}finally{pass=false}}))},true)})();
 /* 9.19 (Michelle, 9 Dec 2026, map selection review): the larger invisible tap ring round a marker (touch screens) never wins over
    something you can see. A tap on another marker's visible circle or letter, or on a township or county name, opens that one, even where this ring overlaps it
    (the lettered markers G and J at Hanover); a ring whose marker lies outside the visible map (cut off at the edge) does nothing,
