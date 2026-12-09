@@ -2714,17 +2714,23 @@ const OVW=(function(){
     const ovl=(a,b)=>a.left<b.right+3&&a.right>b.left-3&&a.top<b.bottom+3&&a.bottom>b.top-3;
     const u0=svg.viewBox.baseVal.width/(svg.clientWidth||1);
     /* a name that runs into another is first moved a little (up, down, then sideways) before it is left out */
+    /* a moved name stays inside its own county */
+    const inOwn=(t,r)=>{const g=t.closest('[data-c]')||t.closest('[data-k]');if(!g)return true;const k=g.dataset.c||g.dataset.k,q=CSS&&CSS.escape?CSS.escape(k):k;
+      const p=svg.querySelector(':scope > g.ovw path.ov-c[data-c="'+q+'"]')||svg.querySelector(':scope > g.r2 path.r2-c[data-k="'+q+'"]');if(!p||!p.isPointInFill)return true;
+      const m=p.getScreenCTM();if(!m)return true;const pt=svg.createSVGPoint();pt.x=(r.left+r.right)/2;pt.y=(r.top+r.bottom)/2;try{return p.isPointInFill(pt.matrixTransform(m.inverse()))}catch(e){return true}};
     const nudge=(o,kept)=>{const t=o.t;if([...t.children].some(c=>c.hasAttribute('x')||c.hasAttribute('y')||c.hasAttribute('dy')))return false;
       if(t.dataset.nx0===undefined){t.dataset.nx0=t.getAttribute('x');t.dataset.ny0=t.getAttribute('y')}const x0=+t.dataset.nx0,y0=+t.dataset.ny0;const cm=t.getScreenCTM(),uu=cm?1/(Math.hypot(cm.a,cm.b)||1):u0;
-      for(const[dx,dy]of[[0,-12],[0,12],[0,-22],[0,22],[-18,0],[18,0]]){t.setAttribute('x',x0+dx*uu);t.setAttribute('y',y0+dy*uu);const r=t.getBoundingClientRect();
-        if(!edgeCut(r)&&!kept.some(k=>ovl(r,k))){t.classList.add('nmnudge');o.r=r;return true}}
+      for(const[dx,dy]of[[0,-12],[0,12],[0,-22],[0,22],[-18,0],[18,0],[-30,0],[30,0],[-18,-12],[18,-12],[-18,12],[18,12],[0,-32],[0,32]]){t.setAttribute('x',x0+dx*uu);t.setAttribute('y',y0+dy*uu);const r=t.getBoundingClientRect();
+        if(!edgeCut(r)&&!kept.some(k=>ovl(r,k))&&inOwn(t,r)){t.classList.add('nmnudge');o.r=r;return true}}
       t.setAttribute('x',x0);t.setAttribute('y',y0);return false};
     const nowPass=(first,back)=>{if(!narrow)return;const kept=first.slice();
       const L=[...svg.querySelectorAll(NOWNM)].map(t=>({t,r:nowShown(t)})).filter(o=>o.r);
       /* the brown "formed" names (Passaic, Union) and names that are a county's only name first, then names of counties with records on the map, then the rest */
       const pri=o=>{if(o.t.classList.contains('ov-later'))return -1;if(back&&back.has(o.t))return 0;const g=o.t.closest('[data-c]')||o.t.closest('[data-k]'),k=g&&(g.dataset.c||g.dataset.k);return k&&typeof oftCountyCount==='function'&&oftCountyCount(k)>0?1:2};
       L.map((o,i)=>[pri(o),i,o]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(([,,o])=>{/* Passaic and Union (formed 1837, 1857) always keep their approved labels */if(o.t.classList.contains('ov-later')){kept.push(o.r);return}
-        if((edgeCut(o.r)||kept.some(k=>ovl(o.r,k)))&&!nudge(o,kept))o.t.classList.add('nmcut');else kept.push(o.r)})};
+        /* a name that only comes close to another (no real overlap) stays where it is when no move gives it more room */
+        const touch0=k=>o.r.left<k.right&&o.r.right>k.left&&o.r.top<k.bottom&&o.r.bottom>k.top;
+        if(edgeCut(o.r)||kept.some(k=>ovl(o.r,k))){if(!nudge(o,kept)&&(edgeCut(o.r)||kept.some(touch0))){o.t.classList.add('nmcut');return}}kept.push(o.r)})};
     nowPass([]);
     [...svg.children].forEach(c=>{if(c===g||!vis(c))return;
       const SEL='text,rect.ov-pill,rect.ov-n,[data-rid],circle';[...(c.matches(SEL)?[c]:[]),...c.querySelectorAll(SEL)].forEach(t=>{const r=t.getBoundingClientRect();
