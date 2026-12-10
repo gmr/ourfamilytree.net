@@ -159,8 +159,8 @@ const RPOS={westfield:{get ll(){return [TGP.westfield[1],TGP.westfield[2]]},dx:1
    layer is on; they are not counted in the township's numbered circle, so a man taxed every year does not inflate the
    circle and no record is marked twice. A township with no square keeps its tax records in its circle. */
 let taxLyr=false,earlyLyr=false;
-/* Early Kent Records layer: records dated up to and including this year (Michelle, 7 Dec 2026: through 1830) */
-const EARLY_MAX=1830;
+/* Early Kent Records layer: records dated up to and including this year (Michelle, 7 Dec 2026: through 1830; 10 Dec 2026: through 1831, to include Simeon Kent's 13 Jun 1831 "Kent place" quitclaim) */
+const EARLY_MAX=1831;
 const tlrRat=k=>TLR.filter(r=>r[0]==='rat'&&r[12]===k&&((showUnd&&r[6]===0)||(r[6]>=y0&&r[6]<=y1))).map(r=>[(r[7]+' '+r[8]).trim(),r[6],tipEsc(r[2])+(r[9]?'. '+tipEsc(r[9]):''),'',0,k]);
 const taxRows=k=>ratRows().filter(r=>r[5]===k).concat(ratTwOn(k)?tlrRat(k):[]);
 /* the record ids behind a tax square (9.2: "Open the full list" shows exactly these on the Records page) */
@@ -858,7 +858,7 @@ document.getElementById('ter').onchange=e=>{showTer=e.target.checked;draw()};
 document.getElementById('pnames').onchange=e=>{document.getElementById('map').classList.toggle('pnames',e.target.checked);if(typeof declutterSoon==='function')declutterSoon()};
 /* on by default (4 Dec 2026); follows the box's state at load, so a browser that restores the visitor's last choice keeps it */
 document.getElementById('map').classList.toggle('pnames',document.getElementById('pnames').checked);
-/* Tax Ratables and Early Kent Records (Through 1830) layers, both off by default (consolidated corrections, Dec 2026) */
+/* Tax Ratables and Early Kent Records (Through 1831) layers, both off by default (consolidated corrections, Dec 2026) */
 {const t=document.getElementById('taxl'),e=document.getElementById('earlyl');
  if(t){taxLyr=t.checked;t.onchange=()=>{taxLyr=t.checked;draw()}}
  if(e){earlyLyr=e.checked;e.onchange=()=>{earlyLyr=e.checked;draw()}}}
@@ -1541,12 +1541,12 @@ function tfGo(k,zoom){tfCur=k||'';
     TFK.forEach(k=>{const q=tmPos(k);if(!q||!tmCty(k))return;let[x,y]=P(q[0],q[1]);y+=q[2];if(k==='hanover'){x-=34;y-=26}if(x<14||x>W-14||y<14||y>H-14)return;
       const o=tfData(k),on=TFT.filter(z=>z[2]()&&o[z[0]].length&&!(z[0]==='rat'&&taxSq(k))),tot=on.reduce((n,z)=>n+o[z[0]].length,0);if(!tot)return;
       const early=on.reduce((n,z)=>n+o[z[0]].filter(x=>x[0]&&x[0]<=EARLY_MAX).length,0);
-      const g=el('g',{class:'mk tm'+(k===tfCur?' on':''),'data-mk':'t:'+k,tabindex:0,role:'button','aria-label':`${TF[k].n}: ${tot} ${tot===1?'record':'records'}${earlyLyr&&early?`, ${early} through 1830`:''}. Open the list.`});
+      const g=el('g',{class:'mk tm'+(k===tfCur?' on':''),'data-mk':'t:'+k,tabindex:0,role:'button','aria-label':`${TF[k].n}: ${tot} ${tot===1?'record':'records'}${earlyLyr&&early?`, ${early} through ${EARLY_MAX}`:''}. Open the list.`});
       if(earlyLyr&&early)el('circle',{class:'early',cx:x,cy:y,r:(tot>99?14:12)+4.5},g);
       el('circle',{class:'c',cx:x,cy:y,r:tot>99?14:12},g);const n=el('text',{class:'n',x,y:y+3.7,'text-anchor':'middle'},g);n.textContent=tot;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
       
       g.addEventListener('click',()=>tmPop(k));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tmPop(k)}});
-      tipHook(g,()=>`<div class="th"><span>${tipEsc(TF[k].n)}</span></div><div class="tb">${tot} ${tot===1?'record':'records'} · township only${earlyLyr&&early?` · ${early} through 1830`:''}</div><ul style="list-style:none;padding-left:0">${on.map(z=>`<li><i class="cdot" style="background:var(--c-${z[3]})"></i>${z[1]}: ${o[z[0]].length}</li>`).join('')}</ul><div class="tm">Click for a window listing them all.</div>`);
+      tipHook(g,()=>`<div class="th"><span>${tipEsc(TF[k].n)}</span></div><div class="tb">${tot} ${tot===1?'record':'records'} · township only${earlyLyr&&early?` · ${early} through ${EARLY_MAX}`:''}</div><ul style="list-style:none;padding-left:0">${on.map(z=>`<li><i class="cdot" style="background:var(--c-${z[3]})"></i>${z[1]}: ${o[z[0]].length}</li>`).join('')}</ul><div class="tm">Click for a window listing them all.</div>`);
       if(showLbl&&!q[2]&&!TF[k].ny){const left=x>W-150;const tl=lnk(txt(x+(left?-18:18),y+4,tmShort(k),'placelabel',left?'end':'start'),()=>tmPop(k),'Open the records for this township');
         /* remember the circle this name belongs to, so the declutter pass can draw a leader
            line back to it if the name has to move to stay clear of a marker */
@@ -1555,11 +1555,11 @@ function tfGo(k,zoom){tfCur=k||'';
     HT_LAB().forEach(k=>{const q=htPos(k);if(!q||!cActive(HIST_TW[k].c))return;let[x,y]=P(q[0],q[1]);y+=q[2];if(x<14||x>W-14||y<14||y>H-14)return;
       const o=htData(k),on=TFT.filter(z=>z[2]()&&o[z[0]].length),tot=on.reduce((n,z)=>n+o[z[0]].length,0);if(!tot)return;
       const early=on.reduce((n,z)=>n+o[z[0]].filter(x=>x[0]&&x[0]<=EARLY_MAX).length,0),nm=HIST_TW[k].n;
-      const g=el('g',{class:'mk tm','data-mk':'h:'+k,tabindex:0,role:'button','aria-label':`${nm}: ${tot} ${tot===1?'record':'records'}${earlyLyr&&early?`, ${early} through 1830`:''}. Open the list.`});
+      const g=el('g',{class:'mk tm','data-mk':'h:'+k,tabindex:0,role:'button','aria-label':`${nm}: ${tot} ${tot===1?'record':'records'}${earlyLyr&&early?`, ${early} through ${EARLY_MAX}`:''}. Open the list.`});
       if(earlyLyr&&early)el('circle',{class:'early',cx:x,cy:y,r:(tot>99?14:12)+4.5},g);
       el('circle',{class:'c',cx:x,cy:y,r:tot>99?14:12},g);const n=el('text',{class:'n',x,y:y+3.7,'text-anchor':'middle'},g);n.textContent=tot;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
       g.addEventListener('click',()=>htPop(k));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();htPop(k)}});
-      tipHook(g,()=>`<div class="th"><span>${tipEsc(nm)}</span></div><div class="tb">${tot} ${tot===1?'record':'records'} · township only${earlyLyr&&early?` · ${early} through 1830`:''}</div><ul style="list-style:none;padding-left:0">${on.map(z=>`<li><i class="cdot" style="background:var(--c-${z[3]})"></i>${z[1]}: ${o[z[0]].length}</li>`).join('')}</ul><div class="tm">Click for a window listing them all.</div>`)})}
+      tipHook(g,()=>`<div class="th"><span>${tipEsc(nm)}</span></div><div class="tb">${tot} ${tot===1?'record':'records'} · township only${earlyLyr&&early?` · ${early} through ${EARLY_MAX}`:''}</div><ul style="list-style:none;padding-left:0">${on.map(z=>`<li><i class="cdot" style="background:var(--c-${z[3]})"></i>${z[1]}: ${o[z[0]].length}</li>`).join('')}</ul><div class="tm">Click for a window listing them all.</div>`)})}
   document.getElementById('popb').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;e.preventDefault();popHide();showTab(b.dataset.tab==='deeds'?'deeds':b.dataset.tab);document.getElementById('records').scrollIntoView({behavior:'smooth',block:'start'})});
   /* one square marker per county for records that name only the county, or no place */
   const CM={Essex:{n:'Essex County',ll:[40.806,-74.290]},Morris:{n:'Morris County',ll:[40.930,-74.345]},Bergen:{n:'Bergen County',ll:[40.955,-74.112]},Sussex:{n:'Sussex County',ll:[41.105,-74.630]},Passaic:{n:'Passaic County',ll:[40.945,-74.215]},Union:{n:'Union County',ll:[40.672,-74.385]},Rockland:{n:'Rockland County, N.Y.',ll:[41.150,-74.020]},Orange:{n:'Orange County, N.Y.',ll:[41.400,-74.310]},Putnam:{n:'Putnam County, N.Y.',ll:[41.430,-73.750]},Westchester:{n:'Westchester County, N.Y.',ll:[41.120,-73.780]},Bronx:{n:'Bronx County, N.Y.',ll:[40.850,-73.860]},'New York':{n:'New York County, N.Y.',ll:[40.780,-73.965]},Kings:{n:'Kings County, N.Y.',ll:[40.650,-73.950]},Queens:{n:'Queens County, N.Y.',ll:[40.710,-73.820]},Richmond:{n:'Richmond County, N.Y.',ll:[40.580,-74.150]},Nassau:{n:'Nassau County, N.Y.',ll:[40.730,-73.590]},Suffolk:{n:'Suffolk County, N.Y.',ll:[40.850,-73.450]}};

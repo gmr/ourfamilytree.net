@@ -586,7 +586,7 @@ h2,#filters h2.fh,details.ref>summary,#tfout h3,#pop h3,.ht th.twh{font-family:v
 /* thin outline behind every map label; second lines (dates, later changes) smaller (decisions 4 and 5 = A, 2 Dec 2026) */
 #map tspan.lsub{font-size:.78em;font-weight:500;letter-spacing:.04em}
 #map tspan.ltw{font-size:.82em;font-weight:500}
-/* Early Kent Records (Through 1830) layer: a halo round a marker with a record dated 1830 or earlier (Dec 2026) */
+/* Early Kent Records (Through 1831) layer: a halo round a marker with a record dated 1831 or earlier (Dec 2026) */
 #map g.taxsq{cursor:pointer}#map g.taxsq:hover rect:not(.early),#map g.taxsq:focus-visible rect:not(.early){stroke:var(--accent);stroke-width:3}#map g.taxsq:focus{outline:none}
 #map .mk .early{fill:var(--accent);fill-opacity:.24;stroke:var(--accent);stroke-width:1.6;pointer-events:none}
 .erk{display:inline-block;width:16px;height:16px;border-radius:50%;border:1.6px solid var(--accent);background:color-mix(in srgb,var(--accent) 24%,transparent);box-sizing:border-box;vertical-align:-2px;margin-right:6px;flex:none}
@@ -1838,7 +1838,7 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
     <label class="ck"><input type="checkbox" id="ram" checked>Ramapo Mountains, Valley and River</label>
     <label class="ck"><input type="checkbox" id="pnames" checked>Property (A&ndash;Z)</label>
     <label class="ck"><input type="checkbox" id="taxl">Tax Ratables</label>
-    <label class="ck"><input type="checkbox" id="earlyl">Early Kent Records (Through 1830)</label>
+    <label class="ck"><input type="checkbox" id="earlyl">Early Kent Records (Through 1831)</label>
   </div>
   </div></details>
     <details class="legd" id="legd"><summary>Map Legend &amp; Marker Key</summary>
@@ -1847,7 +1847,7 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
       <details class="lgg"><summary>Map Markers</summary>
       <span><i class="tmk">12</i><b>Numbered circle</b> &mdash; a township; the number is how many records name it, not counting its tax ratables and lists (see Square). Placed roughly in the middle of the township, not at a property.</span>
       <span><i class="sqk"></i><b>Square</b> &mdash; tax ratables and tax lists for an old township, shown when <b>Tax Ratables</b> is ticked in Map Layers; click it for the list. They are not counted in the township&rsquo;s numbered circle, so a name taxed every year does not swell the circle and no record is marked twice. All of them are listed on the Records page.</span>
-      <span><i class="erk" aria-hidden="true"></i><b>Halo</b> &mdash; with <b>Early Kent Records (Through 1830)</b> ticked, a soft burgundy halo marks every marker that has at least one record dated 1830 or earlier. It adds no markers and changes no counts.</span>
+      <span><i class="erk" aria-hidden="true"></i><b>Halo</b> &mdash; with <b>Early Kent Records (Through 1831)</b> ticked, a soft burgundy halo marks every marker that has at least one record dated 1831 or earlier. It adds no markers and changes no counts.</span>
       <span><b>Lettered marker</b> &mdash; one particular place named in the records, shown as soon as the detailed historical map appears when you zoom in. Tick <b>Property (A&ndash;Z)</b> in Map Layers to see the names and dates beside them, one press of + further in. A name is the person (or church) the records connect with the place &mdash; owner, occupant, tenant or heir, as each record states. It does not by itself mean that person owned the land; open the marker for the records. Its edge says how closely the place is located:</span>
       <span class="lgsub"><i class="dot pin-named"></i><b>Solid</b> &mdash; the record names this place</span>
       <span class="lgsub"><i class="dot pin-approx"></i><b>Dashed inner ring</b> &mdash; approximate, placed from a description</span>

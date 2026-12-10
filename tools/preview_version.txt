@@ -1,1 +1,1 @@
-Version 9.21 (9.20 + Early Kent Records fix: marker colours no longer change and labels no longer move when the layer is ticked; records unchanged)
+Version 9.22 (9.21 + Early Kent Records now Through 1831, so Simeon Kent's 1831 "Kent place" quitclaim is included; records unchanged)
