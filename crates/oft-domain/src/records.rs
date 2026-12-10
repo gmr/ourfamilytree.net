@@ -697,13 +697,14 @@ impl Ctx {
                     t: self.label("deeds"),
                     c: dash(norm(s(v, 2))),
                     d: dash(norm(&format!(
-                        "{}{}",
+                        "{}{}{}",
                         s(v, 3),
                         if acres.is_empty() {
                             String::new()
                         } else {
                             format!(" ({acres} ac)")
-                        }
+                        },
+                        link(s(v, 5))
                     ))),
                     p: self.pl.get(pk).cloned().unwrap_or_default(),
                     mk,
@@ -966,12 +967,14 @@ const TLR_FIELDS: [Field; 14] = [
     f("county", 13, Kind::County, 0),
     f("lettered_place", 14, Kind::Letter, 0),
 ];
-const D_FIELDS: [Field; 5] = [
+/// `url` (index 5) is optional: seeded deeds have five fields, and a deed keeps five until it gets a link.
+const D_FIELDS: [Field; 6] = [
     f("place_key", 0, Kind::PlaceKey, 0),
     f("year", 1, Kind::Year, 0),
     f("citation", 2, Kind::Text, 1000),
     f("details", 3, Kind::Text, 4000),
     f("acres", 4, Kind::Text, 50),
+    f("url", 5, Kind::Url, 1000),
 ];
 /// `citation` (index 6) is optional: entries without one keep their six fields unchanged, and the
 /// seventh is added only when a citation is set (removed again when it is cleared).
@@ -1016,8 +1019,8 @@ pub fn entry_fields(list: &str, v: &Value) -> Value {
         } else {
             v[fd.idx].clone()
         };
-        // an optional field the entry does not have yet (a tax-list citation) reads as empty
-        let x = if x.is_null() && matches!(fd.kind, Kind::Text | Kind::Letter) {
+        // an optional field the entry does not have yet (a tax-list citation, a deed link) reads as empty
+        let x = if x.is_null() && matches!(fd.kind, Kind::Text | Kind::Letter | Kind::Url) {
             json!("")
         } else {
             x
@@ -1125,7 +1128,7 @@ impl Ctx {
         if fd.idx == usize::MAX {
             *v = out;
         } else if let Some(a) = v.as_array_mut().filter(|a| fd.idx >= a.len()) {
-            // an optional trailing field (RATS citation, TLR lettered place): added only when it has text
+            // an optional trailing field (RATS citation, TLR lettered place, deed link): added only when it has text
             if out != json!("") {
                 a.resize(fd.idx, Value::Null);
                 a.push(out);
@@ -1180,6 +1183,10 @@ impl Ctx {
         if list == "TLR" && out.as_array().map(Vec::len) == Some(15) && out[14] == json!("") {
             out.as_array_mut().unwrap().truncate(14);
         }
+        // a cleared deed link leaves the entry with its original five fields
+        if list == "D" && out.as_array().map(Vec::len) == Some(6) && out[5] == json!("") {
+            out.as_array_mut().unwrap().truncate(5);
+        }
         if list == "TLR" && out[1] == WILLS_SUB && out[0] != "court" {
             return Err(format!(
                 "the sub-category {WILLS_SUB:?} is for the category {WILLS:?}"
@@ -1231,7 +1238,11 @@ impl Ctx {
         let tlr_lettered = list == "TLR"
             && len == Some(15)
             && v[14].as_str().is_some_and(|k| self.places.contains_key(k));
-        if len != Some(n) && !rats_cited && !tlr_lettered {
+        // a deed may carry a sixth field, its document link (http(s) only)
+        let d_linked = list == "D"
+            && len == Some(6)
+            && v[5].as_str().is_some_and(|u| check_url(u).is_ok());
+        if len != Some(n) && !rats_cited && !tlr_lettered && !d_linked {
             return Err(format!("a {list} record must have {n} fields"));
         }
         if list == "TLR" && !self.tflab.contains_key(s(v, 0)) {
@@ -1558,6 +1569,43 @@ mod tests {
             (v[0].as_str(), v[1].as_str()),
             (Some("court"), Some("Court"))
         );
+    }
+
+    #[test]
+    fn a_deed_takes_an_optional_link() {
+        let (mut sets, _) = seed();
+        let entries = split_seed(&mut sets).unwrap();
+        let ctx = Ctx::new(&sets).unwrap();
+        let e = entries.iter().find(|e| e.list == "D").unwrap();
+        let mut v = e.value.clone();
+        assert_eq!(v.as_array().unwrap().len(), 5);
+        assert_eq!(entry_fields("D", &v)["url"], "");
+        let before = ctx.derive("D", None, &v);
+        let u = "https://www.familysearch.org/ark:/61903/3:1:TEST?i=1&cat=2";
+        ctx.apply("D", &mut v, json!({"url": u}).as_object().unwrap())
+            .unwrap();
+        assert_eq!(v.as_array().unwrap().len(), 6);
+        assert_eq!(v[5], u);
+        ctx.check_entry("D", &v).unwrap();
+        assert_eq!(entry_fields("D", &v)["url"], u);
+        let after = ctx.derive("D", None, &v);
+        assert_eq!(after.d, format!("{} image", before.d));
+        assert_eq!((after.c, after.mk), (before.c, before.mk));
+        for bad in ["javascript:alert(1)", "https://x\" onclick=\"y"] {
+            let mut w = v.clone();
+            assert!(
+                ctx.apply("D", &mut w, json!({"url": bad}).as_object().unwrap())
+                    .is_err()
+            );
+            assert_eq!(w, v);
+        }
+        // clearing the link gives back the five-field entry
+        ctx.apply("D", &mut v, json!({"url": ""}).as_object().unwrap())
+            .unwrap();
+        assert_eq!(v, e.value);
+        let mut w = v.clone();
+        w.as_array_mut().unwrap().push(json!("javascript:x"));
+        assert!(ctx.check_entry("D", &w).is_err());
     }
 
     #[test]

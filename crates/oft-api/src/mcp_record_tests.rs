@@ -399,7 +399,8 @@ async fn update_record_keeps_ids_and_research() {
     for (list, change) in [
         (
             "D",
-            json!({"citation": "Essex deed X 1 (corrected)", "acres": "12"}),
+            json!({"citation": "Essex deed X 1 (corrected)", "acres": "12",
+                   "url": "https://www.familysearch.org/ark:/61903/3:1:TEST?i=1"}),
         ),
         (
             "RATS",
@@ -437,6 +438,27 @@ async fn update_record_keeps_ids_and_research() {
             .await,
     );
     assert!(e.contains("place_key"), "{e}");
+    // A deed's link must be http(s), and shows as "image" in the list.
+    let e = err_text(
+        t.mcp
+            .update_record(
+                update(&d.legacy_hash, json!({"url": "javascript:x"})),
+                t.p(),
+            )
+            .await,
+    );
+    assert!(e.contains("url"), "{e}");
+    ok_v(
+        t.mcp
+            .update_record(
+                update(&d.legacy_hash, json!({"url": "https://example.org/deed"})),
+                t.p(),
+            )
+            .await,
+    );
+    let a = t.record(&d.id.to_string()).await;
+    assert_eq!(a.entry.as_ref().unwrap()[5], "https://example.org/deed");
+    assert!(a.details.ends_with(" image"), "{}", a.details);
     // A category change moves a TLR record to another type; the id stays.
     ok_v(
         t.mcp

@@ -493,7 +493,7 @@ function buildTwpList(){
     /* shared township-only deeds and Morris places, listed once per county */
     const plan=shPlan(ids,m=>{const o=[];D.forEach((x,ix)=>{const pm=PMAP[x[0]];if(pm&&pm[0]==='t'&&pm.slice(1).includes(m))o.push({k:'D'+ix,sh:true,tw:PL[x[0]][0],x})});
       R.forEach(r=>{const pm=PMAP['m:'+r.k];if(pm&&pm[0]==='t'&&pm.slice(1).includes(m)&&itemsOf(r).length)o.push({k:'M'+r.k,sh:true,tw:'',pk:r.k,r})});return o});
-    const shTbl=rs=>`<table class="twt"><thead><tr><th>Year</th><th>Deed</th><th>Parties</th><th>Acres</th><th>Place on the map</th></tr></thead><tbody>${rs.map(x=>`<tr><td class="y">${x[1]}</td><td class="b">${x[2]}</td><td>${x[3]}</td><td class="a">${x[4]||'—'}</td><td>${PL[x[0]][0]}<span class="bs">township only</span></td></tr>`).join('')}</tbody></table>`;
+    const shTbl=rs=>`<table class="twt"><thead><tr><th>Year</th><th>Deed</th><th>Parties</th><th>Acres</th><th>Place on the map</th></tr></thead><tbody>${rs.map(x=>`<tr><td class="y">${x[1]}</td><td class="b">${x[2]}${yLink(x[5])}</td><td>${x[3]}</td><td class="a">${x[4]||'—'}</td><td>${PL[x[0]][0]}<span class="bs">township only</span></td></tr>`).join('')}</tbody></table>`;
     plan.blocks.forEach(bk=>{/* this list shows every municipality whatever is ticked, so its shared blocks do too */
       const dx=bk.rows.filter(r=>r.x).map(r=>r.x).sort((p,q)=>p[1]-q[1]),mr=bk.rows.filter(r=>r.r).map(r=>r.r);
       const det=document.createElement('details');det.id=bk.id;det.className='shblk';
@@ -506,7 +506,7 @@ function buildTwpList(){
     ids.forEach(m=>{
       const mu=MUN[m],c=munCount(m),det=document.createElement('details');det.id='tw-'+m;
       const rows=[],trows=[];D.forEach((x,ix)=>{const pm=PMAP[x[0]];if(pm&&pm.slice(1).includes(m)&&!shK.has('D'+ix))(pm[0]==='t'?trows:rows).push(x)});rows.sort((a,b)=>a[1]-b[1]);trows.sort((a,b)=>a[1]-b[1]);
-      const tbl=(rs)=>`<table class="twt"><thead><tr><th>Year</th><th>Deed</th><th>Parties</th><th>Acres</th><th>Place on the map</th></tr></thead><tbody>${rs.map(x=>{const p=PL[x[0]];return `<tr><td class="y">${x[1]}</td><td class="b">${x[2]}</td><td>${x[3]}</td><td class="a">${x[4]||'—'}</td><td>${p[0]}<span class="bs">${PMAP[x[0]][0]==='n'?'named place':'township only'}</span>${PMAP[x[0]][0]==='n'?alsoIn(x[0]):''}</td></tr>`}).join('')}</tbody></table>`;
+      const tbl=(rs)=>`<table class="twt"><thead><tr><th>Year</th><th>Deed</th><th>Parties</th><th>Acres</th><th>Place on the map</th></tr></thead><tbody>${rs.map(x=>{const p=PL[x[0]];return `<tr><td class="y">${x[1]}</td><td class="b">${x[2]}${yLink(x[5])}</td><td>${x[3]}</td><td class="a">${x[4]||'—'}</td><td>${p[0]}<span class="bs">${PMAP[x[0]][0]==='n'?'named place':'township only'}</span>${PMAP[x[0]][0]==='n'?alsoIn(x[0]):''}</td></tr>`}).join('')}</tbody></table>`;
       const mor=R.filter(r=>(PMAP['m:'+r.k]||[]).slice(1).includes(m)&&itemsOf(r).length&&!shK.has('M'+r.k));const shb=plan.of.get(m)||[];
       const alsoIn=k=>{const o=munsOf(k).filter(z=>z!==m).map(shortN);return o.length?'<span class="also">also '+o.join(', ')+'</span>':''};
       const ratBlock=(ratOn&&m==='pequannock')?`<h4 class="twm">Tax ratables (${ratTw('pequannock').length} entries)</h4><p class="why2">Pequannock Twp. as recorded in the ratable books. Old Pequannock Twp. covered far more than today's township, and the books give no lot, so this is listed here as the township only.</p><table class="twt"><thead><tr><th>Year</th><th>Person</th><th>Acres or stock</th><th>Book and page</th></tr></thead><tbody>${ratTw('pequannock').sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]).map(r=>`<tr><td class="y">${r[1]}${r[4]?'–'+r[4]:''}</td><td>${r[0]}</td><td>${r[2]}</td><td class="b">${r[3]||'—'}</td></tr>`).join('')}</tbody></table>`:'';
@@ -863,7 +863,7 @@ function renderList(){
       const places=TG[id].ids.filter(pid=>placeRows(pid).length).map(pid=>{const q=PL[pid],basis={deed:'deed wording',tag:'workbook tag',twp:'township only'}[q[3]];return `${q[0]} <span style="color:var(--muted)">(${basis}${NOW[pid]?'; now '+NOW[pid].replace(/\.$/,''):''})</span>`});
       const d=document.createElement('article');d.className='place'+(sel===key?' on':'');d.id='pl-'+key.replace(':','-');d.tabIndex=0;
       d.innerHTML=`<h3><i class="dot" style="background:var(--accent)"></i>${p[0]}<span class="basis">Township as recorded</span></h3><p class="why">${p[4]}</p><p class="why"><b>Places named in the deeds:</b></p><ul class="why">${places.map(x=>`<li>${x}</li>`).join('')}</ul>
-        <table><tbody>${r.sort((a,b)=>a[1]-b[1]).map(x=>`<tr class="${x[5]?'v':''}"><td class="y">${x[1]}</td><td>${x[3]}<span class="also">${PL[x[0]][0]}</span></td><td class="b">${x[2]}</td><td class="a">${x[4]||'—'}</td></tr>`).join('')}</tbody></table>`;
+        <table><tbody>${r.sort((a,b)=>a[1]-b[1]).map(x=>`<tr><td class="y">${x[1]}</td><td>${x[3]}<span class="also">${PL[x[0]][0]}</span></td><td class="b">${x[2]}${yLink(x[5])}</td><td class="a">${x[4]||'—'}</td></tr>`).join('')}</tbody></table>`;
       d.addEventListener('click',()=>pick(key,false));d.addEventListener('keydown',e=>{if(e.key==='Enter')pick(key,false)});
       list.appendChild(d);});}
   if(!any)list.innerHTML='<p class="empty">Nothing falls in the selected years and filters.</p>';
@@ -1487,7 +1487,7 @@ const tfLL=k=>{const t=TF[k];if(t.off)return null;if(t.ll)return t.ll;const w=t.
 const tfYr=y=>(showUnd&&y===0)||(y>=y0&&y<=y1);
 function tfData(k,allYears){const t=TF[k],o={deeds:[],rat:[],cen:[],mil:[],court:[],bmd:[],misc:[]};const yr=allYears?(()=>true):tfYr;
   const ids=(t.tg||[]).flatMap(g=>TG[g].ids);
-  D.forEach((d,ix)=>{if(ids.includes(d[0])&&yr(d[1]))o.deeds.push([d[1],`<b>${d[1]}</b>, ${tipEsc(d[2])}: ${tipEsc(d[3])}${d[4]?' ('+tipEsc(d[4])+' ac)':''} <span class="im">${tipEsc(PL[d[0]][0])}</span>`,RID.D[ix]])});
+  D.forEach((d,ix)=>{if(ids.includes(d[0])&&yr(d[1]))o.deeds.push([d[1],`<b>${d[1]}</b>, ${tipEsc(d[2])}: ${tipEsc(d[3])}${d[4]?' ('+tipEsc(d[4])+' ac)':''} <span class="im">${tipEsc(PL[d[0]][0])}</span>${yLink(d[5])}`,RID.D[ix]])});
   R.forEach(r=>{if(!(t.pl||'').includes(r.k))return;r.items.forEach((i,ii)=>{if(!allYears&&!inYr(i))return;const c=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds';
     o[c].push([yrsOf(i)[0]||0,`<b>Place ${r.k}</b> (${r.t}): ${i}`,(RID.M[r.k]||[])[ii]])})});
   RATS.forEach((r,ix)=>{if((t.rat||[]).includes(r[5])&&(allYears||(showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`,RID.A[ix]])});
@@ -1620,8 +1620,8 @@ function tfGo(k,zoom){tfCur=k||'';
     RATS.forEach((r,ix)=>{if(((c==='Essex'&&r[5]==='essexnos')||ratCty(r[5])===c)&&((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0))){const tw=r[5]==='essexnos'?'':ratTwN(r[5]);o.rat.push([r[1],`<b>${r[1]||'n.d.'}</b> ${tipEsc(r[0])}${tw?' ('+tipEsc(tw)+')':''}: ${r[2]}`,sids().A[ix],
       {nm:tipEsc(r[0]),ti:'',ds:r[2]||'',dt:String(r[1]||'n.d.'),ct:r[6]?tipEsc(r[6]):'',ur:'',pl:tipEsc(tw)}])}});
     D.forEach((x,ix)=>{if(D_CTY[x[0]]!==c||PMAP[x[0]]||!tfYr(x[1]))return;const p=PL[x[0]]||[];
-      o.deeds.push([x[1],`<b>${x[1]}</b> ${tipEsc(p[0]||'')}: ${tipEsc(x[3])}${x[4]?' ('+tipEsc(x[4])+' ac)':''} <span class="im">${tipEsc(x[2])}</span>`,sids().D[ix],
-      {nm:'',ti:'',ds:tipEsc(x[3]),dt:String(x[1]),ct:tipEsc(x[2]),ur:'',pl:tipEsc(p[0]||'')}])});
+      o.deeds.push([x[1],`<b>${x[1]}</b> ${tipEsc(p[0]||'')}: ${tipEsc(x[3])}${x[4]?' ('+tipEsc(x[4])+' ac)':''} <span class="im">${tipEsc(x[2])}</span>${yLink(x[5])}`,sids().D[ix],
+      {nm:'',ti:'',ds:tipEsc(x[3]),dt:String(x[1]),ct:tipEsc(x[2]),ur:x[5]||'',pl:tipEsc(p[0]||'')}])});
     if(c==='Morris'){UNPLACED.forEach((u,ix)=>{if(inYr(u))o.deeds.push([yrsOf(u)[0]||0,u,sids().U[ix],{nm:'',ti:'',ds:u,dt:'',ct:'',ur:'',pl:''}])});
       UNPLACED_M.forEach((u,ix)=>{if(!inYr(u))return;const k=UCAT(u);o[k==='court'?'court':k==='misc'?(isBMD(u)?'bmd':'misc'):'deeds'].push([yrsOf(u)[0]||0,u,sids().V[ix],{nm:'',ti:'',ds:u,dt:'',ct:'',ur:'',pl:''}])})}
     Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
@@ -1686,7 +1686,8 @@ const TF_REACH={};const tfReach=k=>k in TF_REACH?TF_REACH[k]:(TF_REACH[k]=munIds
 /* The county a tax-list township key belongs to when that township cannot be listed (e.g. Franklin, Bergen; Newtown, Sussex). */
 const ratTwN=rk=>{const k=TFK.find(q=>(TF[q].rat||[]).includes(rk));return k?TF[k].n:''};
 const ratCty=rk=>{if(!rk||rk==='essexnos')return '';const k=TFK.find(q=>(TF[q].rat||[]).includes(rk));return k&&!tfReach(k)?(TF[k].c||''):''};
-const yLink=u=>u?' <a href="'+u+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':'';
+/* a function declaration, so the deed tables drawn before this line runs can use it too */
+function yLink(u){return u?' <a href="'+u+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':''}
 /* A record with no name field shows a neutral label for its kind, never an identifier.
    Deed books and FamilySearch arks stay in Citation and Details. */
 const RECLAB={deeds:'Land deed',rat:'Tax entry',cen:'Census entry',mil:'Military record',court:'Court record',bmd:'B/M/D record',misc:'Record'};
@@ -1806,7 +1807,7 @@ const coll=m=>{
   const rows=[];
   /* land deeds */
   if(on('deeds'))D.forEach((x,ix)=>{const pm=PMAP[x[0]];if(!(pm&&pm.slice(1).includes(m))||!tfYr(x[1]))return;const named=pm[0]==='n';
-    rows.push({k:'D'+ix,id:sids().D[ix],sh:!named,tw:PL[x[0]][0],n:x[1],y:x[1],q:'deeds',c:tipEsc(x[2]),d:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':''),nm:'',en:RECLAB.deeds,ti:'',ds:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':''),ct:tipEsc(x[2]),ur:'',dt:String(x[1]),p:tipEsc(PL[x[0]][0])+`<span class="bs">${named?'named place':'township only'}</span>`+(named?'':' <span class="also">could lie in: '+munsOf(x[0]).map(shortN).join(', ')+'</span>')+(named?alsoIn(x[0]):'')})});
+    rows.push({k:'D'+ix,id:sids().D[ix],sh:!named,tw:PL[x[0]][0],n:x[1],y:x[1],q:'deeds',c:tipEsc(x[2]),d:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':'')+yLink(x[5]),nm:'',en:RECLAB.deeds,ti:'',ds:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':''),ct:tipEsc(x[2]),ur:x[5]||'',dt:String(x[1]),p:tipEsc(PL[x[0]][0])+`<span class="bs">${named?'named place':'township only'}</span>`+(named?'':' <span class="also">could lie in: '+munsOf(x[0]).map(shortN).join(', ')+'</span>')+(named?alsoIn(x[0]):'')})});
   /* Morris places: items of every kind. Indexed over r.items so the id lines up with the source. */
   R.filter(r=>(PMAP['m:'+r.k]||[]).slice(1).includes(m)).forEach(r=>{const keep=new Set(itemsOf(r));r.items.forEach((i,ii)=>{if(!keep.has(i)||!inYr(i)||REC_HOLD.has(RID.M[r.k][ii])||REC_AT[RID.M[r.k][ii]])return;
     const q=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds',yy=yrsOf(i)[0]||0,named=PMAP['m:'+r.k][0]==='n';

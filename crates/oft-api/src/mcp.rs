@@ -236,7 +236,7 @@ pub struct UpdateRecordReq {
     /// TLR: category, subcategory, title, source_county, place, date, year, given_names, surname,
     /// details, url, citation, township, county, lettered_place (optional: a lettered map place such
     /// as "A"; the record then also shows at that marker, still one record; "" removes it). D (land deeds): place_key, year, citation,
-    /// details, acres. RATS (tax lists): name, year, entry, note, year_to, township, citation (optional;
+    /// details, acres, url (optional: the document link; "" removes it). RATS (tax lists): name, year, entry, note, year_to, township, citation (optional;
     /// the source citation, kept apart from the entry wording; "" removes it).
     /// UNPLACED, UNPLACED_M, R (written entries): text. Only <b> and <i> tags are allowed in
     /// entry and text.
