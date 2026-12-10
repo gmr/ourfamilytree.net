@@ -342,6 +342,24 @@ const mapWord=t=>t.replace(/\bR\.(?=\s|$)/g,'River').replace(/\bMountains\b/g,'M
 /* a second line under a label, at the label's own x (declutter moves both together, setLX) */
 function twoLine(e,sub,cls='lsub'){if(!e||!sub)return e;const t=document.createElementNS('http://www.w3.org/2000/svg','tspan');
   t.setAttribute('x',e.getAttribute('x'));t.setAttribute('dy','1.1em');if(cls)t.setAttribute('class',cls);t.textContent=sub;e.appendChild(t);return e}
+/* A lettered place's label sits on its drawn side unless, at the current zoom, it would run past the left edge of the
+   part of the map in view; then it moves to the right of its marker. Labels keep one size on screen, so this is decided
+   again at every layout (declutter) and after each pan or zoom, not only when the map is drawn: after the page loaded and
+   the map was zoomed, labels used to keep the side chosen at the opening zoom until a switch redrew the map (Michelle,
+   10 Dec 2026). */
+/* true if a label drawn to the left of its marker would run past the left edge of the part of the map now in view
+   (a hidden label measures 0 wide: it keeps its drawn side until it is shown) */
+function pinFlip(t){if(t.dataset.an0!=='end')return false;const q=t.getBoundingClientRect();if(!(q.width>0))return false;
+  /* measured on screen, where the label is drawn at its on-screen size */
+  const svg=t.ownerSVGElement,r=svg.getBoundingClientRect(),pr=svg.parentNode.getBoundingClientRect();
+  return q.left<Math.max(r.left,pr.left,0)+2}
+/* after a pan or zoom: does any label need the other side? (measured with the label put back on its drawn side) */
+function pinNeedsSide(){for(const t of document.querySelectorAll('#map text.pinlab')){if(!t.dataset.an0||t.classList.contains('lhide'))continue;
+  const a=t.getAttribute('text-anchor'),x=t.getAttribute('x'),y=t.getAttribute('y');t.setAttribute('text-anchor',t.dataset.an0);setLX(t,t.dataset.x0);t.setAttribute('y',t.dataset.y0);
+  const want=pinFlip(t)?'start':t.dataset.an0;t.setAttribute('text-anchor',a);setLX(t,x);t.setAttribute('y',y);if(want!==a)return true}return false}
+function pinSide(t){if(!t.dataset.an0)return;t.classList.remove('lhide');t.setAttribute('text-anchor',t.dataset.an0);setLX(t,t.dataset.x0);t.setAttribute('y',t.dataset.y0);
+  try{if(pinFlip(t)){t.setAttribute('text-anchor','start');setLX(t,t.dataset.xs);t.setAttribute('y',+t.dataset.y0+6)}}catch(e){}
+  t.dataset.lx=t.getAttribute('x');t.dataset.ly=t.getAttribute('y')}
 function setLX(e,v){e.setAttribute('x',v);e.querySelectorAll('tspan[x]').forEach(t=>t.setAttribute('x',v))}
 const cLab=(e,t)=>{if(!e)return e;const[m,sub]=cName(t);e.textContent=m;e.dataset.nm=m;return twoLine(e,sub)};
 /* the name a label shows, without its second line or a "(twp.)" note: used to find one feature named twice */
@@ -843,7 +861,7 @@ function draw(){tipHide();
     const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=itemsOf(r).filter(inYr),ids=its.map(i=>(RID.M[r.k]||[])[r.items.indexOf(i)]).filter(Boolean);popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
     g.addEventListener('click',pop);tipHook(g,()=>tipR(r));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
-    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14:lb[1]),y+lb[2],lb[0],'placelabel pinlab'+fade+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));tl.dataset.px=x;tl.dataset.py=y;try{if(tl.getAttribute('text-anchor')==='end'&&tl.getBBox().x<4){tl.setAttribute('text-anchor','start');tl.setAttribute('x',x+Math.abs(lb[1]));tl.setAttribute('y',+tl.getAttribute('y')+6)}}catch(e){}}
+    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14:lb[1]),y+lb[2],lb[0],'placelabel pinlab'+fade+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1]);pinSide(tl)}
   });
 }
 function firstNames(s){
@@ -970,7 +988,9 @@ const Z=(()=>{
   function settle(){if(animId||drag||pinch)return;
     if(view!=='all'&&base){const v=vb||base,{W,H:HH}=VIEWS[view],m=.04*v[2];
       if(v[0]<-m||v[1]<-m||v[0]+v[2]>W+m||v[1]+v[3]>HH+m){view='all';draw();if(typeof renderList==='function')renderList();return}}
-    const zs=window.ZS||1;if(Math.abs(Math.log(zs/zsLast))>.1&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}
+    /* 10 Dec 2026: labels are laid out again once the zoom stops if the last layout was made at another scale (a layout
+       made part-way through a zoom animation used to stay until a switch redrew the map) */
+    const zs=window.ZS||1;if((Math.abs(Math.log(zs/zsLast))>.1||Math.abs(Math.log(zs/(window.__lzs||1)))>.01||(typeof pinNeedsSide==='function'&&pinNeedsSide()))&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}
     /* zoomed out past the opening view: the overview's names are laid out again for the new scale */
     const ow=Math.max(base[2],(vb||base)[2]);if(Math.abs(Math.log(ow/ovLast))>.05&&typeof OVW!=='undefined'&&OVW){ovLast=ow;OVW.render()}
     /* 1830 county names: laid out again for the labels now on the map (after the labels' own layout).
@@ -1161,12 +1181,14 @@ function tmNudge(){const zs=window.ZS||1,NEED=26;
     const sep=bd/zs;if(!b||sep>=NEED){g.style.translate='';return}
     let ux=x-b[0],uy=y-b[1],n=Math.hypot(ux,uy);if(n<1e-6){ux=-1;uy=-1;n=Math.SQRT2}
     const k=(NEED-sep)*zs;g.style.translate=(ux/n*k).toFixed(2)+'px '+(uy/n*k).toFixed(2)+'px'})}
-function declutter(){try{tmNudge()}catch(e){}
+function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
   const svg=document.getElementById('map');if(!svg)return;mapWords(svg);
   const lg=svg.querySelector('g.leads');if(lg)lg.remove();
   /* zoomed out to the county map, only the layers shown there take part (the detailed map is faded out) */
   const zv=svg.classList.contains('zov');
   const all=[...svg.querySelectorAll('text.placelabel,text.pinlab,text.ctx,text.rivlabel,text.terlabel,text.twplabel,text.ctynow,text.cntylabel,text.maplabel,text.yrlabel')].filter(e=>!zv||e.closest('g.ram,g.r2,g.c1830'));
+  /* lettered places' labels: choose their side for the current zoom first */
+  all.forEach(e=>{if(e.dataset.an0)pinSide(e)});
   /* put every label back where it was drawn, so repeated passes cannot drift */
   all.forEach(e=>{
     if(e.dataset.lx===undefined){e.dataset.lx=e.getAttribute('x')||'0';e.dataset.ly=e.getAttribute('y')||'0'}
