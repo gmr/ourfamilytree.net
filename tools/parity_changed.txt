@@ -8,3 +8,7 @@ s3a6ddd643094ae38 Newton (New Town) Twp. heading, also Morris as written (T 276)
 sdce39a0a6493ad08 Wantage Twp. heading (T 289)
 s6f1c23e53597052d also listed at Steuben Co., N.Y. (T 482)
 s72f799711a6b8897 filed at Pompton Plains and Parsippany churches (MD 2)
+# Pompton and Roxbury township headings (Michelle approved, Preview 9.13/9.14, 8 Dec 2026). Display filing only.
+s3b1c3afb45264721 Pompton Twp. heading (assumption flagged in pop-up)
+s994573bc46003b8a Pompton Twp. heading (assumption flagged in pop-up)
+s1bac613f63a585c5 Roxbury Twp. heading (assumption flagged in pop-up)

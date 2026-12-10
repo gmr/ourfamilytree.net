@@ -1,0 +1,13 @@
+{
+  "about": "Approved display rules: ways the page may show a record's text differently from the live code, without the stored record changing. tools/snapshot_compare.py accepts a text change only if one of these rules turns the old text into the new text exactly. Add a rule only with the design change Michelle approved, and name it.",
+  "rules": [
+    {
+      "name": "Consolidated corrections (Dec 2026): compiler's working note 'Michelle M. Roy transcription' hidden at the end of citations (frontend/app.js TRANSCR_NOTE); an 'image' link after the citation stays",
+      "fields": [
+        "c"
+      ],
+      "pattern": "\\s*Michelle M\\. Roy transcription(?:\\s*\\([^)]*\\))?(?:;[^.]*)?\\.?(?=\\s*(?:image)?\\s*$)",
+      "replace": ""
+    }
+  ]
+}

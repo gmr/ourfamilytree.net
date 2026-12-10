@@ -12,6 +12,8 @@ rm -rf preview && mkdir -p preview
 cat $F/overview.js $F/basemap.js $F/townships.js $F/terrain.js $F/region2.js $F/region2-lines.js $F/counties1830.js \
     $F/app.js $F/basemap-map.js $F/region2-map.js > preview/app.js
 cp $F/vendor/maplibre-gl.js preview/maplibre-gl.js
+# the site's own fonts and tab icon (index.html refers to them by relative path)
+cp -r $F/fonts preview/fonts && cp $F/favicon.svg preview/favicon.svg
 # Page addresses: the live site uses /records, /names, /about. The preview can sit in a sub-folder of another host
 # (for example raw.githack.com/.../preview/), so its tabs use records.html etc. next to index.html instead.
 OLD1="const PAGE_OF_PATH={'/':'map','/index.html':'map','/records':'records','/names':'names','/about':'about'};"
@@ -31,4 +33,11 @@ grep -q "$DATA_URL" preview/index.html || { echo "data.js tag not found in index
 for p in records names about; do cp preview/index.html preview/$p.html; done
 printf 'User-agent: *\nDisallow: /\n' > preview/robots.txt
 echo '<!doctype html><meta charset=utf8><meta name=robots content=noindex><title>Preview</title><p>Not found. <a href="/">Open the preview</a>.' > preview/404.html
+# Optional preview-only overlay (never on the live site): tools/preview_extra.js, loaded after app.js.
+if [ -f tools/preview_extra.js ]; then cp tools/preview_extra.js preview/preview-extra.js
+  for p in index records names about; do sed -i 's#</body>#<script src="preview-extra.js"></script></body>#' preview/$p.html; done; fi
+# Optional preview-only data overlay (never on the live site): tools/preview_data.js, loaded right after data.js
+# and before app.js. It may only add to this page's in-memory copy of the data.
+if [ -f tools/preview_data.js ]; then cp tools/preview_data.js preview/preview-data.js
+  for p in index records names about; do python3 -c "import sys;p=sys.argv[1];t=sys.argv[2];s=open(p).read();assert s.count(t)==1;open(p,'w').write(s.replace(t,t+'<script src=\"preview-data.js\"></script>'))" preview/$p.html "<script src=\"$DATA_URL\"></script>"; done; fi
 echo "preview built: $(ls preview | tr '\n' ' ')"

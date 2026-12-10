@@ -1,1 +1,1 @@
-Version 8.4 (Property names on by default)
+Version 9.20 (9.19 + items A, B, C: phone county names no longer overlap or get cut off, overlapping markers can each be chosen, count markers stay beside their names while zooming; records unchanged)

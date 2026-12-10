@@ -1,12 +1,12 @@
 //! The public site: the v114 page split into index.html + app.js, and data.js built from the
 //! database. No write routes exist here; all writes go through MCP.
 
-use std::sync::{Arc, atomic::Ordering};
+use std::sync::{Arc, LazyLock, atomic::Ordering};
 
 use axum::{
-    extract::State,
-    http::{HeaderMap, HeaderValue, StatusCode, header},
-    response::{Html, IntoResponse, Response},
+    extract::{Path, State},
+    http::{HeaderMap, HeaderValue, StatusCode, Uri, header},
+    response::{Html, IntoResponse, Redirect, Response},
 };
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -98,18 +98,146 @@ fn updated_js(date: Option<&str>) -> String {
     format!("const UPDATED={};\n", json!(date))
 }
 
-pub async fn index() -> Html<&'static str> {
-    Html(INDEX_HTML)
+/// A content hash for a file that is built into the program, used as its ETag: the browser keeps its
+/// copy and asks only whether it is still current (`no-cache`), so a returning visitor downloads the page
+/// and its script again only after a new version is published.
+fn etag_of(body: &str) -> String {
+    format!("\"{:x}\"", Sha256::digest(body.as_bytes()))
 }
+static INDEX_ETAG: LazyLock<String> = LazyLock::new(|| etag_of(INDEX_HTML));
+static APP_ETAG: LazyLock<String> = LazyLock::new(|| etag_of(APP_JS));
 
-pub async fn app_js() -> impl IntoResponse {
+/// The response for a built-in file that the browser revalidates on every visit (ETag + no-cache).
+fn revalidated(
+    headers: &HeaderMap,
+    etag: &str,
+    content_type: &'static str,
+    body: &'static str,
+) -> Response {
+    if headers
+        .get(header::IF_NONE_MATCH)
+        .is_some_and(|v| v.as_bytes() == etag.as_bytes())
+    {
+        return (
+            StatusCode::NOT_MODIFIED,
+            [(
+                header::ETAG,
+                HeaderValue::from_str(etag).expect("etag is ascii"),
+            )],
+        )
+            .into_response();
+    }
     (
         [
-            (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
-            (header::CACHE_CONTROL, "no-cache"),
+            (header::CONTENT_TYPE, HeaderValue::from_static(content_type)),
+            (header::CACHE_CONTROL, HeaderValue::from_static("no-cache")),
+            (
+                header::ETAG,
+                HeaderValue::from_str(etag).expect("etag is ascii"),
+            ),
         ],
+        body,
+    )
+        .into_response()
+}
+
+pub async fn index(headers: HeaderMap) -> Response {
+    revalidated(
+        &headers,
+        &INDEX_ETAG,
+        "text/html; charset=utf-8",
+        INDEX_HTML,
+    )
+}
+
+pub async fn app_js(headers: HeaderMap) -> Response {
+    revalidated(
+        &headers,
+        &APP_ETAG,
+        "text/javascript; charset=utf-8",
         APP_JS,
     )
+}
+
+/// The site's own copies of its three typefaces (SIL Open Font License; frontend/fonts/LICENSE.md), so a
+/// visit needs no other host. The file names carry a version, so browsers may keep them for a year.
+const FONTS: &[(&str, &[u8])] = &[
+    (
+        "inter-latin-v1.woff2",
+        include_bytes!("../../../frontend/fonts/inter-latin-v1.woff2"),
+    ),
+    (
+        "inter-latin-ext-v1.woff2",
+        include_bytes!("../../../frontend/fonts/inter-latin-ext-v1.woff2"),
+    ),
+    (
+        "source-serif-4-latin-v1.woff2",
+        include_bytes!("../../../frontend/fonts/source-serif-4-latin-v1.woff2"),
+    ),
+    (
+        "source-serif-4-latin-ext-v1.woff2",
+        include_bytes!("../../../frontend/fonts/source-serif-4-latin-ext-v1.woff2"),
+    ),
+    (
+        "source-serif-4-italic-latin-v1.woff2",
+        include_bytes!("../../../frontend/fonts/source-serif-4-italic-latin-v1.woff2"),
+    ),
+    (
+        "source-serif-4-italic-latin-ext-v1.woff2",
+        include_bytes!("../../../frontend/fonts/source-serif-4-italic-latin-ext-v1.woff2"),
+    ),
+    (
+        "space-grotesk-latin-v1.woff2",
+        include_bytes!("../../../frontend/fonts/space-grotesk-latin-v1.woff2"),
+    ),
+    (
+        "space-grotesk-latin-ext-v1.woff2",
+        include_bytes!("../../../frontend/fonts/space-grotesk-latin-ext-v1.woff2"),
+    ),
+];
+
+pub async fn font(Path(name): Path<String>) -> Response {
+    match FONTS.iter().find(|(n, _)| *n == name) {
+        Some((_, bytes)) => (
+            [
+                (header::CONTENT_TYPE, "font/woff2"),
+                (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            ],
+            *bytes,
+        )
+            .into_response(),
+        None => not_found().await.into_response(),
+    }
+}
+
+/// The browser-tab icon (frontend/favicon.svg).
+pub const FAVICON_SVG: &str = include_str!("../../../frontend/favicon.svg");
+
+pub async fn favicon() -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "image/svg+xml"),
+            (header::CACHE_CONTROL, "public, max-age=86400"),
+        ],
+        FAVICON_SVG,
+    )
+}
+
+const NOT_FOUND_HTML: &str = include_str!("../../../frontend/404.html");
+
+async fn not_found() -> (StatusCode, Html<&'static str>) {
+    (StatusCode::NOT_FOUND, Html(NOT_FOUND_HTML))
+}
+
+/// Any other address: a page address typed with a trailing slash (/records/) goes to the page; everything
+/// else gets a short "page not found" page with a link to the map, instead of an empty white page.
+pub async fn fallback(uri: Uri) -> Response {
+    let path = uri.path();
+    let trimmed = path.trim_end_matches('/');
+    if path.ends_with('/') && matches!(trimmed, "/records" | "/names" | "/about" | "/index.html") {
+        return Redirect::permanent(trimmed).into_response();
+    }
+    not_found().await.into_response()
 }
 
 /// The map engine (MapLibre GL JS 4.7.1, 3-Clause BSD, frontend/vendor/), served from this site so no other host is
@@ -171,5 +299,23 @@ mod tests {
     #[test]
     fn index_loads_data_then_app() {
         assert_eq!(INDEX_HTML.matches(SCRIPTS).count(), 1);
+    }
+
+    #[test]
+    fn page_needs_no_other_host_for_fonts() {
+        assert!(!INDEX_HTML.contains("fonts.googleapis.com"));
+        for (name, bytes) in FONTS {
+            assert!(
+                INDEX_HTML.contains(&format!("fonts/{name}")),
+                "{name} not used"
+            );
+            assert_eq!(&bytes[..4], b"wOF2", "{name} is not woff2");
+        }
+    }
+
+    #[test]
+    fn etags_follow_content() {
+        assert_ne!(*INDEX_ETAG, *APP_ETAG);
+        assert_eq!(*APP_ETAG, etag_of(APP_JS));
     }
 }

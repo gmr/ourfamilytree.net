@@ -1,0 +1,31 @@
+# Phrases tools/extract/names_check.mjs reports that were reviewed and are NOT to be bolded (Preview 9.16, 8 Dec 2026).
+# One phrase per line, exactly as reported. Anything after # is a comment.
+# Authors and editors of published sources (Michelle, 7 Dec 2026: references are never bold)
+Aldrich, Lewis
+Edward Manning
+James Alexander
+Lewis Cass
+Milliken, Charles
+Robert Bolton
+Ruttenber, Edward
+Thomas Grier Evans
+# Namesakes and officials in township histories or source titles, not people named in a record
+Joseph Bloomfield
+Josiah Hardy
+Lewis Morris
+Robert Treat
+William Livingston
+William Pitt
+# Not personal names
+Elizabeth Town
+Elizabeth Twps
+Jan Camp Pompton
+Jan Term
+Lewis Pension
+Niles, Michigan
+Post Boy
+Sheriff Returned
+State Archives
+State Tax
+# "at the Dock Ward, John was indebted": the given name alone refers back to John Kent
+Ward, John

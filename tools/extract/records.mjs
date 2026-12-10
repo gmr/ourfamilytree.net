@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 const [url, out] = process.argv.slice(2);
 if (!url || !out) throw new Error('usage: node records.mjs <url> <out.json>');
 
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome' });
+const browser = await chromium.launch(process.env.PW_EXECUTABLE ? { executablePath: process.env.PW_EXECUTABLE } : { channel: process.env.PW_CHANNEL || 'chrome' });
 const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
