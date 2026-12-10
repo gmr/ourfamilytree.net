@@ -1127,7 +1127,7 @@ function declutter(){try{tmNudge()}catch(e){}
     e.classList.remove('lhide')});
   /* obstacles: the marker shapes themselves and the small town dots. Never altered. */
   const obst=[];
-  svg.querySelectorAll('g.mk circle:not(.hit),g.mk rect,circle.tdot').forEach(s=>{
+  svg.querySelectorAll('g.mk circle:not(.hit):not(.early),g.mk rect:not(.early),circle.tdot').forEach(s=>{
     if(!lVis(s))return;const b=lBox(s,0,0);if(!b)return;
     /* a count circle shifted off a lettered marker (tmNudge) is measured where it is shown */
     const g=s.closest('g.mk'),t=g&&g.style.translate;if(t){const[a,c]=t.split(' ').map(parseFloat);b.x+=a||0;b.y+=c||0}

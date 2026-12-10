@@ -1046,10 +1046,10 @@ body .wrap{max-width:1840px}
 #map g.tm.on .c{stroke:var(--pin-lab);stroke-width:3.4}
 #map g.tm text.n{fill:var(--tmk-ink)}
 #map .ovw .ov-n{fill:var(--tmk)}
-#map g.mk.pin>circle:first-of-type{fill:var(--pin)}
-#map g.mk.pin:not(.pinsel)>circle:first-of-type{stroke:var(--mk-ring)}
+#map g.mk.pin>circle:not(.early):not(.pring):not(.hit){fill:var(--pin)}
+#map g.mk.pin:not(.pinsel)>circle:not(.early):not(.pring):not(.hit){stroke:var(--mk-ring)}
 #map g.mk.pin text.k{fill:var(--pin-ink)}
-#map g.mk.pin.b-twp>circle:first-of-type{fill:var(--paper);stroke:var(--pin-lab);stroke-width:2.5}
+#map g.mk.pin.b-twp>circle:not(.early):not(.pring):not(.hit){fill:var(--paper);stroke:var(--pin-lab);stroke-width:2.5}
 #map g.mk.pin.b-twp text.k{fill:var(--pin-lab)}
 #map g.mk.pin circle.pring{fill:none;stroke:var(--pin-ink);stroke-width:1.3;stroke-dasharray:2.4 1.8;pointer-events:none}
 #map .pinlab{fill:var(--pin-lab)}
