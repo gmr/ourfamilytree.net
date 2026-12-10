@@ -81,6 +81,10 @@ just sections                # store the section names the running site shows (a
 - Records are never edited by research tools (PRD §4); only the record tools (`create_record`,
   `update_record`, `delete_record`, `update_township_history`) change them. `record.status` is soft
   delete only: never delete a record row.
+- Document links (an image or book page) go in a record's `url` field (TLR index 10, D index 5),
+  never in the citation or details; the citation keeps the rest of the source wording (book and
+  page, collection, film number). The page shows the link as "image" ("book" for a book) and as
+  "View the image" in a record's details, the same wording everywhere (`yLink` in `app.js`).
 - Fields the page inserts as HTML (RATS entry, prose entries, R items, township histories) allow
   only `<b>` and `<i>`; links must be http(s) (`records::check_markup`, `check_url`).
 - Record-tool tests (`crates/oft-api/src/mcp_record_tests.rs`) need `DATABASE_URL`; they skip without it.
