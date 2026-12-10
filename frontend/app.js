@@ -115,7 +115,7 @@ function tipHide(){const t=document.getElementById('tip');if(t)t.style.display='
 function tipHook(g,fn){g.addEventListener('mouseenter',e=>tipShow(fn(),e));g.addEventListener('mousemove',tipMove);g.addEventListener('mouseleave',tipHide);
   g.addEventListener('focus',()=>{if(g.matches(':focus-visible')){const b=g.getBoundingClientRect();tipShow(fn(),{clientX:b.right,clientY:b.top})}});g.addEventListener('blur',tipHide);
   g.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')tipHide()})}
-function tipR(r){if(!r.items.length)return `<div class="th"><span class="tn" style="background:var(--muted)">${r.k}</span><span>Place ${r.k}: ${tipEsc(r.t)}</span></div><div class="tb">${BASIS[r.b]}</div><div class="tm">No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</div>`;const all_=itemsOf(r),its=all_.filter(inYr),hid=all_.length-its.length,n=4;
+function tipR(r){if(mEmpty(r))return `<div class="th"><span class="tn" style="background:var(--muted)">${r.k}</span><span>Place ${r.k}: ${tipEsc(r.t)}</span></div><div class="tb">${BASIS[r.b]}</div><div class="tm">No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</div>`;const all_=mItems(r),its=all_.filter(inYr),hid=all_.length-its.length,n=4;
   return `<div class="th"><span class="tn" style="background:var(--pin)">${r.k}</span><span>Place ${r.k}: ${tipEsc(r.t)}</span></div><div class="tb">${BASIS[r.b]}</div><ul>${its.slice(0,n).map(i=>`<li>${tipEsc(tipText(i))}</li>`).join('')}</ul>${its.length>n?`<div class="tm">+${its.length-n} more. Click for a window listing them all.</div>`:'<div class="tm">Click for a window listing them all.</div>'}${hid?`<div class="tm">${hid} more outside the selected years.</div>`:''}`}
 function tipE(id,p,r){const n=6;
   const rs=r.slice().sort((a,b)=>a[1]-b[1]);
@@ -144,6 +144,25 @@ const isMisc=i=>/associators list|Rockaway church member|baptiz|marry at|m\. Pen
 let bmdOn=true;const isBMD=i=>/baptiz|marry|m\. Penelope|m\. Mary Bastedo|marriage index/.test(plain(i));
 /* data: served by /data.js */const bgOf=x=>/marry|\bm\. |marriage index/.test(plain(x))?'Marriages':'Births and baptisms';
 const itemsOf=r=>r.items.filter(i=>(ratOn||!isRatItem(i))&&(courtOn||!isCourt(i))&&((isBMD(i)?bmdOn:miscOn)||!isMisc(i))&&(landOn||isRatItem(i)||isCourt(i)||isMisc(i)));
+/* 10 Dec 2026 (Michelle, plan C option B): a structured record may name a lettered place (TLR field 15).
+   It is then shown at that lettered marker AND at its township circle, as before. It stays one record:
+   the Records page lists it once (with an "also at Place X" note) and every total counts it once.
+   LKY: the item's year from the record's year field (0 = undated), so filters and the Early Kent ring
+   use the record's own date. LKID: the record id, for the pop-up. */
+const LKY=new Map(),LKID=new Map(),LKL=new Map();let LK=null;
+const tlrTwName=r=>{const k=Object.keys(TF).find(k=>{const t=TF[k];return (r[12]&&k===r[12])||(t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))});return k?TF[k].n:(r[4]||'')};
+function linksOf(r){if(!LK){LK={};if(typeof TLR!=='undefined')TLR.forEach((x,ix)=>{const L=x[14];if(typeof L!=='string'||!L)return;
+  const nm=((x[7]||'')+' '+(x[8]||'')).trim(),tw=tlrTwName(x),u=x[10];
+  const h='<b>'+tipEsc(x[5]||(x[6]||'n.d.'))+'</b>, '+tipEsc(x[2])+(x[11]?' ('+tipEsc(x[11])+')':'')+': '+tipEsc(nm)+(x[9]?'. '+tipEsc(x[9]):'')
+    +(u&&/^https?:\/\//.test(u)?' <a href="'+u.replace(/"/g,'%22')+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':'')
+    +(tw?' <span class="also">also listed under '+tipEsc(tw)+'</span>':'');
+  LKY.set(h,x[6]||0);LKID.set(h,(RID.T||[])[ix]);if((RID.T||[])[ix])LKL.set(RID.T[ix],L);(LK[L]=LK[L]||[]).push({h,q:x[0]})})}
+  return LK[r.k]||[]}
+const lkOn=q=>q==='deeds'?landOn:q==='rat'?ratOn:q==='court'?courtOn:q==='bmd'?bmdOn:miscOn;
+/* the items a lettered marker shows: its own entries, then the structured records that name it */
+const mItems=r=>itemsOf(r).concat(linksOf(r).filter(l=>lkOn(l.q)).map(l=>l.h));
+const mEmpty=r=>!r.items.length&&!linksOf(r).length;
+const mId=(r,i)=>LKID.has(i)?LKID.get(i):(RID.M[r.k]||[])[r.items.indexOf(i)];
 const ratRows=()=>RATS.filter(r=>((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0))&&ratTwOn(r[5])).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]);
 const isTL=r=>/tax list/i.test(r[2]);const ratKind=r=>isTL(r)?'<span class="kd tl">tax list</span>':'<span class="kd">ratable</span>';
 function renderRatList(){const rows=ratRows();document.getElementById('ratdet').hidden=!ratOn;
@@ -504,10 +523,10 @@ function buildTwpList(){
 }
 
 function rows(id){return D.filter(d=>d[0]===id&&d[1]>=y0&&d[1]<=y1&&landOn&&landVis(id))}
-const yrsOf=t=>[...t.replace(/<[^>]+>/g,' ').matchAll(/\b(1[78]\d\d)\b/g)].map(m=>+m[1]);
+const yrsOf=t=>LKY.has(t)?(LKY.get(t)?[LKY.get(t)]:[]):[...t.replace(/<[^>]+>/g,' ').matchAll(/\b(1[78]\d\d)\b/g)].map(m=>+m[1]);
 const inYr=t=>{const ys=yrsOf(t);return (showUnd&&!ys.length)||ys.some(y=>y>=y0&&y<=y1)};
-function mShow(r){const dated=itemsOf(r).filter(i=>yrsOf(i).length);
-  return (!grpSet.size||grpSet.has(r.g))&&(!dated.length||dated.some(inYr))&&landVis('m:'+r.k)&&(PMAP['m:'+r.k]||cActive('Morris'))&&itemsOf(r).length>0}
+function mShow(r){const dated=mItems(r).filter(i=>yrsOf(i).length);
+  return (!grpSet.size||grpSet.has(r.g))&&(!dated.length||dated.some(inYr))&&landVis('m:'+r.k)&&(PMAP['m:'+r.k]||cActive('Morris'))&&mItems(r).length>0}
 
 /* ---- base map data (lat, lon), checked against modern geography and the 1801–1809 turnpike charters ---- */
 const inPoly=(la,lo,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[yi,xi]=poly[i],[yj,xj]=poly[j];if((yi>la)!==(yj>la)&&lo<(xj-xi)*(la-yi)/(yj-yi)+xi)c=!c}return c};
@@ -807,14 +826,14 @@ function draw(){tipHide();
     const key='m:'+r.k,show=mShow(r);
     /* 10 Dec 2026 (Michelle): a place with no records at all is drawn at full strength in its own grey style, with a readable label;
        only a place hidden by the Filters is faded. The pop-up and legend say it has no records. */
-    const empty=!r.items.length,fade=show?'':(empty?' empty':' dim');
+    const empty=mEmpty(r),fade=show?'':(empty?' empty':' dim');
     const g=el('g',{class:'mk pin b-'+r.b+fade+(sel===key?' pinsel':''),tabindex:0,role:'button','aria-label':r.k+': '+r.t+' ('+(BASIS[r.b]||'').toLowerCase()+')'+(empty?', no records listed here':''),'data-mk':key});
     el('circle',{cx:x,cy:y,r:sel===key?14:10.5,fill:COL[r.b],stroke:sel===key?'var(--ink)':'var(--paper)','stroke-width':sel===key?3:2},g);
     /* approximate places carry a dashed inner ring (the marker colour itself no longer shows precision) */
     if(r.b==='tag')el('circle',{class:'pring',cx:x,cy:y,r:(sel===key?14:10.5)-3.2},g);
-    if(earlyLyr&&show&&itemsOf(r).filter(inYr).some(i=>{const y=yrsOf(i)[0];return y&&y<=EARLY_MAX}))g.insertBefore(el('circle',{class:'early',cx:x,cy:y,r:(sel===key?14:10.5)+4.5}),g.firstChild);
+    if(earlyLyr&&show&&mItems(r).filter(inYr).some(i=>{const y=yrsOf(i)[0];return y&&y<=EARLY_MAX}))g.insertBefore(el('circle',{class:'early',cx:x,cy:y,r:(sel===key?14:10.5)+4.5}),g.firstChild);
     const t=el('text',{x,y:y+4,'text-anchor':'middle',class:'k'},g);t.textContent=r.k;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
-    const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=itemsOf(r).filter(inYr),ids=its.map(i=>(RID.M[r.k]||[])[r.items.indexOf(i)]).filter(Boolean);popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
+    const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=mItems(r).filter(inYr),ids=its.map(i=>mId(r,i)).filter(Boolean);popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
     g.addEventListener('click',pop);tipHook(g,()=>tipR(r));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
     const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14:lb[1]),y+lb[2],lb[0],'placelabel pinlab'+fade+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1]);pinSide(tl)}
@@ -831,7 +850,7 @@ function renderList(){
   const head=t=>{const h=document.createElement('h3');h.className='sec';h.textContent=t;list.appendChild(h)};
   if(layer!=='deeds'){let first=true;
     R.forEach(r=>{if(!mShow(r))return;any=true;if(first){head('Morris County records');first=false}
-      const all_=itemsOf(r),its=all_.filter(inYr),hid=all_.length-its.length,key='m:'+r.k;
+      const all_=mItems(r),its=all_.filter(inYr),hid=all_.length-its.length,key='m:'+r.k;
       const d=document.createElement('article');d.className='place'+(sel===key?' on':'');d.id='pl-'+key.replace(':','-');d.tabIndex=0;
       d.innerHTML=`<h3><span class="key" style="background:var(--pin)">${r.k}</span>${r.t}</h3><div class="basis">${BASIS[r.b]}</div><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul>${hid?`<div class="hid">${hid} more outside the selected years</div>`:''}<div class="src">Source: ${r.src}</div>`;
       d.addEventListener('click',()=>pick(key,false));d.addEventListener('keydown',e=>{if(e.key==='Enter')pick(key,false)});
@@ -1704,7 +1723,7 @@ const coNote=(cc,cn)=>{
   return bits.join('; ')+'.'};
 const on=q=>TFT.find(x=>x[0]===q)[2]();
 const th='<table class="twt rec5"><thead><tr><th>Date</th><th>Name / Record</th><th>Type</th><th>Brief description</th><th class="vdh">View</th></tr></thead><tbody>';
-const mkOf=r=>{if(r.mk!=null)return r.mk;const o=[];if(r.pk)o.push('m:'+r.pk);if(r.k&&r.k[0]==='D'&&D[+r.k.slice(1)]){const pid=D[+r.k.slice(1)][0];Object.keys(TF).forEach(k=>{if((TF[k].tg||[]).some(g=>TG[g].ids.includes(pid)))o.push('t:'+k)})}if(r.tf)o.push('t:'+r.tf);return o.join(',')};
+const mkOf=r=>{if(r.mk!=null)return r.mk;const o=[];linksOf({k:''});if(LKL.has(r.id))o.push('m:'+LKL.get(r.id));if(r.pk)o.push('m:'+r.pk);if(r.k&&r.k[0]==='D'&&D[+r.k.slice(1)]){const pid=D[+r.k.slice(1)][0];Object.keys(TF).forEach(k=>{if((TF[k].tg||[]).some(g=>TG[g].ids.includes(pid)))o.push('t:'+k)})}if(r.tf)o.push('t:'+r.tf);return o.join(',')};
 /* Expanded detail row. It carries the canonical citation, details and place in canon-* spans,
    which is where the record extractor reads them from, so the compact row above can be reworded. */
 /* 5.4: the expanded record shows each fact once. dl.dsrc keeps the source fields exactly as before
@@ -1749,6 +1768,7 @@ function dView(r,v){const f=[],shown=p5n(v.name+' '+v.bd),bdn=p5n(v.bd),W=new Se
       if(nn&&dn.startsWith(nn))dn=dn.slice(nn.length).trim();
       if(dn&&dn!==bdn&&!bdn.includes(dn))add('Details',d)}
     add('Place',r.p||'\u2014','pl')}
+  {linksOf({k:''});const L=LKL.get(r.id),z=L&&R.find(q=>q.k===L);if(z)add('Map marker','Place '+L+', '+tipEsc(z.t)+'. Shown at this lettered place and at its township; it is one record.','mk')}
   if(r.ur)f.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
   return `<dl class="dets dview">${f.join('')}</dl>`}
 const dRow=(r,v)=>{const bits=[];

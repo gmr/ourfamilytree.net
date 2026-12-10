@@ -1,1 +1,1 @@
-Version 9.24 (9.23 + name-and-date labels settle on the correct side after page load, zoom and pan, without touching a switch; records unchanged)
+Version 9.25 (9.24 + 33 land records shown again at their lettered places as well as their township, counted once; PREVIEW SIMULATION: live records not changed yet)
