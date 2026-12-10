@@ -82,7 +82,7 @@ static BIRTHISH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)bapt|born|b
 /// "Timeline …" citations are dropped, wills are court records, marriages and deaths (and church
 /// baptisms) are B/M/D. Stored entries are what the page shows.
 pub fn normalize_tlr(r: &mut Value) {
-    let Some(a) = r.as_array_mut().filter(|a| a.len() == 14) else {
+    let Some(a) = r.as_array_mut().filter(|a| a.len() == 14 || a.len() == 15) else {
         return;
     };
     if a[11].as_str().is_some_and(|s| TIMELINE.is_match(s)) {
@@ -668,7 +668,14 @@ impl Ctx {
     /// What the By-year list shows for an entry; mirrors coll(), cmData() and ctyOnlyRows() in app.js.
     pub fn derive(&self, list: &str, group: Option<&str>, v: &Value) -> Derived {
         let mut d = match list {
-            "TLR" => self.derive_tlr(v),
+            "TLR" => {
+                let mut d = self.derive_tlr(v);
+                // a lettered place: the record also shows at that marker (one record, two places)
+                if let Some(k) = v.get(14).and_then(Value::as_str).filter(|k| !k.is_empty()) {
+                    d.mk.push(format!("m:{k}"));
+                }
+                d
+            }
             "RATS" => self.derive_rats(v),
             "D" => {
                 let pk = s(v, 0);
@@ -920,6 +927,8 @@ enum Kind {
     County,
     /// A place key of the land deeds (PL).
     PlaceKey,
+    /// A lettered place of the map (an R key such as "A"), or empty.
+    Letter,
 }
 
 struct Field {
@@ -938,7 +947,10 @@ const fn f(name: &'static str, idx: usize, kind: Kind, max: usize) -> Field {
     }
 }
 
-const TLR_FIELDS: [Field; 13] = [
+/// `lettered_place` (index 14) is optional: entries without one keep their 14 fields unchanged, and the
+/// fifteenth is added only when a lettered place is set (removed again when it is cleared). The record
+/// then shows at that lettered marker as well as at its township; it is still one record.
+const TLR_FIELDS: [Field; 14] = [
     f("subcategory", 1, Kind::Text, 200),
     f("title", 2, Kind::Text, 300),
     f("source_county", 3, Kind::Text, 100),
@@ -952,6 +964,7 @@ const TLR_FIELDS: [Field; 13] = [
     f("citation", 11, Kind::Text, 1000),
     f("township", 12, Kind::Township, 0),
     f("county", 13, Kind::County, 0),
+    f("lettered_place", 14, Kind::Letter, 0),
 ];
 const D_FIELDS: [Field; 5] = [
     f("place_key", 0, Kind::PlaceKey, 0),
@@ -1004,7 +1017,7 @@ pub fn entry_fields(list: &str, v: &Value) -> Value {
             v[fd.idx].clone()
         };
         // an optional field the entry does not have yet (a tax-list citation) reads as empty
-        let x = if x.is_null() && matches!(fd.kind, Kind::Text) {
+        let x = if x.is_null() && matches!(fd.kind, Kind::Text | Kind::Letter) {
             json!("")
         } else {
             x
@@ -1091,6 +1104,11 @@ impl Ctx {
                             self.mun_order.join(", ")
                         ));
                     }
+                    Kind::Letter if !s.is_empty() && !self.places.contains_key(&s) => {
+                        let mut keys: Vec<&String> = self.places.keys().collect();
+                        keys.sort();
+                        return Err(format!("{name} must be a lettered place {keys:?} or empty"));
+                    }
                     Kind::PlaceKey if !self.pl.contains_key(&s) => {
                         let mut keys: Vec<&String> = self.pl.keys().collect();
                         keys.sort();
@@ -1107,7 +1125,7 @@ impl Ctx {
         if fd.idx == usize::MAX {
             *v = out;
         } else if let Some(a) = v.as_array_mut().filter(|a| fd.idx >= a.len()) {
-            // an optional trailing field (RATS citation): added only when it has text
+            // an optional trailing field (RATS citation, TLR lettered place): added only when it has text
             if out != json!("") {
                 a.resize(fd.idx, Value::Null);
                 a.push(out);
@@ -1158,6 +1176,10 @@ impl Ctx {
         if list == "RATS" && out.as_array().map(Vec::len) == Some(7) && out[6] == json!("") {
             out.as_array_mut().unwrap().truncate(6);
         }
+        // a cleared lettered place leaves the entry with its original 14 fields
+        if list == "TLR" && out.as_array().map(Vec::len) == Some(15) && out[14] == json!("") {
+            out.as_array_mut().unwrap().truncate(14);
+        }
         if list == "TLR" && out[1] == WILLS_SUB && out[0] != "court" {
             return Err(format!(
                 "the sub-category {WILLS_SUB:?} is for the category {WILLS:?}"
@@ -1205,7 +1227,11 @@ impl Ctx {
         let len = v.as_array().map(Vec::len);
         // a RATS entry may carry a seventh field, its citation (text)
         let rats_cited = list == "RATS" && len == Some(7) && v[6].is_string();
-        if len != Some(n) && !rats_cited {
+        // a TLR entry may carry a fifteenth field, its lettered place (an R key)
+        let tlr_lettered = list == "TLR"
+            && len == Some(15)
+            && v[14].as_str().is_some_and(|k| self.places.contains_key(k));
+        if len != Some(n) && !rats_cited && !tlr_lettered {
             return Err(format!("a {list} record must have {n} fields"));
         }
         if list == "TLR" && !self.tflab.contains_key(s(v, 0)) {
@@ -1350,6 +1376,46 @@ mod tests {
         assert_eq!(found, 900);
         assert_eq!(added, NOW_LISTED.len());
         assert_eq!(entries.len(), 956);
+    }
+
+    /// A lettered place is a separate, optional fifteenth TLR field: setting it leaves the other 14
+    /// unchanged and adds the lettered marker to the record's marker keys (one record, shown at two
+    /// places); clearing it restores the original entry; an unknown letter is refused.
+    #[test]
+    fn tlr_lettered_place_is_an_optional_separate_field() {
+        let (mut sets, _) = seed();
+        let entries = split_seed(&mut sets).unwrap();
+        let ctx = Ctx::new(&sets).unwrap();
+        let e = entries
+            .iter()
+            .find(|e| e.list == "TLR" && e.value[12] == "pequannock")
+            .unwrap();
+        let orig = e.value.clone();
+        assert_eq!(entry_fields("TLR", &orig)["lettered_place"], json!(""));
+        let before = ctx.derive("TLR", None, &orig);
+        let mut v = orig.clone();
+        let mut ch = Map::new();
+        ch.insert("lettered_place".into(), json!("A"));
+        ctx.apply("TLR", &mut v, &ch).unwrap();
+        assert_eq!(v.as_array().unwrap().len(), 15);
+        assert_eq!(&v.as_array().unwrap()[..14], &orig.as_array().unwrap()[..]);
+        ctx.check_entry("TLR", &v).unwrap();
+        let after = ctx.derive("TLR", None, &v);
+        let mut mk = before.mk.clone();
+        mk.push("m:A".into());
+        assert_eq!(after.mk, mk);
+        assert_eq!(
+            (after.y, after.c, after.d, after.p, after.listed),
+            (before.y, before.c, before.d, before.p, before.listed)
+        );
+        ch.insert("lettered_place".into(), json!(""));
+        ctx.apply("TLR", &mut v, &ch).unwrap();
+        assert_eq!(v, orig);
+        ch.insert("lettered_place".into(), json!("Z"));
+        assert!(ctx.apply("TLR", &mut v, &ch).is_err());
+        let mut bad = orig.clone();
+        bad.as_array_mut().unwrap().push(json!("Z"));
+        assert!(ctx.check_entry("TLR", &bad).is_err());
     }
 
     /// A tax-list citation is a separate, optional seventh field: setting it leaves the other six

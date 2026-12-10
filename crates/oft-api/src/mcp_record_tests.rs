@@ -781,3 +781,52 @@ async fn seed_import_is_refused_after_edits_unless_forced() {
     assert_eq!(t.record(&r.legacy_hash).await.entry, r.entry);
     t.done().await;
 }
+
+/// Plan C (Michelle, 10 Dec 2026): `lettered_place` is set through update_record alone. Only the 15th
+/// field changes; the id, position, other fields and the number of records on the page stay the same,
+/// and clearing it restores the original entry.
+#[tokio::test]
+async fn update_record_sets_and_clears_lettered_place() {
+    let Some(t) = setup().await else { return };
+    let r = t.seeded("TLR").await;
+    let page_id = r.legacy_hash.clone();
+    let before = t.page().await;
+    let n = before["TLR"].as_array().unwrap().len();
+    let at = before["RID"]["T"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|x| x == &json!(page_id))
+        .unwrap();
+
+    let e = err_text(
+        t.mcp
+            .update_record(update(&page_id, json!({"lettered_place": "Z"})), t.p())
+            .await,
+    );
+    assert!(e.contains("lettered_place"), "{e}");
+
+    ok_v(
+        t.mcp
+            .update_record(update(&page_id, json!({"lettered_place": "A"})), t.p())
+            .await,
+    );
+    let after = t.record(&page_id).await;
+    let a = after.entry.as_ref().unwrap().as_array().unwrap().clone();
+    let o = r.entry.as_ref().unwrap().as_array().unwrap().clone();
+    assert_eq!(a.len(), 15);
+    assert_eq!(&a[..14], &o[..]);
+    assert_eq!(a[14], json!("A"));
+    let page = t.page().await;
+    assert_eq!(page["TLR"].as_array().unwrap().len(), n);
+    assert_eq!(page["RID"]["T"][at], json!(page_id));
+    assert_eq!(page["TLR"][at][14], json!("A"));
+
+    ok_v(
+        t.mcp
+            .update_record(update(&page_id, json!({"lettered_place": ""})), t.p())
+            .await,
+    );
+    assert_eq!(t.record(&page_id).await.entry, r.entry);
+    t.done().await;
+}
