@@ -1,1 +1,1 @@
-Version 9.22 (9.21 + Early Kent Records now Through 1831, so Simeon Kent's 1831 "Kent place" quitclaim is included; records unchanged)
+Version 9.23 (9.22 + readable labels for lettered places with no records: grey marker and grey italic label at full strength, explained in the pop-up and legend; records unchanged)

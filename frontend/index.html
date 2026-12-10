@@ -1057,6 +1057,15 @@ i.tmk{background:var(--tmk);border-color:var(--tmk);color:var(--tmk-ink)}
 .lgsub i.dot.pin-named{background:var(--pin)}
 .lgsub i.dot.pin-approx{background:var(--pin);box-shadow:inset 0 0 0 2px var(--pin),inset 0 0 0 3px #fff}
 .lgsub i.dot.pin-twp{background:var(--paper);box-shadow:inset 0 0 0 2px var(--pin-lab)}
+/* 10 Dec 2026: lettered place with no records at all: grey outline, grey letter and a readable grey italic label (not faded) */
+:root{--pin-empty:#4a5361}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pin-empty:#b9c3cf}}
+:root[data-theme="dark"]{--pin-empty:#b9c3cf}
+#map g.mk.pin.empty>circle:not(.early):not(.pring):not(.hit){fill:var(--paper);stroke:var(--pin-empty);stroke-width:2}
+#map g.mk.pin.empty text.k{fill:var(--pin-empty)}
+#map g.mk.pin.empty circle.pring{stroke:var(--pin-empty)}
+#map .pinlab.empty{fill:var(--pin-empty);font-style:italic}
+.lgsub i.dot.pin-empty{background:var(--paper);box-shadow:inset 0 0 0 2px var(--pin-empty)}
 
 /* ---- Stage 3 (Dec 2026): Property Names (A-Z) layer, on by default since 4 Dec 2026 (was off). The lettered markers always show; their
    name and date labels show only with the layer ticked (a label the reader has selected always shows). ---- */
@@ -1852,6 +1861,7 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
       <span class="lgsub"><i class="dot pin-named"></i><b>Solid</b> &mdash; the record names this place</span>
       <span class="lgsub"><i class="dot pin-approx"></i><b>Dashed inner ring</b> &mdash; approximate, placed from a description</span>
       <span class="lgsub"><i class="dot pin-twp"></i><b>Hollow</b> &mdash; historical township only, nothing closer</span>
+      <span class="lgsub"><i class="dot pin-empty"></i><b>Grey</b> &mdash; a known place with no records listed there at present; its label is shown in grey italics</span>
       <span id="swleg">&#9671; <b>Swine Field</b> &mdash; a court case, not a deed</span>
       <span><i class="tmk">3</i><b>County-only records</b> &mdash; the numbered circle beside a county name: records that name the county but no township, in the years and record types chosen in Filters. Records filed with a historical township are counted with that township. Click the circle or the county name to list them.</span>
       </details>
