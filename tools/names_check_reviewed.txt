@@ -29,3 +29,5 @@ State Archives
 State Tax
 # "at the Dock Ward, John was indebted": the given name alone refers back to John Kent
 Ward, John
+# A building named in a deed, not a person (Preview 9.27, 11 Dec 2026)
+Kent Dwelling House
