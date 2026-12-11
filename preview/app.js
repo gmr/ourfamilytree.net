@@ -3567,6 +3567,9 @@ function recFocusOpen(ids,label){if(!ids||!ids.length)return;recFx={ids:new Set(
   recFocusApply();requestAnimationFrame(()=>{const b=document.getElementById('recfx');if(b)b.scrollIntoView({block:'start'});const x=document.getElementById('recfxx');if(x)x.focus({preventScroll:true})})}
 (()=>{const _b=buildAllList;buildAllList=function(){_b.apply(this,arguments);recFocusApply()};
   const _s=setOrd;setOrd=function(o){if(o!=='all'&&recFx){recFx=null;recFocusApply()}return _s.apply(this,arguments)};
+  /* Preview 9.29 (Michelle, 11 Dec 2026): the main Records tab always shows all records. A list opened from a map
+     window ("Open the full list") stays filtered only until a main tab is clicked; the filter is never kept behind. */
+  document.addEventListener('click',e=>{if(recFx&&e.target.closest&&e.target.closest('#pnav a')){recFx=null;recFocusApply()}},true);
   const box=document.getElementById('alllist');if(box&&typeof MutationObserver!=='undefined'){let busy=false;
     new MutationObserver(()=>{if(busy||!recFx)return;busy=true;try{recFocusApply()}finally{busy=false}}).observe(box,{childList:true})}})();
 /* 9.3 Expanded Map View (Michelle, 7 Dec 2026). "Expand Map" makes the map fill the browser window at the same
