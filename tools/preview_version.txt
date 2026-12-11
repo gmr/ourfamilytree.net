@@ -1,1 +1,1 @@
-Version 9.20 (9.19 + items A, B, C: phone county names no longer overlap or get cut off, overlapping markers can each be chosen, count markers stay beside their names while zooming; records unchanged)
+Version 9.26 (live 9.25 + land deed document link field + Name Index "(late … Kent)" fix. Sample only, in this page's memory: 2 Caldwell deeds show their image link in the new field, and record 80917154 shows its approved name wording; live records are unchanged)
