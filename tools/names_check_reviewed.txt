@@ -31,3 +31,5 @@ State Tax
 Ward, John
 # A building named in a deed, not a person (Preview 9.27, 11 Dec 2026)
 Kent Dwelling House
+# A title in a township history, not a person (Preview 9.28, 11 Dec 2026)
+Pitt, Earl

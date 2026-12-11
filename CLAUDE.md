@@ -85,6 +85,13 @@ just sections                # store the section names the running site shows (a
   never in the citation or details; the citation keeps the rest of the source wording (book and
   page, collection, film number). The page shows the link as "image" ("book" for a book) and as
   "View the image" in a record's details, the same wording everywhere (`yLink` in `app.js`).
+- Bold names (display only, `PN` in `app.js`, with the reviewed `PN_ASSOC` list): bold personal names only, Kent and
+  associated people alike. Never bold geographic names (places, states, "South Hero"), government bodies ("State",
+  "Commissioners"), occupational or other titles ("Sheriff", "Mr.", "Lord", "Widow"), legal terms ("Common Pleas",
+  "Mortgagee") or descriptive words ("Compiler's", "Several"); the name next to them stays bold ("Sheriff Jacob K. Mead"
+  bolds Jacob K. Mead). Such words go in `PN`'s `STOP` list, never words that are also surnames here (Squire, Sergeant,
+  Clerk, Board, West). After a change, compare every bolded phrase before and after (Records and Name Index) and
+  run `tools/extract/names_check.mjs` (Michelle, 11 Dec 2026).
 - Fields the page inserts as HTML (RATS entry, prose entries, R items, township histories) allow
   only `<b>` and `<i>`; links must be http(s) (`records::check_markup`, `check_url`).
 - Record-tool tests (`crates/oft-api/src/mcp_record_tests.rs`) need `DATABASE_URL`; they skip without it.
