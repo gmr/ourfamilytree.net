@@ -1239,9 +1239,8 @@ impl Ctx {
             && len == Some(15)
             && v[14].as_str().is_some_and(|k| self.places.contains_key(k));
         // a deed may carry a sixth field, its document link (http(s) only)
-        let d_linked = list == "D"
-            && len == Some(6)
-            && v[5].as_str().is_some_and(|u| check_url(u).is_ok());
+        let d_linked =
+            list == "D" && len == Some(6) && v[5].as_str().is_some_and(|u| check_url(u).is_ok());
         if len != Some(n) && !rats_cited && !tlr_lettered && !d_linked {
             return Err(format!("a {list} record must have {n} fields"));
         }
