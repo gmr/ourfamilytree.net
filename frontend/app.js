@@ -493,7 +493,7 @@ function buildTwpList(){
     /* shared township-only deeds and Morris places, listed once per county */
     const plan=shPlan(ids,m=>{const o=[];D.forEach((x,ix)=>{const pm=PMAP[x[0]];if(pm&&pm[0]==='t'&&pm.slice(1).includes(m))o.push({k:'D'+ix,sh:true,tw:PL[x[0]][0],x})});
       R.forEach(r=>{const pm=PMAP['m:'+r.k];if(pm&&pm[0]==='t'&&pm.slice(1).includes(m)&&itemsOf(r).length)o.push({k:'M'+r.k,sh:true,tw:'',pk:r.k,r})});return o});
-    const shTbl=rs=>`<table class="twt"><thead><tr><th>Year</th><th>Deed</th><th>Parties</th><th>Acres</th><th>Place on the map</th></tr></thead><tbody>${rs.map(x=>`<tr><td class="y">${x[1]}</td><td class="b">${x[2]}</td><td>${x[3]}</td><td class="a">${x[4]||'—'}</td><td>${PL[x[0]][0]}<span class="bs">township only</span></td></tr>`).join('')}</tbody></table>`;
+    const shTbl=rs=>`<table class="twt"><thead><tr><th>Year</th><th>Deed</th><th>Parties</th><th>Acres</th><th>Place on the map</th></tr></thead><tbody>${rs.map(x=>`<tr><td class="y">${x[1]}</td><td class="b">${x[2]}${yLink(x[5])}</td><td>${x[3]}</td><td class="a">${x[4]||'—'}</td><td>${PL[x[0]][0]}<span class="bs">township only</span></td></tr>`).join('')}</tbody></table>`;
     plan.blocks.forEach(bk=>{/* this list shows every municipality whatever is ticked, so its shared blocks do too */
       const dx=bk.rows.filter(r=>r.x).map(r=>r.x).sort((p,q)=>p[1]-q[1]),mr=bk.rows.filter(r=>r.r).map(r=>r.r);
       const det=document.createElement('details');det.id=bk.id;det.className='shblk';
@@ -506,7 +506,7 @@ function buildTwpList(){
     ids.forEach(m=>{
       const mu=MUN[m],c=munCount(m),det=document.createElement('details');det.id='tw-'+m;
       const rows=[],trows=[];D.forEach((x,ix)=>{const pm=PMAP[x[0]];if(pm&&pm.slice(1).includes(m)&&!shK.has('D'+ix))(pm[0]==='t'?trows:rows).push(x)});rows.sort((a,b)=>a[1]-b[1]);trows.sort((a,b)=>a[1]-b[1]);
-      const tbl=(rs)=>`<table class="twt"><thead><tr><th>Year</th><th>Deed</th><th>Parties</th><th>Acres</th><th>Place on the map</th></tr></thead><tbody>${rs.map(x=>{const p=PL[x[0]];return `<tr><td class="y">${x[1]}</td><td class="b">${x[2]}</td><td>${x[3]}</td><td class="a">${x[4]||'—'}</td><td>${p[0]}<span class="bs">${PMAP[x[0]][0]==='n'?'named place':'township only'}</span>${PMAP[x[0]][0]==='n'?alsoIn(x[0]):''}</td></tr>`}).join('')}</tbody></table>`;
+      const tbl=(rs)=>`<table class="twt"><thead><tr><th>Year</th><th>Deed</th><th>Parties</th><th>Acres</th><th>Place on the map</th></tr></thead><tbody>${rs.map(x=>{const p=PL[x[0]];return `<tr><td class="y">${x[1]}</td><td class="b">${x[2]}${yLink(x[5])}</td><td>${x[3]}</td><td class="a">${x[4]||'—'}</td><td>${p[0]}<span class="bs">${PMAP[x[0]][0]==='n'?'named place':'township only'}</span>${PMAP[x[0]][0]==='n'?alsoIn(x[0]):''}</td></tr>`}).join('')}</tbody></table>`;
       const mor=R.filter(r=>(PMAP['m:'+r.k]||[]).slice(1).includes(m)&&itemsOf(r).length&&!shK.has('M'+r.k));const shb=plan.of.get(m)||[];
       const alsoIn=k=>{const o=munsOf(k).filter(z=>z!==m).map(shortN);return o.length?'<span class="also">also '+o.join(', ')+'</span>':''};
       const ratBlock=(ratOn&&m==='pequannock')?`<h4 class="twm">Tax ratables (${ratTw('pequannock').length} entries)</h4><p class="why2">Pequannock Twp. as recorded in the ratable books. Old Pequannock Twp. covered far more than today's township, and the books give no lot, so this is listed here as the township only.</p><table class="twt"><thead><tr><th>Year</th><th>Person</th><th>Acres or stock</th><th>Book and page</th></tr></thead><tbody>${ratTw('pequannock').sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]).map(r=>`<tr><td class="y">${r[1]}${r[4]?'–'+r[4]:''}</td><td>${r[0]}</td><td>${r[2]}</td><td class="b">${r[3]||'—'}</td></tr>`).join('')}</tbody></table>`:'';
@@ -863,7 +863,7 @@ function renderList(){
       const places=TG[id].ids.filter(pid=>placeRows(pid).length).map(pid=>{const q=PL[pid],basis={deed:'deed wording',tag:'workbook tag',twp:'township only'}[q[3]];return `${q[0]} <span style="color:var(--muted)">(${basis}${NOW[pid]?'; now '+NOW[pid].replace(/\.$/,''):''})</span>`});
       const d=document.createElement('article');d.className='place'+(sel===key?' on':'');d.id='pl-'+key.replace(':','-');d.tabIndex=0;
       d.innerHTML=`<h3><i class="dot" style="background:var(--accent)"></i>${p[0]}<span class="basis">Township as recorded</span></h3><p class="why">${p[4]}</p><p class="why"><b>Places named in the deeds:</b></p><ul class="why">${places.map(x=>`<li>${x}</li>`).join('')}</ul>
-        <table><tbody>${r.sort((a,b)=>a[1]-b[1]).map(x=>`<tr class="${x[5]?'v':''}"><td class="y">${x[1]}</td><td>${x[3]}<span class="also">${PL[x[0]][0]}</span></td><td class="b">${x[2]}</td><td class="a">${x[4]||'—'}</td></tr>`).join('')}</tbody></table>`;
+        <table><tbody>${r.sort((a,b)=>a[1]-b[1]).map(x=>`<tr><td class="y">${x[1]}</td><td>${x[3]}<span class="also">${PL[x[0]][0]}</span></td><td class="b">${x[2]}${yLink(x[5])}</td><td class="a">${x[4]||'—'}</td></tr>`).join('')}</tbody></table>`;
       d.addEventListener('click',()=>pick(key,false));d.addEventListener('keydown',e=>{if(e.key==='Enter')pick(key,false)});
       list.appendChild(d);});}
   if(!any)list.innerHTML='<p class="empty">Nothing falls in the selected years and filters.</p>';
@@ -1378,6 +1378,8 @@ const IDX=(()=>{
     const ref={rid:RID.T[ix],k:TK[r[0]]+' ('+r[1]+')',tab:r[0],y:r[6],t:r[5]+': '+r[7]+' '+r[8]+([r[4],r[3]].filter(Boolean).length?', '+[r[4],r[3]].filter(Boolean).join(', '):'')+'. '+r[2]+(r[9]?'. '+r[9]:'')+(r[11]?' ('+r[11]+')':''),
       dt:dec(r[5])||String(r[6]||''),x:(()=>{const nm=(r[7]+' '+r[8]).replace(/\s+/g,' ').trim(),dd=r[9]?noComm(tidy(r[9]),false):dec(r[2]);return clip(tidy(nm+(dd?'. '+dd:'')))})(),pl:[r[4],r[3]].filter(Boolean).join(', '),so:r[9]?dec(r[2]):''};
     const skipW=new Set(),c7=r[7].replace(/\s+/g,' ').trim();let cm;
+    // A former Kent name the record gives in brackets, e.g. "Sarah Payne (late Sarah Kent)": index that given name on its own, with no relationship implied.
+    r[7].replace(/\(late ([A-Z][a-z]+) (K[ei]n(?:t|et)t?)\)/g,(_,g,k)=>{add(g,[k],ref);return _});
     if(/^Sarah \(widow of David\)$|^Sarah \(Shipman\) \(Ellis\)$/.test(c7)){addW('David','Sarah','Shipman',sp,ref,true);skipW.add('Sarah')}
     else if((cm=c7.match(/^([A-Z][a-z]+(?: [A-Z]\.?)?),? (?:&|and) (?:wife )?([A-Z][a-z]+)(?: \(([A-Z][a-z]+)\)| ([A-Z][a-z]+))?$/))&&!FEM.has(cm[1])&&FEM.has(cm[2])){addW(cm[1],cm[2],cm[3]||cm[4]||'',sp,ref);skipW.add(cm[2])}
     else if((cm=c7.match(/^([A-Z][a-z]+) (?:&|and) wife$/))&&!FEM.has(cm[1]))addW(cm[1],'','',sp,ref);
@@ -1487,7 +1489,7 @@ const tfLL=k=>{const t=TF[k];if(t.off)return null;if(t.ll)return t.ll;const w=t.
 const tfYr=y=>(showUnd&&y===0)||(y>=y0&&y<=y1);
 function tfData(k,allYears){const t=TF[k],o={deeds:[],rat:[],cen:[],mil:[],court:[],bmd:[],misc:[]};const yr=allYears?(()=>true):tfYr;
   const ids=(t.tg||[]).flatMap(g=>TG[g].ids);
-  D.forEach((d,ix)=>{if(ids.includes(d[0])&&yr(d[1]))o.deeds.push([d[1],`<b>${d[1]}</b>, ${tipEsc(d[2])}: ${tipEsc(d[3])}${d[4]?' ('+tipEsc(d[4])+' ac)':''} <span class="im">${tipEsc(PL[d[0]][0])}</span>`,RID.D[ix]])});
+  D.forEach((d,ix)=>{if(ids.includes(d[0])&&yr(d[1]))o.deeds.push([d[1],`<b>${d[1]}</b>, ${tipEsc(d[2])}: ${tipEsc(d[3])}${d[4]?' ('+tipEsc(d[4])+' ac)':''} <span class="im">${tipEsc(PL[d[0]][0])}</span>${yLink(d[5])}`,RID.D[ix]])});
   R.forEach(r=>{if(!(t.pl||'').includes(r.k))return;r.items.forEach((i,ii)=>{if(!allYears&&!inYr(i))return;const c=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds';
     o[c].push([yrsOf(i)[0]||0,`<b>Place ${r.k}</b> (${r.t}): ${i}`,(RID.M[r.k]||[])[ii]])})});
   RATS.forEach((r,ix)=>{if((t.rat||[]).includes(r[5])&&(allYears||(showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`,RID.A[ix]])});
@@ -1620,8 +1622,8 @@ function tfGo(k,zoom){tfCur=k||'';
     RATS.forEach((r,ix)=>{if(((c==='Essex'&&r[5]==='essexnos')||ratCty(r[5])===c)&&((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0))){const tw=r[5]==='essexnos'?'':ratTwN(r[5]);o.rat.push([r[1],`<b>${r[1]||'n.d.'}</b> ${tipEsc(r[0])}${tw?' ('+tipEsc(tw)+')':''}: ${r[2]}`,sids().A[ix],
       {nm:tipEsc(r[0]),ti:'',ds:r[2]||'',dt:String(r[1]||'n.d.'),ct:r[6]?tipEsc(r[6]):'',ur:'',pl:tipEsc(tw)}])}});
     D.forEach((x,ix)=>{if(D_CTY[x[0]]!==c||PMAP[x[0]]||!tfYr(x[1]))return;const p=PL[x[0]]||[];
-      o.deeds.push([x[1],`<b>${x[1]}</b> ${tipEsc(p[0]||'')}: ${tipEsc(x[3])}${x[4]?' ('+tipEsc(x[4])+' ac)':''} <span class="im">${tipEsc(x[2])}</span>`,sids().D[ix],
-      {nm:'',ti:'',ds:tipEsc(x[3]),dt:String(x[1]),ct:tipEsc(x[2]),ur:'',pl:tipEsc(p[0]||'')}])});
+      o.deeds.push([x[1],`<b>${x[1]}</b> ${tipEsc(p[0]||'')}: ${tipEsc(x[3])}${x[4]?' ('+tipEsc(x[4])+' ac)':''} <span class="im">${tipEsc(x[2])}</span>${yLink(x[5])}`,sids().D[ix],
+      {nm:'',ti:'',ds:tipEsc(x[3]),dt:String(x[1]),ct:tipEsc(x[2]),ur:x[5]||'',pl:tipEsc(p[0]||'')}])});
     if(c==='Morris'){UNPLACED.forEach((u,ix)=>{if(inYr(u))o.deeds.push([yrsOf(u)[0]||0,u,sids().U[ix],{nm:'',ti:'',ds:u,dt:'',ct:'',ur:'',pl:''}])});
       UNPLACED_M.forEach((u,ix)=>{if(!inYr(u))return;const k=UCAT(u);o[k==='court'?'court':k==='misc'?(isBMD(u)?'bmd':'misc'):'deeds'].push([yrsOf(u)[0]||0,u,sids().V[ix],{nm:'',ti:'',ds:u,dt:'',ct:'',ur:'',pl:''}])})}
     Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
@@ -1686,7 +1688,8 @@ const TF_REACH={};const tfReach=k=>k in TF_REACH?TF_REACH[k]:(TF_REACH[k]=munIds
 /* The county a tax-list township key belongs to when that township cannot be listed (e.g. Franklin, Bergen; Newtown, Sussex). */
 const ratTwN=rk=>{const k=TFK.find(q=>(TF[q].rat||[]).includes(rk));return k?TF[k].n:''};
 const ratCty=rk=>{if(!rk||rk==='essexnos')return '';const k=TFK.find(q=>(TF[q].rat||[]).includes(rk));return k&&!tfReach(k)?(TF[k].c||''):''};
-const yLink=u=>u?' <a href="'+u+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':'';
+/* a function declaration, so the deed tables drawn before this line runs can use it too */
+function yLink(u){return u?' <a href="'+u+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':''}
 /* A record with no name field shows a neutral label for its kind, never an identifier.
    Deed books and FamilySearch arks stay in Citation and Details. */
 const RECLAB={deeds:'Land deed',rat:'Tax entry',cen:'Census entry',mil:'Military record',court:'Court record',bmd:'B/M/D record',misc:'Record'};
@@ -1806,7 +1809,7 @@ const coll=m=>{
   const rows=[];
   /* land deeds */
   if(on('deeds'))D.forEach((x,ix)=>{const pm=PMAP[x[0]];if(!(pm&&pm.slice(1).includes(m))||!tfYr(x[1]))return;const named=pm[0]==='n';
-    rows.push({k:'D'+ix,id:sids().D[ix],sh:!named,tw:PL[x[0]][0],n:x[1],y:x[1],q:'deeds',c:tipEsc(x[2]),d:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':''),nm:'',en:RECLAB.deeds,ti:'',ds:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':''),ct:tipEsc(x[2]),ur:'',dt:String(x[1]),p:tipEsc(PL[x[0]][0])+`<span class="bs">${named?'named place':'township only'}</span>`+(named?'':' <span class="also">could lie in: '+munsOf(x[0]).map(shortN).join(', ')+'</span>')+(named?alsoIn(x[0]):'')})});
+    rows.push({k:'D'+ix,id:sids().D[ix],sh:!named,tw:PL[x[0]][0],n:x[1],y:x[1],q:'deeds',c:tipEsc(x[2]),d:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':'')+yLink(x[5]),nm:'',en:RECLAB.deeds,ti:'',ds:tipEsc(x[3])+(x[4]?' ('+tipEsc(x[4])+' ac)':''),ct:tipEsc(x[2]),ur:x[5]||'',dt:String(x[1]),p:tipEsc(PL[x[0]][0])+`<span class="bs">${named?'named place':'township only'}</span>`+(named?'':' <span class="also">could lie in: '+munsOf(x[0]).map(shortN).join(', ')+'</span>')+(named?alsoIn(x[0]):'')})});
   /* Morris places: items of every kind. Indexed over r.items so the id lines up with the source. */
   R.filter(r=>(PMAP['m:'+r.k]||[]).slice(1).includes(m)).forEach(r=>{const keep=new Set(itemsOf(r));r.items.forEach((i,ii)=>{if(!keep.has(i)||!inYr(i)||REC_HOLD.has(RID.M[r.k][ii])||REC_AT[RID.M[r.k][ii]])return;
     const q=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds',yy=yrsOf(i)[0]||0,named=PMAP['m:'+r.k][0]==='n';
@@ -3520,6 +3523,9 @@ function recFocusOpen(ids,label){if(!ids||!ids.length)return;recFx={ids:new Set(
   recFocusApply();requestAnimationFrame(()=>{const b=document.getElementById('recfx');if(b)b.scrollIntoView({block:'start'});const x=document.getElementById('recfxx');if(x)x.focus({preventScroll:true})})}
 (()=>{const _b=buildAllList;buildAllList=function(){_b.apply(this,arguments);recFocusApply()};
   const _s=setOrd;setOrd=function(o){if(o!=='all'&&recFx){recFx=null;recFocusApply()}return _s.apply(this,arguments)};
+  /* Preview 9.29 (Michelle, 11 Dec 2026): the main Records tab always shows all records. A list opened from a map
+     window ("Open the full list") stays filtered only until a main tab is clicked; the filter is never kept behind. */
+  document.addEventListener('click',e=>{if(recFx&&e.target.closest&&e.target.closest('#pnav a')){recFx=null;recFocusApply()}},true);
   const box=document.getElementById('alllist');if(box&&typeof MutationObserver!=='undefined'){let busy=false;
     new MutationObserver(()=>{if(busy||!recFx)return;busy=true;try{recFocusApply()}finally{busy=false}}).observe(box,{childList:true})}})();
 /* 9.3 Expanded Map View (Michelle, 7 Dec 2026). "Expand Map" makes the map fill the browser window at the same
@@ -3644,9 +3650,18 @@ const PN_REF=["Lewis Cass","Edward Manning","Robert Bolton","Thomas Grier Evans"
 const PN_FICT=["John Doe","John Denn","Richard Fenn"];
 /* Preview 9.16 (Michelle, 8 Dec 2026: review the whole collection, including newly added records): names found by
    tools/extract/names_check.mjs that the list above missed, as written in the records. Display only. */
+/* Preview 9.28: personal names the bolding missed */
+PN_ASSOC.push("Jacob Baldwin","Jonathan M. Meeker");
 PN_ASSOC.push("Aaron Ogden","Alfred S. Pell","Adelia Pell","Allerton, John","Alward, John","Andrew McMyer","Peter Dickerson","Barney Debow","Bethuel Pierson","Chandler, William","Christiana Hamma","George P. Martin","Daniel Baldwin","David D. Crane","Elias Dayton","Elizabeth Camp","Emma Pierson","France Speer","J. Francis Burnett","Frederick Fredericks","Mrs. Galt","George Bush","Gerard Blazier","Gerard Crane","Henry Stagg","Horace Bailey","Horace Davenport","Ira Corby","Jedidiah Allen","Jeremiah Ballard","Jno J. Chetwood","John Flahavan","John Hill","John Vreeland","Josiah Pierson","Mitchell Gould","Oswald Foord","Penelope Carter","Peter Dickinson","Peter Egbertson","Phebe Burnett","Colin Robertson","Samuel L. Tuttle","Samuel Potter","Sarah Ann Boman","Silas Howell","Solomon Mead","Stephen R. Hames","Susannah West","Theodocia Johnston","Zadock Baldwin","Malley, Simon & Maritje","Mary DeCamp","Ramsdell, Thomas F.","Ruttenber, E. M.","Leatie Earl","Miss Earl","Sarah (Shipman) Ellis","Matthias Ogden","Archilaus Lewis","Azariah Craine","Barentje Helling","Charlotte Davis","Clarissa Morse","Cristian Holton","Egbert Howland","Ellis Cook","Epenetus Howe","Euphemia A. Leonard","Evan Jones","Ezra Halsey","Ferdinand Mulliner","Helemach Vangeisen","Helen R. Anderson","Jeremh Mulford","Jerome Beers","Jo Baldwin","Joel Dobbin","Jonah Smith","Justus A. Burnet","Justus A. Burnett","Larance Holton","Lawrence Holts","Leonard D. Clift","Manning Force","Marrias Glanvell","Eliz Williams","Jurry Andriesen","Mathew Lum","Matthias D. Hunt","Philander S. Pierson","Phillip J. Schuyler","Rebecka Waldrom","Richardson Gray","Robt Goble","Rolph Conover","Rosanna Tiebow","Rufus Harrison","Salamon Davis","Thaddeus Crane","Thaddeus Russell","Zacharia Baldwin","Post, Junr John","R. I. Van Giesen","John De/D. Kent","Phebe, Daniel (Dec'd) Kent","Pierson, David","Sarah Ann","Maurice [?] Glanville","DAVID KENT","Stephen, William, David and John Kent","Saml Hayes","Samuel Pierson","Thos Ball","Euphemia [Kribelia?] Leonard","Lord Stirling","Jona[than] Pierson","Thomas Meeker","John Rutherfurd","Jonathan Deare","A[ndrew] Bell","Peter Van Gieson","Euphemia Leonard","Jona. Wade","Timo. Meeker","Nadiah[?] Potter","Stephen Crane");
 const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
-  const STOP=new Set('Admr Admx Adm Exr Exrs Exx Esq The A An Lot Lots Book Books Land Lands Deed Deeds Will Wills Of In On At To From By For And Or See Also Names Name Place Tax Taxes Census Court Common Supreme Orphans Estate Estates County Co Co. Twp Twp. Township Town City Village New Old North South East West Upper Lower Little Great Jan Jan. Feb Feb. Mar Mar. Apr Apr. May Jun Jun. June Jul Jul. July Aug Aug. Sep Sep. Sept Sept. Oct Oct. Nov Nov. Dec Dec. January February March April August September October November December Lib Lib. Vol Vol. No No. Liber Page P. Pp. Witness Witnesses Wife Son Daughter Sons Daughters Widow\'s Heirs Executor Executors Administrator Plaintiff Defendant Grantor Grantee Recorded Index Docket Minutes Volume Item Image Images Note Notes Map Survey Surveys Mortgage Mortgages Release Quitclaim Inventory Abstract Transcription Timeline Church Presbyterian Reformed Methodist Baptist Dutch First Second Third Jersey York Essex Morris Bergen Sussex Passaic Union Hunterdon Warren Somerset Middlesex Monmouth Salem Orange Rockland Westchester Ulster Dutchess Newark Caldwell Pequannock Hanover Acquackanonk Bloomfield Livingston Franklin Saddle River Brook Bridge Road Mountain Mtn Hill Pond Plains Falls Valley Swamp Meadow Farm Forge Mill'.split(' '));
+  const STOP=new Set('Admr Admx Adm Exr Exrs Exx Esq The A An Lot Lots Book Books Land Lands Deed Deeds Will Wills Of In On At To From By For And Or See Also Names Name Place Tax Taxes Census Court Common Supreme Orphans Estate Estates County Co Co. Twp Twp. Township Town City Village New Old North South East West Upper Lower Little Great Jan Jan. Feb Feb. Mar Mar. Apr Apr. May Jun Jun. June Jul Jul. July Aug Aug. Sep Sep. Sept Sept. Oct Oct. Nov Nov. Dec Dec. January February March April August September October November December Lib Lib. Vol Vol. No No. Liber Page P. Pp. Witness Witnesses Wife Son Daughter Sons Daughters Widow\'s Heirs Executor Executors Administrator Plaintiff Defendant Grantor Grantee Recorded Index Docket Minutes Volume Item Image Images Note Notes Map Survey Surveys Mortgage Mortgages Release Quitclaim Inventory Abstract Transcription Timeline Church Presbyterian Reformed Methodist Baptist Dutch First Second Third Jersey York Essex Morris Bergen Sussex Passaic Union Hunterdon Warren Somerset Middlesex Monmouth Salem Orange Rockland Westchester Ulster Dutchess Newark Caldwell Pequannock Hanover Acquackanonk Bloomfield Livingston Franklin Saddle River Brook Bridge Road Mountain Mtn Hill Pond Plains Falls Valley Swamp Meadow Farm Forge Mill Hero Michigan Mich Vermont Vt Ohio Pennsylvania Penna Connecticut Conn Virginia Massachusetts NY NJ PA CT VT Compiler Compiler’s Compiler\'s Pleas Several Various Spellings Postdates Four Per Her Mortgagee Early Dwelling House Sheriff Sheriffs State Commissioners Commissioner Suit Lord Mr Mr. Mrs Mrs. Miss Messrs Rev Rev. Dr Dr. Capt Capt. Captain Col Col. Colonel Gen Gen. Lt Lt. Lieut Lieut. Ensign Sgt Sgt. Judge Constable Collector Coroner Mayor Governor Gov Gov. Hon Hon. Widow Wid Wid. Wd Wd. Overseers Trustees Assessor'.split(' '));
+  /* Preview 9.28 (Michelle, 11 Dec 2026, option B): only personal names are bold, never geographic names, government
+     entities, occupational or other titles, legal terms or descriptive words: these words stop a name ("Sheriff Jacob K. Mead"
+     bolds Jacob K. Mead; "State v." and "Sheriff →" are not bold). Surnames such as Squire, Sergeant, Clerk stay names. */
+  const TITLE_LEAD=/^(?:Lord|Sheriff|Mr\.?|Mrs\.?|Miss|Rev\.?|Dr\.?|Capt\.?|Captain|Col\.?|Colonel|Gen\.?|Judge|Hon\.?|Widow|Wid\.?|Wd\.?)\s+/;
+  /* Preview 9.27 (Michelle, 11 Dec 2026: geographic names are not personal names): the place words above stop a name;
+     a word right after South/North/East/West is part of a place name ("of South Hero & Helmer Kent"), not a given name */
+  const PLACE_BEFORE=/\b(?:South|North|East|West)\s+$/;
   const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+').replace(/['’]/g,"['’]");
   const REFSET=new Set(typeof PN_REF!=='undefined'?PN_REF:[]),FICTSET=new Set(typeof PN_FICT!=='undefined'?PN_FICT:[]);
   const ASSOC_RE=typeof PN_ASSOC!=='undefined'&&PN_ASSOC.length?new RegExp('(?:'+PN_ASSOC.concat(typeof PN_FICT!=='undefined'?PN_FICT:[]).filter(x=>!REFSET.has(x)).sort((x,y)=>y.length-x.length).map(esc).join('|')+')(?![A-Za-z])','g'):null;
@@ -3659,6 +3674,7 @@ const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
   function left(s,i,min){let st=i,n=0;
     for(;;){let sep='';if(n>0||/\s$/.test(s.slice(0,st))){const m=s.slice(0,st).match(/(\s*(?:&|and)\s*|,\s*|\s+)$/);if(!m)break;sep=m[1]}const end=st-sep.length;
       const tm=s.slice(0,end).match(/(\[[^\]\s]{1,7}\]\??|[A-Za-z][A-Za-z'’.?-]*)$/);if(!tm)break;const tok=tm[1];
+      if(PLACE_BEFORE.test(s.slice(0,end-tok.length)))break;
       if(!isTok(tok)){/* "Jacob Jun Kent", "Henry Kenney Jun. Kent": a Jun between name words */
         if(!(n===0&&/^(?:Jun|Junr|Jur|Sen|Senr)\.?$/.test(tok)&&/[A-Z][a-z]+\s+$/.test(s.slice(0,end-tok.length))))break}
       if(/,/.test(sep)&&!/^[A-Z]\.$/.test(tok))break;   /* "T., Joanna" yes; "Caldwell, John" no */
@@ -3680,7 +3696,7 @@ const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
       if(m[1]){const l=left(s,a,1);if(l===a||new RegExp('\\b'+SUR+'s?\\b').test(s.slice(l,a)))continue}
       const after=s.slice(b);if(/^\s*(?:Co\b|County|Island|Street|St\.|Road|Rd\.|place|Place)/.test(after)&&!/^\s*,/.test(after)){}
       let a2=left(s,a,1);
-      if(a2===a){/* surname first: "Kent, Aaron O." */const k=after.match(/^,\s+/);if(k){const e=right(s,b+k[0].length,1);if(e>b+k[0].length)b=e;else continue}
+      if(a2===a){/* surname first: "Kent, Aaron O." */const k=after.match(/^,\s+/);if(k&&/^(?:Kent|Kint|Kindt|Kendt|Kintt)\b/.test(after.slice(k[0].length)))continue;/* a list of spellings, not a name */if(k&&/^(?:Widow|Wid|Wd)\b/.test(after.slice(k[0].length))){R.push([a,b]);continue}if(k){const e=right(s,b+k[0].length,1);if(e>b+k[0].length)b=e;else continue}
         /* tax-list form inside quotes, no comma: "Kent Daniel", "Kent G. John", "Kent Moses Junior", "Kent Smiel[iel] widow" */
         else if(/["“]\s*$/.test(s.slice(0,a))&&/^\s+[A-Z]/.test(after)){const e=right(s,b,1);if(e>b){b=e;const j=s.slice(b).match(/^\s+(?:Junior|Senior)\b|^\[[a-z]{1,6}\]/);if(j)b+=j[0].length}else continue}
         else continue}
@@ -3696,6 +3712,7 @@ const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
     /* 3. associated names from the reviewed list (PN_ASSOC); "Israel & Keziah Brundage" takes in "Israel &" */
     if(ASSOC_RE){ASSOC_RE.lastIndex=0;while((m=ASSOC_RE.exec(s))){let a=m.index,b=a+m[0].length;
       if(a>0&&/[A-Za-z]/.test(s[a-1]))continue;
+      {const tl=s.slice(a,b).match(TITLE_LEAD);if(tl)a+=tl[0].length;}
       /* keep what is written right after the name with it: suffixes, "?" and "[?]", "[Glen/Gloon]", "/Ryan", "(er)", "(Kent)" */
       const sfx=s.slice(b).match(/^(?:,?\s+(?:Sr|Jr|Senr|Junr|Jur)\b\.?)?(?:\?[a-z]{0,3})?(?:\([a-z?]{1,4}\))?(?:\s*\[(?:\?|[A-Z][A-Za-z\/]{0,15})\])?(?:\s*\(\?\))?(?:\/[A-Z][a-z]+)?(?:\s+\((?:Kent|Kint|Kindt|Kendt)\??\))?/);if(sfx)b+=sfx[0].length;
       /* shared surname: "Israel & Keziah Brundage", "William S. & Lydia Ellis" (not after another name word, not a Kent) */
@@ -3714,6 +3731,8 @@ const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
     const by=/\bby\s+([A-Z][a-z]+)\s*:/g;while((m=by.exec(s))){if(!/[Cc]hildren|;\s*$/.test(s.slice(Math.max(0,m.index-40),m.index)))continue;const st=m.index+m[0].indexOf(m[1]);if(!STOP.has(m[1]))R.push([st,st+m[1].length]);
       let i=m.index+m[0].length;const sp=s.slice(i).match(/^\s*/);i+=sp[0].length;
       for(let c=0;c<20;c++){const g=s.slice(i).match(GN);if(!g)break;const w=g[1];if(STOP.has(w.split(/\s/)[0]))break;R.push([i,i+w.length]);i+=g[0].length;const sep=s.slice(i).match(/^(?:,\s*(?:and\s+|&\s*)?|\s+(?:and|&)\s+)(?=[A-Z])/);if(!sep)break;i+=sep[0].length}}
+    /* a given name joined to a titled name keeps its bold: "Henry & Mrs. Mary Burstedo Kent" bolds Henry (Preview 9.28) */
+    const tj=/\b([A-Z][a-z]+)(\s*(?:&|and)\s+(?:Mrs?\.?|Miss)\s+)(?=[A-Z])/g;while((m=tj.exec(s))){if(isTok(m[1])&&!/^(?:Kent|Kint|Kindt|Kendt)$/.test(m[1]))R.push([m.index,m.index+m[1].length])}
     /* "w/Dennis Harrison", "against Timothy Crane": two or more name words */
     const wr=/(?:\bw\/|\bagainst\s+)(?=[A-Z])/g;while((m=wr.exec(s))){const st=m.index+m[0].length,e=right(s,st,2);if(e>st)R.push([st,e])}
     R.sort((x,y)=>x[0]-y[0]);const out=[];R.forEach(r=>{const l=out[out.length-1];if(l&&r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else out.push(r.slice())});
