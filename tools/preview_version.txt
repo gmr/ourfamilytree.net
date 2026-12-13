@@ -1,1 +1,1 @@
-Version 9.32 (consolidated: Name Index 9.31 with Taylor reference corrected; Records page "Place not stated" group (8 records; T 512-514 marked as research notes; MD 0 and MD 1 stay held); optional document link for tax ratables, shown as "image" when a link is added). Data read from the live site; nothing here can change it.
+Version 9.33 (Preview 9.32 plus: maiden-surname research references shown once under the name, with the record dates when they cover only some records; new wording under "Place not stated"). Data read from the live site; nothing here can change it.
