@@ -1505,7 +1505,7 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
   const uniq=refs=>{const seen=new Set();return refs.filter(r=>{const k=r.rid||(r.k+'|'+r.t);if(seen.has(k))return false;seen.add(k);return true})};
   const PART={neighbour:'Neighbour',former:'Former owner',witness:'Witness',named:'Named only'};
   let cur='';const used=new Set();
-  const html=es.map(e=>{const ys=e.refs.map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=vs.length===1&&vs[0]==='surname not given'||!vs.length;
+  const html=es.map(e=>{const ys=e.refs.map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=!e.unc&&(vs.length===1&&vs[0]==='surname not given'||!vs.length);
     const refs=uniq(e.refs).sort((a,b)=>(a.y||9999)-(b.y||9999));const L=letter(e);let head='';
     if(L!==cur){cur=L;used.add(L);head=L==='?'?`<h4 class="idxL idxU" id="idx-L-unc" tabindex="-1" aria-level="3">Uncertain readings</h4><p class="zhint idxUn">Names whose surname or given name could not be read with certainty, shown exactly as written. They may or may not be Kents.</p>`:`<h4 class="idxL" id="idx-L-${L}" tabindex="-1" aria-level="3">${L}</h4>`}
     const yr=ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):'';
