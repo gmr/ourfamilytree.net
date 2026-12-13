@@ -1339,10 +1339,21 @@ const IDX=(()=>{
     if(!e.refs.some(r=>r.rid&&r.rid===ref.rid))e.refs.push(Object.assign({},ref,{role}))};
   /* wives and widows: listed as their own entries, "Kent, Name (maiden), wife of X Kent", or "Kent, [Wife of X]" when no name is given */
   const FEM=new Set(['Abigail','Agnes','Affey','Amanda','Angenitje','Angnitie','Ann','Anna','Antje','Betsey','Betsy','Catharine','Catherine','Cornelia','Dolly','Effie','Eliza','Elizabeth','Ellen','Eunice','Fanny','Hannah','Hester','Jane','Joanna','Keziah','Leatie','Lydia','Margaret','Margriet','Maria','Maritje','Mareytie','Martha','Mary','Matilda','Nancy','Nelly','Peggy','Phebe','Polly','Racheal','Rachel','Rhoda','Ruth','Sally','Sara','Sarah','Susan']);
-  const MAID={'helmer|sarah':'Cook','helemigh|sara':'Cook','jacob|angenitje':'Jeralemon','elias|rachel':'Ellenthorn','symon|maritje':'Spier','symon|mareytie':'Spier','david|mary':'Freeman',"elias j.|matilda":'Taylor','elias|elizabeth':'Sindlebox','jonathan|elizabeth':'Lewis'};
+  /* maiden surnames that no indexed record writes (Michelle, 13 Dec 2026): kept as research references on the record's own line,
+     marked as documented elsewhere, probable, hypothesis or compiler's identification; never shown in the heading as if written */
+  const RQ_J={g:'Angenitje',s:'Jeralemon',k:"compiler’s identification",n:'No record on this site gives this surname.'},
+    RQ_E={g:'Rachel',s:'Ellenthorn',k:'hypothesis',n:'See the note on record sedae569f06a6f6f3 (Rachel Allerton; Genealogies of New Jersey Families, a secondary source). Not written in this record.'},
+    RQ_S={g:['Maritje','Mareytie'],s:'Spier',k:'probable, not proved',n:'See the note on record s23edb82c0ebacc56 (Supreme Court case no. 29971, 1767). Not written in this record.'},
+    RQ_F={g:'Mary',s:'Freeman',k:'documented in another record',n:'The will of John Freeman (record 849bdd5d) names his daughter Mary, wife of David Kint. The records do not say she is the Mary of this record. Not written in this record.'},
+    RQ_L={g:'Elizabeth',s:'Lewis',k:"compiler’s conclusion",n:'Stated in this record’s research note (16 Sep 2026), not in the transcribed entry.'},
+    RQ_T={g:'Matilda',s:'Taylor',k:"compiler’s identification",n:'No record on this site gives this surname for her. Not written in this record.'};
+  const RESREF={s0517d1e5e09d3d19:RQ_J,s4bb343e25bb42500:RQ_J,sc117690c35f4a008:RQ_J,
+    s3dbfd9fe86057c3e:RQ_E,sa2fea4d89c02ba16:RQ_E,sc9c77974bbe0a142:RQ_E,
+    sa8073ad4cf07c3d0:RQ_S,s5dcb5dd8b30120f4:RQ_S,s78e46a8524395a35:RQ_S,
+    s7203451c4aa7debc:RQ_F,sd499020d9cf10003:RQ_L,s2bc6b05d60294069:RQ_T};
   const wm=new Map();
   const addW=(h,w,maid,sp,ref,widow)=>{h=h.replace(/\s+/g,' ').trim();w=w?w.trim():'';const key=(h+'|'+w+(w?'':(widow?'|w':'|f'))).toLowerCase();
-    let e=wm.get(key);if(!e){e={h,w,maid:maid||MAID[(h+'|'+w).toLowerCase()]||'',widow:!!widow,sp:new Set(),refs:[],wife:true};wm.set(key,e)}
+    let e=wm.get(key);if(!e){e={h,w,maid:maid||'',widow:!!widow,sp:new Set(),refs:[],wife:true};wm.set(key,e)}
     if(maid&&!e.maid)e.maid=maid;if(widow)e.widow=true;(sp||[]).forEach(x=>e.sp.add(x));
     if(!e.refs.some(r=>ref.rid?r.rid===ref.rid:(r.t===ref.t&&r.y===ref.y&&r.k===ref.k)))e.refs.push(ref)};
   const HUS="([A-Z][a-z]+(?: [A-Z]\\.?)*(?: (?:Jr|Sr)\\.)?)",NM="([A-Z][a-z]+(?: [A-Z]\\.)?)";
@@ -1438,7 +1449,7 @@ const IDX=(()=>{
     const skipW=new Set(),c7=g.replace(/\s+/g,' ').trim();let cm;
     // A former Kent name the record gives in brackets, e.g. "Sarah Payne (late Sarah Kent)": index that given name on its own, with no relationship implied.
     g.replace(/\(late ([A-Z][a-z]+) (K[ei]n(?:t|et)t?)\)/g,(_,gg,k)=>{add(gg,[k],ref,{fs:_.slice(1,-1)});return _});
-    if(/^Sarah \(widow of David\)$|^Sarah \(Shipman\) \(Ellis\)$/.test(c7)){addW('David','Sarah','Shipman',sp,ref,true);skipW.add('Sarah')}
+    if(/^Sarah \(widow of David\)$|^Sarah \(Shipman\) \(Ellis\)$/.test(c7)){addW('David','Sarah','',sp,/Shipman/.test(c7)?Object.assign({},ref,{fs:c7}):ref,true);skipW.add('Sarah')}
     else if((cm=c7.match(/^([A-Z][a-z]+(?: [A-Z]\.?)?),? (?:&|and) (wife )?([A-Z][a-z]+)(?: \(([A-Z][a-z]+)\)| ([A-Z][a-z]+))?$/))&&!FEM.has(cm[1])&&FEM.has(cm[3])){
       const maid=cm[4]||cm[5]||'';
       /* "wife of" only when the record says wife (or ux); "widow of" only when it says widow; otherwise she is listed on her own */
@@ -1488,13 +1499,16 @@ const IDX=(()=>{
     else{label='Kent, ['+(e.widow?'Widow':'Wife')+' of '+e.h+']';sk='Kent, '+(e.widow?'Widow':'Wife')+' of '+e.h}
     all.push({g:e.w||e.h,sp:e.sp,refs:e.refs,label,sk,wife:true,widow:e.widow})});
   um.forEach(e=>all.push({g:e.label,sp:e.sp,refs:e.refs,label:e.label,sk:e.label,unc:true}));
+  const rqOf=(e,r)=>{const q=RESREF[r.rid];return q&&[].concat(q.g).indexOf(e.g)>=0?q:null};
+  all.forEach(e=>{e.rq=[...new Set(e.refs.map(r=>rqOf(e,r)).filter(Boolean))]});
+  all.rqOf=rqOf;
   const cmp=new Intl.Collator('en',{sensitivity:'base',ignorePunctuation:true});
   return all.sort((a,b)=>(a.unc?1:0)-(b.unc?1:0)||cmp.compare(a.sk,b.sk)||(a.wife?1:0)-(b.wife?1:0)||cmp.compare(a.label,b.label));
 })();
 const IDXTY={deeds:'Land',rat:'Tax',cen:'Census',mil:'Military',court:'Court',bmd:'B/M/D',misc:'Misc.'};
 function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
   const norm=t=>t.toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ');
-  const es=IDX.filter(e=>!q||q.split(' ').every(w=>norm(e.label+' '+[...e.sp].join(' ')).includes(w)));/* spellings as written (Kint, Kindt, Kintt) are searchable too */
+  const es=IDX.filter(e=>!q||q.split(' ').every(w=>norm(e.label+' '+[...e.sp].join(' ')+' '+(e.rq||[]).map(x=>x.s).join(' ')+' '+e.refs.map(r=>r.fs||'').join(' ')).includes(w)));/* spellings as written (Kint, Kindt, Kintt) are searchable too */
   /* Phase 6.2: the overall counts are not shown; they stay on #idxlist (data-entries, data-references) for checking */
   const il=document.getElementById('idxlist');il.dataset.entries=IDX.length;il.dataset.references=IDX.reduce((n,e)=>n+e.refs.length,0);
   document.getElementById('idxn').textContent=q?(es.length===1?'1 name entry matches':es.length+' name entries match'):'';
@@ -1509,8 +1523,8 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
     const refs=uniq(e.refs).sort((a,b)=>(a.y||9999)-(b.y||9999));const L=letter(e);let head='';
     if(L!==cur){cur=L;used.add(L);head=L==='?'?`<h4 class="idxL idxU" id="idx-L-unc" tabindex="-1" aria-level="3">Uncertain readings</h4><p class="zhint idxUn">Names whose surname or given name could not be read with certainty, shown exactly as written. They may or may not be Kents.</p>`:`<h4 class="idxL" id="idx-L-${L}" tabindex="-1" aria-level="3">${L}</h4>`}
     const yr=ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):'';
-    return head+`<details${q&&es.length<4?' open':''}><summary><span class="in">${tipEsc(e.label)}</span><span class="im">${nos?'surname not written &middot; ':wr.length?'also written '+wr.join(', ')+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}${yr?(refs.length===1?' dated ':', dated ')+yr:''}</span></summary><ul class="irl">${refs.map(r=>{const tc=r.tab==='deeds'?'land':r.tab==='rat'?'tax':r.tab;const pl=[r.pl?tipEsc(r.pl):'',r.so&&r.so!==r.pl?'<i>'+tipEsc(r.so)+'</i>':''].filter(Boolean);
-      return `<li><b class="ird">${tipEsc(r.dt||'Undated')}</b><span class="irb"><span class="ir1"><span class="tbg irt" style="--tc:var(--c-${tc})">${IDXTY[r.tab]||'Misc'}</span> ${r.role?`<span class="irr">${PART[r.role]}:</span> `:''}${r.fs?`<span class="irw">Written: ${tipEsc(r.fs)}.</span> `:''}<span class="irx">${tipEsc(r.x||cut(r.t))}</span></span>${pl.length?`<span class="ir2">${pl.join(' &middot; ')}</span>`:''}</span><button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`}).join('')}</ul></details>`}).join('');
+    return head+`<details${q&&es.length<4?' open':''}><summary><span class="in">${tipEsc(e.label)}</span><span class="im">${e.rq&&e.rq.length?'research reference '+e.rq.map(x=>x.s).join(', ')+' &middot; ':''}${nos?'surname not written &middot; ':wr.length?'also written '+wr.join(', ')+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}${yr?(refs.length===1?' dated ':', dated ')+yr:''}</span></summary><ul class="irl">${refs.map(r=>{const tc=r.tab==='deeds'?'land':r.tab==='rat'?'tax':r.tab;const pl=[r.pl?tipEsc(r.pl):'',r.so&&r.so!==r.pl?'<i>'+tipEsc(r.so)+'</i>':''].filter(Boolean);
+      return `<li><b class="ird">${tipEsc(r.dt||'Undated')}</b><span class="irb"><span class="ir1"><span class="tbg irt" style="--tc:var(--c-${tc})">${IDXTY[r.tab]||'Misc'}</span> ${r.role?`<span class="irr">${PART[r.role]}:</span> `:''}${r.fs?`<span class="irw">Written: ${tipEsc(r.fs)}.</span> `:''}<span class="irx">${tipEsc(r.x||cut(r.t))}</span></span>${pl.length?`<span class="ir2">${pl.join(' &middot; ')}</span>`:''}${(q=>q?`<span class="irq"><b>Research reference</b> (${q.k}): maiden surname ${tipEsc(q.s)}. ${tipEsc(q.n)}</span>`:'')(IDX.rqOf(e,r))}</span><button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`}).join('')}</ul></details>`}).join('');
   document.getElementById('idxlist').innerHTML=es.length?html:'<p class="zhint">No name entries match.</p>';
   const sp0=document.getElementById('idxspace');if(sp0)sp0.style.height='0px';
   const az=document.getElementById('azbar');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')+(used.has('?')?'<a href="#idx-L-unc" class="azu" aria-label="Uncertain readings">?</a>':'')}
