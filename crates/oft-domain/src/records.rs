@@ -977,8 +977,9 @@ const D_FIELDS: [Field; 6] = [
     f("url", 5, Kind::Url, 1000),
 ];
 /// `citation` (index 6) is optional: entries without one keep their six fields unchanged, and the
-/// seventh is added only when a citation is set (removed again when it is cleared).
-const RATS_FIELDS: [Field; 7] = [
+/// seventh is added only when a citation is set (removed again when it is cleared). `url` (index 7),
+/// the document link, is optional too: an entry keeps six or seven fields until it gets a link.
+const RATS_FIELDS: [Field; 8] = [
     f("name", 0, Kind::Text, 200),
     f("year", 1, Kind::Year, 0),
     f("entry", 2, Kind::Markup, 2000),
@@ -986,6 +987,7 @@ const RATS_FIELDS: [Field; 7] = [
     f("year_to", 4, Kind::OptYear, 0),
     f("township", 5, Kind::Township, 0),
     f("citation", 6, Kind::Text, 1000),
+    f("url", 7, Kind::Url, 1000),
 ];
 const TEXT_FIELD: [Field; 1] = [f("text", usize::MAX, Kind::Markup, 4000)];
 
@@ -1128,9 +1130,10 @@ impl Ctx {
         if fd.idx == usize::MAX {
             *v = out;
         } else if let Some(a) = v.as_array_mut().filter(|a| fd.idx >= a.len()) {
-            // an optional trailing field (RATS citation, TLR lettered place, deed link): added only when it has text
+            // an optional trailing field (RATS citation or link, TLR lettered place, deed link): added only when
+            // it has text; a RATS link given before any citation leaves the citation empty ("")
             if out != json!("") {
-                a.resize(fd.idx, Value::Null);
+                a.resize(fd.idx, json!(""));
                 a.push(out);
             }
         } else {
@@ -1174,6 +1177,10 @@ impl Ctx {
             } else if was_will && !changes.contains_key("subcategory") {
                 out[1] = json!(name);
             }
+        }
+        // a cleared tax-list link leaves the entry with seven fields, and then with no citation, six
+        if list == "RATS" && out.as_array().map(Vec::len) == Some(8) && out[7] == json!("") {
+            out.as_array_mut().unwrap().truncate(7);
         }
         // a cleared tax-list citation leaves the entry with its original six fields
         if list == "RATS" && out.as_array().map(Vec::len) == Some(7) && out[6] == json!("") {
@@ -1234,6 +1241,11 @@ impl Ctx {
         let len = v.as_array().map(Vec::len);
         // a RATS entry may carry a seventh field, its citation (text)
         let rats_cited = list == "RATS" && len == Some(7) && v[6].is_string();
+        // and an eighth, its document link (http(s) only)
+        let rats_linked = list == "RATS"
+            && len == Some(8)
+            && v[6].is_string()
+            && v[7].as_str().is_some_and(|u| check_url(u).is_ok());
         // a TLR entry may carry a fifteenth field, its lettered place (an R key)
         let tlr_lettered = list == "TLR"
             && len == Some(15)
@@ -1241,7 +1253,7 @@ impl Ctx {
         // a deed may carry a sixth field, its document link (http(s) only)
         let d_linked =
             list == "D" && len == Some(6) && v[5].as_str().is_some_and(|u| check_url(u).is_ok());
-        if len != Some(n) && !rats_cited && !tlr_lettered && !d_linked {
+        if len != Some(n) && !rats_cited && !rats_linked && !tlr_lettered && !d_linked {
             return Err(format!("a {list} record must have {n} fields"));
         }
         if list == "TLR" && !self.tflab.contains_key(s(v, 0)) {
@@ -1426,6 +1438,44 @@ mod tests {
         let mut bad = orig.clone();
         bad.as_array_mut().unwrap().push(json!("Z"));
         assert!(ctx.check_entry("TLR", &bad).is_err());
+    }
+
+    /// A tax-list document link is an optional eighth field: setting it on an entry without a citation
+    /// adds an empty citation, clearing it restores the original entry, and only http(s) links are taken.
+    #[test]
+    fn rats_url_is_an_optional_eighth_field() {
+        let (mut sets, _) = seed();
+        let entries = split_seed(&mut sets).unwrap();
+        let ctx = Ctx::new(&sets).unwrap();
+        let e = entries.iter().find(|e| e.list == "RATS").unwrap();
+        let orig = e.value.clone();
+        assert_eq!(entry_fields("RATS", &orig)["url"], json!(""));
+        let mut v = orig.clone();
+        let mut ch = Map::new();
+        ch.insert(
+            "url".into(),
+            json!("https://www.familysearch.org/ark:/61903/3:1:X"),
+        );
+        ctx.apply("RATS", &mut v, &ch).unwrap();
+        let a = v.as_array().unwrap();
+        assert_eq!(a.len(), 8);
+        assert_eq!(a[6], json!(""));
+        assert_eq!(&a[..6], &orig.as_array().unwrap()[..]);
+        ctx.check_entry("RATS", &v).unwrap();
+        assert_eq!(entry_fields("RATS", &v)["citation"], json!(""));
+        let mut c = Map::new();
+        c.insert("citation".into(), json!("Tax Lists Index, p. 1"));
+        ctx.apply("RATS", &mut v, &c).unwrap();
+        assert_eq!(v[6], json!("Tax Lists Index, p. 1"));
+        ch.insert("url".into(), json!(""));
+        ctx.apply("RATS", &mut v, &ch).unwrap();
+        assert_eq!(v.as_array().unwrap().len(), 7);
+        c.insert("citation".into(), json!(""));
+        ctx.apply("RATS", &mut v, &c).unwrap();
+        assert_eq!(v, orig);
+        let mut bad = Map::new();
+        bad.insert("url".into(), json!("javascript:alert(1)"));
+        assert!(ctx.apply("RATS", &mut orig.clone(), &bad).is_err());
     }
 
     /// A tax-list citation is a separate, optional seventh field: setting it leaves the other six

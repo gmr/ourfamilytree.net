@@ -237,7 +237,8 @@ pub struct UpdateRecordReq {
     /// details, url, citation, township, county, lettered_place (optional: a lettered map place such
     /// as "A"; the record then also shows at that marker, still one record; "" removes it). D (land deeds): place_key, year, citation,
     /// details, acres, url (optional: the document link; "" removes it). RATS (tax lists): name, year, entry, note, year_to, township, citation (optional;
-    /// the source citation, kept apart from the entry wording; "" removes it).
+    /// the source citation, kept apart from the entry wording; "" removes it), url (optional: the document link;
+    /// "" removes it).
     /// UNPLACED, UNPLACED_M, R (written entries): text. Only <b> and <i> tags are allowed in
     /// entry and text.
     fields: Map<String, Value>,
@@ -1118,7 +1119,7 @@ impl Mcp {
     #[tool(
         description = "Correct a historical record: only the fields given change. The record keeps its id and page \
         id, so research assigned to it stays attached. get_record shows the record's list and field names. \
-        A document link goes in url (TLR and D), not in the citation or details."
+        A document link goes in url (TLR, D and RATS), not in the citation or details."
     )]
     async fn update_record(
         &self,
@@ -1487,8 +1488,8 @@ impl ServerHandler for Mcp {
                  assignment needs Proven or Probable and a one-sentence explanation. Never infer that two records are \
                  one person, or any kinship, without the user saying so. New research items are drafts; publish only \
                  when the user asks; new records are public at once. Ask before any delete, replace import or restore. \
-                 A record's document link (an image or book page) goes in its url field, for structured records and \
-                 land deeds alike, never in the citation or details; the citation keeps the rest of the source \
+                 A record's document link (an image or book page) goes in its url field, for structured records, \
+                 land deeds and tax lists alike, never in the citation or details; the citation keeps the rest of the source \
                  wording (book and page, collection, film number). The site shows the link as \"image\" (\"book\" for \
                  a book) and as \"View the image\" in the record's details.",
             )
