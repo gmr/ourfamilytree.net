@@ -21,3 +21,22 @@ s202bf0bb48400f67
 s3a6ddd643094ae38
 sdce39a0a6493ad08
 sdb1419cfe0b5c43b
+# Place not stated group (Michelle approved for preview 13 Dec 2026): structured records that name no county,
+# township or place. In the live data these are the 8 below.
+sea6e47cf50088cd5
+sb3e9a6ea31d181a0
+sedae569f06a6f6f3
+sc8618e81bd2c80fb
+s025731b4d229c0f6
+saced5af8c748d16a
+sc2925e9aca2a9710
+s67807f83eadf5e23
+# In the seed only (CI): these 7 have no county in seed/ but were given one in the live data (2 Dec 2026 county
+# fills and later edits), so on the live site they stay under their county, not in Place not stated.
+s6f1c23e53597052d
+s87cf993fa23ebc2f
+se7bd88bc9887e7ba
+sd9f21cb666a84c48
+s8eb611e67df0d5ce
+s01c72f8fab8034bd
+s4cd70719e0d4720d
