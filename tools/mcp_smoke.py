@@ -1,8 +1,10 @@
 """End-to-end smoke test of the MCP server against a local instance started with DEV_LOGIN_EMAIL.
 
-Runs the OAuth flow (register, authorize, token with PKCE), then exercises the tools:
-search, create and assign, publish, check the public data.js, preview, export, import dry run,
-delete. Standard library only:  python3 tools/mcp_smoke.py [http://localhost:8080]
+Runs the OAuth flow (register, authorize, token with PKCE), then checks the approval queue end to end:
+reads work; every write tool only queues a proposal and changes nothing; a connector token cannot
+approve; the approval page (browser cookie sign-in) applies proposals after a backup, asks for a final
+confirmation for batches and removals, skips a record changed since, and the audit log names the
+proposal and the connected app. Standard library only:  python3 tools/mcp_smoke.py [http://localhost:8080]
 """
 
 import base64
@@ -161,83 +163,166 @@ for sid in old[shared]:
     r, out = call('get_record', {'id': sid})
     assert out['record']['legacy_hash'] == sid, out
 
-r, out = call('assign_records', {'records': [{'record_id': rec['id'], 'confidence': 'Probable', 'explanation': ''}],
-                                 'new_profile_name': 'Smoke Test Kent'})
-assert r.get('isError'), 'empty explanation must be refused'
-r, out = call('assign_records', {'new_profile_name': 'Smoke Test Kent', 'records': [
-    {'record_id': rec['legacy_id'], 'confidence': 'Proven', 'explanation': 'Smoke test.'}]})
-pid = out['profile_id']
-r, out = call('save_profile', {'id': pid, 'birth_death_dates': 'b. 1931'})
-assert r.get('isError'), 'living-person check must refuse'
 
-public = urllib.request.urlopen(BASE + '/data.js').read().decode()
-assert 'Smoke Test Kent' not in public, 'drafts must not reach visitors'
-call('set_visibility', {'kind': 'profile', 'id': pid, 'visibility': 'published'})
-public = urllib.request.urlopen(BASE + '/data.js').read().decode()
-assert 'Smoke Test Kent' in public and rec['legacy_id'] in public, 'published profile and its record id in data.js'
-
-r, out = call('preview', {'profile_id': pid})
-assert out['select'] == 'p:' + pid
-res = rpc('resources/read', {'uri': tools['preview']['_meta']['ui']['resourceUri']})
-assert res['contents'][0]['mimeType'].startswith('text/html') and 'window.__oftResearch' in res['contents'][0]['text']
-
-r, out = call('export_research')
-exported = out['export']
-r, rep = call('import_research', {'data': exported})
-assert rep['dry_run'] and rep['skipped_existing'] >= 1, rep
-# A v1 file (non-UUID ids) imported twice adds its items once; the second run links to them.
-v1 = {'version': 1, 'profiles': [{'id': 'p_smoke_v1', 'fullName': 'Smoke Test V1', 'assignedRecords': [
-          {'recordId': text_id, 'confidence': 'Probable', 'explanation': 'Smoke test.'}]}],
-      'familyGroups': [{'id': 'fg_smoke_v1', 'title': 'Smoke Test V1 group', 'members': [
-          {'profileId': 'p_smoke_v1', 'name': '', 'relationship': 'self', 'confidence': 'Proven', 'citation': 'c'}]}]}
-r, rep = call('import_research', {'data': v1, 'dry_run': False})
-assert rep['profiles_added'] == 1 and rep['family_groups_added'] == 1 and rep['assignments_attached'] == 1, rep
-r, rep = call('import_research', {'data': v1, 'dry_run': False})
-assert rep['profiles_added'] == 0 and rep['family_groups_added'] == 0 and rep['skipped_existing'] == 2, rep
-r, lr = call('list_research')
-v1p = [p for p in lr['profiles'] if p['full_name'] == 'Smoke Test V1']
-v1g = [g for g in lr['family_groups'] if g['title'] == 'Smoke Test V1 group']
-assert len(v1p) == 1 and len(v1g) == 1, lr
-call('delete_family_group', {'id': v1g[0]['id'], 'confirm': True})
-call('delete_profile', {'id': v1p[0]['id'], 'confirm': True})
-
-r, out = call('delete_profile', {'id': pid})
-assert r.get('isError'), 'delete needs confirm'
-r, out = call('delete_profile', {'id': pid, 'confirm': True})
-r, log = call('get_audit_log', {'entity_id': pid})
-assert len(log['events']) >= 3, log
-public = urllib.request.urlopen(BASE + '/data.js').read().decode()
-assert 'Smoke Test Kent' not in public
-
-# 4. Record tools: create, correct (the id stays), township history, soft delete; all audited.
 data_js = lambda: urllib.request.urlopen(BASE + '/data.js').read().decode()
-r, out = call('create_record', {'category': 'Probate', 'fields': {'title': 'Will', 'surname': 'Kent'}})
-assert r.get('isError') and 'Wills and probate estates' in out, out
-r, out = call('create_record', {'category': 'Wills and probate estates', 'fields': {
+
+# 3b. A prepared rollback build with connector changes paused (WRITES_PAUSED in mcp/gate.rs): every write tool is
+# refused and nothing is queued or changed; reads and the approval page still work. Then stop here.
+r, probe = call('update_record', {'id': rec['id'], 'fields': {'details': 'Smoke pause probe.'}, 'batch': 'Smoke probe'})
+if r.get('isError') and 'paused' in json.dumps(r):
+    before = json.dumps(call('get_record', {'id': rec['id']})[1]['record'], sort_keys=True)
+    for w in ['create_record', 'update_record', 'delete_record', 'update_township_history', 'save_profile', 'delete_profile',
+              'assign_records', 'unassign_records', 'reassign_records', 'save_family_group', 'delete_family_group',
+              'set_visibility', 'import_research', 'restore_backup']:
+        args = {'id': rec['id'], 'fields': {'details': 'X'}, 'batch': 'Paused'}
+        if w == 'import_research':
+            args.update({'data': {}, 'dry_run': False})
+        r, o = call(w, args)
+        assert r.get('isError') and 'paused' in json.dumps(r), (w, r)
+    assert json.dumps(call('get_record', {'id': rec['id']})[1]['record'], sort_keys=True) == before
+    s, hh, _ = http('GET', BASE + '/admin/login')
+    cookie = (hh.get('set-cookie') or hh.get('Set-Cookie')).split(';')[0]
+    s, _, page = http('GET', BASE + '/admin/approvals?view=all', headers={'Cookie': cookie})
+    assert s == 200 and 'Pending record changes' in page, page[:300]
+    print('MCP smoke test passed (paused rollback build): all 14 write tools refused, reads and approval page work')
+    sys.exit(0)
+# Not paused: the probe was queued like any write; it is rejected in section 9.
+assert probe.get('queued'), probe
+
+# 4. Every write tool is queued. The tool list advertises the batch fields on each.
+WRITES = ['create_record', 'update_record', 'delete_record', 'update_township_history', 'save_profile', 'delete_profile',
+          'assign_records', 'unassign_records', 'reassign_records', 'save_family_group', 'delete_family_group',
+          'set_visibility', 'import_research', 'restore_backup']
+for w in WRITES:
+    assert 'batch' in tools[w]['inputSchema']['properties'], w
+for rd in ['search_records', 'get_record', 'list_research', 'get_audit_log', 'list_backups', 'export_research']:
+    assert 'batch' not in tools[rd]['inputSchema']['properties'], rd
+
+before_text = json.dumps(call('get_record', {'id': rec['id']})[1]['record']['fields'], sort_keys=True)
+r, q1 = call('update_record', {'id': rec['id'], 'fields': {'details': 'Smoke proposal one.'}, 'batch': 'Smoke batch', 'session_label': 'smoke'})
+assert q1['queued'] and q1['applied'] is False and q1['status'] == 'pending', q1
+r, q2 = call('update_record', {'id': rec['id'], 'fields': {'citation': 'Smoke citation.'}, 'batch': 'Smoke batch', 'session_label': 'smoke'})
+r, q3 = call('create_record', {'category': 'Wills and probate estates', 'batch': 'Smoke new', 'fields': {
     'title': 'Will', 'surname': 'Smoketestkent', 'given_names': 'Jacob', 'date': '3 May 1801', 'year': 1801,
     'county': 'Essex', 'township': 'caldwell', 'details': 'Smoke test entry.'}})
-assert not r.get('isError'), out
-new_id = out['created']['id']
-assert out['created']['page_id'] == new_id and 'Smoketestkent' in data_js() and new_id in data_js()
-r, out = call('update_record', {'id': new_id, 'fields': {'details': 'Smoke test entry, corrected.'}})
-assert out['updated']['page_id'] == new_id and out['updated']['id'] == new_id, out
-r, out = call('get_record', {'id': new_id})
-assert out['record']['fields']['details'] == 'Smoke test entry, corrected.' and out['record']['legacy_hash'] == new_id, out
-assert 'Smoke test entry, corrected.' in data_js()
-r, out = call('update_record', {'id': new_id, 'fields': {'url': 'javascript:alert(1)'}})
-assert r.get('isError'), 'a bad link is refused'
-r, out = call('update_township_history', {'key': 'saddle', 'history': 'Smoke test history.'})
-before_h = out['history']
-assert 'Smoke test history.' in data_js()
-r, log = call('get_audit_log', {'entity_id': 'saddle'})
-old_h = log['events'][0]['before']['h']
-call('update_township_history', {'key': 'saddle', 'history': old_h})
-r, out = call('delete_record', {'id': new_id})
-assert r.get('isError'), 'delete needs confirm'
-r, out = call('delete_record', {'id': new_id, 'confirm': True})
-assert 'Smoketestkent' not in data_js() and new_id not in data_js()
-r, out = call('get_record', {'id': new_id})
-assert out['record']['status'] == 'removed', 'kept, marked removed'
-r, log = call('get_audit_log', {'entity_id': new_id})
-assert [e['action'] for e in log['events']] == ['delete', 'update', 'create'], log
-print('MCP smoke test passed:', len(tools), 'tools')
+r, q4 = call('delete_record', {'id': rec['id'], 'confirm': True, 'batch': 'Smoke removal'})
+r, q5 = call('save_profile', {'full_name': 'Smoke Queued Person', 'batch': 'Smoke profile'})
+assert json.dumps(call('get_record', {'id': rec['id']})[1]['record']['fields'], sort_keys=True) == before_text, 'a proposal must change nothing'
+assert 'Smoketestkent' not in data_js()
+r, lr = call('list_research')
+assert not [p for p in lr['profiles'] if p['full_name'] == 'Smoke Queued Person'], 'queued profile must not exist'
+r, bad = call('update_record', {'id': rec['id'], 'fields': {'nope': 'x'}})
+assert r.get('isError'), 'an invalid proposal is refused at once'
+
+# 5. A connector token cannot approve: the approval page and decide endpoint only accept the browser session.
+h = {'Authorization': 'Bearer ' + token}
+s, _, b = http('GET', BASE + '/admin/approvals', headers=h)
+assert 'Smoke batch' not in b and 'Sign in' in b, 'a bearer token must not open the approval page'
+s, _, b = http('POST', BASE + '/admin/decide', {'action': 'approve_all', 'all': str(q1['proposal_id']), 'csrf': 'x',
+                                                  'confirmed': '1'}, headers=h, form=True)
+assert 'Sign in' in b
+s, _, b = http('POST', BASE + '/mcp', {'jsonrpc': '2.0', 'id': 99, 'method': 'tools/call',
+                                       'params': {'name': 'approve_proposal', 'arguments': {}}},
+               {**h, 'Accept': 'application/json, text/event-stream', 'Mcp-Session-Id': session['id'],
+                'MCP-Protocol-Version': session['version']})
+assert 'approve' not in ''.join(tools), 'there is no approve tool'
+
+# 6. Sign in on the website (development login), read the page, check the final confirmations.
+s, hh, _ = http('GET', BASE + '/admin/login')
+cookie = (hh.get('set-cookie') or hh.get('Set-Cookie')).split(';')[0]
+assert 'HttpOnly' in (hh.get('set-cookie') or hh.get('Set-Cookie')) and 'SameSite=Strict' in (hh.get('set-cookie') or hh.get('Set-Cookie'))
+ch = {'Cookie': cookie}
+s, _, page = http('GET', BASE + '/admin/approvals', headers=ch)
+assert s == 200 and 'Smoke batch' in page and 'Smoke removal' in page, page[:300]
+csrf = re.search(r"name=csrf value='([^']+)'", page).group(1)
+
+
+def decide(action, ids, confirmed=False, reviewed=False, token=None):
+    body = [('csrf', token or csrf), ('action', action), *[('ids', str(i)) for i in ids]]
+    if confirmed:
+        body.append(('confirmed', '1'))
+    if reviewed:
+        body.append(('reviewed', 'on'))
+    data = urllib.parse.urlencode(body).encode()
+    req = urllib.request.Request(BASE + '/admin/decide', data=data, headers={**ch, 'Content-Type': 'application/x-www-form-urlencoded'}, method='POST')
+    try:
+        r = urllib.request.build_opener(NoRedirect).open(req)
+        return r.status, r.read().decode(), None
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode(), e.headers.get('Location')
+
+
+s, b, loc = decide('approve', [q1['proposal_id']], confirmed=True, token='wrong')
+assert s == 403, 'a wrong form token is refused'
+s, b, loc = decide('approve', [q1['proposal_id']])
+assert s == 200 and 'Approve and apply' in b and 'Smoke proposal one' in b, 'a confirmation page comes first'
+assert 'Smoke proposal one' not in json.dumps(call('get_record', {'id': rec['id']})[1]['record']['fields'])
+s, b, loc = decide('approve', [q1['proposal_id'], q2['proposal_id']], confirmed=True)
+assert s == 200 and 'Tick the box' in b, 'a batch needs the review box ticked'
+assert 'Smoke proposal one' not in json.dumps(call('get_record', {'id': rec['id']})[1]['record']['fields'])
+s, b, loc = decide('approve', [q4['proposal_id']], confirmed=True)
+assert s == 200 and 'Tick the box' in b, 'a removal needs the review box ticked even alone'
+assert call('get_record', {'id': rec['id']})[1]['record']['status'] == 'active'
+
+# 7. Approve the batch: applied after a backup; audit rows name the proposal and the app.
+s, b, loc = decide('approve', [q1['proposal_id'], q2['proposal_id']], confirmed=True, reviewed=True)
+assert s in (302, 303, 307), (s, b[:200])
+fields = call('get_record', {'id': rec['id']})[1]['record']['fields']
+assert fields['details'] == 'Smoke proposal one.' and fields['citation'] == 'Smoke citation.', fields
+r, log = call('get_audit_log', {'entity_id': rec['id']})
+applied = [e for e in log['events'] if e['proposal_id'] in (q1['proposal_id'], q2['proposal_id'])]
+assert len(applied) == 2 and all(e['client_name'] == 'smoke' for e in applied), log['events'][:3]
+r, bk = call('list_backups')
+assert bk['backups'][0]['kind'] == 'pre_approval', bk['backups'][:1]
+s, _, page = http('GET', BASE + '/admin/approvals?view=done', headers=ch)
+assert 'Applied' in page and 'Smoke citation.' in page
+
+# 8. A record changed since the proposal was prepared makes the next proposal stale.
+r, st1 = call('update_record', {'id': rec['id'], 'fields': {'details': 'Stale one.'}, 'batch': 'Stale pair'})
+r, st2 = call('update_record', {'id': rec['id'], 'fields': {'details': 'Stale two.'}, 'batch': 'Stale pair'})
+s, b, loc = decide('approve', [st1['proposal_id']], confirmed=True)
+assert s in (302, 303, 307)
+s, b, loc = decide('approve', [st2['proposal_id']], confirmed=True)
+s, _, page = http('GET', BASE + '/admin/approvals?view=stale', headers=ch)
+assert 'Stale: record changed' in page, 'the second proposal is stale'
+assert call('get_record', {'id': rec['id']})[1]['record']['fields']['details'] == 'Stale one.'
+
+# 8b. All or nothing: a batch with one stale change applies nothing, not even its good changes.
+r, an1 = call('create_record', {'category': 'Wills and probate estates', 'batch': 'All or nothing', 'fields': {
+    'title': 'Will', 'surname': 'Allornothingkent', 'given_names': 'Jacob', 'date': '3 May 1801', 'year': 1801,
+    'county': 'Essex', 'township': 'caldwell', 'details': 'Smoke test entry.'}})
+r, an2 = call('update_record', {'id': rec['id'], 'fields': {'details': 'All or nothing two.'}, 'batch': 'All or nothing'})
+r, mid = call('update_record', {'id': rec['id'], 'fields': {'details': 'Changed in between.'}})
+s, b, loc = decide('approve', [mid['proposal_id']], confirmed=True)
+s, b, loc = decide('approve', [an1['proposal_id'], an2['proposal_id']], confirmed=True, reviewed=True)
+assert s in (302, 303, 307) and ('Nothing+was+applied' in (loc or '') or 'Nothing%20was%20applied' in (loc or '')), loc
+assert 'Allornothingkent' not in data_js(), 'the good change of a failed batch is not applied'
+assert call('get_record', {'id': rec['id']})[1]['record']['fields']['details'] == 'Changed in between.'
+s, _, page = http('GET', BASE + '/admin/approvals', headers=ch)
+assert 'All or nothing' in page, 'the batch is still pending'
+s, b, loc = decide('reject', [an1['proposal_id']], confirmed=True)
+
+# 9. New record and rejection; removal needs the box; reject needs no box.
+s, b, loc = decide('approve', [q3['proposal_id']], confirmed=True)
+assert 'Smoketestkent' in data_js() and True
+r, found = call('search_records', {'query': 'Smoketestkent'})
+new_id = found['records'][0]['id']
+s, b, loc = decide('reject', [q5['proposal_id']], confirmed=True)
+r, lr = call('list_research')
+assert not [p for p in lr['profiles'] if p['full_name'] == 'Smoke Queued Person'], 'rejected means never applied'
+s, b, loc = decide('approve', [q4['proposal_id']], confirmed=True, reviewed=True)
+assert call('get_record', {'id': rec['id']})[1]['record']['status'] == 'active', 'the record was edited since: the old removal is stale'
+r, q4b = call('delete_record', {'id': rec['id'], 'batch': 'Smoke removal 2'})
+s, b, loc = decide('approve', [q4b['proposal_id']], confirmed=True, reviewed=True)
+assert call('get_record', {'id': rec['id']})[1]['record']['status'] == 'removed', 'removal applied after the review box'
+r, q6 = call('delete_record', {'id': new_id, 'batch': 'Smoke cleanup'})
+s, b, loc = decide('approve', [q6['proposal_id']], confirmed=True, reviewed=True)
+assert 'Smoketestkent' not in data_js()
+
+s, b, loc = decide('reject', [probe['proposal_id']], confirmed=True)
+
+# 10. Signing out ends the session.
+s, hh, _ = http('POST', BASE + '/admin/logout', {'csrf': csrf}, headers=ch, form=True)
+s, _, page = http('GET', BASE + '/admin/approvals', headers=ch)
+assert 'Sign in' in page and 'Smoke batch' not in page
+print('MCP smoke test passed:', len(tools), 'tools; all', len(WRITES), 'write tools are queued')

@@ -19,6 +19,8 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
+pub mod gate;
+
 use crate::{AppState, auth::AuthUser};
 
 const LIVING: &str = "The record has a date after 1900. This site must not hold living people (PRD §11 #11). \
@@ -30,6 +32,51 @@ const APP_MIME: &str = "text/html;profile=mcp-app";
 #[derive(Clone)]
 pub struct Mcp {
     st: AppState,
+    /// Set only while the approval page applies a group of approved changes: every write tool then runs
+    /// inside this one transaction, so the whole group is applied or none of it (Michelle, 15 Dec 2026).
+    shared: Option<Shared>,
+}
+
+/// One database transaction shared by all the changes of one approval.
+pub(crate) type Shared =
+    std::sync::Arc<tokio::sync::Mutex<oft_db::sqlx::Transaction<'static, oft_db::sqlx::Postgres>>>;
+
+/// A write tool's transaction: its own (committed when the tool finishes), or the approval's shared one
+/// (committed by the approval only when every change in it has succeeded).
+pub(crate) enum Tx {
+    Own(oft_db::sqlx::Transaction<'static, oft_db::sqlx::Postgres>),
+    Shared(
+        tokio::sync::OwnedMutexGuard<oft_db::sqlx::Transaction<'static, oft_db::sqlx::Postgres>>,
+    ),
+}
+
+impl std::ops::Deref for Tx {
+    type Target = PgConnection;
+    fn deref(&self) -> &PgConnection {
+        match self {
+            Tx::Own(t) => t,
+            Tx::Shared(g) => g,
+        }
+    }
+}
+
+impl std::ops::DerefMut for Tx {
+    fn deref_mut(&mut self) -> &mut PgConnection {
+        match self {
+            Tx::Own(t) => &mut *t,
+            Tx::Shared(g) => &mut *g,
+        }
+    }
+}
+
+impl Tx {
+    /// Commits a tool's own transaction. Inside an approval this does nothing: the approval commits.
+    async fn commit(self) -> Result<(), oft_db::sqlx::Error> {
+        match self {
+            Tx::Own(t) => t.commit().await,
+            Tx::Shared(_) => Ok(()),
+        }
+    }
 }
 
 type R = Result<CallToolResult, ErrorData>;
@@ -237,7 +284,8 @@ pub struct UpdateRecordReq {
     /// details, url, citation, township, county, lettered_place (optional: a lettered map place such
     /// as "A"; the record then also shows at that marker, still one record; "" removes it). D (land deeds): place_key, year, citation,
     /// details, acres, url (optional: the document link; "" removes it). RATS (tax lists): name, year, entry, note, year_to, township, citation (optional;
-    /// the source citation, kept apart from the entry wording; "" removes it).
+    /// the source citation, kept apart from the entry wording; "" removes it), url (optional: the document link;
+    /// "" removes it).
     /// UNPLACED, UNPLACED_M, R (written entries): text. Only <b> and <i> tags are allowed in
     /// entry and text.
     fields: Map<String, Value>,
@@ -367,7 +415,23 @@ fn clean_list(v: Vec<String>) -> Vec<String> {
 #[tool_router]
 impl Mcp {
     pub fn new(st: AppState) -> Self {
-        Self { st }
+        Self { st, shared: None }
+    }
+
+    /// For the approval page: write tools run inside `shared` and never commit it themselves.
+    pub(crate) fn in_shared(st: AppState, shared: Shared) -> Self {
+        Self {
+            st,
+            shared: Some(shared),
+        }
+    }
+
+    /// The transaction a write tool works in.
+    async fn begin(&self) -> Result<Tx, ErrorData> {
+        match &self.shared {
+            Some(sh) => Ok(Tx::Shared(sh.clone().lock_owned().await)),
+            None => Ok(Tx::Own(self.st.pool.begin().await.map_err(internal)?)),
+        }
     }
 
     async fn conn(
@@ -520,7 +584,7 @@ impl Mcp {
         Extension(parts): Extension<Parts>,
     ) -> R {
         let user = who(&parts)?;
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let (mut p, before) = match q.id.as_deref() {
             Some(s) => {
                 let id = match parse_id(s, "id") {
@@ -614,7 +678,7 @@ impl Mcp {
             Ok(i) => i,
             Err(e) => return fail(e),
         };
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let r = oft_db::research(&mut tx).await.map_err(internal)?;
         let Some(p) = r.profiles.iter().find(|p| p.id == id) else {
             return fail("no profile with that id");
@@ -679,7 +743,7 @@ impl Mcp {
                 bad + 1
             ));
         }
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let profile = match (
             q.profile_id.as_deref(),
             q.new_profile_name.as_deref().map(str::trim),
@@ -790,7 +854,7 @@ impl Mcp {
             Ok(i) => i,
             Err(e) => return fail(e),
         };
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let ids = match self.record_ids(&mut tx, &q.record_ids).await? {
             Ok(v) => v,
             Err(e) => return fail(e),
@@ -831,7 +895,7 @@ impl Mcp {
             (Ok(a), Ok(b)) => (a, b),
             (Err(e), _) | (_, Err(e)) => return fail(e),
         };
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         if load_profile(&mut tx, to).await?.is_none() {
             return fail("no profile with to_profile_id");
         }
@@ -869,7 +933,7 @@ impl Mcp {
         Extension(parts): Extension<Parts>,
     ) -> R {
         let user = who(&parts)?;
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let research = oft_db::research(&mut tx).await.map_err(internal)?;
         let (mut g, before) = match q.id.as_deref() {
             Some(s) => {
@@ -996,7 +1060,7 @@ impl Mcp {
             Ok(i) => i,
             Err(e) => return fail(e),
         };
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let Some(g) = load_group(&mut tx, id).await? else {
             return fail("no family group with that id");
         };
@@ -1045,7 +1109,7 @@ impl Mcp {
                 "kind must be profile or family_group; visibility must be published or draft",
             );
         }
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let n = oft_db::set_visibility(&mut tx, &q.kind, id, &q.visibility, user.id)
             .await
             .map_err(internal)?;
@@ -1081,7 +1145,7 @@ impl Mcp {
         Extension(parts): Extension<Parts>,
     ) -> R {
         let user = who(&parts)?;
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         oft_db::lock_entries(&mut tx).await.map_err(internal)?;
         let ctx = oft_db::entry_ctx(&mut tx).await.map_err(internal)?;
         let v = match ctx.new_tlr(q.category.trim(), &q.fields) {
@@ -1118,7 +1182,7 @@ impl Mcp {
     #[tool(
         description = "Correct a historical record: only the fields given change. The record keeps its id and page \
         id, so research assigned to it stays attached. get_record shows the record's list and field names. \
-        A document link goes in url (TLR and D), not in the citation or details."
+        A document link goes in url (TLR, D and RATS), not in the citation or details."
     )]
     async fn update_record(
         &self,
@@ -1129,7 +1193,7 @@ impl Mcp {
         if q.fields.is_empty() {
             return fail("fields is empty; give the fields to change");
         }
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         oft_db::lock_entries(&mut tx).await.map_err(internal)?;
         let Some(mut r) = oft_db::record(&mut tx, q.id.trim())
             .await
@@ -1195,7 +1259,7 @@ impl Mcp {
         Extension(parts): Extension<Parts>,
     ) -> R {
         let user = who(&parts)?;
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         oft_db::lock_entries(&mut tx).await.map_err(internal)?;
         let Some(r) = oft_db::record(&mut tx, q.id.trim())
             .await
@@ -1260,7 +1324,7 @@ impl Mcp {
         if q.history.is_none() && q.sources.is_none() {
             return fail("give history, sources or both");
         }
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         oft_db::lock_entries(&mut tx).await.map_err(internal)?;
         let Some(mut all) = oft_db::dataset(&mut tx, "OLDTW").await.map_err(internal)? else {
             return fail("the township histories are missing");
@@ -1346,7 +1410,13 @@ impl Mcp {
             m => return fail(format!("mode must be merge or replace (got {m:?})")),
         };
         let dry = q.dry_run.unwrap_or(true);
-        match crate::ops::import(&self.st.pool, q.data, replace, dry, Some(user.id)).await {
+        let res = if self.shared.is_some() && !dry {
+            let mut tx = self.begin().await?;
+            crate::ops::import_tx(&mut tx, q.data, replace, false, Some(user.id)).await
+        } else {
+            crate::ops::import(&self.st.pool, q.data, replace, dry, Some(user.id)).await
+        };
+        match res {
             Ok(rep) => {
                 if !dry {
                     self.st.invalidate().await;
@@ -1388,7 +1458,13 @@ impl Mcp {
                  holds them). Ask the user, then call again with confirm: true.",
             );
         }
-        match crate::ops::restore(&self.st.pool, id, Some(user.id)).await {
+        let res = if self.shared.is_some() {
+            let mut tx = self.begin().await?;
+            crate::ops::restore_tx(&mut tx, id, Some(user.id)).await
+        } else {
+            crate::ops::restore(&self.st.pool, id, Some(user.id)).await
+        };
+        match res {
             Ok(rep) => {
                 self.st.invalidate().await;
                 ok(serde_json::to_value(rep).map_err(internal)?)
@@ -1472,6 +1548,33 @@ impl Mcp {
 
 #[tool_handler]
 impl ServerHandler for Mcp {
+    /// Reads run at once; every write tool is queued for approval (see `gate`).
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        context: RequestContext<rmcp::RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        self.gated_call(request, context).await
+    }
+
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        context: RequestContext<rmcp::RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        let supports_cache_hints = context
+            .protocol_version()
+            .is_some_and(|version| version >= ProtocolVersion::V_2026_07_28);
+        Ok(ListToolsResult {
+            result_type: Some(ResultType::COMPLETE),
+            tools: Self::gated_tools(),
+            meta: None,
+            next_cursor: None,
+            ttl_ms: supports_cache_hints.then_some(0),
+            cache_scope: supports_cache_hints.then_some(CacheScope::Public),
+        })
+    }
+
     fn get_info(&self) -> ServerConfig {
         let mut ext = ExtensionCapabilities::new();
         ext.insert(
@@ -1487,8 +1590,8 @@ impl ServerHandler for Mcp {
                  assignment needs Proven or Probable and a one-sentence explanation. Never infer that two records are \
                  one person, or any kinship, without the user saying so. New research items are drafts; publish only \
                  when the user asks; new records are public at once. Ask before any delete, replace import or restore. \
-                 A record's document link (an image or book page) goes in its url field, for structured records and \
-                 land deeds alike, never in the citation or details; the citation keeps the rest of the source \
+                 A record's document link (an image or book page) goes in its url field, for structured records, \
+                 land deeds and tax lists alike, never in the citation or details; the citation keeps the rest of the source \
                  wording (book and page, collection, film number). The site shows the link as \"image\" (\"book\" for \
                  a book) and as \"View the image\" in the record's details.",
             )

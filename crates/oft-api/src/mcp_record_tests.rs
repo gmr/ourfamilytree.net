@@ -67,6 +67,7 @@ async fn setup() -> Option<T> {
         google: None,
         dev_login_email: None,
         admin_emails: Arc::new(HashSet::new()),
+        approver_emails: Arc::new(HashSet::new()),
         http: reqwest::Client::new(),
         data_js: Default::default(),
         data_gen: Default::default(),
@@ -459,6 +460,41 @@ async fn update_record_keeps_ids_and_research() {
     let a = t.record(&d.id.to_string()).await;
     assert_eq!(a.entry.as_ref().unwrap()[5], "https://example.org/deed");
     assert!(a.details.ends_with(" image"), "{}", a.details);
+    // A tax list's link works the same way (an optional field after the citation); clearing it keeps the entry.
+    let rt = t.seeded("RATS").await;
+    let e = err_text(
+        t.mcp
+            .update_record(
+                update(&rt.legacy_hash, json!({"url": "javascript:x"})),
+                t.p(),
+            )
+            .await,
+    );
+    assert!(e.contains("url"), "{e}");
+    ok_v(
+        t.mcp
+            .update_record(
+                update(
+                    &rt.legacy_hash,
+                    json!({"url": "https://example.org/ratable"}),
+                ),
+                t.p(),
+            )
+            .await,
+    );
+    let a = t.record(&rt.id.to_string()).await;
+    let ent = a.entry.as_ref().unwrap();
+    assert_eq!(
+        (ent[6].clone(), ent[7].clone()),
+        (json!(""), json!("https://example.org/ratable"))
+    );
+    assert_eq!(a.id, rt.id);
+    ok_v(
+        t.mcp
+            .update_record(update(&rt.legacy_hash, json!({"url": ""})), t.p())
+            .await,
+    );
+    assert_eq!(t.record(&rt.id.to_string()).await.entry, rt.entry);
     // A category change moves a TLR record to another type; the id stays.
     ok_v(
         t.mcp
@@ -850,5 +886,534 @@ async fn update_record_sets_and_clears_lettered_place() {
             .await,
     );
     assert_eq!(t.record(&page_id).await.entry, r.entry);
+    t.done().await;
+}
+
+// ---------- approval queue ----------
+
+fn client_parts(user: &oft_db::User) -> Parts {
+    let mut p = parts(user);
+    p.extensions.insert(crate::auth::AuthClient {
+        id: "test-client".into(),
+        name: "Claude Code".into(),
+    });
+    p
+}
+
+/// Queues a call as a connector session would.
+async fn propose(t: &T, tool: &str, args: Value) -> Value {
+    ok_v(t.mcp.propose(tool, map(args), &client_parts(&t.user)).await)
+}
+
+#[test]
+fn every_tool_is_classified_and_reads_are_read_only() {
+    let tools = Mcp::tool_router().list_all();
+    let writes = [
+        "create_record",
+        "update_record",
+        "delete_record",
+        "update_township_history",
+        "save_profile",
+        "delete_profile",
+        "assign_records",
+        "unassign_records",
+        "reassign_records",
+        "save_family_group",
+        "delete_family_group",
+        "set_visibility",
+        "import_research",
+        "restore_backup",
+    ];
+    for t in &tools {
+        let name: &str = &t.name;
+        let read = gate::READ_TOOLS.contains(&name);
+        // A tool must be a known read tool or a known write tool: adding one forces a decision here.
+        assert!(
+            read || writes.contains(&name),
+            "tool {name} is not classified"
+        );
+        if read && name != "export_research" {
+            let ro = t.annotations.as_ref().and_then(|a| a.read_only_hint);
+            assert_eq!(
+                ro,
+                Some(true),
+                "read tool {name} must be annotated read-only"
+            );
+        }
+    }
+    for w in writes {
+        assert!(tools.iter().any(|t| t.name == w), "{w} missing");
+        assert!(!gate::READ_TOOLS.contains(&w));
+        assert!(!gate::is_read(w, &Map::new()) || w == "import_research");
+    }
+    // An import is a read only as a dry run (the default); anything else is queued.
+    assert!(gate::is_read("import_research", &Map::new()));
+    assert!(gate::is_read(
+        "import_research",
+        &map(json!({"dry_run": true}))
+    ));
+    assert!(!gate::is_read(
+        "import_research",
+        &map(json!({"dry_run": false}))
+    ));
+    assert!(!gate::is_read(
+        "import_research",
+        &map(json!({"dry_run": "false"}))
+    ));
+    assert!(!gate::is_read("some_future_tool", &Map::new()));
+    // Write tools advertise the batch fields.
+    for t in Mcp::gated_tools() {
+        let has = t.input_schema["properties"].get("batch").is_some();
+        assert_eq!(has, !gate::READ_TOOLS.contains(&&*t.name), "{}", t.name);
+    }
+}
+
+#[tokio::test]
+async fn write_tools_queue_and_change_nothing() {
+    let Some(t) = setup().await else { return };
+    let rec = t.seeded("TLR").await;
+    let id = rec.id.to_string();
+    let before_entry = rec.entry.clone();
+    let audit0 = t.count("SELECT count(*) FROM audit_log").await;
+    let records0 = t.count("SELECT count(*) FROM record").await;
+    let hist: Value = oft_db::dataset(&mut t.pool.acquire().await.unwrap(), "OLDTW")
+        .await
+        .unwrap()
+        .unwrap();
+    let key = hist.as_object().unwrap().keys().next().unwrap().clone();
+
+    let calls = [
+        (
+            "update_record",
+            json!({"id": id, "fields": {"details": "Changed by a proposal."}, "batch": "T", "session_label": "s"}),
+        ),
+        (
+            "create_record",
+            json!({"category": "Wills and probate estates", "fields": {"title": "Will", "surname": "Kent", "date": "3 May 1801", "year": 1801, "county": "Essex"}}),
+        ),
+        ("delete_record", json!({"id": id, "confirm": true})),
+        (
+            "update_township_history",
+            json!({"key": key, "history": "Proposed history."}),
+        ),
+        ("save_profile", json!({"full_name": "Queued Person"})),
+        (
+            "assign_records",
+            json!({"new_profile_name": "Queued Person", "records": [{"record_id": id, "confidence": "Probable", "explanation": "Test."}]}),
+        ),
+        (
+            "import_research",
+            json!({"data": {"version": 2, "profiles": [], "family_groups": []}, "dry_run": false}),
+        ),
+    ];
+    for (tool, args) in calls {
+        let out = propose(&t, tool, args).await;
+        assert_eq!(out["applied"], false, "{tool}");
+        assert_eq!(out["status"], "pending", "{tool}");
+    }
+    // Nothing live changed: same records, same entry, no profile, and only 'propose' rows in the audit log.
+    assert_eq!(t.record(&id).await.entry, before_entry);
+    assert_eq!(t.count("SELECT count(*) FROM record").await, records0);
+    assert_eq!(t.count("SELECT count(*) FROM profile").await, 0);
+    assert_eq!(
+        t.count("SELECT count(*) FROM audit_log WHERE action <> 'propose'")
+            .await,
+        audit0
+    );
+    assert_eq!(
+        t.count("SELECT count(*) FROM audit_log WHERE action = 'propose'")
+            .await,
+        7
+    );
+    assert_eq!(
+        t.count("SELECT count(*) FROM change_proposal WHERE status='pending'")
+            .await,
+        7
+    );
+    // The same title, session and client share a batch.
+    assert_eq!(
+        t.count("SELECT count(*) FROM change_batch WHERE title='T'")
+            .await,
+        1
+    );
+    // The proposal records the connected app.
+    assert_eq!(
+        t.count(
+            "SELECT count(*) FROM audit_log WHERE action='propose' AND client_name='Claude Code'"
+        )
+        .await,
+        7
+    );
+    // A bad proposal is refused at once and stores nothing.
+    let (e, _) = res(t
+        .mcp
+        .propose(
+            "update_record",
+            map(json!({"id": id, "fields": {"nope": 1}})),
+            &client_parts(&t.user),
+        )
+        .await);
+    assert!(e);
+    assert_eq!(t.count("SELECT count(*) FROM change_proposal").await, 7);
+    t.done().await;
+}
+
+#[tokio::test]
+async fn approval_applies_after_backup_and_tags_the_audit_log() {
+    let Some(t) = setup().await else { return };
+    let rec = t.seeded("TLR").await;
+    let id = rec.id.to_string();
+    let p = propose(
+        &t,
+        "update_record",
+        json!({"id": id, "fields": {"details": "Approved wording."}, "batch": "A"}),
+    )
+    .await;
+    let pid = p["proposal_id"].as_i64().unwrap();
+    assert!(!t.shown(&id).await.contains("Approved wording."));
+    let backups0 = t
+        .count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+        .await;
+
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[pid])
+        .await
+        .unwrap();
+    assert_eq!(out[0].status, "applied", "{:?}", out[0]);
+    assert!(t.shown(&id).await.contains("Approved wording."));
+    assert_eq!(
+        t.count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+            .await,
+        backups0 + 1
+    );
+    // The record's audit row names the proposal and the connected client; the result keeps before and after.
+    let tagged = t
+        .count(&format!(
+            "SELECT count(*) FROM audit_log WHERE entity='record' AND entity_id='{id}' AND proposal_id={pid} AND client_name='Claude Code'"
+        ))
+        .await;
+    assert_eq!(tagged, 1);
+    let prop = oft_db::queue::proposal(&mut t.pool.acquire().await.unwrap(), pid)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(prop.status, "applied");
+    assert!(prop.backup_id.is_some());
+    let a = &prop.result.unwrap()["audit"][0];
+    assert!(a["before"]["fields"]["details"] != a["after"]["fields"]["details"]);
+    assert_eq!(a["after"]["fields"]["details"], "Approved wording.");
+    // Approving again does nothing.
+    let again = gate::run_approval(&t.mcp.st, &t.user, &[pid])
+        .await
+        .unwrap();
+    assert_eq!(again[0].status, "applied");
+    assert!(again[0].note.contains("Not pending"));
+    t.done().await;
+}
+
+#[tokio::test]
+async fn a_record_changed_since_the_proposal_is_skipped_as_stale() {
+    let Some(t) = setup().await else { return };
+    let rec = t.seeded("TLR").await;
+    let id = rec.id.to_string();
+    let p1 = propose(
+        &t,
+        "update_record",
+        json!({"id": id, "fields": {"details": "First proposal."}}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    // Someone changes the record directly after the proposal was prepared.
+    ok_v(
+        t.mcp
+            .update_record(update(&id, json!({"details": "Edited meanwhile."})), t.p())
+            .await,
+    );
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p1]).await.unwrap();
+    assert_eq!(out[0].status, "stale");
+    assert!(t.shown(&id).await.contains("Edited meanwhile."));
+    assert!(!t.shown(&id).await.contains("First proposal."));
+    let prop = oft_db::queue::proposal(&mut t.pool.acquire().await.unwrap(), p1)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(prop.status, "stale");
+    t.done().await;
+}
+
+#[tokio::test]
+async fn a_batch_applies_together_and_rejection_applies_nothing() {
+    let Some(t) = setup().await else { return };
+    let rec = t.seeded("TLR").await;
+    let id = rec.id.to_string();
+    // Two proposals on the same record in one batch: both apply in one run; the second is not stale because of the first.
+    let a = propose(
+        &t,
+        "update_record",
+        json!({"id": id, "fields": {"details": "One."}, "batch": "B"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    let b = propose(
+        &t,
+        "update_record",
+        json!({"id": id, "fields": {"citation": "Two citation."}, "batch": "B"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    let c = propose(
+        &t,
+        "save_profile",
+        json!({"full_name": "Never Applied", "batch": "C"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[a, b])
+        .await
+        .unwrap();
+    assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
+    let shown = t.shown(&id).await;
+    assert!(shown.contains("One.") && shown.contains("Two citation."));
+    let out = gate::run_rejection(&t.mcp.st, &t.user, &[c]).await.unwrap();
+    assert_eq!(out[0].status, "rejected");
+    assert_eq!(t.count("SELECT count(*) FROM profile").await, 0);
+    // A rejected proposal cannot be approved later.
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[c]).await.unwrap();
+    assert_eq!(out[0].status, "rejected");
+    assert_eq!(t.count("SELECT count(*) FROM profile").await, 0);
+    t.done().await;
+}
+
+#[tokio::test]
+async fn an_approved_removal_forces_confirm_and_keeps_the_record_text() {
+    let Some(t) = setup().await else { return };
+    let rec = t.seeded("TLR").await;
+    let id = rec.id.to_string();
+    // The proposer never passed confirm; the approver's confirmation step is the confirmation.
+    let p = propose(&t, "delete_record", json!({"id": id})).await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    assert_eq!(t.record(&id).await.status, "active");
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p]).await.unwrap();
+    assert_eq!(out[0].status, "applied", "{:?}", out[0]);
+    assert_eq!(t.record(&id).await.status, "removed");
+    t.done().await;
+}
+
+#[tokio::test]
+async fn a_failure_mid_batch_applies_nothing() {
+    let Some(t) = setup().await else { return };
+    let rows: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM record WHERE source_list='TLR' AND listed AND status='active' ORDER BY position LIMIT 3",
+    )
+    .fetch_all(&t.pool)
+    .await
+    .unwrap();
+    let ids: Vec<String> = rows.iter().map(|r| r.to_string()).collect();
+    let mut before = vec![];
+    for id in &ids {
+        before.push(t.record(id).await.entry);
+    }
+    let audit0 = t
+        .count("SELECT count(*) FROM audit_log WHERE entity='record'")
+        .await;
+    // One batch of three: a good change, a change the database refuses half-way (after the record row is
+    // written, when its audit row is written), then another good change.
+    let mut p = vec![];
+    for (id, d) in ids.iter().zip(["Batch one.", "FAILNOW", "Batch three."]) {
+        p.push(
+            propose(
+                &t,
+                "update_record",
+                json!({"id": id, "fields": {"details": d}, "batch": "F"}),
+            )
+            .await["proposal_id"]
+                .as_i64()
+                .unwrap(),
+        );
+    }
+    sqlx::raw_sql(
+        "CREATE FUNCTION fail_now() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN \
+           IF NEW.after::text LIKE '%FAILNOW%' THEN RAISE EXCEPTION 'simulated failure'; END IF; RETURN NEW; END $$; \
+         CREATE TRIGGER fail_now BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION fail_now();",
+    )
+    .execute(&t.pool)
+    .await
+    .unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &p).await.unwrap();
+    let st: Vec<_> = out.iter().map(|o| (o.id, o.status.as_str())).collect();
+    assert_eq!(
+        st,
+        vec![
+            (p[0], "not_applied"),
+            (p[1], "failed"),
+            (p[2], "not_applied")
+        ]
+    );
+    // Nothing in the batch was applied: every record is exactly as before, no record audit row was added.
+    for (id, b) in ids.iter().zip(&before) {
+        assert_eq!(&t.record(id).await.entry, b);
+    }
+    assert_eq!(
+        t.count("SELECT count(*) FROM audit_log WHERE entity='record'")
+            .await,
+        audit0
+    );
+    // The failed one is marked failed; the others are still pending, untouched.
+    let pending = t
+        .count(&format!(
+            "SELECT count(*) FROM change_proposal WHERE status='pending' AND id IN ({},{})",
+            p[0], p[2]
+        ))
+        .await;
+    assert_eq!(pending, 2);
+    // The backup taken before the attempt is kept.
+    assert!(
+        t.count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+            .await
+            >= 1
+    );
+    t.done().await;
+}
+
+#[tokio::test]
+async fn a_stale_change_mid_batch_applies_nothing() {
+    let Some(t) = setup().await else { return };
+    let rows: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM record WHERE source_list='TLR' AND listed AND status='active' ORDER BY position LIMIT 2",
+    )
+    .fetch_all(&t.pool)
+    .await
+    .unwrap();
+    let (a, b) = (rows[0].to_string(), rows[1].to_string());
+    let a0 = t.record(&a).await.entry;
+    let p1 = propose(
+        &t,
+        "update_record",
+        json!({"id": a, "fields": {"details": "Stale batch one."}, "batch": "S"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    let p2 = propose(
+        &t,
+        "update_record",
+        json!({"id": b, "fields": {"details": "Stale batch two."}, "batch": "S"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    // The second record is changed (approved on its own) after the batch was proposed.
+    let p3 = propose(
+        &t,
+        "update_record",
+        json!({"id": b, "fields": {"details": "Changed in between."}}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    assert_eq!(
+        gate::run_approval(&t.mcp.st, &t.user, &[p3]).await.unwrap()[0].status,
+        "applied"
+    );
+    let b1 = t.record(&b).await.entry;
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p1, p2])
+        .await
+        .unwrap();
+    let st: Vec<_> = out.iter().map(|o| (o.id, o.status.as_str())).collect();
+    assert_eq!(st, vec![(p1, "not_applied"), (p2, "stale")]);
+    assert_eq!(t.record(&a).await.entry, a0);
+    assert_eq!(t.record(&b).await.entry, b1);
+    t.done().await;
+}
+
+#[tokio::test]
+async fn a_failure_at_the_moment_of_applying_leaves_everything_pending() {
+    let Some(t) = setup().await else { return };
+    let rows: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM record WHERE source_list='TLR' AND listed AND status='active' ORDER BY position LIMIT 2",
+    )
+    .fetch_all(&t.pool)
+    .await
+    .unwrap();
+    let (a, b) = (rows[0].to_string(), rows[1].to_string());
+    let (a0, b0) = (t.record(&a).await.entry, t.record(&b).await.entry);
+    let audit0 = t.count("SELECT count(*) FROM audit_log").await;
+    let p1 = propose(
+        &t,
+        "update_record",
+        json!({"id": a, "fields": {"details": "INJECT-7f3 one."}, "batch": "M"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    let p2 = propose(
+        &t,
+        "update_record",
+        json!({"id": b, "fields": {"details": "INJECT-7f3 two."}, "batch": "M"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    let audit1 = t.count("SELECT count(*) FROM audit_log").await;
+    // Each step at which the server could stop: the change is made but the tool reports a failure; the change
+    // is made but not yet marked applied; everything is done but not yet committed.
+    for step in ["apply", "mark", "commit"] {
+        *gate::FAIL_AT.lock().unwrap() = Some(("INJECT-7f3".into(), step));
+        let r = gate::run_approval(&t.mcp.st, &t.user, &[p1, p2]).await;
+        *gate::FAIL_AT.lock().unwrap() = None;
+        eprintln!("{step}: {r:?}");
+        assert_eq!(t.record(&a).await.entry, a0, "{step}: record a unchanged");
+        assert_eq!(t.record(&b).await.entry, b0, "{step}: record b unchanged");
+        let applied = t
+            .count(&format!(
+                "SELECT count(*) FROM change_proposal WHERE status='applied' AND id IN ({p1},{p2})"
+            ))
+            .await;
+        assert_eq!(applied, 0, "{step}: nothing marked applied");
+        if step == "apply" {
+            // A tool failure is reported: that proposal is marked failed, the other stays pending.
+            let out = r.unwrap();
+            assert_eq!(out.iter().find(|o| o.id == p1).unwrap().status, "failed");
+            assert_eq!(
+                out.iter().find(|o| o.id == p2).unwrap().status,
+                "not_applied"
+            );
+            sqlx::query(&format!(
+                "UPDATE change_proposal SET status='pending', note='' WHERE id={p1}"
+            ))
+            .execute(&t.pool)
+            .await
+            .unwrap();
+        } else {
+            // A server or database failure: an error, nothing applied, both still pending.
+            assert!(r.is_err(), "{step}");
+        }
+        let pending = t
+            .count(&format!(
+                "SELECT count(*) FROM change_proposal WHERE status='pending' AND id IN ({p1},{p2})"
+            ))
+            .await;
+        assert_eq!(pending, 2, "{step}: both pending");
+    }
+    // No record change was written by any of the failed attempts (only queue history and backups).
+    assert_eq!(
+        t.count(&format!(
+            "SELECT count(*) FROM audit_log WHERE id > {audit1} AND entity='record'"
+        ))
+        .await,
+        0
+    );
+    assert!(audit1 > audit0);
+    // Approved again with nothing in the way: both apply together.
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p1, p2])
+        .await
+        .unwrap();
+    assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
+    assert_ne!(t.record(&a).await.entry, a0);
+    assert_ne!(t.record(&b).await.entry, b0);
     t.done().await;
 }

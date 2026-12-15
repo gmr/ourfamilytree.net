@@ -52,7 +52,7 @@ services:
     value: ${APP_URL}
   github:
     branch: main
-    deploy_on_push: true
+    deploy_on_push: false  # Autodeploy off since 15 Dec 2026: GitHub deploys after checks (CI "deploy" job)
     repo: gmr/ourfamilytree.net
   health_check:
     http_path: /health

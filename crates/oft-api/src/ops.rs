@@ -252,21 +252,32 @@ pub async fn import_tx(
 /// histories as they were; older backups restore research only.
 pub async fn restore(pool: &PgPool, id: Uuid, user: Option<Uuid>) -> Result<ImportReport, Error> {
     let mut tx = pool.begin().await?;
-    let (payload, records) = oft_db::backup_payload(&mut tx, id)
+    let rep = restore_tx(&mut tx, id, user).await?;
+    tx.commit().await?;
+    Ok(rep)
+}
+
+/// `restore` inside a caller's transaction (the caller commits).
+pub async fn restore_tx(
+    tx: &mut PgConnection,
+    id: Uuid,
+    user: Option<Uuid>,
+) -> Result<ImportReport, Error> {
+    let (payload, records) = oft_db::backup_payload(&mut *tx, id)
         .await?
         .ok_or("no backup with that id")?;
-    backup(&mut tx, "pre_restore", user).await?;
+    backup(&mut *tx, "pre_restore", user).await?;
     let mut restored = None;
     if let Some(r) = &records {
         // Research goes first, so no assignment holds on to an entry the backup did not have.
-        oft_db::clear_research(&mut tx).await?;
-        restored = Some(oft_db::restore_records(&mut tx, r).await?);
+        oft_db::clear_research(&mut *tx).await?;
+        restored = Some(oft_db::restore_records(&mut *tx, r).await?);
     }
-    let rep = import_tx(&mut tx, payload, true, false, user).await?;
+    let rep = import_tx(&mut *tx, payload, true, false, user).await?;
     let after = restored
         .map(|(entries, removed)| json!({"record_entries": entries, "records_removed": removed}));
     oft_db::audit(
-        &mut tx,
+        &mut *tx,
         user,
         "restore",
         "research",
@@ -275,7 +286,6 @@ pub async fn restore(pool: &PgPool, id: Uuid, user: Option<Uuid>) -> Result<Impo
         after.as_ref(),
     )
     .await?;
-    tx.commit().await?;
     Ok(rep)
 }
 

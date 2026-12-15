@@ -169,7 +169,7 @@ function renderRatList(){const rows=ratRows();document.getElementById('ratdet').
   const tws=RTO.filter(k=>rows.some(r=>r[5]===k));
   document.getElementById('ratn').textContent=rows.length+(rows.length===1?' entry':' entries')+' in '+tws.length+(tws.length===1?' township':' townships')+', years selected';
   document.getElementById('rattb').innerHTML=rows.length?tws.map(k=>{const rs=rows.filter(r=>r[5]===k),t=RTW[k];
-    return `<tr><th colspan="4" class="twh" id="rat-${k}">${t.n} <span class="bs">${rs.length} ${rs.length===1?'entry':'entries'} &middot; ${t.w}${RTC[k]?' &middot; shown with '+RTC[k]+' County':''}</span> <a class="totop" href="#ratjump">top of list &uarr;</a></th></tr><tr><td colspan="4" class="why2">${t.note}</td></tr>`+rs.map(r=>`<tr><td class="y">${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</td><td>${r[0]}</td><td>${ratKind(r)} ${r[2].replace(/^tax list, /,'')}</td><td class="b">${r[3]||'—'}</td></tr>`).join('')}).join(''):'<tr><td colspan="4" class="empty">Nothing falls in the selected years and townships.</td></tr>';
+    return `<tr><th colspan="4" class="twh" id="rat-${k}">${t.n} <span class="bs">${rs.length} ${rs.length===1?'entry':'entries'} &middot; ${t.w}${RTC[k]?' &middot; shown with '+RTC[k]+' County':''}</span> <a class="totop" href="#ratjump">top of list &uarr;</a></th></tr><tr><td colspan="4" class="why2">${t.note}</td></tr>`+rs.map(r=>`<tr><td class="y">${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</td><td>${r[0]}</td><td>${ratKind(r)} ${r[2].replace(/^tax list, /,'')}${yLink(r[7])}</td><td class="b">${r[3]||'—'}</td></tr>`).join('')}).join(''):'<tr><td colspan="4" class="empty">Nothing falls in the selected years and townships.</td></tr>';
   document.getElementById('ratjump').innerHTML=tws.length?'<span class="arrl">Jump to:</span>'+tws.map(k=>`<a class="chip" href="#rat-${k}">${RTW[k].n.replace(/ \((Essex|Bergen|Sussex) Co\.\)/,'')} <span class="jn">${rows.filter(r=>r[5]===k).length}</span></a>`).join(''):''}
 /* one brown square per old township; Pequannock keeps its fixed spot, the others sit beside their marker */
 const RPOS={westfield:{get ll(){return [TGP.westfield[1],TGP.westfield[2]]},dx:18,dy:-16,core:1},newprov:{get ll(){return [TGP.newprov[1],TGP.newprov[2]]},dx:18,dy:-16,core:1},saddle:{get ll(){return [TGP.saddle[1],TGP.saddle[2]]},dx:18,dy:-16,core:1},newark:{get ll(){return [TGP.newark[1],TGP.newark[2]]},dx:18,dy:-16,core:1},bloomfield:{get ll(){return [TGP.bloomfield[1],TGP.bloomfield[2]]},dx:18,dy:-16,core:1},livingston:{get ll(){return [TGP.livingston[1],TGP.livingston[2]]},dx:18,dy:-16,core:1},springfield:{get ll(){return [(TGP.westfield[1]+TGP.newprov[1])/2,(TGP.westfield[2]+TGP.newprov[2])/2]},dx:18,dy:-16,core:1},pequannock:{ll:[40.948,-74.395],dx:0,dy:0,c:['Morris'],core:0},franklin:{ll:[40.995,-74.17],dx:18,dy:-16,c:['Bergen'],core:0},hanover:{ll:[40.868,-74.5],dx:18,dy:-16,c:['Morris'],core:0},caldwell:{get ll(){return [TGP.caldwell[1],TGP.caldwell[2]]},dx:18,dy:-16,c:['Essex'],core:1},acquackanonk:{get ll(){return [TGP.acquackanonk[1],TGP.acquackanonk[2]]},dx:18,dy:-16,c:['Essex','Passaic'],core:1}};
@@ -1298,17 +1298,64 @@ const IDX=(()=>{
   const SUR='(Kent|Kint|Kindt|Kintt)';
   const G="[A-Z][a-z]+(?: [A-Z]\\.)*";               // given name + initials
   const RE=new RegExp("((?:"+G+"(?:, | & | and ))*"+G+"(?: [A-Z][a-z]+)?) "+SUR+"(?:'s|s)?\\b((?:,)? (?:Jr|Sr)\\.?)?","g");
-  const STOP=new Set(['Hero','Price','The','Widow','Said','Mr','Mrs','Agnes','Williams','Francisco','Thomas Kent','Old','Any','And','Of','To','For','Both','Only','No','Two','Three','Other','Early','Named','That','This','These','Morris','Essex','Bergen','Sussex','Passaic','Nearby','Proposed','All','Each','Which','Whether']);
+  const STOP=new Set(['Hero','Price','The','Widow','Said','Mr','Mrs','Williams','Francisco','Thomas Kent','Old','Any','And','Of','To','For','Both','Only','No','Two','Three','Other','Early','Named','That','This','These','Morris','Essex','Bergen','Sussex','Passaic','Nearby','Proposed','All','Each','Which','Whether','Various']);
   const FIX={'Chas':'Charles','Kaziah':'Casiah'};
   const m=new Map();
+  /* Name Index review (Michelle, 13 Dec 2026), display only; no record is changed. Each person's part in a record follows the
+     record's own words, from these reviewed lists. A name with no part listed is a party to the record (or its subject).
+     ROLE: record id -> given name as indexed -> 'neighbour' (adjoining owner, now or formerly), 'former' (earlier owner of the
+     land in the record), 'witness', or 'named' (named for another reason: a house or survey marker, chain bearer, appraiser...). */
+  const ROLE={
+    's8ba4688f4f663c13':{'Moses':'neighbour'},'s48a2247aef2bdb24':{'Isaac':'neighbour'},'s44fafa8df689e625':{'Frederick':'neighbour','Frederic':'neighbour'},
+    'sfbb414f498ed6564':{'Jacob Jr.':'neighbour'},'sb5403129f873f6e3':{'James':'neighbour'},'s85431b9197e5bab5':{'Elias':'neighbour'},
+    'sd94270129b9c6c70':{'Frederick':'neighbour'},'sf2c89174ab96ee10':{'Isaac':'neighbour'},'s266f952afd643eaa':{'Peter':'neighbour'},
+    'sc3c31d4269fac47c':{'Elias':'neighbour'},'scfb335fb4e5f4497':{'Isaac':'neighbour'},'sc08623ab80607e11':{'Isaac':'neighbour'},
+    '5f6f1492-d10a-4ed3-a326-71729d8b7f95':{'Hendrick':'neighbour'},'86d5bf3b-0db3-4639-90c0-adc79e8bcb5a':{'Stephen':'neighbour'},
+    '53fb0102-42d5-4dbc-959c-455519427d71':{'Jacob':'neighbour'},'f161d960-77d1-492d-b6d9-29decffc599d':{'Isaac':'neighbour'},
+    'sa49755d8db06f31c':{'Elias D.':'witness'},
+    's434a51afafb7afe9':{'David':'named'},'sf0f5b6bee2383ac4':{'David':'named'},'f7eaeadb-bc45-4014-8a6a-96341bf5710a':{'Hendrick':'named'},
+    'd6a4988e-a789-4c15-a68d-916acbda5486':{'Hendrick':'named'},'4f897d76-1ed2-4984-9c79-b307621977d6':{'Elias':'named'},
+    'cc72f626-c142-4cf8-bb65-ab1853f64c0c':{'Jacob':'named'},'877323f2-144b-4621-94a3-29b82d5d326c':{'Joseph':'named','William':'named'},
+    's5c855c011c7179df':{'John':'witness'},'s5fbe21abed7edf09':{'Nancy':'witness','Cindy':'witness'},'s3c3259d7b6328919':{'Sally':'witness'},
+    's6d084a93e723b311':{'Peggy':'witness'},'sed89390204d2c7f4':{'Moses':'witness'},'s53e819c37a529a75':{'Lewis':'witness'},
+    's2808ccba6f4ace96':{'Jacob':'witness'},'s7953687653397174':{'David':'witness'},'sa614e941c5051175':{'Elias':'witness'},
+    's8ebc42af65f21f0d':{'David':'witness'},'scc14b5386031abec':{'John':'witness'},'s2a08866b7904dda1':{'Charles':'witness'},
+    'sce721802a255a518':{'David':'witness'},'728d9d47-e832-43d6-9c2c-66db7f1d23e5':{'Elias':'witness'},
+    'bbf5e584-f1b6-415d-b912-f9766411bdff':{'William':'witness','John':'named'},'ecb83213-cafd-4311-8547-5fab18823e71':{'William':'witness','David':'named'},
+    '2a79ba64-74dc-4a2f-b30c-d7c3bec242ba':{'David Sr.':'witness','William':'witness'},'4cfa0916-3a78-4b81-91ba-a25a53313e25':{'Ann':'witness'},
+    's9f649cce9a8a21d8':{'[Fre]derick':'witness'}};
+  /* Kents named only in the details of a structured land record, not in its name fields: [record id, given name, spelling, part] */
+  const XNAMED=[['6dc43fb5-8901-4b80-8080-a7fd9217037d','Helmer','Kent','former'],['157c8049-24b1-4963-a843-5f9097e4c682','Hendrick','Kent','former'],
+    ['d04b7dbd-1430-42c7-8d48-1a7d61086445','Hendrick','Kent','former'],['c81a69c6-82bf-4b39-9834-834ba6143c73','Agnes','Kent','neighbour'],
+    ['448e2d0a-a958-453f-9609-1cfbd02c44c0','Agnes','Kent','neighbour'],['448e2d0a-a958-453f-9609-1cfbd02c44c0','Anna','Kent',''],
+    ['7ba83e30-2db8-4767-8f33-30779b4b1245','John','Kent','named']];
+  /* other names the record also writes for the same person, quoted as written (no identity is drawn from them) */
+  XNAMED.forEach(function(n){if(n[3])(ROLE[n[0]]=ROLE[n[0]]||{})[n[1]]=n[3]});
+  const WRIT={'4cfa0916-3a78-4b81-91ba-a25a53313e25':{'Ann':'Ann Simpson, who “testifies as Ann Kent, wife of Erasmus Kent”'}};
+  const um=new Map();
+  /* uncertain readings: kept apart from the Kent entries, under the name exactly as written ("Kun [?], James") */
+  const addU=(label,ref,part)=>{label=label.replace(/\s+/g,' ').trim();let e=um.get(label);if(!e){e={label,sp:new Set(),refs:[]};um.set(label,e)}
+    const role=part||((ROLE[ref.rid]||{})[label.replace(/^[^,]*,\s*/,'')]||'');
+    if(!e.refs.some(r=>r.rid&&r.rid===ref.rid))e.refs.push(Object.assign({},ref,{role}))};
   /* wives and widows: listed as their own entries, "Kent, Name (maiden), wife of X Kent", or "Kent, [Wife of X]" when no name is given */
-  const FEM=new Set(['Abigail','Affey','Amanda','Angenitje','Angnitie','Ann','Anna','Antje','Betsey','Betsy','Catharine','Catherine','Cornelia','Dolly','Effie','Eliza','Elizabeth','Ellen','Eunice','Fanny','Hannah','Hester','Jane','Joanna','Keziah','Leatie','Lydia','Margaret','Margriet','Maria','Maritje','Mareytie','Martha','Mary','Matilda','Nancy','Nelly','Peggy','Phebe','Polly','Racheal','Rachel','Rhoda','Ruth','Sally','Sara','Sarah','Susan']);
-  const MAID={'helmer|sarah':'Cook','helemigh|sara':'Cook','jacob|angenitje':'Jeralemon','elias|rachel':'Ellenthorn','symon|maritje':'Spier','symon|mareytie':'Spier','david|mary':'Freeman',"elias j.|matilda":'Taylor','elias|elizabeth':'Sindlebox','jonathan|elizabeth':'Lewis'};
+  const FEM=new Set(['Abigail','Agnes','Affey','Amanda','Angenitje','Angnitie','Ann','Anna','Antje','Betsey','Betsy','Catharine','Catherine','Cornelia','Dolly','Effie','Eliza','Elizabeth','Ellen','Eunice','Fanny','Hannah','Hester','Jane','Joanna','Keziah','Leatie','Lydia','Margaret','Margriet','Maria','Maritje','Mareytie','Martha','Mary','Matilda','Nancy','Nelly','Peggy','Phebe','Polly','Racheal','Rachel','Rhoda','Ruth','Sally','Sara','Sarah','Susan']);
+  /* maiden surnames that no indexed record writes (Michelle, 13 Dec 2026): kept as research references on the record's own line,
+     marked as documented elsewhere, probable, hypothesis or compiler's identification; never shown in the heading as if written */
+  const RQ_J={g:'Angenitje',s:'Jeralemon',k:"compiler’s identification",n:'No record on this site gives this surname.'},
+    RQ_E={g:'Rachel',s:'Ellenthorn',k:'hypothesis',n:'See the note on record sedae569f06a6f6f3 (Rachel Allerton; Genealogies of New Jersey Families, a secondary source). Not written in this record.'},
+    RQ_S={g:['Maritje','Mareytie'],s:'Spier',k:'probable, not proved',n:'See the note on record s23edb82c0ebacc56 (Supreme Court case no. 29971, 1767). Not written in this record.'},
+    RQ_F={g:'Mary',s:'Freeman',k:'documented in another record',n:'The will of John Freeman (record 849bdd5d) names his daughter Mary, wife of David Kint. The records do not say she is the Mary of this record. Not written in this record.'},
+    RQ_L={g:'Elizabeth',s:'Lewis',k:"compiler’s conclusion",n:'Stated in this record’s research note (16 Sep 2026), not in the transcribed entry.'},
+    RQ_T={g:'Matilda',s:'Taylor',k:'documented in another record',n:'The War of 1812 bounty land record sb3e9a6ea31d181a0 (Elias Kent) says “Married to Matilda Taylor”. The records do not say it is the Matilda of this record. Not written in this record.'};
+  const RESREF={s0517d1e5e09d3d19:RQ_J,s4bb343e25bb42500:RQ_J,sc117690c35f4a008:RQ_J,
+    s3dbfd9fe86057c3e:RQ_E,sa2fea4d89c02ba16:RQ_E,sc9c77974bbe0a142:RQ_E,
+    sa8073ad4cf07c3d0:RQ_S,s5dcb5dd8b30120f4:RQ_S,s78e46a8524395a35:RQ_S,
+    s7203451c4aa7debc:RQ_F,sd499020d9cf10003:RQ_L,s2bc6b05d60294069:RQ_T};
   const wm=new Map();
   const addW=(h,w,maid,sp,ref,widow)=>{h=h.replace(/\s+/g,' ').trim();w=w?w.trim():'';const key=(h+'|'+w+(w?'':(widow?'|w':'|f'))).toLowerCase();
-    let e=wm.get(key);if(!e){e={h,w,maid:maid||MAID[(h+'|'+w).toLowerCase()]||'',widow:!!widow,sp:new Set(),refs:[],wife:true};wm.set(key,e)}
+    let e=wm.get(key);if(!e){e={h,w,maid:maid||'',widow:!!widow,sp:new Set(),refs:[],wife:true};wm.set(key,e)}
     if(maid&&!e.maid)e.maid=maid;if(widow)e.widow=true;(sp||[]).forEach(x=>e.sp.add(x));
-    if(!e.refs.some(r=>r.t===ref.t&&r.y===ref.y&&r.k===ref.k))e.refs.push(ref)};
+    if(!e.refs.some(r=>ref.rid?r.rid===ref.rid:(r.t===ref.t&&r.y===ref.y&&r.k===ref.k)))e.refs.push(ref)};
   const HUS="([A-Z][a-z]+(?: [A-Z]\\.?)*(?: (?:Jr|Sr)\\.)?)",NM="([A-Z][a-z]+(?: [A-Z]\\.)?)";
   const scanW=(text,ref)=>{const t=text.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/\[([A-Z]\.)\]/g,'$1');let x,used=[];
     const P1=new RegExp(HUS+" (Kent|Kint|Kindt|Kintt)(?:, [A-Za-z]+,)? (?:&|and) "+NM+" his wife","g");
@@ -1317,10 +1364,20 @@ const IDX=(()=>{
     while((x=P2.exec(t))){if(used.includes(x.index))continue;const nm=x[4]&&FEM.has(x[4].split(' ')[0])?x[4]:'';addW(x[1],nm,'',[x[2]],ref)}
     const P3=new RegExp("\\(wife "+NM+" released dower","g");
     while((x=P3.exec(t))){const hm=t.match(new RegExp(HUS+" (Kent|Kint|Kindt|Kintt)"));if(hm&&FEM.has(x[1]))addW(hm[1],x[1],'',[hm[2]],ref)}};
-  const add=(given,sp,ref)=>{given=given.replace(/\s+/g,' ').trim();if(!given||STOP.has(given))return;
+  const add=(given,sp,ref,x)=>{given=given.replace(/\s+/g,' ').trim();if(!given||STOP.has(given))return;
     const key=given.toLowerCase();let e=m.get(key);if(!e){e={g:given,sp:new Set(),refs:[]};m.set(key,e)}
-    sp.forEach(x=>e.sp.add(x));if(!e.refs.some(r=>r.t===ref.t&&r.y===ref.y&&r.k===ref.k))e.refs.push(ref)};
-  const scan=(text,ref)=>{scanW(text,ref);const t=text.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');let x;RE.lastIndex=0;
+    const role=x&&x.role!==undefined?x.role:((ROLE[ref.rid]||{})[given]||''),fs=(x&&x.fs)||((WRIT[ref.rid]||{})[given]||'');
+    sp.forEach(x=>e.sp.add(x));const old=e.refs.find(r=>ref.rid?r.rid===ref.rid:(r.t===ref.t&&r.y===ref.y&&r.k===ref.k));
+    if(!old){e.refs.push(Object.assign({},ref,{role,fs}));return}
+    if(old.role&&!role)old.role='';if(fs&&!old.fs)old.fs=fs};
+  /* a former Kent surname the record itself writes ("Sarah Payne “late Sarah Kent”", "Anna “alias Anna Kent”"): indexed under
+     that Kent name, with the record's words quoted; no relationship or identity is drawn from it */
+  const FSRE=/((?:[A-Z][a-z]+ )?(?:[A-Z]\. )?[A-Z][a-z]+ )?["“]?(late|alias|formerly|née|nee) ([A-Z][a-z]+) (Kent|Kint|Kindt|Kintt)\b,?["”]?/g;
+  const fsScan=(text,ref)=>{const t=String(text||'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');let x;FSRE.lastIndex=0;
+    while((x=FSRE.exec(t))){if(!FEM.has(x[3]))continue;const pre=(x[1]||'').trim();
+      if(x[2]==='late'&&pre.split(' ').length<2)continue;   /* "late Isaac Kent" means the late (deceased) man, not a former name */
+      add(x[3],[x[4]],ref,{fs:x[0].trim().replace(/,(["”]?)$/,'$1')})}};
+  const scan=(text,ref)=>{scanW(text,ref);fsScan(text,ref);const t=text.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');let x;RE.lastIndex=0;
     while((x=RE.exec(t))){const suf=x[3]?' '+x[3].replace(/[, ]/g,'').replace(/\.?$/,'.'):'';
       let parts=x[1].split(/, | & | and /);
       // "Joseph Williams & Calvin" style: a two-word element is another surname unless it is the last one
@@ -1374,25 +1431,58 @@ const IDX=(()=>{
   UNPLACED_M.forEach((u,ix)=>{const c=UCAT(u),l=lead(u);scan(u,{rid:RID.V[ix],dt:l.dt||(yr(u)?String(yr(u)):''),x:l.x,pl:'No place given',so:l.so,k:c==='court'?'Court record, no place':c==='misc'?(isBMD(u)?'B/M/D record':'Miscellaneous, no place'):'Land record, no place',tab:c==='court'?'court':c==='misc'?(isBMD(u)?'bmd':'misc'):'deeds',a:c==='deed'?'nodeeds':'',y:yr(u),t:cut(u)})});
   scan(SWINE,{k:'Court record',tab:'court',y:1766,t:SWINE,dt:'1766–1770',x:'Parker v. Simon Kent: the Swine Field marker, near Swinefield Road and its bridge over the Passaic',pl:'Swine Field',so:'NJ Supreme Court No. 29971'});
   const TK={cen:'Census record',mil:'Military record',court:'Court record',misc:'Miscellaneous',bmd:'B/M/D record'};
-  TLR.forEach((r,ix)=>{const sp=(r[8].match(/K[ei]n(?:t|et)t?/g)||['Kent']);
-    const ref={rid:RID.T[ix],k:TK[r[0]]+' ('+r[1]+')',tab:r[0],y:r[6],t:r[5]+': '+r[7]+' '+r[8]+([r[4],r[3]].filter(Boolean).length?', '+[r[4],r[3]].filter(Boolean).join(', '):'')+'. '+r[2]+(r[9]?'. '+r[9]:'')+(r[11]?' ('+r[11]+')':''),
-      dt:dec(r[5])||String(r[6]||''),x:(()=>{const nm=(r[7]+' '+r[8]).replace(/\s+/g,' ').trim(),dd=r[9]?noComm(tidy(r[9]),false):dec(r[2]);return clip(tidy(nm+(dd?'. '+dd:'')))})(),pl:[r[4],r[3]].filter(Boolean).join(', '),so:r[9]?dec(r[2]):''};
-    const skipW=new Set(),c7=r[7].replace(/\s+/g,' ').trim();let cm;
+  /* Name Index review (13 Dec 2026): a structured record's names are filed under Kent only when its surname field is a Kent
+     spelling. Other surnames (Kitchel, Brundage, Burnett ...) are not Kents; a former Kent name the record writes is still found
+     (fsScan). Uncertain readings ("Kun [?]", "Kint [?]", "Kind (Kent)", "[Edwin?]") go to a separate group, exactly as written. */
+  const KFORM=/^(?:Kent|Kint|Kindt|Kintt|Kenet|Kentt|Kinet)(?:\s*\/\s*(?:Kent|Kint|Kindt|Kintt)|\s*\((?:Kent|Kint|Kindt|Kintt|Kenet|Kentt|Kinet|later [A-Z][a-z]+)\))?$/,
+    KUNC=/\?|^Kind \(Kent\)$/,ROLEW=new Set(['Widow','Wid','Wd','Son','Mrs','Mr','Rev','Sgt','Sr','Jr','Jun','Junr','Senr']);
+  /* a two-word given name ("Sarah Ann", "Huldah Maria") is one name only when its second word is a given name seen on its own in name fields (so "Israel Corbet" or "Mary Burstedo" is not read as a Kent) */
+  const GIVEN=new Set(FEM);
+  TLR.forEach(r=>String(r[7]).replace(/\([^)]*\)|\[[^\]]*\]/g,' ').split(/;|&|,|\/| and | for /).forEach(q=>{q=q.trim();if(/^[A-Z][a-z]+$/.test(q)&&!ROLEW.has(q)&&!/^K[ei]n/.test(q))GIVEN.add(q)}));
+  RATS.forEach(r=>String(r[0]).replace(/\([^)]*\)/g,' ').split(/[ ,\/&]+/).forEach(q=>{if(/^[A-Z][a-z]+$/.test(q)&&!ROLEW.has(q)&&!/^K[ei]n/.test(q))GIVEN.add(q)}));
+  const nameOK=p=>/^[A-Z][a-z]+( [A-Z]\.?)*( (Jr|Sr)\.)?$/.test(p)||(/^[A-Z][a-z]+( [A-Z][a-z]+)+$/.test(p)&&p.split(' ').slice(1).every(w=>GIVEN.has(w)))||/^[A-Z]\.$/.test(p);
+  const stated=(r,w)=>{const t=dec(r[7]+' . '+r[9]);return new RegExp('\\b(?:wife|ux)\\b\\W+(?:\\w+\\W+){0,2}'+w+'\\b|\\b'+w+'\\b\\W+(?:his\\s+)?wife\\b','i').test(t)};
+  const widowSt=r=>/\bwidow/i.test(dec(r[2]+' . '+r[9]));
+  const TREF=[];
+  const idxGiven=(r,g,sp,ref,sur)=>{
+    /* a married daughter listed with her husband ("Mary Jane (m. John Vreeland Jr)"): her own surname is not stated, so she is not indexed */
+    const skipW=new Set(),c7=g.replace(/\s+/g,' ').trim();let cm;
     // A former Kent name the record gives in brackets, e.g. "Sarah Payne (late Sarah Kent)": index that given name on its own, with no relationship implied.
-    r[7].replace(/\(late ([A-Z][a-z]+) (K[ei]n(?:t|et)t?)\)/g,(_,g,k)=>{add(g,[k],ref);return _});
-    if(/^Sarah \(widow of David\)$|^Sarah \(Shipman\) \(Ellis\)$/.test(c7)){addW('David','Sarah','Shipman',sp,ref,true);skipW.add('Sarah')}
-    else if((cm=c7.match(/^([A-Z][a-z]+(?: [A-Z]\.?)?),? (?:&|and) (?:wife )?([A-Z][a-z]+)(?: \(([A-Z][a-z]+)\)| ([A-Z][a-z]+))?$/))&&!FEM.has(cm[1])&&FEM.has(cm[2])){addW(cm[1],cm[2],cm[3]||cm[4]||'',sp,ref);skipW.add(cm[2])}
+    g.replace(/\(late ([A-Z][a-z]+) (K[ei]n(?:t|et)t?)\)/g,(_,gg,k)=>{add(gg,[k],ref,{fs:_.slice(1,-1)});return _});
+    if(/^Sarah \(widow of David\)$|^Sarah \(Shipman\) \(Ellis\)$/.test(c7)){addW('David','Sarah','',sp,/Shipman/.test(c7)?Object.assign({},ref,{fs:c7}):ref,true);skipW.add('Sarah')}
+    else if((cm=c7.match(/^([A-Z][a-z]+(?: [A-Z]\.?)?),? (?:&|and) (wife )?([A-Z][a-z]+)(?: \(([A-Z][a-z]+)\)| ([A-Z][a-z]+))?$/))&&!FEM.has(cm[1])&&FEM.has(cm[3])){
+      const maid=cm[4]||cm[5]||'';
+      /* "wife of" only when the record says wife (or ux); "widow of" only when it says widow; otherwise she is listed on her own */
+      if(cm[2]||stated(r,cm[3]))addW(cm[1],cm[3],maid,sp,ref);else if(widowSt(r))addW(cm[1],cm[3],maid,sp,ref,true);else add(cm[3]+(maid?' ('+maid+')':''),sp,ref);
+      skipW.add(cm[3])}
     else if((cm=c7.match(/^([A-Z][a-z]+) (?:&|and) wife$/))&&!FEM.has(cm[1]))addW(cm[1],'','',sp,ref);
     /* Phase 9 Batch 3 (Michelle, 7 Dec 2026: "Kent, Sarah, Widow"), display only: "Widow Sarah" / "Wd Sarah" -> Kent, Sarah, Widow;
-       "Son Jacob" -> Kent, Jacob, Son; an abbreviated given name with an uncertain reading stays as written (Kent, Solm. [?]);
-       names separated by ";" are read one by one. The record text is not changed. */
-    const r7=r[7].split(/;|&| and /).map(q=>q.replace(/\s+/g,' ').trim()).filter(q=>{let mm;
+       an abbreviated given name with an uncertain reading stays as written (Kent, Solm. [?]); names separated by ";" are read one
+       by one. Review of 13 Dec: "Son Jacob" is filed under Kent, Jacob (the line shows the record's words); "Wid" with no name ->
+       Kent, [Widow]; a given name read with doubt ("[Edwin?]", "[Fre]derick") goes to the uncertain readings. The record text is not changed. */
+    const r7=g.replace(/[A-Z][a-z]+(?: [A-Z][a-z]+)? \(m\. [^)]*\),?/g,', ').replace(/(\b[A-Z][a-z]* ?[A-Z][a-z]*)\/([A-Z]\.)/g,'$1\u2044$2').split(/;|&| and | for /).map(q=>q.replace(/\s+/g,' ').trim()).filter(q=>{let mm;
       if((mm=q.match(/^(?:Widow|Wid\.?|Wd\.?)\s+([A-Z][a-z]+)$/))){add(mm[1]+', Widow',sp,ref);return false}
-      if((mm=q.match(/^Son\s+([A-Z][a-z]+)$/))){add(mm[1]+', Son',sp,ref);return false}
+      if(/^(?:Widow|Wid\.?|Wd\.?)$/.test(q)){add('[Widow]',sp,ref);return false}
+      if((mm=q.match(/^Son\s+([A-Z][a-z]+)$/))){add(mm[1],sp,ref);return false}
       if(/^[A-Z][a-z]{1,4}\.\s*\[\?\]$/.test(q)){add(q,sp,ref);return false}
+      if(/\[[^\]]*\?\]|^\[[A-Z][a-z]*\][a-z]+$/.test(q)&&!/^[A-Z][a-z]+ \[/.test(q)){addU(sur+', '+q.replace(/\s+K[ei]n\w*$/,''),ref);return false}
       return true}).join(', ');
-    r7.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/,\s*(Jr|Sr)\b\.?/g,' $1.').replace(/\b(dec'd|Dec'd|decd|ux|wife|mother|Sgt)\b/g,' ').split(/,|&|\/| and /).forEach(p=>{p=p.replace(/\s+/g,' ').trim().replace(/\b(Jr|Sr)$/,'$1.');
-      if(/^[A-Z][a-z]+( [A-Z]\.?)*( (Jr|Sr)\.)?$/.test(p)&&!STOP.has(p)&&!skipW.has(p))add(p,sp,ref)})});
+    r7.replace(/"/g,'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/,\s*(Jr|Sr)\b\.?/g,' $1.').replace(/\b(dec'd|Dec'd|decd|des'd|ux|wife|mother|Sgt)\b/g,' ').split(/,|&|\/| and /).forEach(p=>{p=p.replace(/\s+/g,' ').trim().replace(/\b(Jr|Sr)$/,'$1.');
+      if(/^[A-Z][a-z]+ [A-Z][a-z]*\u2044[A-Z]\.$/.test(p)){add(p.replace('\u2044','/'),sp,ref);return}
+      if(nameOK(p)&&!STOP.has(p)&&!skipW.has(p))add(p,sp,ref)})};
+  TLR.forEach((r,ix)=>{
+    const ref={rid:RID.T[ix],k:TK[r[0]]+' ('+r[1]+')',tab:r[0],y:r[6],t:r[5]+': '+r[7]+' '+r[8]+([r[4],r[3]].filter(Boolean).length?', '+[r[4],r[3]].filter(Boolean).join(', '):'')+'. '+r[2]+(r[9]?'. '+r[9]:'')+(r[11]?' ('+r[11]+')':''),
+      dt:dec(r[5])||String(r[6]||''),x:(()=>{const nm=(r[7]+' '+r[8]).replace(/\s+/g,' ').trim(),dd=r[9]?noComm(tidy(r[9]),false):dec(r[2]);return clip(tidy(nm+(dd?'. '+dd:'')))})(),pl:[r[4],r[3]].filter(Boolean).join(', '),so:r[9]?dec(r[2]):''};
+    TREF[ix]=ref;
+    const surs=String(r[8]).split(';').map(x=>x.trim()),gs=String(r[7]).split(';').map(x=>x.trim());
+    const pairs=surs.length>1&&gs.length===surs.length?gs.map((g,i)=>[g,surs[i]]):[[String(r[7]),surs[0]]];
+    /* "Various": the names are written in the details (a list of workbook entries), so they are read there as in written entries */
+    if(/^Various$/.test(String(r[7]).trim())&&KFORM.test(String(r[8]).trim()))scan(r[9],ref);
+    pairs.forEach(([g,sur])=>{
+      if(KFORM.test(sur))idxGiven(r,g,(sur.match(/K[ei]n(?:dt|et|t)t?/g)||['Kent']),ref,sur);
+      else if(KUNC.test(sur))g.replace(/\([^)]*\)/g,' ').split(/;|&|,| and /).forEach(q=>{q=q.replace(/\s+/g,' ').trim();if(nameOK(q)||/\[/.test(q))addU(sur+', '+q,ref)})});
+    fsScan(r[7]+' . '+r[9],ref)});
+  XNAMED.forEach(([rid,g,k,part])=>{const ix=RID.T.indexOf(rid);if(ix>=0)add(g,[k],TREF[ix],{role:part})});
   // ratables and tax lists: the name is its own field
   RATS.forEach((r,ix)=>{let n=r[0];const sp=[];n.replace(/\b(Kent|Kintt|Kint|Kindt)\b/g,(a)=>{sp.push(a);return a});
     let g=n.replace(/\([^)]*\)/g,' ').replace(/\b(Kent|Kintt|Kint|Kindt)\b/g,' ').replace(/[\/,]/g,' ').replace(/& brother/,' ').replace(/\s+/g,' ').trim();
@@ -1408,30 +1498,51 @@ const IDX=(()=>{
     if(e.w){label='Kent, '+e.w+' ('+(e.maid||'____')+')'+(hus?', '+(e.widow?'widow':'wife')+' of '+hus:(e.widow?', widow':''));sk='Kent, '+e.w}
     else{label='Kent, ['+(e.widow?'Widow':'Wife')+' of '+e.h+']';sk='Kent, '+(e.widow?'Widow':'Wife')+' of '+e.h}
     all.push({g:e.w||e.h,sp:e.sp,refs:e.refs,label,sk,wife:true,widow:e.widow})});
+  um.forEach(e=>all.push({g:e.label,sp:e.sp,refs:e.refs,label:e.label,sk:e.label,unc:true}));
+  const rqOf=(e,r)=>{const q=RESREF[r.rid];return q&&[].concat(q.g).indexOf(e.g)>=0?q:null};
+  all.forEach(e=>{e.rq=[...new Set(e.refs.map(r=>rqOf(e,r)).filter(Boolean))]});
+  all.rqOf=rqOf;
   const cmp=new Intl.Collator('en',{sensitivity:'base',ignorePunctuation:true});
-  return all.sort((a,b)=>cmp.compare(a.sk,b.sk)||(a.wife?1:0)-(b.wife?1:0)||cmp.compare(a.label,b.label));
+  return all.sort((a,b)=>(a.unc?1:0)-(b.unc?1:0)||cmp.compare(a.sk,b.sk)||(a.wife?1:0)-(b.wife?1:0)||cmp.compare(a.label,b.label));
 })();
 const IDXTY={deeds:'Land',rat:'Tax',cen:'Census',mil:'Military',court:'Court',bmd:'B/M/D',misc:'Misc.'};
 function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
   const norm=t=>t.toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ');
-  const es=IDX.filter(e=>!q||q.split(' ').every(w=>norm(e.label+' '+[...e.sp].join(' ')).includes(w)));/* spellings as written (Kint, Kindt, Kintt) are searchable too */
+  const es=IDX.filter(e=>!q||q.split(' ').every(w=>norm(e.label+' '+[...e.sp].join(' ')+' '+(e.rq||[]).map(x=>x.s).join(' ')+' '+e.refs.map(r=>r.fs||'').join(' ')).includes(w)));/* spellings as written (Kint, Kindt, Kintt) are searchable too */
   /* Phase 6.2: the overall counts are not shown; they stay on #idxlist (data-entries, data-references) for checking */
   const il=document.getElementById('idxlist');il.dataset.entries=IDX.length;il.dataset.references=IDX.reduce((n,e)=>n+e.refs.length,0);
   document.getElementById('idxn').textContent=q?(es.length===1?'1 name entry matches':es.length+' name entries match'):'';
   /* book-style index: entries under their given name's first letter, with an A-Z bar; "Record dates" are
      the earliest and latest dated records naming the entry (not a lifespan); the count is unique records */
-  const letter=e=>((e.sk.replace(/^Kent,\s*/,'').match(/[A-Za-z]/)||['#'])[0]).toUpperCase();
-  const uniq=refs=>{const seen=new Set();return refs.filter(r=>{const k=r.k+'|'+r.t;if(seen.has(k))return false;seen.add(k);return true})};
+  const letter=e=>e.unc?'?':((e.sk.replace(/^Kent,\s*/,'').match(/[A-Za-z]/)||['#'])[0]).toUpperCase();
+  /* one line per record: two records with the same wording each keep their own line (Name Index review, 13 Dec 2026) */
+  const uniq=refs=>{const seen=new Set();return refs.filter(r=>{const k=r.rid||(r.k+'|'+r.t);if(seen.has(k))return false;seen.add(k);return true})};
+  const PART={neighbour:'Neighbour',former:'Former owner',witness:'Witness',named:'Named only'};
   let cur='';const used=new Set();
-  const html=es.map(e=>{const ys=e.refs.map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=vs.length===1&&vs[0]==='surname not given'||!vs.length;
-    const refs=uniq(e.refs).sort((a,b)=>(a.y||9999)-(b.y||9999));const L=letter(e);let head='';
-    if(L!==cur){cur=L;used.add(L);head=`<h4 class="idxL" id="idx-L-${L}" tabindex="-1" aria-level="3">${L}</h4>`}
+  /* Found in record text (Michelle, 15 Dec 2026, option A): when a search finds no name heading but its words are in the record
+     text of index lines, those lines are listed, under their own heading; names searches are unchanged */
+  const esS=new Set(es),tx=q&&!es.length?IDX.filter(e=>!esS.has(e)).map(e=>[e,uniq(e.refs).filter(r=>{const t=norm(r.x||r.t||'');return q.split(' ').every(w=>t.includes(w))})]).filter(z=>z[1].length):[];
+  const li=r=>{const tc=r.tab==='deeds'?'land':r.tab==='rat'?'tax':r.tab;const pl=[r.pl?tipEsc(r.pl):'',r.so&&r.so!==r.pl?'<i>'+tipEsc(r.so)+'</i>':''].filter(Boolean);
+    return `<li><b class="ird">${tipEsc(r.dt||'Undated')}</b><span class="irb"><span class="ir1"><span class="tbg irt" style="--tc:var(--c-${tc})">${IDXTY[r.tab]||'Misc'}</span> ${r.role?`<span class="irr">${PART[r.role]}:</span> `:''}${r.fs?`<span class="irw">Written: ${tipEsc(r.fs)}.</span> `:''}<span class="irx">${tipEsc(r.x||cut(r.t))}</span></span>${pl.length?`<span class="ir2">${pl.join(' &middot; ')}</span>`:''}</span><button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`};
+  /* one entry; "only" = the lines found by a record-text search (Found in record text: no letter heading, no references) */
+  const ent=(e,only)=>{const ys=(only||e.refs).map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=!e.unc&&(vs.length===1&&vs[0]==='surname not given'||!vs.length);
+    const refs=uniq(only||e.refs).sort((a,b)=>(a.y||9999)-(b.y||9999));const L=letter(e);let head='';
+    if(!only&&L!==cur){cur=L;used.add(L);head=L==='?'?`<h4 class="idxL idxU" id="idx-L-unc" tabindex="-1" aria-level="3">Uncertain readings</h4><p class="zhint idxUn">Names whose surname or given name could not be read with certainty, shown exactly as written. They may or may not be Kents.</p>`:`<h4 class="idxL" id="idx-L-${L}" tabindex="-1" aria-level="3">${L}</h4>`}
     const yr=ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):'';
-    return head+`<details${q&&es.length<4?' open':''}><summary><span class="in">${tipEsc(e.label)}</span><span class="im">${nos?'surname not written &middot; ':wr.length?'also written '+wr.join(', ')+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}${yr?(refs.length===1?' dated ':', dated ')+yr:''}</span></summary><ul class="irl">${refs.map(r=>{const tc=r.tab==='deeds'?'land':r.tab==='rat'?'tax':r.tab;const pl=[r.pl?tipEsc(r.pl):'',r.so&&r.so!==r.pl?'<i>'+tipEsc(r.so)+'</i>':''].filter(Boolean);
-      return `<li><b class="ird">${tipEsc(r.dt||'Undated')}</b><span class="irb"><span class="ir1"><span class="tbg irt" style="--tc:var(--c-${tc})">${IDXTY[r.tab]||'Misc'}</span> <span class="irx">${tipEsc(r.x||cut(r.t))}</span></span>${pl.length?`<span class="ir2">${pl.join(' &middot; ')}</span>`:''}</span><button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`}).join('')}</ul></details>`}).join('');
-  document.getElementById('idxlist').innerHTML=es.length?html:'<p class="zhint">No name entries match.</p>';
+    /* maiden-surname research references: shown once under the heading (Michelle, 13 Dec 2026); when one covers only some of
+       the entry's records, it names their dates and those lines carry a short pointer */
+    const rqPart=new Set(),rqHtml=(only?[]:e.rq||[]).map(q=>{const on=refs.filter(r=>IDX.rqOf(e,r)===q),all=on.length===refs.length;if(!all)rqPart.add(q);
+      const n=on.length>1?q.n.replace(/this record/g,'these records'):q.n;
+      return `<p class="irq irqh"><b>Research reference</b> (${q.k}): maiden surname ${tipEsc(q.s)}${all?'':', for '+(on.length===1?'the record':'the records')+' dated '+on.map(r=>tipEsc(r.dt||'n.d.')).join('; ')}. ${tipEsc(n)}</p>`}).join('');
+    if(only)return `<details${tx.length<4?' open':''}><summary><span class="in">${tipEsc(e.label)}</span><span class="im">search words found in ${refs.length} ${refs.length===1?'record':'records'}</span></summary><ul class="irl">${refs.map(li).join('')}</ul></details>`;
+    return head+`<details${q&&es.length<4?' open':''}><summary><span class="in">${tipEsc(e.label)}</span><span class="im">${e.rq&&e.rq.length?'research reference '+e.rq.map(x=>x.s).join(', ')+' &middot; ':''}${nos?'surname not written &middot; ':wr.length?'also written '+wr.join(', ')+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}${yr?(refs.length===1?' dated ':', dated ')+yr:''}</span></summary>${rqHtml}<ul class="irl">${refs.map(r=>{const tc=r.tab==='deeds'?'land':r.tab==='rat'?'tax':r.tab;const pl=[r.pl?tipEsc(r.pl):'',r.so&&r.so!==r.pl?'<i>'+tipEsc(r.so)+'</i>':''].filter(Boolean);
+      return `<li><b class="ird">${tipEsc(r.dt||'Undated')}</b><span class="irb"><span class="ir1"><span class="tbg irt" style="--tc:var(--c-${tc})">${IDXTY[r.tab]||'Misc'}</span> ${r.role?`<span class="irr">${PART[r.role]}:</span> `:''}${r.fs?`<span class="irw">Written: ${tipEsc(r.fs)}.</span> `:''}<span class="irx">${tipEsc(r.x||cut(r.t))}</span></span>${pl.length?`<span class="ir2">${pl.join(' &middot; ')}</span>`:''}${(q=>q&&rqPart.has(q)?`<span class="irq irqs">Research reference above: maiden surname ${tipEsc(q.s)}</span>`:'')(IDX.rqOf(e,r))}</span><button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`}).join('')}</ul></details>`};
+  const html=es.map(e=>ent(e)).join('');
+  const txHtml=tx.length?`<h4 class="idxL idxT" id="idx-txt" tabindex="-1" aria-level="3">Found in record text</h4><p class="zhint idxUn">The search words are not in these names, but they appear in the text of these records. They are listed under the name the record is indexed by; no other connection is implied.</p>`+tx.map(([e,rs])=>ent(e,rs)).join(''):'';
+  if(q&&tx.length){const nr=new Set(tx.flatMap(z=>z[1].map(r=>r.rid||r.t))).size;document.getElementById('idxn').textContent='No name entries match · found in the text of '+nr+(nr===1?' record':' records')}
+  document.getElementById('idxlist').innerHTML=es.length||tx.length?html+txHtml:'<p class="zhint">No name entries match.</p>';
   const sp0=document.getElementById('idxspace');if(sp0)sp0.style.height='0px';
-  const az=document.getElementById('azbar');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')}
+  const az=document.getElementById('azbar');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')+(used.has('?')?'<a href="#idx-L-unc" class="azu" aria-label="Uncertain readings">?</a>':'')}
 document.getElementById('idxq').addEventListener('input',renderIdx);
 document.getElementById('idxopen').onclick=()=>document.querySelectorAll('#idxlist details').forEach(d=>d.open=true);
 document.getElementById('idxclose').onclick=()=>document.querySelectorAll('#idxlist details').forEach(d=>d.open=false);
@@ -1492,7 +1603,7 @@ function tfData(k,allYears){const t=TF[k],o={deeds:[],rat:[],cen:[],mil:[],court
   D.forEach((d,ix)=>{if(ids.includes(d[0])&&yr(d[1]))o.deeds.push([d[1],`<b>${d[1]}</b>, ${tipEsc(d[2])}: ${tipEsc(d[3])}${d[4]?' ('+tipEsc(d[4])+' ac)':''} <span class="im">${tipEsc(PL[d[0]][0])}</span>${yLink(d[5])}`,RID.D[ix]])});
   R.forEach(r=>{if(!(t.pl||'').includes(r.k))return;r.items.forEach((i,ii)=>{if(!allYears&&!inYr(i))return;const c=isRatItem(i)?'rat':isCourt(i)?'court':isMisc(i)?(isBMD(i)?'bmd':'misc'):'deeds';
     o[c].push([yrsOf(i)[0]||0,`<b>Place ${r.k}</b> (${r.t}): ${i}`,(RID.M[r.k]||[])[ii]])})});
-  RATS.forEach((r,ix)=>{if((t.rat||[]).includes(r[5])&&(allYears||(showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`,RID.A[ix]])});
+  RATS.forEach((r,ix)=>{if((t.rat||[]).includes(r[5])&&(allYears||(showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}${yLink(r[7])}`,RID.A[ix]])});
   TLR.forEach((r,ix)=>{if(!((t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;if(!yr(r[6]))return;
     (o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}`,RID.T[ix]])});
   Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
@@ -1533,7 +1644,7 @@ function htData(k){const o={deeds:[],rat:[],cen:[],mil:[],court:[],bmd:[],misc:[
     const as=/\b(Twp\.?|Township)(?![a-z])/i.test(r[4]||'')?'':` <span class="twa">Township read from the place as written, &ldquo;${tipEsc(r[4]||'')}&rdquo;; the record does not say &ldquo;Twp.&rdquo;</span>`;
     (o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}${as}`,id])});
   RATS.forEach((r,ix)=>{const id=RID.A[ix];if(!REC_TW[id]||REC_TW[id][0]!==k)return;if(!((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))return;
-    o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}`,id])});
+    o.rat.push([r[1],`<b>${r[1]||'n.d.'}${r[4]?'–'+r[4]:''}</b> ${tipEsc(r[0])}: ${r[2]}${r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''}${yLink(r[7])}`,id])});
   Object.values(o).forEach(a=>a.sort((x,y)=>(x[0]||9999)-(y[0]||9999)));return o}
 function htPop(k){tipHide();const t=HIST_TW[k],o=htData(k),on=TFT.filter(x=>x[2]()&&o[x[0]].length),tot=on.reduce((n,x)=>n+o[x[0]].length,0);
   popShow(t.n,`<p>${t.c} County. <b>${tot} ${tot===1?'record':'records'}</b> filed with this historical township in the years and record types chosen in Filters, in order of year. Township only: the circle is not a lot. AI-assisted transcriptions; check the original. Names are as written; one name may be several men.</p>`+
@@ -1619,8 +1730,8 @@ function tfGo(k,zoom){tfCur=k||'';
        original entry is shown as written; no name is inferred from it. */
     TLR.forEach((r,ix)=>{if(r[13]!==c||tfHas(r)||!tfYr(r[6]))return;(o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}${r[4]?' ('+tipEsc(r[4])+')':''}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}`,sids().T[ix],
       {nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),ds:tipEsc(r[9]||r[2]||''),dt:tipEsc(r[5]||''),ct:tipEsc(r[11]||''),ur:r[10]||'',pl:tipEsc(r[4]||'')}])});
-    RATS.forEach((r,ix)=>{if(((c==='Essex'&&r[5]==='essexnos')||ratCty(r[5])===c)&&((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0))){const tw=r[5]==='essexnos'?'':ratTwN(r[5]);o.rat.push([r[1],`<b>${r[1]||'n.d.'}</b> ${tipEsc(r[0])}${tw?' ('+tipEsc(tw)+')':''}: ${r[2]}`,sids().A[ix],
-      {nm:tipEsc(r[0]),ti:'',ds:r[2]||'',dt:String(r[1]||'n.d.'),ct:r[6]?tipEsc(r[6]):'',ur:'',pl:tipEsc(tw)}])}});
+    RATS.forEach((r,ix)=>{if(((c==='Essex'&&r[5]==='essexnos')||ratCty(r[5])===c)&&((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0))){const tw=r[5]==='essexnos'?'':ratTwN(r[5]);o.rat.push([r[1],`<b>${r[1]||'n.d.'}</b> ${tipEsc(r[0])}${tw?' ('+tipEsc(tw)+')':''}: ${r[2]}${yLink(r[7])}`,sids().A[ix],
+      {nm:tipEsc(r[0]),ti:'',ds:r[2]||'',dt:String(r[1]||'n.d.'),ct:r[6]?tipEsc(r[6]):'',ur:r[7]||'',pl:tipEsc(tw)}])}});
     D.forEach((x,ix)=>{if(D_CTY[x[0]]!==c||PMAP[x[0]]||!tfYr(x[1]))return;const p=PL[x[0]]||[];
       o.deeds.push([x[1],`<b>${x[1]}</b> ${tipEsc(p[0]||'')}: ${tipEsc(x[3])}${x[4]?' ('+tipEsc(x[4])+' ac)':''} <span class="im">${tipEsc(x[2])}</span>${yLink(x[5])}`,sids().D[ix],
       {nm:'',ti:'',ds:tipEsc(x[3]),dt:String(x[1]),ct:tipEsc(x[2]),ur:x[5]||'',pl:tipEsc(p[0]||'')}])});
@@ -1759,7 +1870,7 @@ function dView(r,v){const f=[],shown=p5n(v.name+' '+v.bd),bdn=p5n(v.bd),W=new Se
     add('Citation',r.ct||NONE_YET,'cite');
     let pw=r.pl||'';
     if(!r.ti&&!r.ct&&!has(r.c)){const t=stripTags(r.c),m=/\(([^()]*\bTwp\.?[^()]*)\)/.exec(t);if(m&&has(t.replace(m[0],' '))){if(!pw)pw=m[1]}else add('Record entry',r.c)}
-    add('Geography',r.co==='nn'?'No township given. A specific township cannot be assigned from this record alone.':'Names '+r.cty+' only, with no township. It may relate to any location within the county.'+(pw?' Place as written: '+pw+(/\.$/.test(pw)?'':'.'):''))}
+    add('Geography',r.co==='np'?'The record states no place. No location has been assigned to it.':r.co==='nn'?'No township given. A specific township cannot be assigned from this record alone.':'Names '+r.cty+' only, with no township. It may relate to any location within the county.'+(pw?' Place as written: '+pw+(/\.$/.test(pw)?'':'.'):''))}
   else{
     if(/^M/.test(rk)){const ks=String(r.c||'').replace(/Place /g,'');add('Map marker',ks,'mk')}
     if(r.ti&&!has(r.ti))add('Source',p5sec(r.ti),'src');
@@ -1789,7 +1900,7 @@ const tr=r=>{const v=p5row(r);return `<tr class="rec${WILLS.has(r.id)?' will':''
    place the source itself supplies is repeated under it. */
 const dRowCo=(r,v)=>{const bits=[];
   bits.push(`<div class="df"><dt>Record entry</dt><dd class="canon-c">${r.c||'\u2014'}</dd></div>`);
-  bits.push(`<div class="df"><dt>Geography</dt><dd>${r.co==='nn'?'No township given. A specific township cannot be assigned from this record alone.':'Names '+r.cty+' only, with no township. It may relate to any location within the county.'}${r.pl?' Place as written: '+r.pl+'.':''}</dd></div>`);
+  bits.push(`<div class="df"><dt>Geography</dt><dd>${r.co==='np'?'The record states no place. No location has been assigned to it.':r.co==='nn'?'No township given. A specific township cannot be assigned from this record alone.':'Names '+r.cty+' only, with no township. It may relate to any location within the county.'}${r.pl?' Place as written: '+r.pl+'.':''}</dd></div>`);
   if(r.ur)bits.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
   bits.push(`<dd class="canon-d" hidden></dd><dd class="canon-p" hidden></dd>`);
   return `<tr class="det" hidden><td colspan="5"><dl class="dets dsrc" aria-hidden="true">${bits.join('')}</dl>${dView(r,v)}</td></tr>`};
@@ -1826,7 +1937,7 @@ const coll=m=>{
   const ks=TFKEYS_OF(m),seenT=new Set(),seenR=new Set();
   ks.forEach(k=>{const t=TF[k];
     RATS.forEach((r,ix)=>{if(!(t.rat||[]).includes(r[5])||seenR.has(ix)||!on('rat'))return;if(!((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))return;seenR.add(ix);
-      rows.push({k:'A'+ix,id:sids().A[ix],sh:true,tf:k,tw:t.n,n:r[1],y:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),q:'rat',c:r[2],d:tipEsc(r[0])+(r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':''),nm:tipEsc(r[0]),en:'',ti:'',ds:r[2],ct:r[6]?tipEsc(r[6]):(r[3]?tipEsc(r[3]):''),nt:r[6]&&r[3]?tipEsc(r[3]):'',ur:'',dt:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),p:tipEsc(t.n)+'<span class="bs">township only</span>'})});
+      rows.push({k:'A'+ix,id:sids().A[ix],sh:true,tf:k,tw:t.n,n:r[1],y:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),q:'rat',c:r[2],d:tipEsc(r[0])+(r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':'')+yLink(r[7]),nm:tipEsc(r[0]),en:'',ti:'',ds:r[2],ct:r[6]?tipEsc(r[6]):(r[3]?tipEsc(r[3]):''),nt:r[6]&&r[3]?tipEsc(r[3]):'',ur:r[7]||'',dt:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),p:tipEsc(t.n)+'<span class="bs">township only</span>'})});
     TLR.forEach((r,ix)=>{if(seenT.has(ix))return;if(!((t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;
       const q=TFLAB[r[0]]?r[0]:'misc';if(!on(q)||!tfYr(r[6]))return;seenT.add(ix);
       rows.push({k:'T'+ix,id:sids().T[ix],sh:true,tf:k,tw:t.n,n:r[6],y:tipEsc(r[5]||r[6]||'n.d.'),q,c:tipEsc(r[2])+(r[11]?' <span class="im">'+tipEsc(r[11])+'</span>':''),d:tipEsc((r[7]+' '+r[8]).trim())+(r[9]?'. '+tipEsc(r[9]):'')+yLink(r[10]),nm:tipEsc((r[7]+' '+r[8]).trim()),en:'',ti:tipEsc(r[2]),ds:tipEsc(r[9]||''),ct:tipEsc(r[11]||''),ur:r[10]||'',dt:tipEsc(r[5]||r[6]||'n.d.'),p:tipEsc(t.n)+'<span class="bs">township only</span>'})})});
@@ -1862,12 +1973,24 @@ function histTwRows(c){const out={};
 /* Every record once, keyed by record id: the located records of the chosen townships plus the
    county-only records of the chosen counties. This is the single set the record-listing modes
    share. Nothing is reclassified here — each record keeps the type its own source gives it. */
+/* Place not stated (Michelle, 13 Dec 2026; preview): structured records that name no county, township, place or lettered
+   place. They are listed in one group so they can be seen; no location is assigned to them and they have no map marker.
+   Records held out of the Records list (REC_HOLD) stay out. */
+/* T 512-514: Simeon/Simon sorting notes kept as research notes (Michelle, 30 Nov and 13 Dec 2026), labelled as such */
+const RNOTE=new Set(['s025731b4d229c0f6','saced5af8c748d16a','sc2925e9aca2a9710']);
+function noPlaceRows(){const out=[];
+  TLR.forEach((r,ix)=>{if(r[12]||r[13]||r[4]||r[14])return;const id=sids().T[ix];if(!id||REC_HOLD.has(id))return;
+    const q=TFLAB[r[0]]?r[0]:'misc';if(!on(q)||!tfYr(r[6]))return;
+    out.push({id,n:r[6]||0,y:r[6]||'n.d.',q,c:`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${yLink(r[10])}`,
+      d:'',p:'',co:'np',cty:'',nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),en:RECLAB[q]||RECLAB.misc,ds:(RNOTE.has(id)?'<span class="rnote">Research note, not a historical source record.</span> ':'')+tipEsc(r[9]||r[2]||''),ur:r[10]||'',pl:'',ct:tipEsc(r[11]||''),dt:tipEsc(r[5]||'')})});
+  return out}
 function allRecordRows(){
   const seen=new Set(),out=[];
   munIds().forEach(m=>{if(!munOn.has(m))return;
     coll(m).forEach(r=>{if(!r.id||seen.has(r.id))return;seen.add(r.id);out.push(r)})});
   MUN_ORDER.forEach(c=>{if(!cActive(c))return;const g=ctyOnlyRows(c);
     g.nc.concat(g.nn,...Object.values(g.ht||{})).forEach(r=>{if(!r.id||seen.has(r.id))return;seen.add(r.id);out.push(r)})});
+  noPlaceRows().forEach(r=>{if(seen.has(r.id))return;seen.add(r.id);out.push(r)});
   return out;
 }
 const rowHtml=r=>r.co?trCo(r):tr(r);
@@ -1958,6 +2081,10 @@ function buildYearList(){
      county view. In A-Z view there are no county sections, so they are listed here. */
   let h='';
   if(lbMode!=='county')MUN_ORDER.forEach(c=>{if(!cActive(c))return;const o=ctyOnly(c);if(o.html)h+=o.html;if(o.hhtml)h+=o.hhtml});
+  /* Place not stated: after every county, in both views */
+  const np=sortRows(noPlaceRows());
+  if(np.length)h+=`<h4 class="gsec" id="npsec">Place not stated<span class="tc">${np.length}</span></h4><div class="gwrap"><details class="ctyblk" id="co-np-none"><summary><span>Records that state no place</span><span class="tc">${np.length} ${np.length===1?'record':'records'}</span></summary>`
+    +`<div class="twb"><p class="why2">These records have not been assigned a geographic location and do not appear on the map.</p><table class="twt rec5" data-sec="Place not stated">${th.slice(th.indexOf('<thead>'))}${np.map(trCo).join('')}</tbody></table></div></details></div>`;
   cbox.innerHTML=h;
 }
 

@@ -1,0 +1,10 @@
+# Records the live code does not list and the new code lists on purpose (tools/snapshot_compare.py).
+# "Place not stated" group (Michelle approved for preview 13 Dec 2026): structured records naming no county, township or place.
+sea6e47cf50088cd5 T 334
+sb3e9a6ea31d181a0 T 335
+sedae569f06a6f6f3 T 484
+sc8618e81bd2c80fb T 508
+s025731b4d229c0f6 T 512 (research note)
+saced5af8c748d16a T 513 (research note)
+sc2925e9aca2a9710 T 514 (research note)
+s67807f83eadf5e23 T 516

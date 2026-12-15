@@ -34,7 +34,9 @@ node records.mjs "http://localhost:$PORT2/index.html" "$WORK/rec-new.json"
 # integrity: no record lost or added, no id or record text changed (filing changes are listed only)
 python3 "$ROOT/tools/snapshot_compare.py" "$WORK/rec-base.json" "$WORK/rec-new.json"
 # the essential checks expect at least as many rows as the live code has records
-MIN=$(python3 -c "import json,sys;print(len(json.load(open(sys.argv[1]))['records']))" "$WORK/rec-base.json" 2>/dev/null || echo 1)
+MIN=$(python3 -c "import json,os,sys
+h=sys.argv[2]; n=len([l for l in open(h) if l.strip() and not l.startswith('#')]) if os.path.exists(h) else 0
+print(len(json.load(open(sys.argv[1]))['records'])-n)" "$WORK/rec-base.json" "$ROOT/tools/snapshot_rollback_hidden.txt" 2>/dev/null || echo 1)
 node essential.mjs "http://localhost:$PORT2/index.html" "$MIN"
 # personal names (report only, Preview 9.16): name-like phrases on today's records that are not in bold; a new
 # record naming someone new shows up here until the name is added to PN_ASSOC or to tools/names_check_reviewed.txt
