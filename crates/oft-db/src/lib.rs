@@ -13,6 +13,8 @@ use uuid::Uuid;
 
 pub use sqlx;
 
+pub mod queue;
+
 pub type Result<T> = std::result::Result<T, sqlx::Error>;
 
 /// Connects and runs migrations. With `ca_pem` (App Platform's `${db.CA_CERT}`), TLS is required and
