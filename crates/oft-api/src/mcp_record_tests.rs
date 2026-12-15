@@ -1202,3 +1202,66 @@ async fn an_approved_removal_forces_confirm_and_keeps_the_record_text() {
     assert_eq!(t.record(&id).await.status, "removed");
     t.done().await;
 }
+
+#[tokio::test]
+async fn a_failed_approval_changes_nothing() {
+    let Some(t) = setup().await else { return };
+    let rows: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM record WHERE source_list='TLR' AND listed AND status='active' ORDER BY position LIMIT 2",
+    )
+    .fetch_all(&t.pool)
+    .await
+    .unwrap();
+    let (a, b) = (rows[0].to_string(), rows[1].to_string());
+    let (a0, b0) = (t.record(&a).await.entry, t.record(&b).await.entry);
+    let audit0 = t
+        .count("SELECT count(*) FROM audit_log WHERE entity='record'")
+        .await;
+    // One batch: a good change, then a change the database refuses half-way (after the record row is written, when
+    // its audit row is written), then another good change.
+    let p1 = propose(
+        &t,
+        "update_record",
+        json!({"id": a, "fields": {"details": "Batch one."}, "batch": "F"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    let p2 = propose(
+        &t,
+        "update_record",
+        json!({"id": b, "fields": {"details": "FAILNOW"}, "batch": "F"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    sqlx::raw_sql(
+        "CREATE FUNCTION fail_now() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN \
+           IF NEW.after::text LIKE '%FAILNOW%' THEN RAISE EXCEPTION 'simulated failure'; END IF; RETURN NEW; END $$; \
+         CREATE TRIGGER fail_now BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION fail_now();",
+    )
+    .execute(&t.pool)
+    .await
+    .unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p1, p2])
+        .await
+        .unwrap();
+    let st: Vec<_> = out
+        .iter()
+        .map(|o| (o.id, o.status.clone(), o.note.clone()))
+        .collect();
+    eprintln!("outcomes: {st:?}");
+    assert_eq!(out.iter().find(|o| o.id == p2).unwrap().status, "failed");
+    // The failed change left nothing behind: the record is exactly as before, and no audit row was kept for it.
+    assert_eq!(t.record(&b).await.entry, b0);
+    assert!(!t.shown(&b).await.contains("FAILNOW"));
+    // The other change of the batch was applied on its own: a batch is not all-or-nothing.
+    assert_eq!(out.iter().find(|o| o.id == p1).unwrap().status, "applied");
+    assert_ne!(t.record(&a).await.entry, a0);
+    assert_eq!(
+        t.count("SELECT count(*) FROM audit_log WHERE entity='record'")
+            .await,
+        audit0 + 1
+    );
+    t.done().await;
+}
