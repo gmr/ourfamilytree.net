@@ -615,7 +615,7 @@ pub async fn decide(State(st): State<AppState>, headers: HeaderMap, body: Bytes)
                 .collect::<String>()
         );
         if approve {
-            s += "<p class=note>A backup of all records is taken first. Each record is then checked against its state when the proposal was prepared; any record changed since is skipped and marked stale.</p>";
+            s += "<p class=note>A backup of all records is taken first. The changes are applied all together or not at all: if any record changed since its proposal was prepared (stale), or any change fails, nothing is applied and the other changes stay pending.</p>";
         } else {
             s += "<p class=note>Rejected proposals are kept in the history and never applied.</p>";
         }
@@ -641,18 +641,38 @@ pub async fn decide(State(st): State<AppState>, headers: HeaderMap, body: Bytes)
     let msg = match res {
         Ok(o) => {
             let n = |s: &str| o.iter().filter(|x| x.status == s).count();
-            if approve {
+            if approve && n("applied") > 0 {
                 format!(
-                    "Backup taken. {} applied, {} skipped as stale, {} failed. Details are in the history below.",
-                    n("applied"),
-                    n("stale"),
-                    n("failed")
+                    "Backup taken. All {} applied together. Details are in the history below.",
+                    n("applied")
                 )
+            } else if approve && n("stale") + n("failed") > 0 {
+                format!(
+                    "Backup taken. Nothing was applied: {} {}. {} other selected {} still pending. Details are in the history below.",
+                    if n("stale") > 0 {
+                        "one change was stale (its record changed since it was proposed)"
+                    } else {
+                        "one change failed"
+                    },
+                    if n("stale") > 0 {
+                        "and is marked stale"
+                    } else {
+                        "and is marked failed"
+                    },
+                    n("not_applied"),
+                    if n("not_applied") == 1 {
+                        "change is"
+                    } else {
+                        "changes are"
+                    }
+                )
+            } else if approve {
+                "Nothing pending was applied.".to_string()
             } else {
                 format!("{} rejected and kept in the history.", n("rejected"))
             }
         }
-        Err(e) => format!("Nothing more was applied: {e}"),
+        Err(e) => format!("Nothing was applied: {e}"),
     };
     let to = format!(
         "/admin/approvals?view=done&done={}",

@@ -32,6 +32,51 @@ const APP_MIME: &str = "text/html;profile=mcp-app";
 #[derive(Clone)]
 pub struct Mcp {
     st: AppState,
+    /// Set only while the approval page applies a group of approved changes: every write tool then runs
+    /// inside this one transaction, so the whole group is applied or none of it (Michelle, 15 Dec 2026).
+    shared: Option<Shared>,
+}
+
+/// One database transaction shared by all the changes of one approval.
+pub(crate) type Shared =
+    std::sync::Arc<tokio::sync::Mutex<oft_db::sqlx::Transaction<'static, oft_db::sqlx::Postgres>>>;
+
+/// A write tool's transaction: its own (committed when the tool finishes), or the approval's shared one
+/// (committed by the approval only when every change in it has succeeded).
+pub(crate) enum Tx {
+    Own(oft_db::sqlx::Transaction<'static, oft_db::sqlx::Postgres>),
+    Shared(
+        tokio::sync::OwnedMutexGuard<oft_db::sqlx::Transaction<'static, oft_db::sqlx::Postgres>>,
+    ),
+}
+
+impl std::ops::Deref for Tx {
+    type Target = PgConnection;
+    fn deref(&self) -> &PgConnection {
+        match self {
+            Tx::Own(t) => t,
+            Tx::Shared(g) => g,
+        }
+    }
+}
+
+impl std::ops::DerefMut for Tx {
+    fn deref_mut(&mut self) -> &mut PgConnection {
+        match self {
+            Tx::Own(t) => &mut *t,
+            Tx::Shared(g) => &mut *g,
+        }
+    }
+}
+
+impl Tx {
+    /// Commits a tool's own transaction. Inside an approval this does nothing: the approval commits.
+    async fn commit(self) -> Result<(), oft_db::sqlx::Error> {
+        match self {
+            Tx::Own(t) => t.commit().await,
+            Tx::Shared(_) => Ok(()),
+        }
+    }
 }
 
 type R = Result<CallToolResult, ErrorData>;
@@ -370,7 +415,23 @@ fn clean_list(v: Vec<String>) -> Vec<String> {
 #[tool_router]
 impl Mcp {
     pub fn new(st: AppState) -> Self {
-        Self { st }
+        Self { st, shared: None }
+    }
+
+    /// For the approval page: write tools run inside `shared` and never commit it themselves.
+    pub(crate) fn in_shared(st: AppState, shared: Shared) -> Self {
+        Self {
+            st,
+            shared: Some(shared),
+        }
+    }
+
+    /// The transaction a write tool works in.
+    async fn begin(&self) -> Result<Tx, ErrorData> {
+        match &self.shared {
+            Some(sh) => Ok(Tx::Shared(sh.clone().lock_owned().await)),
+            None => Ok(Tx::Own(self.st.pool.begin().await.map_err(internal)?)),
+        }
     }
 
     async fn conn(
@@ -523,7 +584,7 @@ impl Mcp {
         Extension(parts): Extension<Parts>,
     ) -> R {
         let user = who(&parts)?;
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let (mut p, before) = match q.id.as_deref() {
             Some(s) => {
                 let id = match parse_id(s, "id") {
@@ -617,7 +678,7 @@ impl Mcp {
             Ok(i) => i,
             Err(e) => return fail(e),
         };
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let r = oft_db::research(&mut tx).await.map_err(internal)?;
         let Some(p) = r.profiles.iter().find(|p| p.id == id) else {
             return fail("no profile with that id");
@@ -682,7 +743,7 @@ impl Mcp {
                 bad + 1
             ));
         }
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let profile = match (
             q.profile_id.as_deref(),
             q.new_profile_name.as_deref().map(str::trim),
@@ -793,7 +854,7 @@ impl Mcp {
             Ok(i) => i,
             Err(e) => return fail(e),
         };
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let ids = match self.record_ids(&mut tx, &q.record_ids).await? {
             Ok(v) => v,
             Err(e) => return fail(e),
@@ -834,7 +895,7 @@ impl Mcp {
             (Ok(a), Ok(b)) => (a, b),
             (Err(e), _) | (_, Err(e)) => return fail(e),
         };
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         if load_profile(&mut tx, to).await?.is_none() {
             return fail("no profile with to_profile_id");
         }
@@ -872,7 +933,7 @@ impl Mcp {
         Extension(parts): Extension<Parts>,
     ) -> R {
         let user = who(&parts)?;
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let research = oft_db::research(&mut tx).await.map_err(internal)?;
         let (mut g, before) = match q.id.as_deref() {
             Some(s) => {
@@ -999,7 +1060,7 @@ impl Mcp {
             Ok(i) => i,
             Err(e) => return fail(e),
         };
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let Some(g) = load_group(&mut tx, id).await? else {
             return fail("no family group with that id");
         };
@@ -1048,7 +1109,7 @@ impl Mcp {
                 "kind must be profile or family_group; visibility must be published or draft",
             );
         }
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         let n = oft_db::set_visibility(&mut tx, &q.kind, id, &q.visibility, user.id)
             .await
             .map_err(internal)?;
@@ -1084,7 +1145,7 @@ impl Mcp {
         Extension(parts): Extension<Parts>,
     ) -> R {
         let user = who(&parts)?;
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         oft_db::lock_entries(&mut tx).await.map_err(internal)?;
         let ctx = oft_db::entry_ctx(&mut tx).await.map_err(internal)?;
         let v = match ctx.new_tlr(q.category.trim(), &q.fields) {
@@ -1132,7 +1193,7 @@ impl Mcp {
         if q.fields.is_empty() {
             return fail("fields is empty; give the fields to change");
         }
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         oft_db::lock_entries(&mut tx).await.map_err(internal)?;
         let Some(mut r) = oft_db::record(&mut tx, q.id.trim())
             .await
@@ -1198,7 +1259,7 @@ impl Mcp {
         Extension(parts): Extension<Parts>,
     ) -> R {
         let user = who(&parts)?;
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         oft_db::lock_entries(&mut tx).await.map_err(internal)?;
         let Some(r) = oft_db::record(&mut tx, q.id.trim())
             .await
@@ -1263,7 +1324,7 @@ impl Mcp {
         if q.history.is_none() && q.sources.is_none() {
             return fail("give history, sources or both");
         }
-        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let mut tx = self.begin().await?;
         oft_db::lock_entries(&mut tx).await.map_err(internal)?;
         let Some(mut all) = oft_db::dataset(&mut tx, "OLDTW").await.map_err(internal)? else {
             return fail("the township histories are missing");
@@ -1349,7 +1410,13 @@ impl Mcp {
             m => return fail(format!("mode must be merge or replace (got {m:?})")),
         };
         let dry = q.dry_run.unwrap_or(true);
-        match crate::ops::import(&self.st.pool, q.data, replace, dry, Some(user.id)).await {
+        let res = if self.shared.is_some() && !dry {
+            let mut tx = self.begin().await?;
+            crate::ops::import_tx(&mut tx, q.data, replace, false, Some(user.id)).await
+        } else {
+            crate::ops::import(&self.st.pool, q.data, replace, dry, Some(user.id)).await
+        };
+        match res {
             Ok(rep) => {
                 if !dry {
                     self.st.invalidate().await;
@@ -1391,7 +1458,13 @@ impl Mcp {
                  holds them). Ask the user, then call again with confirm: true.",
             );
         }
-        match crate::ops::restore(&self.st.pool, id, Some(user.id)).await {
+        let res = if self.shared.is_some() {
+            let mut tx = self.begin().await?;
+            crate::ops::restore_tx(&mut tx, id, Some(user.id)).await
+        } else {
+            crate::ops::restore(&self.st.pool, id, Some(user.id)).await
+        };
+        match res {
             Ok(rep) => {
                 self.st.invalidate().await;
                 ok(serde_json::to_value(rep).map_err(internal)?)

@@ -1204,7 +1204,134 @@ async fn an_approved_removal_forces_confirm_and_keeps_the_record_text() {
 }
 
 #[tokio::test]
-async fn a_failed_approval_changes_nothing() {
+async fn a_failure_mid_batch_applies_nothing() {
+    let Some(t) = setup().await else { return };
+    let rows: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM record WHERE source_list='TLR' AND listed AND status='active' ORDER BY position LIMIT 3",
+    )
+    .fetch_all(&t.pool)
+    .await
+    .unwrap();
+    let ids: Vec<String> = rows.iter().map(|r| r.to_string()).collect();
+    let mut before = vec![];
+    for id in &ids {
+        before.push(t.record(id).await.entry);
+    }
+    let audit0 = t
+        .count("SELECT count(*) FROM audit_log WHERE entity='record'")
+        .await;
+    // One batch of three: a good change, a change the database refuses half-way (after the record row is
+    // written, when its audit row is written), then another good change.
+    let mut p = vec![];
+    for (id, d) in ids.iter().zip(["Batch one.", "FAILNOW", "Batch three."]) {
+        p.push(
+            propose(
+                &t,
+                "update_record",
+                json!({"id": id, "fields": {"details": d}, "batch": "F"}),
+            )
+            .await["proposal_id"]
+                .as_i64()
+                .unwrap(),
+        );
+    }
+    sqlx::raw_sql(
+        "CREATE FUNCTION fail_now() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN \
+           IF NEW.after::text LIKE '%FAILNOW%' THEN RAISE EXCEPTION 'simulated failure'; END IF; RETURN NEW; END $$; \
+         CREATE TRIGGER fail_now BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION fail_now();",
+    )
+    .execute(&t.pool)
+    .await
+    .unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &p).await.unwrap();
+    let st: Vec<_> = out.iter().map(|o| (o.id, o.status.as_str())).collect();
+    assert_eq!(
+        st,
+        vec![
+            (p[0], "not_applied"),
+            (p[1], "failed"),
+            (p[2], "not_applied")
+        ]
+    );
+    // Nothing in the batch was applied: every record is exactly as before, no record audit row was added.
+    for (id, b) in ids.iter().zip(&before) {
+        assert_eq!(&t.record(id).await.entry, b);
+    }
+    assert_eq!(
+        t.count("SELECT count(*) FROM audit_log WHERE entity='record'")
+            .await,
+        audit0
+    );
+    // The failed one is marked failed; the others are still pending, untouched.
+    let pending = t
+        .count(&format!(
+            "SELECT count(*) FROM change_proposal WHERE status='pending' AND id IN ({},{})",
+            p[0], p[2]
+        ))
+        .await;
+    assert_eq!(pending, 2);
+    // The backup taken before the attempt is kept.
+    assert!(
+        t.count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+            .await
+            >= 1
+    );
+    t.done().await;
+}
+
+#[tokio::test]
+async fn a_stale_change_mid_batch_applies_nothing() {
+    let Some(t) = setup().await else { return };
+    let rows: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM record WHERE source_list='TLR' AND listed AND status='active' ORDER BY position LIMIT 2",
+    )
+    .fetch_all(&t.pool)
+    .await
+    .unwrap();
+    let (a, b) = (rows[0].to_string(), rows[1].to_string());
+    let a0 = t.record(&a).await.entry;
+    let p1 = propose(
+        &t,
+        "update_record",
+        json!({"id": a, "fields": {"details": "Stale batch one."}, "batch": "S"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    let p2 = propose(
+        &t,
+        "update_record",
+        json!({"id": b, "fields": {"details": "Stale batch two."}, "batch": "S"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    // The second record is changed (approved on its own) after the batch was proposed.
+    let p3 = propose(
+        &t,
+        "update_record",
+        json!({"id": b, "fields": {"details": "Changed in between."}}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    assert_eq!(
+        gate::run_approval(&t.mcp.st, &t.user, &[p3]).await.unwrap()[0].status,
+        "applied"
+    );
+    let b1 = t.record(&b).await.entry;
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p1, p2])
+        .await
+        .unwrap();
+    let st: Vec<_> = out.iter().map(|o| (o.id, o.status.as_str())).collect();
+    assert_eq!(st, vec![(p1, "not_applied"), (p2, "stale")]);
+    assert_eq!(t.record(&a).await.entry, a0);
+    assert_eq!(t.record(&b).await.entry, b1);
+    t.done().await;
+}
+
+#[tokio::test]
+async fn a_failure_at_the_moment_of_applying_leaves_everything_pending() {
     let Some(t) = setup().await else { return };
     let rows: Vec<Uuid> = sqlx::query_scalar(
         "SELECT id FROM record WHERE source_list='TLR' AND listed AND status='active' ORDER BY position LIMIT 2",
@@ -1214,15 +1341,11 @@ async fn a_failed_approval_changes_nothing() {
     .unwrap();
     let (a, b) = (rows[0].to_string(), rows[1].to_string());
     let (a0, b0) = (t.record(&a).await.entry, t.record(&b).await.entry);
-    let audit0 = t
-        .count("SELECT count(*) FROM audit_log WHERE entity='record'")
-        .await;
-    // One batch: a good change, then a change the database refuses half-way (after the record row is written, when
-    // its audit row is written), then another good change.
+    let audit0 = t.count("SELECT count(*) FROM audit_log").await;
     let p1 = propose(
         &t,
         "update_record",
-        json!({"id": a, "fields": {"details": "Batch one."}, "batch": "F"}),
+        json!({"id": a, "fields": {"details": "INJECT-7f3 one."}, "batch": "M"}),
     )
     .await["proposal_id"]
         .as_i64()
@@ -1230,38 +1353,67 @@ async fn a_failed_approval_changes_nothing() {
     let p2 = propose(
         &t,
         "update_record",
-        json!({"id": b, "fields": {"details": "FAILNOW"}, "batch": "F"}),
+        json!({"id": b, "fields": {"details": "INJECT-7f3 two."}, "batch": "M"}),
     )
     .await["proposal_id"]
         .as_i64()
         .unwrap();
-    sqlx::raw_sql(
-        "CREATE FUNCTION fail_now() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN \
-           IF NEW.after::text LIKE '%FAILNOW%' THEN RAISE EXCEPTION 'simulated failure'; END IF; RETURN NEW; END $$; \
-         CREATE TRIGGER fail_now BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION fail_now();",
-    )
-    .execute(&t.pool)
-    .await
-    .unwrap();
+    let audit1 = t.count("SELECT count(*) FROM audit_log").await;
+    // Each step at which the server could stop: the change is made but the tool reports a failure; the change
+    // is made but not yet marked applied; everything is done but not yet committed.
+    for step in ["apply", "mark", "commit"] {
+        *gate::FAIL_AT.lock().unwrap() = Some(("INJECT-7f3".into(), step));
+        let r = gate::run_approval(&t.mcp.st, &t.user, &[p1, p2]).await;
+        *gate::FAIL_AT.lock().unwrap() = None;
+        eprintln!("{step}: {r:?}");
+        assert_eq!(t.record(&a).await.entry, a0, "{step}: record a unchanged");
+        assert_eq!(t.record(&b).await.entry, b0, "{step}: record b unchanged");
+        let applied = t
+            .count(&format!(
+                "SELECT count(*) FROM change_proposal WHERE status='applied' AND id IN ({p1},{p2})"
+            ))
+            .await;
+        assert_eq!(applied, 0, "{step}: nothing marked applied");
+        if step == "apply" {
+            // A tool failure is reported: that proposal is marked failed, the other stays pending.
+            let out = r.unwrap();
+            assert_eq!(out.iter().find(|o| o.id == p1).unwrap().status, "failed");
+            assert_eq!(
+                out.iter().find(|o| o.id == p2).unwrap().status,
+                "not_applied"
+            );
+            sqlx::query(&format!(
+                "UPDATE change_proposal SET status='pending', note='' WHERE id={p1}"
+            ))
+            .execute(&t.pool)
+            .await
+            .unwrap();
+        } else {
+            // A server or database failure: an error, nothing applied, both still pending.
+            assert!(r.is_err(), "{step}");
+        }
+        let pending = t
+            .count(&format!(
+                "SELECT count(*) FROM change_proposal WHERE status='pending' AND id IN ({p1},{p2})"
+            ))
+            .await;
+        assert_eq!(pending, 2, "{step}: both pending");
+    }
+    // No record change was written by any of the failed attempts (only queue history and backups).
+    assert_eq!(
+        t.count(&format!(
+            "SELECT count(*) FROM audit_log WHERE id > {audit1} AND entity='record'"
+        ))
+        .await,
+        0
+    );
+    assert!(audit1 > audit0);
+    // Approved again with nothing in the way: both apply together.
     let out = gate::run_approval(&t.mcp.st, &t.user, &[p1, p2])
         .await
         .unwrap();
-    let st: Vec<_> = out
-        .iter()
-        .map(|o| (o.id, o.status.clone(), o.note.clone()))
-        .collect();
-    eprintln!("outcomes: {st:?}");
-    assert_eq!(out.iter().find(|o| o.id == p2).unwrap().status, "failed");
-    // The failed change left nothing behind: the record is exactly as before, and no audit row was kept for it.
-    assert_eq!(t.record(&b).await.entry, b0);
-    assert!(!t.shown(&b).await.contains("FAILNOW"));
-    // The other change of the batch was applied on its own: a batch is not all-or-nothing.
-    assert_eq!(out.iter().find(|o| o.id == p1).unwrap().status, "applied");
+    assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
     assert_ne!(t.record(&a).await.entry, a0);
-    assert_eq!(
-        t.count("SELECT count(*) FROM audit_log WHERE entity='record'")
-            .await,
-        audit0 + 1
-    );
+    assert_ne!(t.record(&b).await.entry, b0);
     t.done().await;
 }

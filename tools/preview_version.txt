@@ -1,1 +1,1 @@
-Version 9.35 (Preview 9.34 plus the approval queue: connector changes wait for approval on the website; sample approval page approvals.html). Data read from the live site; nothing here can change it.
+Version 9.36 (Preview 9.35 with all-or-nothing approvals: the changes approved together are applied together or not at all). Data read from the live site; nothing here can change it.

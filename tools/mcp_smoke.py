@@ -264,6 +264,21 @@ s, _, page = http('GET', BASE + '/admin/approvals?view=stale', headers=ch)
 assert 'Stale: record changed' in page, 'the second proposal is stale'
 assert call('get_record', {'id': rec['id']})[1]['record']['fields']['details'] == 'Stale one.'
 
+# 8b. All or nothing: a batch with one stale change applies nothing, not even its good changes.
+r, an1 = call('create_record', {'category': 'Wills and probate estates', 'batch': 'All or nothing', 'fields': {
+    'title': 'Will', 'surname': 'Allornothingkent', 'given_names': 'Jacob', 'date': '3 May 1801', 'year': 1801,
+    'county': 'Essex', 'township': 'caldwell', 'details': 'Smoke test entry.'}})
+r, an2 = call('update_record', {'id': rec['id'], 'fields': {'details': 'All or nothing two.'}, 'batch': 'All or nothing'})
+r, mid = call('update_record', {'id': rec['id'], 'fields': {'details': 'Changed in between.'}})
+s, b, loc = decide('approve', [mid['proposal_id']], confirmed=True)
+s, b, loc = decide('approve', [an1['proposal_id'], an2['proposal_id']], confirmed=True, reviewed=True)
+assert s in (302, 303, 307) and ('Nothing+was+applied' in (loc or '') or 'Nothing%20was%20applied' in (loc or '')), loc
+assert 'Allornothingkent' not in data_js(), 'the good change of a failed batch is not applied'
+assert call('get_record', {'id': rec['id']})[1]['record']['fields']['details'] == 'Changed in between.'
+s, _, page = http('GET', BASE + '/admin/approvals', headers=ch)
+assert 'All or nothing' in page, 'the batch is still pending'
+s, b, loc = decide('reject', [an1['proposal_id']], confirmed=True)
+
 # 9. New record and rejection; removal needs the box; reject needs no box.
 s, b, loc = decide('approve', [q3['proposal_id']], confirmed=True)
 assert 'Smoketestkent' in data_js() and True

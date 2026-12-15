@@ -13,6 +13,14 @@ use super::*;
 use crate::auth::AuthClient;
 
 /// Tools that never change live data. `export_research` stores a backup copy only.
+/// Rollback switch. `true` only in a prepared rollback build: every connector change and every approval is
+/// refused (reads, the approval history and the public site keep working). Never weakens the queue: with the
+/// switch on, nothing can change the data through the connector at all.
+pub const WRITES_PAUSED: bool = false;
+
+const PAUSED_NOTE: &str = "Not proposed: changes through the connector are paused on this website (rollback in \
+    place). Nothing was changed or queued. Reads still work.";
+
 pub(super) const READ_TOOLS: &[&str] = &[
     "search_records",
     "get_record",
@@ -132,6 +140,9 @@ impl Mcp {
             return Self::tool_router()
                 .call(ToolCallContext::new(self, request, context))
                 .await;
+        }
+        if WRITES_PAUSED {
+            return fail(PAUSED_NOTE).map(Into::into);
         }
         let parts = context
             .extensions
@@ -596,29 +607,63 @@ pub struct Outcome {
     pub note: String,
 }
 
-/// Applies the approver's chosen proposals: one at a time, after a backup, skipping any whose records
-/// changed since they were prepared. Returns what happened to each.
+/// Applies the approver's chosen proposals all together or not at all (Michelle, 15 Dec 2026: "If any
+/// change fails or is stale, the batch must not be partially applied"). A backup is taken first. Then every
+/// change, its audit rows and its "applied" mark go into ONE database transaction, which is committed only
+/// when every change has succeeded. If one change is stale or fails, the transaction is rolled back: nothing
+/// in the approval is applied, that proposal is marked stale or failed, and the others stay pending.
 pub async fn run_approval(
     st: &AppState,
     approver: &oft_db::User,
     ids: &[i64],
 ) -> Result<Vec<Outcome>, String> {
-    let mcp = Mcp::new(st.clone());
+    if WRITES_PAUSED {
+        return Err(
+            "approvals are paused on this website (rollback in place); nothing was applied".into(),
+        );
+    }
     let mut lock = st.pool.acquire().await.map_err(|e| e.to_string())?;
     queue::lock_queue(&mut lock)
         .await
         .map_err(|e| e.to_string())?;
-    let r = run_locked(&mcp, approver, ids).await;
+    let r = run_locked(st, approver, ids).await;
     let _ = queue::unlock_queue(&mut lock).await;
     r
 }
 
+/// Test hook (tests only): fail the approval at the named step of the proposal whose arguments contain
+/// this marker text.
+#[cfg(test)]
+pub(crate) static FAIL_AT: std::sync::Mutex<Option<(String, &'static str)>> =
+    std::sync::Mutex::new(None);
+
+#[cfg(test)]
+fn injected(args: &Value, step: &'static str) -> Result<(), String> {
+    match &*FAIL_AT.lock().unwrap() {
+        Some((m, at)) if *at == step && args.to_string().contains(m.as_str()) => {
+            Err(format!("injected failure at {step}"))
+        }
+        _ => Ok(()),
+    }
+}
+
+#[cfg(not(test))]
+fn injected(_: &Value, _: &'static str) -> Result<(), String> {
+    Ok(())
+}
+
+/// Why an approval stopped: which proposal, and as what.
+struct Stop {
+    id: i64,
+    status: &'static str,
+    note: String,
+}
+
 async fn run_locked(
-    mcp: &Mcp,
+    st: &AppState,
     approver: &oft_db::User,
     ids: &[i64],
 ) -> Result<Vec<Outcome>, String> {
-    let st = &mcp.st;
     let mut c = st.pool.acquire().await.map_err(|e| e.to_string())?;
     let mut ids = ids.to_vec();
     ids.sort_unstable();
@@ -646,98 +691,166 @@ async fn run_locked(
     if todo.is_empty() {
         return Ok(out);
     }
+    // The backup is its own step and is kept whatever happens next.
     let backup = crate::ops::backup(&mut c, "pre_approval", Some(approver.id))
         .await
         .map_err(|e| e.to_string())?;
     let run: Vec<i64> = todo.iter().map(|p| p.id).collect();
-    for p in todo {
-        let (status, note, result) = match queue::changed_since(
-            &mut c,
-            &p.targets,
-            p.watermark,
-            &run,
-        )
-        .await
-        .map_err(|e| e.to_string())?
-        {
-            Some(audit) => (
-                "stale",
-                format!(
+    let tx = st.pool.begin().await.map_err(|e| e.to_string())?;
+    let shared: crate::mcp::Shared = std::sync::Arc::new(tokio::sync::Mutex::new(tx));
+    let mcp = Mcp::in_shared(st.clone(), shared.clone());
+    let mut applied = vec![];
+    let mut stop: Option<Stop> = None;
+    for p in &todo {
+        // Each step below runs in the shared transaction; any database error ends the approval with
+        // nothing applied (the transaction is dropped, which rolls it back).
+        let stale = {
+            let mut g = shared.lock().await;
+            queue::changed_since(&mut g, &p.targets, p.watermark, &run)
+                .await
+                .map_err(|e| e.to_string())?
+        };
+        if let Some(audit) = stale {
+            stop = Some(Stop {
+                id: p.id,
+                status: "stale",
+                note: format!(
                     "A record it changes was changed (audit event {audit}) after this proposal was prepared. Not applied; ask for a fresh proposal."
                 ),
-                None,
-            ),
-            None => {
-                let (cid, cname): (Option<String>, String) = oft_db::sqlx::query_as(
-                    "SELECT client_id, client_name FROM change_batch WHERE id=$1",
-                )
-                .bind(p.batch_id)
-                .fetch_one(&mut *c)
+            });
+            break;
+        }
+        let (client, from) = {
+            let mut g = shared.lock().await;
+            let (cid, cname): (Option<String>, String) = oft_db::sqlx::query_as(
+                "SELECT client_id, client_name FROM change_batch WHERE id=$1",
+            )
+            .bind(p.batch_id)
+            .fetch_one(&mut **g)
+            .await
+            .map_err(|e| e.to_string())?;
+            let from = queue::audit_watermark(&mut g)
                 .await
                 .map_err(|e| e.to_string())?;
-                let client = cid.as_deref().map(|i| (i, cname.as_str()));
-                let from = queue::audit_watermark(&mut c)
-                    .await
-                    .map_err(|e| e.to_string())?;
-                let mut parts = http::Request::new(()).into_parts().0;
-                parts.extensions.insert(AuthUser(approver.clone()));
-                let args = p.args.as_object().cloned().unwrap_or_default();
-                let res = mcp.apply_tool(&p.tool, args, &parts).await;
-                let audit = queue::tag_audit(&mut c, from, p.id, client)
-                    .await
-                    .map_err(|e| e.to_string())?;
-                match res {
-                    Ok(r) if r.is_error != Some(true) => (
-                        "applied",
-                        String::new(),
-                        Some(json!({"tool_result": r.structured_content, "audit": audit})),
-                    ),
-                    Ok(r) => (
-                        "failed",
-                        r.content
-                            .iter()
-                            .filter_map(|b| b.as_text().map(|t| t.text.clone()))
-                            .collect::<Vec<_>>()
-                            .join(" "),
-                        Some(json!({"audit": audit})),
-                    ),
-                    Err(e) => (
-                        "failed",
-                        e.message.to_string(),
-                        Some(json!({"audit": audit})),
-                    ),
-                }
-            }
+            (cid.map(|i| (i, cname)), from)
         };
+        let mut parts = http::Request::new(()).into_parts().0;
+        parts.extensions.insert(AuthUser(approver.clone()));
+        let args = p.args.as_object().cloned().unwrap_or_default();
+        let res = mcp.apply_tool(&p.tool, args, &parts).await;
+        let failure = match res {
+            Ok(r) if r.is_error != Some(true) => injected(&p.args, "apply").err(),
+            Ok(r) => Some(
+                r.content
+                    .iter()
+                    .filter_map(|b| b.as_text().map(|t| t.text.clone()))
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            ),
+            Err(e) => Some(e.message.to_string()),
+        };
+        if let Some(note) = failure {
+            stop = Some(Stop {
+                id: p.id,
+                status: "failed",
+                note,
+            });
+            break;
+        }
+        let mut g = shared.lock().await;
+        let client = client.as_ref().map(|(i, n)| (i.as_str(), n.as_str()));
+        let audit = queue::tag_audit(&mut g, from, p.id, client)
+            .await
+            .map_err(|e| e.to_string())?;
+        injected(&p.args, "mark")?;
         queue::decide(
-            &mut c,
+            &mut g,
             p.id,
-            status,
+            "applied",
             approver.id,
             Some(backup),
-            result.as_ref(),
-            &note,
+            Some(&json!({"audit": audit})),
+            "",
         )
         .await
         .map_err(|e| e.to_string())?;
-        if status != "stale" {
-            queue::audit_queue(
+        queue::audit_queue(
+            &mut g,
+            approver.id,
+            "approve",
+            p.id,
+            None,
+            Some(&json!({"status": "applied", "backup_id": backup, "note": ""})),
+            None,
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+        applied.push(p.id);
+    }
+    drop(mcp);
+    let tx = std::sync::Arc::try_unwrap(shared)
+        .map_err(|_| "the approval's transaction is still in use".to_string())?
+        .into_inner();
+    match stop {
+        None => {
+            injected(&todo[0].args, "commit")?;
+            tx.commit().await.map_err(|e| e.to_string())?;
+            st.invalidate().await;
+            for id in applied {
+                out.push(Outcome {
+                    id,
+                    status: "applied".into(),
+                    note: String::new(),
+                });
+            }
+        }
+        Some(stop) => {
+            tx.rollback().await.map_err(|e| e.to_string())?;
+            st.invalidate().await;
+            // Only the proposal that stopped the approval is marked; nothing else was changed.
+            queue::decide(
                 &mut c,
+                stop.id,
+                stop.status,
                 approver.id,
-                "approve",
-                p.id,
+                Some(backup),
                 None,
-                Some(&json!({"status": status, "backup_id": backup, "note": note})),
-                None,
+                &stop.note,
             )
             .await
             .map_err(|e| e.to_string())?;
+            if stop.status != "stale" {
+                queue::audit_queue(
+                    &mut c,
+                    approver.id,
+                    "approve",
+                    stop.id,
+                    None,
+                    Some(&json!({"status": stop.status, "backup_id": backup, "note": stop.note})),
+                    None,
+                )
+                .await
+                .map_err(|e| e.to_string())?;
+            }
+            for p in &todo {
+                out.push(if p.id == stop.id {
+                    Outcome {
+                        id: p.id,
+                        status: stop.status.into(),
+                        note: stop.note.clone(),
+                    }
+                } else {
+                    Outcome {
+                        id: p.id,
+                        status: "not_applied".into(),
+                        note: format!(
+                            "Not applied because proposal #{} was {}; nothing in this approval was applied. Still pending.",
+                            stop.id, stop.status
+                        ),
+                    }
+                });
+            }
         }
-        out.push(Outcome {
-            id: p.id,
-            status: status.into(),
-            note,
-        });
     }
     out.sort_by_key(|o| o.id);
     Ok(out)
