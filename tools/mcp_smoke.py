@@ -166,6 +166,29 @@ for sid in old[shared]:
 
 data_js = lambda: urllib.request.urlopen(BASE + '/data.js').read().decode()
 
+# 3b. A prepared rollback build with connector changes paused (WRITES_PAUSED in mcp/gate.rs): every write tool is
+# refused and nothing is queued or changed; reads and the approval page still work. Then stop here.
+r, probe = call('update_record', {'id': rec['id'], 'fields': {'details': 'Smoke pause probe.'}, 'batch': 'Smoke probe'})
+if r.get('isError') and 'paused' in json.dumps(r):
+    before = json.dumps(call('get_record', {'id': rec['id']})[1]['record'], sort_keys=True)
+    for w in ['create_record', 'update_record', 'delete_record', 'update_township_history', 'save_profile', 'delete_profile',
+              'assign_records', 'unassign_records', 'reassign_records', 'save_family_group', 'delete_family_group',
+              'set_visibility', 'import_research', 'restore_backup']:
+        args = {'id': rec['id'], 'fields': {'details': 'X'}, 'batch': 'Paused'}
+        if w == 'import_research':
+            args.update({'data': {}, 'dry_run': False})
+        r, o = call(w, args)
+        assert r.get('isError') and 'paused' in json.dumps(r), (w, r)
+    assert json.dumps(call('get_record', {'id': rec['id']})[1]['record'], sort_keys=True) == before
+    s, hh, _ = http('GET', BASE + '/admin/login')
+    cookie = (hh.get('set-cookie') or hh.get('Set-Cookie')).split(';')[0]
+    s, _, page = http('GET', BASE + '/admin/approvals?view=all', headers={'Cookie': cookie})
+    assert s == 200 and 'Pending record changes' in page, page[:300]
+    print('MCP smoke test passed (paused rollback build): all 14 write tools refused, reads and approval page work')
+    sys.exit(0)
+# Not paused: the probe was queued like any write; it is rejected in section 9.
+assert probe.get('queued'), probe
+
 # 4. Every write tool is queued. The tool list advertises the batch fields on each.
 WRITES = ['create_record', 'update_record', 'delete_record', 'update_township_history', 'save_profile', 'delete_profile',
           'assign_records', 'unassign_records', 'reassign_records', 'save_family_group', 'delete_family_group',
@@ -295,6 +318,8 @@ assert call('get_record', {'id': rec['id']})[1]['record']['status'] == 'removed'
 r, q6 = call('delete_record', {'id': new_id, 'batch': 'Smoke cleanup'})
 s, b, loc = decide('approve', [q6['proposal_id']], confirmed=True, reviewed=True)
 assert 'Smoketestkent' not in data_js()
+
+s, b, loc = decide('reject', [probe['proposal_id']], confirmed=True)
 
 # 10. Signing out ends the session.
 s, hh, _ = http('POST', BASE + '/admin/logout', {'csrf': csrf}, headers=ch, form=True)
