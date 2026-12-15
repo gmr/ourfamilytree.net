@@ -1,1 +1,1 @@
-Version 9.33 (Preview 9.32 plus: maiden-surname research references shown once under the name, with the record dates when they cover only some records; new wording under "Place not stated"). Data read from the live site; nothing here can change it.
+Version 9.34 (final consolidated preview: Preview 9.33 plus Name Index "Found in record text" when a search matches no name). Data read from the live site; nothing here can change it.

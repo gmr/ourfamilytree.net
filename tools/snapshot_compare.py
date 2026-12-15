@@ -7,6 +7,9 @@ approved design change; those differences are listed for the report but do not f
 
 An approved display rule (tools/snapshot_approved.json) may explain a text change: the change passes only if the
 rule turns the old text into exactly the new text. Every such change is counted in the report.
+
+Records the live code could not show and the new code lists on purpose (an approved new group, such as "Place not
+stated", 13 Dec 2026) are named in tools/snapshot_added.txt; only those may be extra. Nothing may ever be missing.
 """
 import json
 import os
@@ -18,6 +21,10 @@ A = {r['id']: r for r in a['records']}
 B = {r['id']: r for r in b['records']}
 TEXT = ('y', 't', 'c', 'd', 'p', 'year')
 missing, extra = sorted(A.keys() - B.keys()), sorted(B.keys() - A.keys())
+_ap = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'snapshot_added.txt')
+ADDED = {l.split()[0] for l in open(_ap) if l.strip() and not l.startswith('#')} if os.path.exists(_ap) else set()
+shown = [k for k in extra if k in ADDED]
+extra = [k for k in extra if k not in ADDED]
 RULES = []
 _rp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'snapshot_approved.json')
 if os.path.exists(_rp):
@@ -44,7 +51,7 @@ for k, f, x, y in diff:
         changed.append((k, f, x, y))
 filing = [k for k in sorted(A.keys() & B.keys())
           if sorted(A[k].get('sections') or []) != sorted(B[k].get('sections') or []) or A[k].get('mk') != B[k].get('mk')]
-print(f"records {len(A)} / {len(B)}; rows {a['rowCount']} / {b['rowCount']}; missing {len(missing)}; extra {len(extra)}; "
+print(f"records {len(A)} / {len(B)}; rows {a['rowCount']} / {b['rowCount']}; missing {len(missing)}; extra {len(extra)} (+{len(shown)} approved additions); "
       f"changed text {len(changed)}; filing changed {len(filing)}; page errors {len(b['errors'])}")
 for n, c in explained.items():
     print(f"  approved display rule, {c} changes: {n}")
