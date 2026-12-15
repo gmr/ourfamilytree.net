@@ -84,26 +84,53 @@ jobs:
              && git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then BASE_REF="${{ github.event.before }}"; fi
           BASE_REF="$BASE_REF" sh tools/snapshot_check.sh
 
-  # The site is deployed from here, only after all three jobs pass, and only for main. It stays switched off
-  # (and DigitalOcean keeps deploying on every push, as before) until someone with DigitalOcean access:
-  #   1. turns off "Autodeploy" for the app in DigitalOcean (App > Settings > Source), and
-  #   2. adds the repository secret DIGITALOCEAN_ACCESS_TOKEN and the repository variable DO_APP_ID on GitHub.
+  # Read-only report of the safeguard's settings on every run (token and app id present, Autodeploy off,
+  # APPROVER_EMAILS / ADMIN_EMAILS set, commit being served). Never prints a value; never fails the build.
+  safeguard-settings:
+    name: Safeguard settings (read-only report)
+    runs-on: ubuntu-latest
+    env:
+      DO_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+      DO_APP_ID: ${{ vars.DO_APP_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: digitalocean/action-doctl@v2
+        if: env.DO_TOKEN != ''
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+      - run: sh tools/safeguard_status.sh
+
+  # Deployment safeguard, layer 2. The site is deployed from here, only after all three jobs pass, and only for main
+  # (tools/deploy_checked.sh: refuses while DigitalOcean's Autodeploy is still on, deploys only the checked commit,
+  # then checks that DigitalOcean reports that commit active and the site answers). It stays inactive (and
+  # DigitalOcean keeps deploying on every push, as before) until someone with DigitalOcean and repository-owner access:
+  #   1. adds the repository secret DIGITALOCEAN_ACCESS_TOKEN and the repository variable DO_APP_ID on GitHub, then
+  #   2. turns off "Autodeploy" for the app's component in DigitalOcean (App > Settings > the component > Source).
+  # Layer 1 (tools/publish_gate.sh, run by hand before any push to main) applies either way.
   deploy:
     name: Deploy (only after every check has passed)
     needs: [check, e2e, snapshot]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    # One deployment at a time, in push order; never cancel one that has started.
+    concurrency:
+      group: deploy-main
+      cancel-in-progress: false
     env:
       DO_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
       DO_APP_ID: ${{ vars.DO_APP_ID }}
     steps:
       - name: Not set up yet
         if: env.DO_TOKEN == '' || env.DO_APP_ID == ''
-        run: echo "Deploy from GitHub is not set up; DigitalOcean deploys on push as before."
+        run: echo "::warning::Deployment safeguard layer 2 is not active (no DigitalOcean token or app id). DigitalOcean deploys every push to main itself, checked or not."
+      - uses: actions/checkout@v7
+        if: env.DO_TOKEN != '' && env.DO_APP_ID != ''
+        with:
+          fetch-depth: 0
       - uses: digitalocean/action-doctl@v2
         if: env.DO_TOKEN != '' && env.DO_APP_ID != ''
         with:
           token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
       - name: Deploy the checked commit
         if: env.DO_TOKEN != '' && env.DO_APP_ID != ''
-        run: doctl apps create-deployment "$DO_APP_ID" --wait
+        run: sh tools/deploy_checked.sh
