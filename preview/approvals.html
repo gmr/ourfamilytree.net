@@ -62,6 +62,7 @@ dialog ul{padding-left:20px;margin:8px 0}dialog .row{display:flex;gap:8px;justif
 footer{padding:20px 0 40px;font-size:13px;color:var(--mut)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}.stack td.ck{padding-inline-start:0;width:auto}.stack td.ck::before{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+details.id{display:inline-block}details.id>summary{cursor:pointer;list-style:none}details.id>summary::-webkit-details-marker{display:none}details.id[open]>code{display:block}details.more>summary{cursor:pointer;color:var(--acc);font-size:13px}.conf{display:flex;gap:10px;align-items:flex-start;margin:14px 0}.conf input{width:22px;height:22px;accent-color:var(--acc)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
@@ -83,7 +84,7 @@ footer{padding:20px 0 40px;font-size:13px;color:var(--mut)}
 <div id="list"></div>
 <details class="hist" id="hist"><summary>History of applied and rejected changes</summary><div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Proposal</th><th>Record</th><th>Field</th><th>Before</th><th>After</th><th>Result</th></tr></thead><tbody id="hb"></tbody></table></div></details>
 </main>
-<footer><div class="wrap">ourfamilytree.net · approval queue, private preview 1 (14 Dec 2026). Sample proposals only. Where a real record ID appears, its current value is real and the proposed value comes from an OFT 03 package; nothing here is approved.</div></footer>
+<footer><div class="wrap">ourfamilytree.net · approval queue, private preview 2 (15 Dec 2026). Sample proposals only. Where a real record ID appears, its current value is real and the proposed value comes from an OFT 03 package; nothing here is approved.</div></footer>
 <dialog id="dlg"><h3 id="dh"></h3><div id="db"></div><div class="row"><button id="dno" type="button">Cancel</button><button id="dyes" class="pri" type="button"></button></div></dialog>
 <script>
 {
@@ -93,12 +94,12 @@ const B=[
 {n:'P-0031',act:'Update',rec:'97c30c92-a9af-47d3-8ed2-c37d76c7018b',what:'1810 Jacob Jr. Kent (Kint), tax ratable',f:'citation',b:'',a:'NJ State Archives, Tax Ratables (Duplicates) 1768–1854 (SAS00001), Book 560, Newark Twp., Essex Co., 1810, scan p. 21. Michelle M. Roy transcription.'},
 {n:'P-0032',act:'Update',rec:'c9eaa1b2-278b-497c-9bd5-e25ce4ae0e8d',what:'1810 Levi & brother Kent (Kint), tax ratable',f:'citation',b:'',a:'NJ State Archives, Tax Ratables (Duplicates) 1768–1854 (SAS00001), Book 560, Newark Twp., Essex Co., 1810, scan p. 21. Michelle M. Roy transcription.',stale:'This record was edited at 7:42 PM, after the proposal was prepared (audit event 912, sample).'}]},
 {id:'B-0006',title:'OFT 03 | John Freeman will: indexing year',by:'michelle (account)',app:'Claude (claude.ai)',label:'OFT 03 | Records Maintenance',at:new Date(2026,11,13,9,30),items:[
-{n:'P-0029',act:'Update',rec:'849bdd5d-77fb-4caf-b70b-99d3c062d846',what:'Will of John Freeman, Acquackanonk',f:'date',b:'24 May 1783; proved 4 Jan 1822',a:'proved 4 Jan 1822 (will dated 24 May 1783)'}]},
+{n:'P-0029',act:'Update',rec:'849bdd5d-77fb-4caf-b70b-99d3c062d846',what:'Will of John Freeman, Acquackanonk',f:'date and year',b:'24 May 1783; proved 4 Jan 1822 · year 1822',a:'24 May 1783 (proved 4 Jan 1822) · year 1783',ex:'Indexed under 1783, the year of the will (your decision of 13 Dec). The year field changes from 1822 to 1783 in the same proposal.'}]},
 {id:'B-0003',title:'Sample batch: research assignment and a removal',by:'michelle (account)',app:'Claude Code',label:'Unlabelled session',at:new Date(2026,10,10,22,15),items:[
 {n:'P-0011',act:'Assign',rec:'(sample record A)',what:'Sample B/M/D record',f:'assignment',b:'',a:'Sample profile · Probable · one-sentence explanation as proposed'},
 {n:'P-0012',act:'Delete',rec:'(sample record B)',what:'Sample Misc record',f:'whole record',b:'Full stored contents of the record: type, date, names, details, place, citation and link.',a:'',ex:'Removed records stay in the database and can be restored; the full contents above are kept in the history.'}]},
 {id:'B-0005',title:'Sample batch: a new record',by:'michelle (account)',app:'Claude (claude.ai)',label:'OFT 04 | Deeds & Document Links',at:new Date(2026,11,12,16,0),items:[
-{n:'P-0024',act:'Add',rec:'(new record)',what:'Sample land record',f:'new record',b:'',a:'Every field of the new record as proposed: year, place, parties, acres, citation and image link.'}]}
+{n:'P-0024',act:'Add',rec:'(new record)',what:'Sample land record',f:'new record',b:'',a:'Every field of the new record as proposed: year, place, parties, acres, citation and image link. (Sample text, long on purpose: a long value is cut after a few lines and "Show all" opens the whole of it, so nothing is hidden and nothing has to be scrolled past.)'}]}
 ];
 const st={};B.forEach(b=>b.items.forEach(i=>st[i.n]=i.stale?'stale':'pending'));
 const hist=[{w:'13 Dec 2026, 11:02 AM',n:'P-0019',rec:'(sample record C)',f:'details',b:'old wording',a:'new wording',r:'Applied after backup (sample)'}];
@@ -106,7 +107,8 @@ let view='pending';const sel=new Set();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const age=d=>Math.floor((NOW-d)/DAY);
 const fmt=d=>d.toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-const val=(s,c)=>s?`<span class="v ${c}">${esc(s)}</span>`:'<span class="empty">(empty)</span>';
+const val=(s,c)=>{if(!s)return'<span class="empty">(empty)</span>';if(s.length<=220)return`<span class="v ${c}">${esc(s)}</span>`;return`<details class="more"><summary><span class="v ${c}">${esc(s.slice(0,160))}…</span> Show all (${s.length} characters)</summary><span class="v ${c}">${esc(s)}</span></details>`};
+const idc=r=>r.length<=9?`<code>${esc(r)}</code>`:`<details class="id"><summary><code title="${esc(r)}">${esc(r.slice(0,8))}…</code></summary><code>${esc(r)}</code></details>`;
 const tag=s=>({pending:'<span class="tag t-pend">Pending</span>',stale:'<span class="tag t-stale">Stale: record changed</span>',applied:'<span class="tag t-ok">Applied</span>',rejected:'<span class="tag t-rej">Rejected</span>'}[s]);
 function figs(){const all=B.flatMap(b=>b.items),p=all.filter(i=>st[i.n]==='pending');
   const old=B.filter(b=>age(b.at)>30).flatMap(b=>b.items).filter(i=>st[i.n]==='pending').length;
@@ -122,17 +124,21 @@ function render(){figs();seg();
 <div class="bact">${pend.length?`<button type="button" class="pri" data-ab="${b.id}">Approve whole batch (${pend.length})</button><button type="button" data-rb="${b.id}">Reject batch</button>`:''}</div></div>
 <div class="scroll"><table class="stack"><thead><tr><th>Select</th><th>Change</th><th>Record</th><th>Field</th><th>Before</th><th>After</th><th>Status</th></tr></thead><tbody>
 ${its.map(i=>{const s=st[i.n];return `<tr><td class="ck">${s==='pending'?`<input type="checkbox" aria-label="Select ${i.n}" data-s="${i.n}" ${sel.has(i.n)?'checked':''}>`:''}</td>
-<td><span class="act">${i.act}</span><div class="ex">${i.n}</div></td><td><code>${esc(i.rec)}</code><div class="ex">${esc(i.what)}</div></td><td>${esc(i.f)}</td>
+<td><span class="act">${i.act}</span><div class="ex">${i.n}</div></td><td>${idc(i.rec)}<div class="ex">${esc(i.what)}</div></td><td>${esc(i.f)}</td>
 <td>${val(i.b,'b4')}</td><td>${val(i.a,'af')}${i.ex?`<div class="ex">${esc(i.ex)}</div>`:''}</td><td>${tag(s)}${s==='stale'?`<div class="ex">${esc(i.stale)} It will not be applied; ask for a fresh proposal.</div>`:''}</td></tr>`}).join('')}
 </tbody></table></div></section>`}).join('');
   document.getElementById('list').innerHTML=(html||'<p class="note">Nothing to show in this view.</p>')+
     `<div class="bar"><button type="button" class="pri" id="asel" ${sel.size?'':'disabled'}>Approve selected (${sel.size})</button><button type="button" id="rsel" ${sel.size?'':'disabled'}>Reject selected (${sel.size})</button></div>`;
-  document.getElementById('hb').innerHTML=hist.map(h=>`<tr><td>${esc(h.w)}</td><td>${esc(h.n)}</td><td><code>${esc(h.rec)}</code></td><td>${esc(h.f)}</td><td>${val(h.b,'b4')}</td><td>${val(h.a,'af')}</td><td>${esc(h.r)}</td></tr>`).join('')}
+  document.getElementById('hb').innerHTML=hist.map(h=>`<tr><td>${esc(h.w)}</td><td>${esc(h.n)}</td><td>${idc(h.rec)}</td><td>${esc(h.f)}</td><td>${val(h.b,'b4')}</td><td>${val(h.a,'af')}</td><td>${esc(h.r)}</td></tr>`).join('')}
 const dlg=document.getElementById('dlg');let pending=null;
 function ask(ids,approve){const its=B.flatMap(b=>b.items).filter(i=>ids.includes(i.n));
   document.getElementById('dh').textContent=(approve?'Approve ':'Reject ')+its.length+(its.length===1?' change':' changes')+'?';
-  document.getElementById('db').innerHTML=`<ul>${its.map(i=>`<li>${i.n}: ${esc(i.act)} ${esc(i.f)} on <code>${esc(i.rec.slice(0,8))}</code></li>`).join('')}</ul>`+(approve?'<p class="note">A backup of all records is taken first. Each record is then checked against its state when the proposal was prepared; any record changed since is skipped and marked stale. The rest are applied together and recorded in the history.</p>':'<p class="note">Rejected proposals are kept in the history and never applied.</p>');
-  const y=document.getElementById('dyes');y.textContent=approve?'Approve and apply':'Reject';pending={ids,approve};dlg.showModal();y.focus()}
+  document.getElementById('db').innerHTML=`<ul>${its.map(i=>`<li>${i.n}: ${esc(i.act)} ${esc(i.f)} on ${idc(i.rec)}</li>`).join('')}</ul>`+(approve?'<p class="note">A backup of all records is taken first. Each record is then checked against its state when the proposal was prepared; any record changed since is skipped and marked stale. The rest are applied together and recorded in the history.</p>':'<p class="note">Rejected proposals are kept in the history and never applied.</p>');
+  const need=approve&&(its.length>1||its.some(i=>i.act==='Delete'));
+  document.getElementById('db').innerHTML+=need?'<label class="conf"><input type="checkbox" id="rev"><span>I have reviewed every change above'+(its.some(i=>i.act==='Delete')?', including the removal,':'')+' and want them applied.</span></label>':'';
+  const y=document.getElementById('dyes');y.textContent=approve?'Approve and apply':'Reject';y.disabled=need;
+  const rv=document.getElementById('rev');if(rv)rv.addEventListener('change',()=>{y.disabled=!rv.checked});
+  pending={ids,approve};dlg.showModal();(rv||y).focus()}
 document.getElementById('dno').addEventListener('click',()=>dlg.close());
 document.getElementById('dyes').addEventListener('click',()=>{const {ids,approve}=pending;dlg.close();
   const w=fmt(NOW);let ok=0;

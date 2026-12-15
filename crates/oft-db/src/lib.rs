@@ -1171,6 +1171,9 @@ pub struct AuditRow {
     pub entity_id: Option<String>,
     pub before: Option<Value>,
     pub after: Option<Value>,
+    /// The approved proposal that made this change, and the connected app that proposed it.
+    pub proposal_id: Option<i64>,
+    pub client_name: Option<String>,
 }
 
 pub async fn audit_log(
@@ -1179,7 +1182,7 @@ pub async fn audit_log(
     entity_id: Option<&str>,
 ) -> Result<Vec<AuditRow>> {
     sqlx::query_as(
-        "SELECT l.id, l.at, u.email, l.action, l.entity, l.entity_id, l.before, l.after
+        "SELECT l.id, l.at, u.email, l.action, l.entity, l.entity_id, l.before, l.after, l.proposal_id, l.client_name
          FROM audit_log l LEFT JOIN app_user u ON u.id = l.user_id
          WHERE $2::text IS NULL OR l.entity_id = $2 ORDER BY l.id DESC LIMIT $1",
     )
