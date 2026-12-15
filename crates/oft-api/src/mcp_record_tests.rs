@@ -911,6 +911,7 @@ fn every_tool_is_classified_and_reads_are_read_only() {
     let writes = [
         "create_record",
         "update_record",
+        "set_record_listed",
         "delete_record",
         "update_township_history",
         "save_profile",
@@ -1415,5 +1416,401 @@ async fn a_failure_at_the_moment_of_applying_leaves_everything_pending() {
     assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
     assert_ne!(t.record(&a).await.entry, a0);
     assert_ne!(t.record(&b).await.entry, b0);
+    t.done().await;
+}
+
+// ---------- listed-flag corrections (Michelle, 15 Dec 2026) ----------
+
+/// The 13 listed-flag corrections Michelle approved on 13 Dec 2026 (v9.30 maiden-names-and-listed-flags.md,
+/// Part 2): stored "No" on the live site, "Yes" by the server's rule.
+const APPROVED_13: &[&str] = &[
+    "s2e962453ca3ded7b",
+    "s202bf0bb48400f67",
+    "s3a6ddd643094ae38",
+    "sdb1419cfe0b5c43b",
+    "s4b3c67bed49627b0",
+    "s72f799711a6b8897",
+    "sd01611fb5f157633",
+    "s6cffcdfa1e880f1a",
+    "s45d447785b1eb2c8",
+    "s476e10bad8357a46",
+    "sbd0229e0c2db27c2",
+    "sf6064d1163337a2d",
+    "s69cb7a4c255e716c",
+];
+
+/// The ten records kept off the Records page on 13 Dec 2026 (records-export/unlisted-10/findings): eight
+/// structured records with no county, and MD 0 and MD 1 (held at Place D).
+const TEN_UNLISTED: &[&str] = &[
+    "sea6e47cf50088cd5",
+    "sb3e9a6ea31d181a0",
+    "sedae569f06a6f6f3",
+    "sc8618e81bd2c80fb",
+    "s67807f83eadf5e23",
+    "s025731b4d229c0f6",
+    "saced5af8c748d16a",
+    "sc2925e9aca2a9710",
+    "sccd689ee2beac12e",
+    "s32cc6ef3f35c7f1b",
+];
+
+impl T {
+    /// Every record row except `listed` and `updated_at`, by page id, as text.
+    async fn rows_but_listed(&self) -> std::collections::BTreeMap<String, String> {
+        let rows: Vec<(String, String)> = sqlx::query_as(
+            "SELECT legacy_hash, (to_jsonb(r) - 'listed' - 'updated_at')::text FROM record r",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .unwrap();
+        rows.into_iter().collect()
+    }
+
+    async fn listed_of(&self, page_ids: &[&str]) -> Vec<bool> {
+        let mut out = vec![];
+        for id in page_ids {
+            out.push(self.record(id).await.listed);
+        }
+        out
+    }
+
+    /// The written place entries (R list), whole rows with the flag, by page id.
+    async fn narratives(&self) -> Vec<(String, String)> {
+        sqlx::query_as(
+            "SELECT legacy_hash, to_jsonb(r)::text FROM record r WHERE source_list='R' ORDER BY legacy_hash",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .unwrap()
+    }
+
+    async fn search_count(&self, include_unlisted: bool) -> i64 {
+        let f = oft_db::RecordFilter {
+            words: vec![],
+            year_from: None,
+            year_to: None,
+            types: vec![],
+            place: None,
+            assignment: None,
+            include_unlisted,
+            limit: 1,
+            offset: 0,
+        };
+        oft_db::search_records(&mut self.pool.acquire().await.unwrap(), &f)
+            .await
+            .unwrap()
+            .1
+    }
+
+    /// The live site's state for the 13: saved before the 2 Dec 2026 rule change, so stored as unlisted.
+    async fn make_13_stale(&self) {
+        sqlx::query("UPDATE record SET listed=false WHERE legacy_hash = ANY($1)")
+            .bind(
+                APPROVED_13
+                    .iter()
+                    .map(|s| s.to_string())
+                    .collect::<Vec<_>>(),
+            )
+            .execute(&self.pool)
+            .await
+            .unwrap();
+    }
+}
+
+fn listed_args(page_id: &str, listed: bool) -> Value {
+    json!({"id": page_id, "listed": listed, "batch": "OFT 03: 13 listed flags (approved 13 Dec)",
+           "session_label": "test"})
+}
+
+#[tokio::test]
+async fn the_13_approved_listed_flags_apply_through_the_queue_and_change_nothing_else() {
+    let Some(t) = setup().await else { return };
+    t.make_13_stale().await;
+    assert_eq!(t.listed_of(APPROVED_13).await, vec![false; 13]);
+    let rows0 = t.rows_but_listed().await;
+    let page0 = t.page().await;
+    let narr0 = t.narratives().await;
+    let ten0 = t.listed_of(TEN_UNLISTED).await;
+    let listed0 = t.search_count(false).await;
+    let all0 = t.search_count(true).await;
+    let backups0 = t
+        .count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+        .await;
+
+    // Proposing changes nothing.
+    let mut pids = vec![];
+    for id in APPROVED_13 {
+        let p = propose(&t, "set_record_listed", listed_args(id, true)).await;
+        assert_eq!(p["applied"], false);
+        assert!(p["summary"].as_str().unwrap().contains("No -> Yes"), "{p}");
+        pids.push(p["proposal_id"].as_i64().unwrap());
+    }
+    assert_eq!(t.listed_of(APPROVED_13).await, vec![false; 13]);
+    assert_eq!(t.count("SELECT count(*) FROM change_batch").await, 1);
+
+    // Approving all 13 together: one backup first, then all applied.
+    let out = gate::run_approval(&t.mcp.st, &t.user, &pids).await.unwrap();
+    assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
+    assert_eq!(t.listed_of(APPROVED_13).await, vec![true; 13]);
+    assert_eq!(
+        t.count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+            .await,
+        backups0 + 1
+    );
+
+    // Nothing else changed: every column of every record, the public data file, the narratives.
+    assert_eq!(t.rows_but_listed().await, rows0);
+    assert_eq!(t.page().await, page0);
+    let narr1 = t.narratives().await;
+    assert_eq!(narr0.len(), narr1.len());
+    for ((id0, a), (id1, b)) in narr0.iter().zip(&narr1) {
+        assert_eq!(id0, id1);
+        if APPROVED_13.contains(&id0.as_str()) {
+            let (mut a, mut b): (Value, Value) = (
+                serde_json::from_str(a).unwrap(),
+                serde_json::from_str(b).unwrap(),
+            );
+            for v in [&mut a, &mut b] {
+                v.as_object_mut().unwrap().remove("listed");
+                v.as_object_mut().unwrap().remove("updated_at");
+            }
+            assert_eq!(a, b, "{id0}");
+        } else {
+            assert_eq!(a, b, "{id0} must be byte-identical");
+        }
+    }
+    // The ten records kept off the Records page are untouched (flag included).
+    assert_eq!(t.listed_of(TEN_UNLISTED).await, ten0);
+    assert_eq!(ten0, vec![false; 10]);
+    // Searches without include_unlisted find exactly 13 more; the total is the same.
+    assert_eq!(t.search_count(false).await, listed0 + 13);
+    assert_eq!(t.search_count(true).await, all0);
+
+    // One audit row per record, tagged with its proposal, before No and after Yes, fields identical.
+    for (id, pid) in APPROVED_13.iter().zip(&pids) {
+        let uuid = t.record(id).await.id.to_string();
+        let rows = t.audit(&uuid).await;
+        let a: Vec<_> = rows.iter().filter(|r| r.action == "update").collect();
+        assert_eq!(a.len(), 1, "{id}");
+        let (b, af) = (a[0].before.as_ref().unwrap(), a[0].after.as_ref().unwrap());
+        assert_eq!(b["listed"], false);
+        assert_eq!(af["listed"], true);
+        assert_eq!(b["fields"], af["fields"]);
+        assert_eq!(b["shown"], af["shown"]);
+        assert_eq!(
+            t.count(&format!(
+                "SELECT count(*) FROM audit_log WHERE entity_id='{uuid}' AND proposal_id={pid} AND client_name='Claude Code'"
+            ))
+            .await,
+            1
+        );
+    }
+    t.done().await;
+}
+
+#[tokio::test]
+async fn invalid_listed_flag_changes_are_refused() {
+    let Some(t) = setup().await else { return };
+    t.make_13_stale().await;
+    let audit0 = t.count("SELECT count(*) FROM audit_log").await;
+    let refused = |r: Result<CallToolResult, ErrorData>| err_text(r);
+    let cp = client_parts(&t.user);
+
+    // Against the server's rule: one of the 13 set to No (already No, rule Yes)...
+    let e = refused(
+        t.mcp
+            .propose(
+                "set_record_listed",
+                map(listed_args(APPROVED_13[0], false)),
+                &cp,
+            )
+            .await,
+    );
+    assert!(e.contains("rule gives listed = Yes"), "{e}");
+    // ...a record with no county set to Yes (rule No)...
+    let e = refused(
+        t.mcp
+            .propose(
+                "set_record_listed",
+                map(listed_args(TEN_UNLISTED[0], true)),
+                &cp,
+            )
+            .await,
+    );
+    assert!(e.contains("rule gives listed = No"), "{e}");
+    // ...a listed record set to No.
+    let ok_rec = t.seeded("TLR").await;
+    let e = refused(
+        t.mcp
+            .propose(
+                "set_record_listed",
+                map(listed_args(&ok_rec.legacy_hash, false)),
+                &cp,
+            )
+            .await,
+    );
+    assert!(e.contains("rule gives listed = Yes"), "{e}");
+    // Held records (MD 0, MD 1, MD 12) cannot be set to Yes.
+    for held in recs::REC_HOLD {
+        let e = refused(
+            t.mcp
+                .propose("set_record_listed", map(listed_args(held, true)), &cp)
+                .await,
+        );
+        assert!(
+            e.contains("rule gives listed = No") || e.contains("no record"),
+            "{held}: {e}"
+        );
+    }
+    let e = refused(
+        t.mcp
+            .propose(
+                "set_record_listed",
+                map(listed_args("sccd689ee2beac12e", true)),
+                &cp,
+            )
+            .await,
+    );
+    assert!(e.contains("held out of the Records list"), "{e}");
+    // Already correct: nothing to change.
+    let e = refused(
+        t.mcp
+            .propose(
+                "set_record_listed",
+                map(listed_args(&ok_rec.legacy_hash, true)),
+                &cp,
+            )
+            .await,
+    );
+    assert!(e.contains("already Yes"), "{e}");
+    // Unknown id; bad arguments.
+    let e = refused(
+        t.mcp
+            .propose(
+                "set_record_listed",
+                map(listed_args("s0000000000000000", true)),
+                &cp,
+            )
+            .await,
+    );
+    assert!(e.contains("no record"), "{e}");
+    let (bad, _) = res(t
+        .mcp
+        .propose(
+            "set_record_listed",
+            map(json!({"id": APPROVED_13[0], "listed": "yes"})),
+            &cp,
+        )
+        .await);
+    assert!(bad);
+    // A removed record.
+    let gone = t.seeded("TLR").await;
+    ok_v(
+        t.mcp
+            .delete_record(delete(&gone.id.to_string(), true), t.p())
+            .await,
+    );
+    let e = refused(
+        t.mcp
+            .propose(
+                "set_record_listed",
+                map(listed_args(&gone.legacy_hash, false)),
+                &cp,
+            )
+            .await,
+    );
+    assert!(e.contains("removed"), "{e}");
+    // Nothing was queued; the only audit row is the removal above.
+    assert_eq!(t.count("SELECT count(*) FROM change_proposal").await, 0);
+    assert_eq!(t.count("SELECT count(*) FROM audit_log").await, audit0 + 1);
+    assert_eq!(t.listed_of(APPROVED_13).await, vec![false; 13]);
+    // The direct tool (used only by an approval) refuses the same way.
+    let e = err_text(
+        t.mcp
+            .set_record_listed(
+                Parameters(SetListedReq {
+                    id: TEN_UNLISTED[0].into(),
+                    listed: true,
+                }),
+                t.p(),
+            )
+            .await,
+    );
+    assert!(e.contains("Not changed"), "{e}");
+    t.done().await;
+}
+
+#[tokio::test]
+async fn a_listed_flag_proposal_goes_stale_and_a_bad_one_stops_the_whole_batch() {
+    let Some(t) = setup().await else { return };
+    t.make_13_stale().await;
+    let ids = &APPROVED_13[..3];
+    let mut pids = vec![];
+    for id in ids {
+        pids.push(
+            propose(&t, "set_record_listed", listed_args(id, true)).await["proposal_id"]
+                .as_i64()
+                .unwrap(),
+        );
+    }
+    // Stale: the first record is edited after the proposal was prepared.
+    let r0 = t.record(ids[0]).await;
+    ok_v(
+        t.mcp
+            .update_record(
+                update(&r0.id.to_string(), json!({"details": "Edited meanwhile."})),
+                t.p(),
+            )
+            .await,
+    );
+    let out = gate::run_approval(&t.mcp.st, &t.user, &pids).await.unwrap();
+    assert_eq!(out[0].status, "stale", "{out:?}");
+    assert!(
+        out[1..].iter().all(|o| o.status == "not_applied"),
+        "{out:?}"
+    );
+    // (The edit itself re-derived the first record's flag; the other two stay No: nothing applied.)
+    assert_eq!(t.listed_of(&ids[1..]).await, vec![false, false]);
+
+    // A change that is no longer valid when approved (flag corrected another way meanwhile, no audit
+    // event) fails, and nothing else in the approval is applied; the rest stay pending.
+    sqlx::query("UPDATE record SET listed=true WHERE legacy_hash=$1")
+        .bind(ids[1])
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &pids[1..])
+        .await
+        .unwrap();
+    assert_eq!(out[0].status, "failed", "{out:?}");
+    assert!(out[0].note.contains("already Yes"), "{out:?}");
+    assert_eq!(out[1].status, "not_applied", "{out:?}");
+    assert!(!t.record(ids[2]).await.listed);
+    let p2 = oft_db::queue::proposal(&mut t.pool.acquire().await.unwrap(), pids[2])
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(p2.status, "pending");
+    // Approved on its own it applies.
+    let out = gate::run_approval(&t.mcp.st, &t.user, &pids[2..])
+        .await
+        .unwrap();
+    assert_eq!(out[0].status, "applied", "{out:?}");
+    assert!(t.record(ids[2]).await.listed);
+    t.done().await;
+}
+
+/// All 13 work out as listed by the server's rule from the seed.
+#[tokio::test]
+async fn the_server_rule_says_yes_for_all_13() {
+    let Some(t) = setup().await else { return };
+    let mut c = t.pool.acquire().await.unwrap();
+    let ctx = oft_db::entry_ctx(&mut c).await.unwrap();
+    for id in APPROVED_13 {
+        let mut r = t.record(id).await;
+        r.listed = false;
+        assert!(listed_check(&ctx, &r, true).is_ok(), "{id}");
+    }
+    drop(c);
     t.done().await;
 }

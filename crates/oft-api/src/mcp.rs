@@ -276,6 +276,15 @@ pub struct CreateRecordReq {
 }
 
 #[derive(Deserialize, JsonSchema)]
+pub struct SetListedReq {
+    /// Record UUID or page id (legacy id). The ids never change.
+    id: String,
+    /// The approved value of the record's listed flag (true = listed). It must agree with what the
+    /// server works out for the record; nothing else about the record changes.
+    listed: bool,
+}
+
+#[derive(Deserialize, JsonSchema)]
 pub struct UpdateRecordReq {
     /// Record UUID or page id (legacy id). The ids never change.
     id: String,
@@ -381,6 +390,40 @@ fn record_category(r: &oft_db::Record) -> &'static str {
 }
 
 /// A record as the record tools show it: its ids, its entry as named fields, and what the page shows.
+/// Whether a record's stored listed flag may be set to `want`: an active record with an entry, a
+/// value that agrees with the server's own rule (the same rule every save applies), and a real change.
+pub(crate) fn listed_check(ctx: &recs::Ctx, r: &oft_db::Record, want: bool) -> Result<(), String> {
+    let (Some(list), Some(v)) = (r.source_list.as_deref(), r.entry.as_ref()) else {
+        return Err("this record has no entry (removed before records could be edited)".into());
+    };
+    if r.status != "active" {
+        return Err("this record was removed from the map".into());
+    }
+    let held = recs::held(&r.legacy_hash);
+    let mut d = ctx.derive(list, r.source_group.as_deref(), v);
+    d.listed &= !held;
+    let yn = |b: bool| if b { "Yes" } else { "No" };
+    if want != d.listed {
+        return Err(format!(
+            "the server's rule gives listed = {} for this record{}, not {}; the flag cannot be set against it",
+            yn(d.listed),
+            if held {
+                " (held out of the Records list)"
+            } else {
+                ""
+            },
+            yn(want)
+        ));
+    }
+    if r.listed == want {
+        return Err(format!(
+            "the flag is already {}; nothing to change",
+            yn(want)
+        ));
+    }
+    Ok(())
+}
+
 fn record_json(r: &oft_db::Record) -> Value {
     let list = r.source_list.as_deref().unwrap_or("");
     json!({
@@ -1177,6 +1220,52 @@ impl Mcp {
         tx.commit().await.map_err(internal)?;
         self.st.invalidate().await;
         ok(json!({"created": after, "note": SECTIONS_NOTE}))
+    }
+
+    #[tool(
+        description = "Correct a record's stored listed flag (whether search_records finds it without \
+        include_unlisted). Only the flag changes: no wording, citation, link, place, county, township, lettered \
+        place, id or section. The flag is worked out by the server from the record; a value that disagrees with \
+        that rule, a record held out of the Records list, a removed record or an unchanged flag is refused."
+    )]
+    async fn set_record_listed(
+        &self,
+        Parameters(q): Parameters<SetListedReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        let mut tx = self.begin().await?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        let Some(mut r) = oft_db::record(&mut tx, q.id.trim())
+            .await
+            .map_err(internal)?
+        else {
+            return fail("no record with that id");
+        };
+        let ctx = oft_db::entry_ctx(&mut tx).await.map_err(internal)?;
+        if let Err(e) = listed_check(&ctx, &r, q.listed) {
+            return fail(format!("Not changed: {e}"));
+        }
+        let before = record_json(&r);
+        oft_db::set_record_listed(&mut tx, r.id, q.listed)
+            .await
+            .map_err(internal)?;
+        r.listed = q.listed;
+        let after = record_json(&r);
+        oft_db::audit(
+            &mut tx,
+            Some(user.id),
+            "update",
+            "record",
+            Some(&r.id.to_string()),
+            Some(&before),
+            Some(&after),
+        )
+        .await
+        .map_err(internal)?;
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"updated": after}))
     }
 
     #[tool(

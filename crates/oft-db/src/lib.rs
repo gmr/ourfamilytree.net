@@ -503,6 +503,16 @@ pub async fn update_entry(
     Ok(())
 }
 
+/// Stores a record's listed flag only (approved listed-flag corrections). Nothing else changes.
+pub async fn set_record_listed(c: &mut PgConnection, id: Uuid, listed: bool) -> Result<()> {
+    sqlx::query("UPDATE record SET listed=$2, updated_at=now() WHERE id=$1")
+        .bind(id)
+        .bind(listed)
+        .execute(c)
+        .await?;
+    Ok(())
+}
+
 pub async fn set_record_status(c: &mut PgConnection, id: Uuid, status: &str) -> Result<()> {
     sqlx::query("UPDATE record SET status=$2, updated_at=now() WHERE id=$1")
         .bind(id)
