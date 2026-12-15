@@ -618,9 +618,7 @@ pub async fn run_approval(
     ids: &[i64],
 ) -> Result<Vec<Outcome>, String> {
     if WRITES_PAUSED {
-        return Err(
-            "approvals are paused on this website (rollback in place); nothing was applied".into(),
-        );
+        return Err("approvals are paused on this website (rollback in place)".into());
     }
     let mut lock = st.pool.acquire().await.map_err(|e| e.to_string())?;
     queue::lock_queue(&mut lock)
