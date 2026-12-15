@@ -1,1 +1,1 @@
-Version 9.34 (final consolidated preview: Preview 9.33 plus Name Index "Found in record text" when a search matches no name). Data read from the live site; nothing here can change it.
+Version 9.35 (Preview 9.34 plus the approval queue: connector changes wait for approval on the website; sample approval page approvals.html). Data read from the live site; nothing here can change it.

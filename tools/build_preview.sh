@@ -8,7 +8,10 @@
 set -eu
 DATA_URL="${DATA_URL:-https://ourfamilytree.net/data.js}"
 F=frontend
+# preview/approvals.html is a hand-made sample of the approval page (sample data, no server); keep it across builds.
+KEEP=""; [ -f preview/approvals.html ] && KEEP="$(mktemp)" && cp preview/approvals.html "$KEEP"
 rm -rf preview && mkdir -p preview
+[ -n "$KEEP" ] && mv "$KEEP" preview/approvals.html && chmod 644 preview/approvals.html
 cat $F/overview.js $F/basemap.js $F/townships.js $F/terrain.js $F/region2.js $F/region2-lines.js $F/counties1830.js \
     $F/app.js $F/basemap-map.js $F/region2-map.js > preview/app.js
 cp $F/vendor/maplibre-gl.js preview/maplibre-gl.js
