@@ -19,6 +19,8 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
+pub mod gate;
+
 use crate::{AppState, auth::AuthUser};
 
 const LIVING: &str = "The record has a date after 1900. This site must not hold living people (PRD §11 #11). \
@@ -1473,6 +1475,33 @@ impl Mcp {
 
 #[tool_handler]
 impl ServerHandler for Mcp {
+    /// Reads run at once; every write tool is queued for approval (see `gate`).
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        context: RequestContext<rmcp::RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        self.gated_call(request, context).await
+    }
+
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        context: RequestContext<rmcp::RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        let supports_cache_hints = context
+            .protocol_version()
+            .is_some_and(|version| version >= ProtocolVersion::V_2026_07_28);
+        Ok(ListToolsResult {
+            result_type: Some(ResultType::COMPLETE),
+            tools: Self::gated_tools(),
+            meta: None,
+            next_cursor: None,
+            ttl_ms: supports_cache_hints.then_some(0),
+            cache_scope: supports_cache_hints.then_some(CacheScope::Public),
+        })
+    }
+
     fn get_info(&self) -> ServerConfig {
         let mut ext = ExtensionCapabilities::new();
         ext.insert(

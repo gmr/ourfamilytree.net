@@ -23,7 +23,7 @@ use crate::AppState;
 
 const ACCESS_TTL: i64 = 3600;
 const REFRESH_TTL: i64 = 30 * 24 * 3600;
-const GOOGLE_AUTH: &str = "https://accounts.google.com/o/oauth2/v2/auth";
+pub(crate) const GOOGLE_AUTH: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN: &str = "https://oauth2.googleapis.com/token";
 const GOOGLE_USERINFO: &str = "https://openidconnect.googleapis.com/v1/userinfo";
 
@@ -31,7 +31,18 @@ const GOOGLE_USERINFO: &str = "https://openidconnect.googleapis.com/v1/userinfo"
 #[derive(Clone, Debug)]
 pub struct AuthUser(pub oft_db::User);
 
-fn random_token() -> String {
+/// The connected application (OAuth client) behind the access token, for the audit log and the queue.
+#[derive(Clone, Debug)]
+pub struct AuthClient {
+    pub id: String,
+    pub name: String,
+}
+
+/// The internal OAuth client the approval page signs in under. It has no redirect addresses, so
+/// /authorize refuses it and it can never receive a token.
+pub const ADMIN_CLIENT: &str = "oft-approval-page";
+
+pub(crate) fn random_token() -> String {
     let mut b = [0u8; 32];
     rand::rng().fill_bytes(&mut b);
     URL_SAFE_NO_PAD.encode(b)
@@ -162,7 +173,7 @@ pub struct AuthorizeReq {
     state: Option<String>,
 }
 
-fn page(status: StatusCode, msg: &str) -> Response {
+pub(crate) fn page(status: StatusCode, msg: &str) -> Response {
     let body = format!(
         "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Sign in</title>\
          <body style='font:16px system-ui;max-width:36em;margin:3em auto;padding:0 16px'><h1>Kent and Kint Records Map</h1><p>{}</p>",
@@ -242,7 +253,7 @@ fn redirect_error(redirect_uri: &str, error: &str, state: Option<&str>) -> Respo
     Redirect::to(u.as_str()).into_response()
 }
 
-fn esc(s: &str) -> String {
+pub(crate) fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
@@ -393,6 +404,9 @@ pub async fn google_callback(
         );
     };
     let (Some(code), None, Some(g)) = (q.code, q.error, &st.google) else {
+        if req.client_id == ADMIN_CLIENT {
+            return page(StatusCode::FORBIDDEN, "Sign-in was cancelled.");
+        }
         return redirect_error(
             &req.redirect_uri,
             "access_denied",
@@ -406,6 +420,9 @@ pub async fn google_callback(
             return page(StatusCode::BAD_GATEWAY, "Google sign-in failed. Try again.");
         }
     };
+    if req.client_id == ADMIN_CLIENT {
+        return crate::admin::finish_login(&st, &mut c, &email).await;
+    }
     consent(&st, &mut c, req, &email).await
 }
 
@@ -572,14 +589,22 @@ pub async fn require_bearer(State(st): State<AppState>, mut req: Request, next: 
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "))
         .map(str::to_string);
+    let mut client = None;
     let user = match token {
         Some(t) => match st.pool.acquire().await {
             // Removing an email from ADMIN_EMAILS (and restarting) ends its access at once.
-            Ok(mut c) => oft_db::oauth_token_user(&mut c, &hash(&t))
-                .await
-                .ok()
-                .flatten()
-                .filter(|u| st.admin_emails.contains(&u.email)),
+            Ok(mut c) => {
+                client = oft_db::queue::token_client(&mut c, &hash(&t))
+                    .await
+                    .ok()
+                    .flatten()
+                    .map(|(id, name)| AuthClient { id, name });
+                oft_db::oauth_token_user(&mut c, &hash(&t))
+                    .await
+                    .ok()
+                    .flatten()
+                    .filter(|u| st.admin_emails.contains(&u.email))
+            }
             Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
         },
         None => None,
@@ -597,6 +622,9 @@ pub async fn require_bearer(State(st): State<AppState>, mut req: Request, next: 
         return r;
     };
     req.extensions_mut().insert(AuthUser(user));
+    if let Some(c) = client {
+        req.extensions_mut().insert(c);
+    }
     next.run(req).await
 }
 

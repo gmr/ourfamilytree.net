@@ -17,9 +17,10 @@ use tower_http::{
 };
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
+mod admin;
 mod auth;
 mod jobs;
-mod mcp;
+pub mod mcp;
 mod ops;
 mod site;
 
@@ -90,6 +91,9 @@ pub struct AppState {
     pub dev_login_email: Option<String>,
     /// Lower-case emails allowed to sign in to the MCP server (ADMIN_EMAILS, comma-separated).
     pub admin_emails: Arc<std::collections::HashSet<String>>,
+    /// Lower-case emails that may approve proposed record changes on the website (APPROVER_EMAILS).
+    /// A connector token can never approve, whoever it belongs to.
+    pub approver_emails: Arc<std::collections::HashSet<String>>,
     pub http: reqwest::Client,
     /// (etag, body) of the public data.js; None until built or after research changes.
     pub data_js: Arc<RwLock<Option<site::Cached>>>,
@@ -214,12 +218,24 @@ async fn serve(pool: PgPool) -> Result<(), Error> {
     if google.is_none() && dev_login_email.is_none() {
         tracing::warn!("GOOGLE_CLIENT_ID/SECRET not set: nobody can sign in to the MCP server");
     }
+    let approver_emails: std::collections::HashSet<String> = std::env::var("APPROVER_EMAILS")
+        .unwrap_or_default()
+        .split(',')
+        .map(|e| e.trim().to_lowercase())
+        .filter(|e| e.contains('@'))
+        .collect();
+    if approver_emails.is_empty() {
+        tracing::warn!(
+            "APPROVER_EMAILS is empty: proposed record changes can be made but nobody can approve them"
+        );
+    }
     let st = AppState {
         pool,
         base_url: base_url.clone(),
         google,
         dev_login_email,
         admin_emails: Arc::new(admin_emails),
+        approver_emails: Arc::new(approver_emails),
         http: reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(15))
             .build()?,
@@ -243,6 +259,13 @@ async fn serve(pool: PgPool) -> Result<(), Error> {
         .route("/authorize/consent", post(auth::consent_post))
         .route("/token", post(auth::token))
         .route("/oauth/google/callback", get(auth::google_callback))
+        .layer(middleware::from_fn_with_state(st.clone(), auth::rate_limit));
+
+    let admin = Router::new()
+        .route("/admin/login", get(admin::login))
+        .route("/admin/approvals", get(admin::approvals))
+        .route("/admin/decide", post(admin::decide))
+        .route("/admin/logout", post(admin::logout))
         .layer(middleware::from_fn_with_state(st.clone(), auth::rate_limit));
 
     let app = Router::new()
@@ -276,6 +299,7 @@ async fn serve(pool: PgPool) -> Result<(), Error> {
             get(auth::authorization_server),
         )
         .merge(oauth)
+        .merge(admin)
         .nest_service(
             "/mcp",
             tower::ServiceBuilder::new()

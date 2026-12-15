@@ -1,0 +1,789 @@
+//! The approval gate. Connector sessions can read; every other tool call becomes a stored proposal and
+//! changes nothing. Only the website's approval page (signed-in approver, never a connector token) can
+//! apply a proposal, through `run_approval`, which calls the tool methods directly.
+//!
+//! Default deny: a tool is applied at once only if it is listed in `READ_TOOLS` (or is an import dry
+//! run). A tool added later is queued until someone deliberately lists it; a test checks the list.
+
+use oft_db::queue;
+use rmcp::handler::server::tool::ToolCallContext;
+use serde::de::DeserializeOwned;
+
+use super::*;
+use crate::auth::AuthClient;
+
+/// Tools that never change live data. `export_research` stores a backup copy only.
+pub(super) const READ_TOOLS: &[&str] = &[
+    "search_records",
+    "get_record",
+    "list_research",
+    "get_profile",
+    "get_family_group",
+    "get_audit_log",
+    "list_backups",
+    "preview",
+    "export_research",
+];
+
+/// Tools whose arguments the proposal must carry `confirm: true` for when applied (the approver's
+/// approval, after the final confirmation step, is that confirmation).
+const CONFIRMING: &[&str] = &[
+    "delete_record",
+    "delete_profile",
+    "delete_family_group",
+    "restore_backup",
+];
+
+/// Approving these needs the extra confirmation step even for one item.
+pub const DESTRUCTIVE: &[&str] = &[
+    "delete_record",
+    "delete_profile",
+    "delete_family_group",
+    "restore_backup",
+    "import_research",
+];
+
+const BATCH_NOTE: &str = " NOT APPLIED AT ONCE: this tool only queues the change as a proposal for the site administrator's \
+    approval on the website; nothing changes until then. Tell the user it is waiting for approval, never that it is done. \
+    Optional `batch` (a short title grouping related changes) and `session_label` (your session or thread name).";
+
+/// Whether this call is applied at once (true) or queued (false).
+pub(super) fn is_read(name: &str, args: &Map<String, Value>) -> bool {
+    READ_TOOLS.contains(&name)
+        || (name == "import_research"
+            && matches!(
+                args.get("dry_run"),
+                None | Some(Value::Null) | Some(Value::Bool(true))
+            ))
+}
+
+fn take_str(args: &mut Map<String, Value>, key: &str) -> String {
+    match args.remove(key) {
+        Some(Value::String(s)) => cut(s.trim(), 200),
+        _ => String::new(),
+    }
+}
+
+fn de<T: DeserializeOwned>(args: &Map<String, Value>) -> Result<T, String> {
+    serde_json::from_value(Value::Object(args.clone()))
+        .map_err(|e| format!("Not proposed: invalid arguments: {e}"))
+}
+
+/// What a proposal changes, worked out when it is prepared.
+pub(super) struct Plan {
+    summary: String,
+    targets: Value,
+    before: Option<Value>,
+    proposed: Option<Value>,
+}
+
+fn plan(
+    summary: impl Into<String>,
+    targets: Vec<(&str, String)>,
+    before: Option<Value>,
+    proposed: Option<Value>,
+) -> Plan {
+    Plan {
+        summary: summary.into(),
+        targets: Value::Array(targets.into_iter().map(|(e, i)| json!([e, i])).collect()),
+        before,
+        proposed,
+    }
+}
+
+type PlanResult = Result<Result<Plan, String>, ErrorData>;
+
+impl Mcp {
+    /// The router with the batch fields added to every write tool's schema, and a note that it queues.
+    pub(super) fn gated_tools() -> Vec<Tool> {
+        Self::tool_router()
+            .list_all()
+            .into_iter()
+            .map(|mut t| {
+                if READ_TOOLS.contains(&&*t.name) {
+                    return t;
+                }
+                let mut schema = (*t.input_schema).clone();
+                if let Some(Value::Object(props)) = schema.get_mut("properties") {
+                    props.insert("batch".into(), json!({"type": "string",
+                        "description": "Short title grouping related changes for approval, e.g. \"OFT 03: Newark citation fills\"."}));
+                    props.insert("session_label".into(), json!({"type": "string",
+                        "description": "Your session or thread name, shown (as self-reported) on the approval page."}));
+                }
+                t.input_schema = std::sync::Arc::new(schema);
+                t.description = Some(format!("{}{}", t.description.as_deref().unwrap_or(""), BATCH_NOTE).into());
+                t
+            })
+            .collect()
+    }
+
+    pub(super) async fn gated_call(
+        &self,
+        request: CallToolRequestParams,
+        context: RequestContext<rmcp::RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        let mut request = request;
+        let mut args = request.arguments.take().unwrap_or_default();
+        if is_read(&request.name, &args) {
+            // Read tools never see the batch fields.
+            args.remove("batch");
+            args.remove("session_label");
+            request.arguments = Some(args);
+            return Self::tool_router()
+                .call(ToolCallContext::new(self, request, context))
+                .await;
+        }
+        let parts = context
+            .extensions
+            .get::<Parts>()
+            .cloned()
+            .ok_or_else(|| ErrorData::invalid_request("not signed in", None))?;
+        Ok(self.propose(&request.name, args, &parts).await?.into())
+    }
+
+    /// Stores a write-tool call as a proposal. Nothing live changes.
+    pub(super) async fn propose(
+        &self,
+        name: &str,
+        mut args: Map<String, Value>,
+        parts: &Parts,
+    ) -> R {
+        let user = who(parts)?;
+        if Self::tool_router().get(name).is_none() {
+            return Err(ErrorData::invalid_params(
+                format!("unknown tool {name}"),
+                None,
+            ));
+        }
+        let title = take_str(&mut args, "batch");
+        let label = take_str(&mut args, "session_label");
+        let mut c = self.conn().await?;
+        let watermark = queue::audit_watermark(&mut c).await.map_err(internal)?;
+        let plan = match self.plan(&mut c, name, &args).await? {
+            Ok(p) => p,
+            Err(e) => return fail(e),
+        };
+        let client = parts.extensions.get::<AuthClient>();
+        let client = client.map(|c| (c.id.as_str(), c.name.as_str()));
+        let title = if title.is_empty() {
+            "Untitled changes".to_string()
+        } else {
+            title
+        };
+        let mut tx = self.st.pool.begin().await.map_err(internal)?;
+        let batch = queue::batch_for(&mut tx, &title, &label, client, user.id)
+            .await
+            .map_err(internal)?;
+        let args_v = Value::Object(args);
+        let id = queue::insert_proposal(
+            &mut tx,
+            &queue::NewProposal {
+                batch_id: batch,
+                tool: name,
+                args: &args_v,
+                summary: &plan.summary,
+                targets: &plan.targets,
+                before: plan.before.as_ref(),
+                proposed: plan.proposed.as_ref(),
+                watermark,
+                user: user.id,
+            },
+        )
+        .await
+        .map_err(internal)?;
+        queue::audit_queue(
+            &mut tx,
+            user.id,
+            "propose",
+            id,
+            None,
+            Some(&json!({"tool": name, "summary": plan.summary})),
+            client,
+        )
+        .await
+        .map_err(internal)?;
+        tx.commit().await.map_err(internal)?;
+        ok(json!({
+            "queued": true, "applied": false, "proposal_id": id, "batch_id": batch, "status": "pending",
+            "summary": plan.summary,
+            "message": "NOT APPLIED. This change is waiting for the administrator's approval on the website. \
+                        Nothing was changed. Tell the user it is pending approval."
+        }))
+    }
+
+    async fn plan(
+        &self,
+        c: &mut PgConnection,
+        name: &str,
+        args: &Map<String, Value>,
+    ) -> PlanResult {
+        macro_rules! q {
+            ($t:ty) => {
+                match de::<$t>(args) {
+                    Ok(q) => q,
+                    Err(e) => return Ok(Err(e)),
+                }
+            };
+        }
+        macro_rules! bail {
+            ($($m:tt)*) => { return Ok(Err(format!($($m)*))) };
+        }
+        let out = match name {
+            "create_record" => {
+                let q = q!(CreateRecordReq);
+                let ctx = oft_db::entry_ctx(c).await.map_err(internal)?;
+                let v = match ctx.new_tlr(q.category.trim(), &q.fields) {
+                    Ok(v) => v,
+                    Err(e) => bail!("Not proposed: {e}"),
+                };
+                if living_person_risk(&recs::Ctx::dates_text("TLR", &v)) && !q.confirm_not_living {
+                    bail!("{LIVING}");
+                }
+                let f = |k: &str| {
+                    q.fields
+                        .get(k)
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string()
+                };
+                plan(
+                    format!("Add record: {} {} {}", f("date"), f("title"), f("surname"))
+                        .replace("  ", " "),
+                    vec![],
+                    None,
+                    Some(json!({"category": q.category, "fields": q.fields})),
+                )
+            }
+            "update_record" => {
+                let q = q!(UpdateRecordReq);
+                if q.fields.is_empty() {
+                    bail!("fields is empty; give the fields to change");
+                }
+                let Some(r) = oft_db::record(c, q.id.trim()).await.map_err(internal)? else {
+                    bail!("no record with that id");
+                };
+                let (Some(list), Some(old)) = (r.source_list.clone(), r.entry.clone()) else {
+                    bail!("this record has no entry to change");
+                };
+                if r.status != "active" {
+                    bail!("this record was removed from the map; nothing was proposed");
+                }
+                let ctx = oft_db::entry_ctx(c).await.map_err(internal)?;
+                let mut v = old.clone();
+                if let Err(e) = ctx.apply(&list, &mut v, &q.fields) {
+                    bail!("Not proposed: {e}");
+                }
+                if v == old {
+                    bail!("The record already has these values; nothing to propose.");
+                }
+                plan(
+                    format!(
+                        "Correct record {}: {}",
+                        short(&r.id),
+                        q.fields.keys().cloned().collect::<Vec<_>>().join(", ")
+                    ),
+                    vec![("record", r.id.to_string())],
+                    Some(record_json(&r)),
+                    Some(json!({"fields": q.fields})),
+                )
+            }
+            "delete_record" => {
+                let q = q!(DeleteRecordReq);
+                let Some(r) = oft_db::record(c, q.id.trim()).await.map_err(internal)? else {
+                    bail!("no record with that id");
+                };
+                if r.status != "active" || r.source_list.is_none() {
+                    bail!("this record is already removed from the map");
+                }
+                let held = oft_db::record_assignees(c, r.id).await.map_err(internal)?;
+                if !held.is_empty() {
+                    bail!(
+                        "Not proposed: the record is assigned to a profile. Unassign or reassign it first."
+                    );
+                }
+                plan(
+                    format!(
+                        "Remove record {}: {} {}",
+                        short(&r.id),
+                        r.year_text,
+                        r.type_label
+                    ),
+                    vec![("record", r.id.to_string())],
+                    Some(record_json(&r)),
+                    Some(json!({"status": "removed", "reason": q.reason})),
+                )
+            }
+            "update_township_history" => {
+                let q = q!(TownshipReq);
+                if q.history.is_none() && q.sources.is_none() {
+                    bail!("give history, sources or both");
+                }
+                let all = oft_db::dataset(c, "OLDTW").await.map_err(internal)?;
+                let Some(cur) = all.as_ref().and_then(|a| a.get(q.key.trim())).cloned() else {
+                    bail!("no township history {:?}", q.key);
+                };
+                plan(
+                    format!("Change the {} township history", q.key.trim()),
+                    vec![("township_history", q.key.trim().to_string())],
+                    Some(cur),
+                    Some(json!({"history": q.history, "sources": args.get("sources")})),
+                )
+            }
+            "save_profile" => {
+                let q = q!(ProfileReq);
+                match q.id.as_deref() {
+                    Some(s) => {
+                        let id = match parse_id(s, "id") {
+                            Ok(i) => i,
+                            Err(e) => bail!("{e}"),
+                        };
+                        let Some(p) = load_profile(c, id).await? else {
+                            bail!("no profile with that id")
+                        };
+                        plan(
+                            format!("Update profile {}", p.full_name),
+                            vec![("profile", id.to_string())],
+                            Some(profile_json(&p)),
+                            Some(Value::Object(args.clone())),
+                        )
+                    }
+                    None => plan(
+                        format!(
+                            "Create profile {}",
+                            q.full_name.as_deref().unwrap_or("(no name)")
+                        ),
+                        vec![],
+                        None,
+                        Some(Value::Object(args.clone())),
+                    ),
+                }
+            }
+            "delete_profile" | "delete_family_group" => {
+                let q = q!(DeleteReq);
+                let id = match parse_id(&q.id, "id") {
+                    Ok(i) => i,
+                    Err(e) => bail!("{e}"),
+                };
+                if name == "delete_profile" {
+                    let Some(p) = load_profile(c, id).await? else {
+                        bail!("no profile with that id")
+                    };
+                    plan(
+                        format!("Delete profile {}", p.full_name),
+                        vec![("profile", id.to_string())],
+                        Some(profile_json(&p)),
+                        None,
+                    )
+                } else {
+                    let Some(g) = load_group(c, id).await? else {
+                        bail!("no family group with that id")
+                    };
+                    plan(
+                        format!("Delete family group {}", g.title),
+                        vec![("family_group", id.to_string())],
+                        Some(group_json(&g)),
+                        None,
+                    )
+                }
+            }
+            "assign_records" => {
+                let q = q!(AssignReq);
+                let ids: Vec<String> = q.records.iter().map(|r| r.record_id.clone()).collect();
+                if let Err(e) = self.record_ids(c, &ids).await? {
+                    bail!("{e}");
+                }
+                match q.profile_id.as_deref() {
+                    Some(s) => {
+                        let id = match parse_id(s, "profile_id") {
+                            Ok(i) => i,
+                            Err(e) => bail!("{e}"),
+                        };
+                        let Some(p) = load_profile(c, id).await? else {
+                            bail!("no profile with that id")
+                        };
+                        plan(
+                            format!("Assign {} record(s) to {}", q.records.len(), p.full_name),
+                            vec![("assignment", id.to_string())],
+                            Some(profile_json(&p)),
+                            Some(Value::Object(args.clone())),
+                        )
+                    }
+                    None => plan(
+                        format!(
+                            "Assign {} record(s) to a new profile {}",
+                            q.records.len(),
+                            q.new_profile_name.as_deref().unwrap_or("")
+                        ),
+                        vec![],
+                        None,
+                        Some(Value::Object(args.clone())),
+                    ),
+                }
+            }
+            "unassign_records" | "reassign_records" => {
+                let (ids, pids, what): (Vec<String>, Vec<String>, &str) =
+                    if name == "unassign_records" {
+                        let q = q!(UnassignReq);
+                        (q.record_ids, vec![q.profile_id], "Remove assignments")
+                    } else {
+                        let q = q!(ReassignReq);
+                        (
+                            q.record_ids,
+                            vec![q.from_profile_id, q.to_profile_id],
+                            "Move assignments",
+                        )
+                    };
+                if let Err(e) = self.record_ids(c, &ids).await? {
+                    bail!("{e}");
+                }
+                let mut targets = vec![];
+                let mut before = vec![];
+                for s in &pids {
+                    let id = match parse_id(s, "profile id") {
+                        Ok(i) => i,
+                        Err(e) => bail!("{e}"),
+                    };
+                    let Some(p) = load_profile(c, id).await? else {
+                        bail!("no profile {s}")
+                    };
+                    targets.push(("assignment", id.to_string()));
+                    before.push(profile_json(&p));
+                }
+                plan(
+                    format!("{what}: {} record(s)", ids.len()),
+                    targets,
+                    Some(Value::Array(before)),
+                    Some(Value::Object(args.clone())),
+                )
+            }
+            "save_family_group" => {
+                let q = q!(GroupReq);
+                match q.id.as_deref() {
+                    Some(s) => {
+                        let id = match parse_id(s, "id") {
+                            Ok(i) => i,
+                            Err(e) => bail!("{e}"),
+                        };
+                        let Some(g) = load_group(c, id).await? else {
+                            bail!("no family group with that id")
+                        };
+                        plan(
+                            format!("Update family group {}", g.title),
+                            vec![("family_group", id.to_string())],
+                            Some(group_json(&g)),
+                            Some(Value::Object(args.clone())),
+                        )
+                    }
+                    None => plan(
+                        format!("Create family group {}", q.title.as_deref().unwrap_or("")),
+                        vec![],
+                        None,
+                        Some(Value::Object(args.clone())),
+                    ),
+                }
+            }
+            "set_visibility" => {
+                let q = q!(VisibilityReq);
+                let id = match parse_id(&q.id, "id") {
+                    Ok(i) => i,
+                    Err(e) => bail!("{e}"),
+                };
+                let cur = match q.kind.as_str() {
+                    "profile" => load_profile(c, id).await?.map(|p| p.visibility.to_string()),
+                    "family_group" => load_group(c, id).await?.map(|g| g.visibility.to_string()),
+                    k => bail!("kind must be profile or family_group (got {k:?})"),
+                };
+                let Some(cur) = cur else {
+                    bail!("no {} with that id", q.kind)
+                };
+                plan(
+                    format!("Set {} {} to {}", q.kind, short(&id), q.visibility),
+                    vec![(
+                        if q.kind == "profile" {
+                            "profile"
+                        } else {
+                            "family_group"
+                        },
+                        id.to_string(),
+                    )],
+                    Some(json!({"visibility": cur})),
+                    Some(json!({"visibility": q.visibility})),
+                )
+            }
+            "import_research" => {
+                let q = q!(ImportReq);
+                plan(
+                    format!("Import a research file ({})", q.mode.as_deref().unwrap_or("merge")),
+                    vec![],
+                    None,
+                    Some(json!({"mode": q.mode, "profiles_in_file": q.data.get("profiles").and_then(Value::as_array).map(Vec::len)})),
+                )
+                .everything()
+            }
+            "restore_backup" => {
+                let q = q!(RestoreReq);
+                plan(
+                    format!("Restore backup {}", q.id),
+                    vec![],
+                    None,
+                    Some(json!({"backup_id": q.id})),
+                )
+                .everything()
+            }
+            // A tool added later: queued as it is, applied only if the approver approves it.
+            other => plan(
+                format!("{other} (no preview for this tool)"),
+                vec![],
+                None,
+                Some(Value::Object(args.clone())),
+            )
+            .everything(),
+        };
+        Ok(Ok(out))
+    }
+
+    /// Runs one approved proposal's tool as the approver. Only the approval page reaches this.
+    async fn apply_tool(&self, name: &str, mut args: Map<String, Value>, parts: &Parts) -> R {
+        if CONFIRMING.contains(&name) {
+            args.insert("confirm".into(), Value::Bool(true));
+        }
+        if name == "import_research" {
+            args.insert("dry_run".into(), Value::Bool(false));
+        }
+        macro_rules! go {
+            ($m:ident) => {{
+                let q = serde_json::from_value(Value::Object(args))
+                    .map_err(|e| ErrorData::invalid_params(e.to_string(), None))?;
+                self.$m(Parameters(q), Extension(parts.clone())).await
+            }};
+        }
+        match name {
+            "create_record" => go!(create_record),
+            "update_record" => go!(update_record),
+            "delete_record" => go!(delete_record),
+            "update_township_history" => go!(update_township_history),
+            "save_profile" => go!(save_profile),
+            "delete_profile" => go!(delete_profile),
+            "assign_records" => go!(assign_records),
+            "unassign_records" => go!(unassign_records),
+            "reassign_records" => go!(reassign_records),
+            "save_family_group" => go!(save_family_group),
+            "delete_family_group" => go!(delete_family_group),
+            "set_visibility" => go!(set_visibility),
+            "import_research" => go!(import_research),
+            "restore_backup" => go!(restore_backup),
+            other => fail(format!("{other} has no apply step; nothing was changed")),
+        }
+    }
+}
+
+impl Plan {
+    /// Targets everything: stale if any change was made since (imports and restores).
+    fn everything(mut self) -> Self {
+        self.targets = json!(["*"]);
+        self
+    }
+}
+
+fn short(id: &Uuid) -> String {
+    id.to_string()[..8].to_string()
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Outcome {
+    pub id: i64,
+    pub status: String,
+    pub note: String,
+}
+
+/// Applies the approver's chosen proposals: one at a time, after a backup, skipping any whose records
+/// changed since they were prepared. Returns what happened to each.
+pub async fn run_approval(
+    st: &AppState,
+    approver: &oft_db::User,
+    ids: &[i64],
+) -> Result<Vec<Outcome>, String> {
+    let mcp = Mcp::new(st.clone());
+    let mut lock = st.pool.acquire().await.map_err(|e| e.to_string())?;
+    queue::lock_queue(&mut lock)
+        .await
+        .map_err(|e| e.to_string())?;
+    let r = run_locked(&mcp, approver, ids).await;
+    let _ = queue::unlock_queue(&mut lock).await;
+    r
+}
+
+async fn run_locked(
+    mcp: &Mcp,
+    approver: &oft_db::User,
+    ids: &[i64],
+) -> Result<Vec<Outcome>, String> {
+    let st = &mcp.st;
+    let mut c = st.pool.acquire().await.map_err(|e| e.to_string())?;
+    let mut ids = ids.to_vec();
+    ids.sort_unstable();
+    ids.dedup();
+    let mut out = vec![];
+    let mut todo = vec![];
+    for id in &ids {
+        match queue::proposal(&mut c, *id)
+            .await
+            .map_err(|e| e.to_string())?
+        {
+            Some(p) if p.status == "pending" => todo.push(p),
+            Some(p) => out.push(Outcome {
+                id: *id,
+                status: p.status.clone(),
+                note: "Not pending; nothing was done.".into(),
+            }),
+            None => out.push(Outcome {
+                id: *id,
+                status: "missing".into(),
+                note: "No such proposal.".into(),
+            }),
+        }
+    }
+    if todo.is_empty() {
+        return Ok(out);
+    }
+    let backup = crate::ops::backup(&mut c, "pre_approval", Some(approver.id))
+        .await
+        .map_err(|e| e.to_string())?;
+    let run: Vec<i64> = todo.iter().map(|p| p.id).collect();
+    for p in todo {
+        let (status, note, result) = match queue::changed_since(
+            &mut c,
+            &p.targets,
+            p.watermark,
+            &run,
+        )
+        .await
+        .map_err(|e| e.to_string())?
+        {
+            Some(audit) => (
+                "stale",
+                format!(
+                    "A record it changes was changed (audit event {audit}) after this proposal was prepared. Not applied; ask for a fresh proposal."
+                ),
+                None,
+            ),
+            None => {
+                let (cid, cname): (Option<String>, String) = oft_db::sqlx::query_as(
+                    "SELECT client_id, client_name FROM change_batch WHERE id=$1",
+                )
+                .bind(p.batch_id)
+                .fetch_one(&mut *c)
+                .await
+                .map_err(|e| e.to_string())?;
+                let client = cid.as_deref().map(|i| (i, cname.as_str()));
+                let from = queue::audit_watermark(&mut c)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                let mut parts = http::Request::new(()).into_parts().0;
+                parts.extensions.insert(AuthUser(approver.clone()));
+                let args = p.args.as_object().cloned().unwrap_or_default();
+                let res = mcp.apply_tool(&p.tool, args, &parts).await;
+                let audit = queue::tag_audit(&mut c, from, p.id, client)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                match res {
+                    Ok(r) if r.is_error != Some(true) => (
+                        "applied",
+                        String::new(),
+                        Some(json!({"tool_result": r.structured_content, "audit": audit})),
+                    ),
+                    Ok(r) => (
+                        "failed",
+                        r.content
+                            .iter()
+                            .filter_map(|b| b.as_text().map(|t| t.text.clone()))
+                            .collect::<Vec<_>>()
+                            .join(" "),
+                        Some(json!({"audit": audit})),
+                    ),
+                    Err(e) => (
+                        "failed",
+                        e.message.to_string(),
+                        Some(json!({"audit": audit})),
+                    ),
+                }
+            }
+        };
+        queue::decide(
+            &mut c,
+            p.id,
+            status,
+            approver.id,
+            Some(backup),
+            result.as_ref(),
+            &note,
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+        if status != "stale" {
+            queue::audit_queue(
+                &mut c,
+                approver.id,
+                "approve",
+                p.id,
+                None,
+                Some(&json!({"status": status, "backup_id": backup, "note": note})),
+                None,
+            )
+            .await
+            .map_err(|e| e.to_string())?;
+        }
+        out.push(Outcome {
+            id: p.id,
+            status: status.into(),
+            note,
+        });
+    }
+    out.sort_by_key(|o| o.id);
+    Ok(out)
+}
+
+pub async fn run_rejection(
+    st: &AppState,
+    approver: &oft_db::User,
+    ids: &[i64],
+) -> Result<Vec<Outcome>, String> {
+    let mut c = st.pool.acquire().await.map_err(|e| e.to_string())?;
+    let mut out = vec![];
+    for id in ids {
+        let Some(p) = queue::proposal(&mut c, *id)
+            .await
+            .map_err(|e| e.to_string())?
+        else {
+            continue;
+        };
+        if p.status != "pending" {
+            out.push(Outcome {
+                id: *id,
+                status: p.status,
+                note: "Not pending; nothing was done.".into(),
+            });
+            continue;
+        }
+        queue::decide(&mut c, *id, "rejected", approver.id, None, None, "")
+            .await
+            .map_err(|e| e.to_string())?;
+        queue::audit_queue(
+            &mut c,
+            approver.id,
+            "reject",
+            *id,
+            None,
+            Some(&json!({"status": "rejected"})),
+            None,
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+        out.push(Outcome {
+            id: *id,
+            status: "rejected".into(),
+            note: String::new(),
+        });
+    }
+    Ok(out)
+}
