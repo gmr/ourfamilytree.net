@@ -133,7 +133,7 @@ ${its.map(i=>{const s=st[i.n];return `<tr><td class="ck">${s==='pending'?`<input
 const dlg=document.getElementById('dlg');let pending=null;
 function ask(ids,approve){const its=B.flatMap(b=>b.items).filter(i=>ids.includes(i.n));
   document.getElementById('dh').textContent=(approve?'Approve ':'Reject ')+its.length+(its.length===1?' change':' changes')+'?';
-  document.getElementById('db').innerHTML=`<ul>${its.map(i=>`<li>${i.n}: ${esc(i.act)} ${esc(i.f)} on ${idc(i.rec)}</li>`).join('')}</ul>`+(approve?'<p class="note">A backup of all records is taken first. Each record is then checked against its state when the proposal was prepared; any record changed since is skipped and marked stale. The rest are applied together and recorded in the history.</p>':'<p class="note">Rejected proposals are kept in the history and never applied.</p>');
+  document.getElementById('db').innerHTML=`<ul>${its.map(i=>`<li>${i.n}: ${esc(i.act)} ${esc(i.f)} on ${idc(i.rec)}</li>`).join('')}</ul>`+(approve?'<p class="note">A backup of all records is taken first. The changes are then applied all together or not at all: if any record changed since its proposal was prepared (stale), or any change fails, nothing is applied and the other changes stay pending.</p>':'<p class="note">Rejected proposals are kept in the history and never applied.</p>');
   const need=approve&&(its.length>1||its.some(i=>i.act==='Delete'));
   document.getElementById('db').innerHTML+=need?'<label class="conf"><input type="checkbox" id="rev"><span>I have reviewed every change above'+(its.some(i=>i.act==='Delete')?', including the removal,':'')+' and want them applied.</span></label>':'';
   const y=document.getElementById('dyes');y.textContent=approve?'Approve and apply':'Reject';y.disabled=need;
@@ -142,6 +142,7 @@ function ask(ids,approve){const its=B.flatMap(b=>b.items).filter(i=>ids.includes
 document.getElementById('dno').addEventListener('click',()=>dlg.close());
 document.getElementById('dyes').addEventListener('click',()=>{const {ids,approve}=pending;dlg.close();
   const w=fmt(NOW);let ok=0;
+  if(approve&&ids.some(n=>st[n]==='stale')){const m=document.getElementById('msg');m.hidden=false;m.textContent='Preview only: backup bk-preview taken. Nothing was applied: one selected change is stale (its record changed since it was proposed). The other selected changes are still pending.';render();return}
   B.forEach(b=>{let n=0;b.items.forEach(i=>{if(!ids.includes(i.n)||st[i.n]!=='pending')return;st[i.n]=approve?'applied':'rejected';sel.delete(i.n);n++;ok++;
       hist.unshift({w,n:i.n,rec:i.rec,f:i.f,b:i.b,a:i.a,r:approve?'Applied after backup bk-preview (preview only)':'Rejected'})});
     });
