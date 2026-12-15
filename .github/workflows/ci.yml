@@ -42,6 +42,7 @@ jobs:
       BASE_URL: http://localhost:8080
       DEV_LOGIN_EMAIL: ci@localhost
       ADMIN_EMAILS: ci@localhost
+      APPROVER_EMAILS: ci@localhost
       PW_CHANNEL: chromium
     steps:
       - uses: actions/checkout@v7
