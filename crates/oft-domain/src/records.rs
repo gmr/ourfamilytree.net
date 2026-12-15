@@ -866,14 +866,16 @@ impl Ctx {
                 ),
                 t: self.label("rat"),
                 c: dash(text(s(r, 2))),
+                // the document link shows as "image" ("book") after the entry, as on the page (yLink)
                 d: dash(norm(&format!(
-                    "{}{}",
+                    "{}{}{}",
                     s(r, 0),
                     if note.is_empty() {
                         String::new()
                     } else {
                         format!(" {note}")
-                    }
+                    },
+                    link(s(r, 7))
                 ))),
                 p: t.n.clone(),
                 mk: vec![format!("t:{}", t.key)],
@@ -1463,6 +1465,13 @@ mod tests {
         assert_eq!(&a[..6], &orig.as_array().unwrap()[..]);
         ctx.check_entry("RATS", &v).unwrap();
         assert_eq!(entry_fields("RATS", &v)["citation"], json!(""));
+        let (before, after) = (
+            ctx.derive("RATS", None, &orig),
+            ctx.derive("RATS", None, &v),
+        );
+        if !before.d.is_empty() && before.d != "\u{2014}" {
+            assert_eq!(after.d, format!("{} image", before.d));
+        }
         let mut c = Map::new();
         c.insert("citation".into(), json!("Tax Lists Index, p. 1"));
         ctx.apply("RATS", &mut v, &c).unwrap();

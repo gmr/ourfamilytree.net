@@ -459,6 +459,41 @@ async fn update_record_keeps_ids_and_research() {
     let a = t.record(&d.id.to_string()).await;
     assert_eq!(a.entry.as_ref().unwrap()[5], "https://example.org/deed");
     assert!(a.details.ends_with(" image"), "{}", a.details);
+    // A tax list's link works the same way (an optional field after the citation); clearing it keeps the entry.
+    let rt = t.seeded("RATS").await;
+    let e = err_text(
+        t.mcp
+            .update_record(
+                update(&rt.legacy_hash, json!({"url": "javascript:x"})),
+                t.p(),
+            )
+            .await,
+    );
+    assert!(e.contains("url"), "{e}");
+    ok_v(
+        t.mcp
+            .update_record(
+                update(
+                    &rt.legacy_hash,
+                    json!({"url": "https://example.org/ratable"}),
+                ),
+                t.p(),
+            )
+            .await,
+    );
+    let a = t.record(&rt.id.to_string()).await;
+    let ent = a.entry.as_ref().unwrap();
+    assert_eq!(
+        (ent[6].clone(), ent[7].clone()),
+        (json!(""), json!("https://example.org/ratable"))
+    );
+    assert_eq!(a.id, rt.id);
+    ok_v(
+        t.mcp
+            .update_record(update(&rt.legacy_hash, json!({"url": ""})), t.p())
+            .await,
+    );
+    assert_eq!(t.record(&rt.id.to_string()).await.entry, rt.entry);
     // A category change moves a TLR record to another type; the id stays.
     ok_v(
         t.mcp
