@@ -1,7 +1,7 @@
 #!/bin/sh
 # Read-only report of the deployment safeguard's settings, for the "Safeguard settings" CI job. Changes nothing and
 # never prints a secret or a setting's value: only whether things are set.
-# Reports: whether the DigitalOcean token and app id reach this run; whether Autodeploy is off for every component;
+# Reports: whether the DigitalOcean token and app id reach this run, and which app the id names; whether Autodeploy is off for every component;
 # whether APPROVER_EMAILS and ADMIN_EMAILS are set on the app; the commit DigitalOcean is serving now.
 set -u
 out() { echo "$1"; [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "- $1" >> "$GITHUB_STEP_SUMMARY"; return 0; }
@@ -25,6 +25,10 @@ def out(s):
     print(s)
     if summ:
         open(summ, "a").write("- " + s + "\n")
+name = spec.get("name", "?")
+out("DO_APP_ID points to the app: %s%s" % (name, "" if name == "ourfamilytree" else " (NOT the website app 'ourfamilytree')"))
+if name != "ourfamilytree":
+    print("::warning::DO_APP_ID is not the website app")
 comps = [c for k in ("services", "static_sites", "workers", "jobs") for c in spec.get(k) or []]
 for c in comps:
     src = c.get("github") or c.get("git") or {}
