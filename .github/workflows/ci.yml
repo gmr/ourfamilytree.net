@@ -83,6 +83,22 @@ jobs:
              && git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then BASE_REF="${{ github.event.before }}"; fi
           BASE_REF="$BASE_REF" sh tools/snapshot_check.sh
 
+  # Read-only report of the safeguard's settings on every run (token and app id present, Autodeploy off,
+  # APPROVER_EMAILS / ADMIN_EMAILS set, commit being served). Never prints a value; never fails the build.
+  safeguard-settings:
+    name: Safeguard settings (read-only report)
+    runs-on: ubuntu-latest
+    env:
+      DO_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+      DO_APP_ID: ${{ vars.DO_APP_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: digitalocean/action-doctl@v2
+        if: env.DO_TOKEN != ''
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+      - run: sh tools/safeguard_status.sh
+
   # Deployment safeguard, layer 2. The site is deployed from here, only after all three jobs pass, and only for main
   # (tools/deploy_checked.sh: refuses while DigitalOcean's Autodeploy is still on, deploys only the checked commit,
   # then checks that DigitalOcean reports that commit active and the site answers). It stays inactive (and
