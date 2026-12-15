@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pending record changes</title>
+<meta name="claude:search" content="Private preview of an administrator page for reviewing proposed record changes before they go live on a historical records website. Batches of proposed additions, corrections, deletions and research assignments are listed with before and after values, and can be approved or rejected one at a time or as a whole batch. Works like a change-review or moderation queue.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f8fafc,#141a18);--paper:light-dark(#fff,#1b2320);--ink:light-dark(#0f172a,#e4ebe7);--sub:light-dark(#475569,#a3b1c2);--mut:light-dark(#64748b,#9aa8a1);--rule:light-dark(#e2e8f0,#33403b);--acc:light-dark(#9b2d3c,#e06a78);--accs:light-dark(#9b2d3c14,#e06a7826);
+--add:light-dark(#e7f6ec,#163322);--addk:light-dark(#1d6b3a,#7fd6a0);--del:light-dark(#fdecee,#3a1a1f);--delk:light-dark(#9b2d3c,#f0a0aa);--warn:light-dark(#fff4d6,#3a2f12);--warnk:light-dark(#8a5a00,#f2c65a);--okk:light-dark(#1d6b3a,#7fd6a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.ban{background:var(--warn);color:var(--warnk);font:600 14px/1.4 Inter,sans-serif;padding:8px 0}
+header.top{background:var(--acc);color:#fff;padding:22px 0 18px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) header.top{color:#141a18}}
+:root[data-theme=dark] header.top{color:#141a18}
+h1{font:600 clamp(30px,4.5vw,44px)/1.05 "Source Serif 4",Georgia,serif;margin:0}
+.who{margin:8px 0 0;font-size:15px;opacity:.92}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:18px 0}
+.rules div{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;font-size:14px;color:var(--sub)}
+.rules b{display:block;color:var(--ink);font-size:15px}
+.figs{display:flex;flex-wrap:wrap;gap:10px 28px;margin:4px 0 14px}
+.figs div{font-size:14px;color:var(--sub)}.figs b{display:block;font:700 28px/1.1 Inter,sans-serif;color:var(--ink)}
+.figs .old b{color:var(--warnk)}.figs .st b{color:var(--delk)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+button:hover{background:var(--accs)}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.pri:hover{filter:brightness(1.1)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.batch{background:var(--paper);border:1px solid var(--rule);border-radius:10px;margin:0 0 18px;overflow:hidden}
+.bh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--rule)}
+.bh h2{font:600 20px/1.2 "Source Serif 4",Georgia,serif;margin:0}
+.meta{font-size:13.5px;color:var(--sub);margin-top:4px}
+.self{font-style:italic}
+.tag{display:inline-block;font:600 12.5px Inter,sans-serif;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap;margin:2px 4px 2px 0}
+.t-old{color:var(--warnk)}.t-stale{color:var(--delk)}.t-ok{color:var(--okk)}.t-rej{color:var(--mut)}.t-pend{color:var(--sub)}
+.bact{display:flex;flex-wrap:wrap;gap:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font:600 13px Inter,sans-serif;color:var(--mut);padding:8px;border-bottom:1px solid var(--rule)}
+td{padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.ck{width:44px}td.ck input{width:22px;height:22px;accent-color:var(--acc)}
+code{font-size:13px;overflow-wrap:anywhere}
+.v{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:4px;padding:2px 5px;display:inline}
+.b4{background:var(--del)}.af{background:var(--add)}.empty{color:var(--mut);font-style:italic}
+.act{font-weight:600}
+.ex{font-size:13px;color:var(--sub);margin-top:4px}
+.res{padding:10px 16px;font-size:14px;border-top:1px solid var(--rule);background:var(--accs)}
+details.hist{background:var(--paper);border:1px solid var(--rule);border-radius:10px;margin:0 0 28px}
+details.hist>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;padding:0 16px;font:600 17px Inter,sans-serif}
+.hist .scroll{padding:0 16px 12px}
+.note{font-size:13px;color:var(--mut);margin:0 0 10px}
+dialog{border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);max-width:min(560px,92vw);padding:20px}
+dialog::backdrop{background:#0008}
+dialog h3{margin:0 0 8px;font:600 20px "Source Serif 4",Georgia,serif}
+dialog ul{padding-left:20px;margin:8px 0}dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+footer{padding:20px 0 40px;font-size:13px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}.stack td.ck{padding-inline-start:0;width:auto}.stack td.ck::before{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<div class="ban"><div class="wrap">Private preview of the approval interface. Not published and not connected to the live database: approving or rejecting here changes nothing. The proposals below are sample data for testing.</div></div>
+<header class="top"><div class="wrap">
+<h1>Pending record changes</h1>
+<p class="who">Signed in as Michelle M. Roy (administrator). Only you can approve or reject. Proposals come from connected Claude sessions; none goes live until you approve it here.</p>
+</div></header>
+<main class="wrap">
+<div class="rules">
+<div><b>Check before applying</b>Each record is compared with its state when the proposal was prepared. A record that has changed since is skipped and marked stale.</div>
+<div><b>Backup first</b>An automatic backup of all records is taken before any approved change is applied.</div>
+<div><b>Full history</b>Every change keeps its complete before and after values, who proposed it, from which connected app, and your approval.</div>
+<div><b>Not a website publish</b>Approving here changes records only. Website code still goes live only on your exact phrase.</div>
+</div>
+<div class="figs" id="figs"></div>
+<div class="res" id="msg" role="status" hidden style="border:1px solid var(--rule);border-radius:8px;margin:0 0 14px"></div>
+<div class="bar"><span class="note" style="margin:0">Show:</span><div class="seg" id="seg"></div></div>
+<div id="list"></div>
+<details class="hist" id="hist"><summary>History of applied and rejected changes</summary><div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Proposal</th><th>Record</th><th>Field</th><th>Before</th><th>After</th><th>Result</th></tr></thead><tbody id="hb"></tbody></table></div></details>
+</main>
+<footer><div class="wrap">ourfamilytree.net · approval queue, private preview 1 (14 Dec 2026). Sample proposals only. Where a real record ID appears, its current value is real and the proposed value comes from an OFT 03 package; nothing here is approved.</div></footer>
+<dialog id="dlg"><h3 id="dh"></h3><div id="db"></div><div class="row"><button id="dno" type="button">Cancel</button><button id="dyes" class="pri" type="button"></button></div></dialog>
+<script>
+{
+const DAY=864e5,NOW=new Date(2026,11,14,20,10);
+const B=[
+{id:'B-0007',title:'OFT 03 | Newark citation fills',by:'michelle (account)',app:'Claude (claude.ai)',label:'OFT 03 | Records Maintenance',at:new Date(2026,11,14,18,5),items:[
+{n:'P-0031',act:'Update',rec:'97c30c92-a9af-47d3-8ed2-c37d76c7018b',what:'1810 Jacob Jr. Kent (Kint), tax ratable',f:'citation',b:'',a:'NJ State Archives, Tax Ratables (Duplicates) 1768–1854 (SAS00001), Book 560, Newark Twp., Essex Co., 1810, scan p. 21. Michelle M. Roy transcription.'},
+{n:'P-0032',act:'Update',rec:'c9eaa1b2-278b-497c-9bd5-e25ce4ae0e8d',what:'1810 Levi & brother Kent (Kint), tax ratable',f:'citation',b:'',a:'NJ State Archives, Tax Ratables (Duplicates) 1768–1854 (SAS00001), Book 560, Newark Twp., Essex Co., 1810, scan p. 21. Michelle M. Roy transcription.',stale:'This record was edited at 7:42 PM, after the proposal was prepared (audit event 912, sample).'}]},
+{id:'B-0006',title:'OFT 03 | John Freeman will: indexing year',by:'michelle (account)',app:'Claude (claude.ai)',label:'OFT 03 | Records Maintenance',at:new Date(2026,11,13,9,30),items:[
+{n:'P-0029',act:'Update',rec:'849bdd5d-77fb-4caf-b70b-99d3c062d846',what:'Will of John Freeman, Acquackanonk',f:'date',b:'24 May 1783; proved 4 Jan 1822',a:'proved 4 Jan 1822 (will dated 24 May 1783)'}]},
+{id:'B-0003',title:'Sample batch: research assignment and a removal',by:'michelle (account)',app:'Claude Code',label:'Unlabelled session',at:new Date(2026,10,10,22,15),items:[
+{n:'P-0011',act:'Assign',rec:'(sample record A)',what:'Sample B/M/D record',f:'assignment',b:'',a:'Sample profile · Probable · one-sentence explanation as proposed'},
+{n:'P-0012',act:'Delete',rec:'(sample record B)',what:'Sample Misc record',f:'whole record',b:'Full stored contents of the record: type, date, names, details, place, citation and link.',a:'',ex:'Removed records stay in the database and can be restored; the full contents above are kept in the history.'}]},
+{id:'B-0005',title:'Sample batch: a new record',by:'michelle (account)',app:'Claude (claude.ai)',label:'OFT 04 | Deeds & Document Links',at:new Date(2026,11,12,16,0),items:[
+{n:'P-0024',act:'Add',rec:'(new record)',what:'Sample land record',f:'new record',b:'',a:'Every field of the new record as proposed: year, place, parties, acres, citation and image link.'}]}
+];
+const st={};B.forEach(b=>b.items.forEach(i=>st[i.n]=i.stale?'stale':'pending'));
+const hist=[{w:'13 Dec 2026, 11:02 AM',n:'P-0019',rec:'(sample record C)',f:'details',b:'old wording',a:'new wording',r:'Applied after backup (sample)'}];
+let view='pending';const sel=new Set();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const age=d=>Math.floor((NOW-d)/DAY);
+const fmt=d=>d.toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const val=(s,c)=>s?`<span class="v ${c}">${esc(s)}</span>`:'<span class="empty">(empty)</span>';
+const tag=s=>({pending:'<span class="tag t-pend">Pending</span>',stale:'<span class="tag t-stale">Stale: record changed</span>',applied:'<span class="tag t-ok">Applied</span>',rejected:'<span class="tag t-rej">Rejected</span>'}[s]);
+function figs(){const all=B.flatMap(b=>b.items),p=all.filter(i=>st[i.n]==='pending');
+  const old=B.filter(b=>age(b.at)>30).flatMap(b=>b.items).filter(i=>st[i.n]==='pending').length;
+  document.getElementById('figs').innerHTML=`<div><b>${p.length}</b>pending changes</div><div><b>${B.filter(b=>b.items.some(i=>st[i.n]==='pending')).length}</b>batches</div><div class="old"><b>${old}</b>older than 30 days</div><div class="st"><b>${all.filter(i=>st[i.n]==='stale').length}</b>stale (not applied)</div>`}
+const VIEWS=[['pending','Waiting for you'],['old','Older than 30 days'],['stale','Stale'],['done','Applied or rejected'],['all','All']];
+function seg(){document.getElementById('seg').innerHTML=VIEWS.map(([k,t])=>`<button type="button" data-v="${k}" aria-pressed="${view===k}">${t}</button>`).join('')}
+function show(b,i){const s=st[i.n];return view==='all'||(view==='pending'&&(s==='pending'||s==='stale'))||(view==='old'&&s==='pending'&&age(b.at)>30)||(view==='stale'&&s==='stale')||(view==='done'&&(s==='applied'||s==='rejected'))}
+function render(){figs();seg();
+  const html=B.map(b=>{const its=b.items.filter(i=>show(b,i));if(!its.length)return'';const pend=b.items.filter(i=>st[i.n]==='pending'),a=age(b.at);
+    return `<section class="batch" aria-labelledby="h${b.id}"><div class="bh"><div><h2 id="h${b.id}">${esc(b.title)}</h2>
+<div class="meta">${b.id} · prepared ${fmt(b.at)} (${a} ${a===1?'day':'days'} ago) · proposed by ${esc(b.by)} via ${esc(b.app)} · session: <span class="self">${esc(b.label)} (self-reported)</span></div>
+<div>${a>30&&pend.length?`<span class="tag t-old">Older than 30 days</span>`:''}</div></div>
+<div class="bact">${pend.length?`<button type="button" class="pri" data-ab="${b.id}">Approve whole batch (${pend.length})</button><button type="button" data-rb="${b.id}">Reject batch</button>`:''}</div></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Select</th><th>Change</th><th>Record</th><th>Field</th><th>Before</th><th>After</th><th>Status</th></tr></thead><tbody>
+${its.map(i=>{const s=st[i.n];return `<tr><td class="ck">${s==='pending'?`<input type="checkbox" aria-label="Select ${i.n}" data-s="${i.n}" ${sel.has(i.n)?'checked':''}>`:''}</td>
+<td><span class="act">${i.act}</span><div class="ex">${i.n}</div></td><td><code>${esc(i.rec)}</code><div class="ex">${esc(i.what)}</div></td><td>${esc(i.f)}</td>
+<td>${val(i.b,'b4')}</td><td>${val(i.a,'af')}${i.ex?`<div class="ex">${esc(i.ex)}</div>`:''}</td><td>${tag(s)}${s==='stale'?`<div class="ex">${esc(i.stale)} It will not be applied; ask for a fresh proposal.</div>`:''}</td></tr>`}).join('')}
+</tbody></table></div></section>`}).join('');
+  document.getElementById('list').innerHTML=(html||'<p class="note">Nothing to show in this view.</p>')+
+    `<div class="bar"><button type="button" class="pri" id="asel" ${sel.size?'':'disabled'}>Approve selected (${sel.size})</button><button type="button" id="rsel" ${sel.size?'':'disabled'}>Reject selected (${sel.size})</button></div>`;
+  document.getElementById('hb').innerHTML=hist.map(h=>`<tr><td>${esc(h.w)}</td><td>${esc(h.n)}</td><td><code>${esc(h.rec)}</code></td><td>${esc(h.f)}</td><td>${val(h.b,'b4')}</td><td>${val(h.a,'af')}</td><td>${esc(h.r)}</td></tr>`).join('')}
+const dlg=document.getElementById('dlg');let pending=null;
+function ask(ids,approve){const its=B.flatMap(b=>b.items).filter(i=>ids.includes(i.n));
+  document.getElementById('dh').textContent=(approve?'Approve ':'Reject ')+its.length+(its.length===1?' change':' changes')+'?';
+  document.getElementById('db').innerHTML=`<ul>${its.map(i=>`<li>${i.n}: ${esc(i.act)} ${esc(i.f)} on <code>${esc(i.rec.slice(0,8))}</code></li>`).join('')}</ul>`+(approve?'<p class="note">A backup of all records is taken first. Each record is then checked against its state when the proposal was prepared; any record changed since is skipped and marked stale. The rest are applied together and recorded in the history.</p>':'<p class="note">Rejected proposals are kept in the history and never applied.</p>');
+  const y=document.getElementById('dyes');y.textContent=approve?'Approve and apply':'Reject';pending={ids,approve};dlg.showModal();y.focus()}
+document.getElementById('dno').addEventListener('click',()=>dlg.close());
+document.getElementById('dyes').addEventListener('click',()=>{const {ids,approve}=pending;dlg.close();
+  const w=fmt(NOW);let ok=0;
+  B.forEach(b=>{let n=0;b.items.forEach(i=>{if(!ids.includes(i.n)||st[i.n]!=='pending')return;st[i.n]=approve?'applied':'rejected';sel.delete(i.n);n++;ok++;
+      hist.unshift({w,n:i.n,rec:i.rec,f:i.f,b:i.b,a:i.a,r:approve?'Applied after backup bk-preview (preview only)':'Rejected'})});
+    });
+  const m=document.getElementById('msg');m.hidden=false;m.textContent=approve?`Preview only: backup bk-preview taken, each record checked, ${ok} ${ok===1?'change':'changes'} applied and added to the history. Nothing was written to the live database.`:`${ok} ${ok===1?'change':'changes'} rejected and kept in the history (preview only).`;
+  render()});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.v){view=t.dataset.v;render();return}
+  if(t.dataset.ab){ask(B.find(b=>b.id===t.dataset.ab).items.filter(i=>st[i.n]==='pending').map(i=>i.n),true);return}
+  if(t.dataset.rb){ask(B.find(b=>b.id===t.dataset.rb).items.filter(i=>st[i.n]==='pending').map(i=>i.n),false);return}
+  if(t.id==='asel')ask([...sel],true);if(t.id==='rsel')ask([...sel],false)});
+document.addEventListener('change',e=>{const s=e.target.dataset&&e.target.dataset.s;if(!s)return;e.target.checked?sel.add(s):sel.delete(s);render()});
+render();
+}
+</script>
+</body></html>
