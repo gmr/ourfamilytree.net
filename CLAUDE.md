@@ -98,3 +98,8 @@ just sections                # store the section names the running site shows (a
 - Never infer kinship or identity in code. No living people (dates after 1900 need a confirmation).
 - Rust edition 2024.
 - Deployment: DigitalOcean App Platform from `.do/app.yaml` (validate with `doctl apps spec validate`).
+- DigitalOcean deploys every push to main at once, whether or not the checks pass (Autodeploy is on; the GitHub
+  "Deploy" job needs a DigitalOcean token and app id that are not set up). So before any push to main: push the exact
+  code to the development branch, wait for its checks, build the publish commit (that code without `preview/`, directly
+  on main) and run `sh tools/publish_gate.sh <publish-commit> <checked-commit>`. Push only on PASS, and only after
+  Michelle's exact publish phrase.
