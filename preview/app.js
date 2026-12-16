@@ -1663,7 +1663,7 @@ function tfData(k,allYears){const t=TF[k],o={deeds:[],rat:[],cen:[],mil:[],court
 /* Phase 5: the badge shows the agreed category name (data-l, drawn by CSS); the stored short label stays
    in the text, which the record extractor reads, so no record or section name changes. */
 const TYSTD={deeds:'Land',rat:'Tax ratables and lists',cen:'Census',mil:'Military',court:'Court',bmd:'Births, marriages, deaths',misc:'Miscellaneous'};
-const tbg=q=>`<span class="tbg" data-l="${q==='bmd'?'B/M/D':TYSTD[q]||'Miscellaneous'}" title="${TYSTD[q]||'Miscellaneous'}" style="--tc:var(--c-${(TFT.find(x=>x[0]===q)||TFT[6])[3]})"><span class="tbo" aria-hidden="true">${TFLAB[q]||'Misc'}</span></span>`;
+const tbg=q=>`<span class="tbg" data-l="${q==='bmd'?'B/M/D':q==='rat'?'Tax List':TYSTD[q]||'Miscellaneous'}" title="${TYSTD[q]||'Miscellaneous'}" style="--tc:var(--c-${(TFT.find(x=>x[0]===q)||TFT[6])[3]})"><span class="tbo" aria-hidden="true">${TFLAB[q]||'Misc'}</span></span>`;
 function chronoRows(o){const a=[];TFT.forEach(([q,,on])=>{if(on())(o[q]||[]).forEach(x=>a.push([x[0],q,x[1],x[2],x[3]]))});a.sort((p,q)=>(p[0]||9999)-(q[0]||9999));return a}
 function chronoUL(o){const a=chronoRows(o);return a.length?`<ul class="chrono">${a.map(x=>`<li><span class="cy">${x[0]||'n.d.'}</span>${tbg(x[1])}<span class="ct">${x[2]}</span></li>`).join('')}</ul>`:''}
 const TFT=[['deeds','Land',()=>landOn,'land'],['rat','Tax Ratables/Lists',()=>ratOn,'tax'],['cen','Census',()=>cenOn,'cen'],['mil','Military',()=>milOn,'mil'],['court','Court',()=>courtOn,'court'],['bmd','B/M/D Records',()=>bmdOn,'bmd'],['misc','Miscellaneous',()=>miscOn,'misc']];
@@ -3705,7 +3705,7 @@ H.classList.remove('fp-wait');
     hj.forEach(d=>{if(!d.id)d.id='hj-'+(++hjN);
       const sm=d.querySelector(':scope > summary');const names=nowNames(d);
       if(names.length&&sm&&!d.querySelector(':scope > p.anow')){const p=document.createElement('p');p.className='anow';
-        p.textContent='Now: '+(names.length>8?names.slice(0,8).join(', ')+' and '+(names.length-8)+' more':names.join(', '))+'.';sm.after(p)}});
+        p.textContent='Present-day municipalities: '+(names.length>8?names.slice(0,8).join(', ')+' and '+(names.length-8)+' more':names.join(', '))+'.';sm.after(p)}});
     const hasCoRecs=co.some(e=>e.matches('.gwrap,details.ctyblk'));
     b.replaceChildren(...(hj.length?[sub('Historical townships: the jurisdiction at the time of the record'),...hj]:[]),
       ...(tw.length?[sub('Present-day municipalities and named places'),...tw]:[]),
