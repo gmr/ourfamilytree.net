@@ -1484,6 +1484,17 @@ impl T {
         .unwrap()
     }
 
+    /// Whole record rows (every column but updated_at) of these page ids.
+    async fn whole(&self, ids: Vec<String>) -> Vec<(String, String)> {
+        sqlx::query_as(
+            "SELECT legacy_hash, (to_jsonb(r) - 'updated_at')::text FROM record r WHERE legacy_hash = ANY($1) ORDER BY 1",
+        )
+        .bind(ids)
+        .fetch_all(&self.pool)
+        .await
+        .unwrap()
+    }
+
     async fn search_count(&self, include_unlisted: bool) -> i64 {
         let f = oft_db::RecordFilter {
             words: vec![],
@@ -1812,5 +1823,108 @@ async fn the_server_rule_says_yes_for_all_13() {
         assert!(listed_check(&ctx, &r, true).is_ok(), "{id}");
     }
     drop(c);
+    t.done().await;
+}
+
+/// Michelle's ten map narratives (15 Dec 2026), by the UUID prefixes she gave and the live page ids they
+/// belong to (checked read-only with get_record): Pompton Plains 1977d2ea, 93bb45c6, 1c01acaa; Beaver Brook
+/// 911d2171 (MD 1), f49698b5 (MD 0), e3b13858, 6c62da1d, 7b69a99e, 07992dd7; Rockaway Neck d265a6ae.
+const TEN_NARRATIVES: &[&str] = &[
+    "sbd0229e0c2db27c2",
+    "sf6064d1163337a2d",
+    "s69cb7a4c255e716c",
+    "s32cc6ef3f35c7f1b",
+    "sccd689ee2beac12e",
+    "s72f799711a6b8897",
+    "sd01611fb5f157633",
+    "s45d447785b1eb2c8",
+    "s6cffcdfa1e880f1a",
+    "s476e10bad8357a46",
+];
+
+/// The 20 Newark tax-list citations approved through the queue on 15 Dec 2026 (proposals 9-28, audit
+/// 896-934): page id and citation exactly as applied on the live site.
+const NEWARK_20: &str = include_str!("testdata/newark_citations_2026_12_15.tsv");
+
+#[tokio::test]
+async fn the_ten_narratives_the_eight_place_not_stated_and_the_20_newark_citations_are_preserved() {
+    let Some(t) = setup().await else { return };
+    t.make_13_stale().await;
+    // The 20 citations as on the live site, applied the same way (update_record, citation only).
+    let newark: Vec<(&str, &str)> = NEWARK_20
+        .lines()
+        .map(|l| l.split_once('\t').unwrap())
+        .collect();
+    assert_eq!(newark.len(), 20);
+    for (id, cite) in &newark {
+        let uuid = t.record(id).await.id.to_string();
+        ok_v(
+            t.mcp
+                .update_record(update(&uuid, json!({"citation": cite})), t.p())
+                .await,
+        );
+    }
+    let ids = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let narr0 = t.rows_but_listed().await;
+    let eight: Vec<&str> = TEN_UNLISTED[..8].to_vec();
+    let eight0 = t.whole(ids(&eight)).await;
+    let held0 = t.whole(ids(&TEN_NARRATIVES[3..5])).await;
+    let newark_ids: Vec<&str> = newark.iter().map(|(i, _)| *i).collect();
+    let newark0 = t.whole(ids(&newark_ids)).await;
+    assert_eq!(eight0.len(), 8);
+    assert_eq!(held0.len(), 2);
+    assert_eq!(newark0.len(), 20);
+
+    // Apply the 13 approved listed-flag corrections through the queue.
+    let mut pids = vec![];
+    for id in APPROVED_13 {
+        pids.push(
+            propose(&t, "set_record_listed", listed_args(id, true)).await["proposal_id"]
+                .as_i64()
+                .unwrap(),
+        );
+    }
+    let out = gate::run_approval(&t.mcp.st, &t.user, &pids).await.unwrap();
+    assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
+
+    // The ten narratives: text, place, marker, id and everything else unchanged; the eight among the 13
+    // change their listed flag only (No -> Yes); MD 0 and MD 1 change nothing at all (flag stays No).
+    let narr1 = t.rows_but_listed().await;
+    for id in TEN_NARRATIVES {
+        assert_eq!(narr0.get(*id), narr1.get(*id), "{id}");
+        assert!(narr1.contains_key(*id), "{id} exists");
+    }
+    assert_eq!(
+        t.whole(ids(&TEN_NARRATIVES[3..5])).await,
+        held0,
+        "MD 0 and MD 1 untouched"
+    );
+    assert_eq!(
+        TEN_NARRATIVES
+            .iter()
+            .filter(|i| APPROVED_13.contains(i))
+            .count(),
+        8
+    );
+    // The eight Place not stated records: untouched, flag included.
+    assert_eq!(t.whole(ids(&eight)).await, eight0);
+    // The 20 Newark citations: untouched, and still in the public data file.
+    assert_eq!(t.whole(ids(&newark_ids)).await, newark0);
+    let page = t.page().await;
+    let rats = page["RATS"].to_string();
+    for (_, cite) in &newark {
+        assert!(rats.contains(&json!(cite).to_string()), "{cite}");
+    }
+    // Setting a Newark record's flag is refused (already listed), so it cannot be touched by this tool.
+    let e = err_text(
+        t.mcp
+            .propose(
+                "set_record_listed",
+                map(listed_args(newark[0].0, true)),
+                &client_parts(&t.user),
+            )
+            .await,
+    );
+    assert!(e.contains("already Yes"), "{e}");
     t.done().await;
 }
