@@ -249,13 +249,14 @@ fn tag(s: &str) -> &'static str {
 
 fn action(tool: &str) -> &'static str {
     match tool {
-        "create_record" => "Add",
+        "create_record" | "add_name_rows" => "Add",
         "update_record"
         | "update_township_history"
         | "save_profile"
         | "save_family_group"
+        | "update_name_row"
         | "set_visibility" => "Update",
-        "delete_record" | "delete_profile" | "delete_family_group" => "Delete",
+        "delete_record" | "delete_profile" | "delete_family_group" | "remove_name_rows" => "Delete",
         "assign_records" | "reassign_records" => "Assign",
         "unassign_records" => "Unassign",
         "import_research" | "restore_backup" => "Replace",

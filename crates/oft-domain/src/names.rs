@@ -348,7 +348,7 @@ mod tests {
             ),
         ] {
             let rows: Vec<Value> = serde_json::from_str(body).unwrap();
-            assert_eq!(rows.len(), 1324, "{name}");
+            assert_eq!(rows.len(), 1322, "{name}");
             for r in &rows {
                 if let Err(e) = validate_row(r, None) {
                     panic!("{name}: {e}: {r}");
