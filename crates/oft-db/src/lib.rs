@@ -393,7 +393,34 @@ pub async fn page_datasets(c: &mut PgConnection) -> Result<Vec<(String, Value)>>
         return Ok(recs::assemble(&sets, &entries));
     }
     let entries = active_entries(c).await?;
-    Ok(recs::assemble(&sets, &entries))
+    let mut out = recs::assemble(&sets, &entries);
+    // Name rows (Name Index, Option B): written only when there are rows, so a database without them reads exactly as before.
+    let names = name_rows(c).await?;
+    if !names.is_empty() {
+        out.push(("NAMEROWS".into(), Value::Array(names)));
+    }
+    Ok(out)
+}
+
+/// The Name Index rows of active records, in index order, each with its record's page id as `r`
+/// (a note row that names no record keeps no `r`).
+pub async fn name_rows(c: &mut PgConnection) -> Result<Vec<Value>> {
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT r.legacy_hash, n.row::text FROM name_row n JOIN record r ON r.id = n.record_id
+         WHERE r.status = 'active' ORDER BY n.position",
+    )
+    .fetch_all(c)
+    .await?;
+    rows.into_iter()
+        .map(|(page_id, body)| {
+            let mut v: Value =
+                serde_json::from_str(&body).map_err(|e| sqlx::Error::Decode(Box::new(e)))?;
+            if let Some(o) = v.as_object_mut() {
+                o.insert("r".into(), Value::String(page_id));
+            }
+            Ok(v)
+        })
+        .collect()
 }
 
 /// The derivation rules, read from the current datasets.

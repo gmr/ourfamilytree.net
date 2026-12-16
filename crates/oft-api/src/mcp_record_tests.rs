@@ -1417,3 +1417,39 @@ async fn a_failure_at_the_moment_of_applying_leaves_everything_pending() {
     assert_ne!(t.record(&b).await.entry, b0);
     t.done().await;
 }
+
+#[tokio::test]
+async fn name_rows_reach_the_page_only_for_active_records() {
+    let Some(t) = setup().await else { return };
+    // No rows: the page's data has no NAMEROWS, exactly as before.
+    assert!(!t.page().await.contains_key("NAMEROWS"));
+    let rec = t.seeded("TLR").await;
+    sqlx::query("INSERT INTO name_row (record_id, position, row) VALUES ($1, 0, $2::json)")
+        .bind(rec.id)
+        .bind(r#"{"g":"Helmer","p":"former","t":"plantation of Helmer Kent deceased"}"#)
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let page = t.page().await;
+    let rows = page["NAMEROWS"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    // the row carries its record's page id and its keys as written
+    assert_eq!(rows[0]["r"], json!(rec.legacy_hash));
+    assert_eq!(rows[0]["p"], json!("former"));
+    // a row cannot outlive its record row, and a removed record's rows are left out of the page
+    sqlx::query("UPDATE record SET status='removed' WHERE id=$1")
+        .bind(rec.id)
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    assert!(!t.page().await.contains_key("NAMEROWS"));
+    let del = sqlx::query("DELETE FROM record WHERE id=$1")
+        .bind(rec.id)
+        .execute(&t.pool)
+        .await;
+    assert!(
+        del.is_err(),
+        "a record with name rows cannot be hard-deleted"
+    );
+    t.done().await;
+}
