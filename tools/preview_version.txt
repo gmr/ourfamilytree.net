@@ -1,1 +1,1 @@
-Version 9.36 (Preview 9.35 with all-or-nothing approvals: the changes approved together are applied together or not at all). Data read from the live site; nothing here can change it.
+Version 9.39 (Records: Other places group; By Area, Option A; Tax List badge)

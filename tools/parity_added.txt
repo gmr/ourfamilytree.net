@@ -40,3 +40,21 @@ sd9f21cb666a84c48
 s8eb611e67df0d5ce
 s01c72f8fab8034bd
 s4cd70719e0d4720d
+# Other places group (Michelle approved Option A for the Records page preview, 16 Dec 2026): records whose
+# place lies outside the counties the page lists. In the seed only (CI): these 15 have no county in seed/ (the
+# live data gives them one); the page now lists them under Other places by their place as written.
+s082f90995198bebd
+s10b02d000b7eb334
+s14b9abd13d8568d5
+s2061445f267e4ad7
+s42a2fa9c5c62ed64
+s7d56ee263de057c6
+s95c014d8f0700a4c
+sa6f810bcc908f7d4
+sbd21b5776937e291
+sbe7cb9309afabbd8
+sc186f082b201d9d6
+sdc3082e90fdb3063
+sf51dcece5d7e4608
+sf7ee258d37e3db0f
+sfad56550fa0a7118
