@@ -34,6 +34,14 @@ const D_CTY={otn:'Rockland'};
    sheet name after it) is kept in the stored citation, and in the connector, but not shown on the public pages. */
 const TRANSCR_NOTE=/\s*Michelle M\. Roy transcription(?:\s*\([^)]*\))?(?:;[^.]*)?\.?\s*$/;
 TLR.forEach(r=>{if(typeof r[11]==='string'&&TRANSCR_NOTE.test(r[11]))r[11]=r[11].replace(TRANSCR_NOTE,'').trim()});
+/* Preview 9.37 (display only, the stored records are unchanged): tax list (RATS) entries are shown like main-list
+   tax records. C1: a note that is not a book-and-page reference (it does not start with a book number) is labelled
+   Note, not Citation. C2: the compiler credit is hidden on these citations too. C3: the month stated in the entry
+   ("tax list, Jul, name only") is shown with the year, as for main-list records (the year cell keeps its text). */
+const p6isref=t=>/^\s*\d/.test(String(t||''));
+const p6cred=t=>String(t||'').replace(TRANSCR_NOTE,'').trim();
+const P6MON={jan:'Jan',feb:'Feb',mar:'Mar',apr:'Apr',may:'May',jun:'Jun',jul:'Jul',aug:'Aug',sep:'Sep',oct:'Oct',nov:'Nov',dec:'Dec'};
+const p6mon=r=>{const m=/^tax list,\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.exec(String(r[2]||''));return m&&r[1]&&!r[4]?P6MON[m[1].toLowerCase()]+' '+r[1]:''};
 const REC_HOLD=new Set(['sccd689ee2beac12e','s32cc6ef3f35c7f1b','sa990d8529a862e7c']);
 /* Filing decisions of 30 Nov 2026 and 2 Dec 2026 (records review), by record id. Display only: no
    record, citation or id is changed, and nothing here changes whether a record is listed, so
@@ -1853,6 +1861,7 @@ function p5row(r){const yv=String(r.dt||r.y);let ds=r.ds||'',dl='';
   const L=p5lead(ds||r.d),yr=String(r.n||'');
   if(L&&yr&&/\d{4}/.test(L.dt)&&L.dt.includes(yr)){ds=L.rest;if(L.dt!==yv)dl=L.dt}
   else if(r.co&&!r.nm){const m=/^\s*(\d{4})\s*:\s+/.exec(ds);if(m&&m[1]===String(r.y))ds=ds.slice(m[0].length)}
+  if(r.dtl&&!dl)dl=r.dtl;
   let bd=ds||r.ti||r.d||'\u2014';const name=nameCell(Object.assign({},r,{ds,d:ds||r.d}));
   /* a prose entry short enough to show whole as its name is not repeated as its description */
   if(!r.nm&&!r.ti&&name===preview(bd,1e6))bd='';
@@ -1874,6 +1883,7 @@ function dView(r,v){const f=[],shown=p5n(v.name+' '+v.bd),bdn=p5n(v.bd),W=new Se
   else{
     if(/^M/.test(rk)){const ks=String(r.c||'').replace(/Place /g,'');add('Map marker',ks,'mk')}
     if(r.ti&&!has(r.ti))add('Source',p5sec(r.ti),'src');
+    if(/^A/.test(rk)&&!(r.ti&&!has(r.ti)))add('Source','Tax list','src');
     const cit=/^T/.test(rk)?r.ct:/^A/.test(rk)?r.ct:/^D/.test(rk)?r.c:'';
     add('Citation',cit||NONE_YET,'cite');
     if(r.nt)add('Note',r.nt);
@@ -1937,7 +1947,7 @@ const coll=m=>{
   const ks=TFKEYS_OF(m),seenT=new Set(),seenR=new Set();
   ks.forEach(k=>{const t=TF[k];
     RATS.forEach((r,ix)=>{if(!(t.rat||[]).includes(r[5])||seenR.has(ix)||!on('rat'))return;if(!((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0)))return;seenR.add(ix);
-      rows.push({k:'A'+ix,id:sids().A[ix],sh:true,tf:k,tw:t.n,n:r[1],y:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),q:'rat',c:r[2],d:tipEsc(r[0])+(r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':'')+yLink(r[7]),nm:tipEsc(r[0]),en:'',ti:'',ds:r[2],ct:r[6]?tipEsc(r[6]):(r[3]?tipEsc(r[3]):''),nt:r[6]&&r[3]?tipEsc(r[3]):'',ur:r[7]||'',dt:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),p:tipEsc(t.n)+'<span class="bs">township only</span>'})});
+      rows.push({k:'A'+ix,id:sids().A[ix],sh:true,tf:k,tw:t.n,n:r[1],y:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),q:'rat',c:r[2],d:tipEsc(r[0])+(r[3]?' <span class="im">'+tipEsc(r[3])+'</span>':'')+yLink(r[7]),nm:tipEsc(r[0]),en:'',ti:'',ds:r[2],ct:r[6]?tipEsc(p6cred(r[6])):(r[3]&&p6isref(r[3])?tipEsc(r[3]):''),nt:r[6]&&r[3]?tipEsc(r[3]):(r[3]&&!p6isref(r[3])?tipEsc(r[3]):''),ur:r[7]||'',dt:(r[1]||'n.d.')+(r[4]?'\u2013'+r[4]:''),dtl:p6mon(r),p:tipEsc(t.n)+'<span class="bs">township only</span>'})});
     TLR.forEach((r,ix)=>{if(seenT.has(ix))return;if(!((t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))))return;
       const q=TFLAB[r[0]]?r[0]:'misc';if(!on(q)||!tfYr(r[6]))return;seenT.add(ix);
       rows.push({k:'T'+ix,id:sids().T[ix],sh:true,tf:k,tw:t.n,n:r[6],y:tipEsc(r[5]||r[6]||'n.d.'),q,c:tipEsc(r[2])+(r[11]?' <span class="im">'+tipEsc(r[11])+'</span>':''),d:tipEsc((r[7]+' '+r[8]).trim())+(r[9]?'. '+tipEsc(r[9]):'')+yLink(r[10]),nm:tipEsc((r[7]+' '+r[8]).trim()),en:'',ti:tipEsc(r[2]),ds:tipEsc(r[9]||''),ct:tipEsc(r[11]||''),ur:r[10]||'',dt:tipEsc(r[5]||r[6]||'n.d.'),p:tipEsc(t.n)+'<span class="bs">township only</span>'})})});
@@ -3628,6 +3638,76 @@ H.classList.remove('fp-wait');
   const _y=buildYearList;buildYearList=function(){_y.apply(this,arguments);areaCC()};
   areaCC();
 }catch(e){console.error('records by area (Dec 2026)',e)}})();
+/* Preview 9.37 (Michelle, 16 Dec 2026), Records page, By Area. DISPLAY ONLY: every row, record id, data-sec, citation
+   and geographic assignment stays exactly as the page builds it; nothing is added to or removed from any record.
+   - Option A: in each county the historical townships (the jurisdiction at the time of the record) come first, each
+     with its own "now" line naming the present-day municipalities it covers; present-day municipalities and named
+     places follow, with their existing "See also" links to the historical township; county-only and no-township
+     records come last and are always visible
+   - Expand all / Collapse all for the area headings
+   - a line names the active filters; with a search, headings show "x of y"
+   - C4: a long description is shown in three lines with a "Show full text" button drawn by CSS (the text stays in the page and the row text is unchanged) */
+(function(){try{
+  const L=document.getElementById('yrlist'),opts=document.getElementById('recopts'),rec=document.getElementById('records');if(!L||!opts||!rec)return;
+  const baseN=t=>String(t||'').replace(/\s*\((township|borough|city|town|village)\)\s*$/i,'').trim();
+  const sub=t=>{const h=document.createElement('p');h.className='asub a6';h.textContent=t;return h};
+  let hjN=0;
+  function nowNames(d){const t=d.textContent,out=[];const re=/Could lie in:\s*([^.]*?)(?:\.\s|\.$|$)/g;let m;
+    while((m=re.exec(t))){m[1].split(/,\s*/).forEach(x=>{x=baseN(x);if(x&&!out.includes(x))out.push(x)})}return out}
+  function areaP6(){L.querySelectorAll('details.cty-d > .cty-b').forEach(b=>{if(b.dataset.p6)return;b.dataset.p6='1';
+    const kids=[...b.children];kids.filter(e=>e.matches('p.asub')).forEach(e=>e.remove());
+    const hj=kids.filter(e=>e.matches('details.shblk,details.shgrp')),tw=kids.filter(e=>e.matches('details[id^="tw-"]'));
+    const co=kids.filter(e=>!e.matches('p.asub')&&!hj.includes(e)&&!tw.includes(e));
+    hj.forEach(d=>{if(!d.id)d.id='hj-'+(++hjN);
+      const sm=d.querySelector(':scope > summary');const names=nowNames(d);
+      if(names.length&&sm&&!d.querySelector(':scope > p.anow')){const p=document.createElement('p');p.className='anow';
+        p.textContent='Now: '+(names.length>8?names.slice(0,8).join(', ')+' and '+(names.length-8)+' more':names.join(', '))+'.';sm.after(p)}});
+    const hasCoRecs=co.some(e=>e.matches('.gwrap,details.ctyblk'));
+    b.replaceChildren(...(hj.length?[sub('Historical townships: the jurisdiction at the time of the record'),...hj]:[]),
+      ...(tw.length?[sub('Present-day municipalities and named places'),...tw]:[]),
+      ...(hasCoRecs?[sub('Records naming only the county, or no township')]:[]),...co)})}
+  /* expand / collapse */
+  const mk=(t,id,f)=>{const bt=document.createElement('button');bt.type='button';bt.id=id;bt.className='rexp';bt.textContent=t;bt.dataset.m='year';bt.addEventListener('click',f);return bt};
+  const areaDetails=()=>[...L.querySelectorAll('details')].filter(d=>!d.matches('details.hist')&&!d.closest('tr'));
+  const bx=mk('Expand all','rexpand',()=>{areaDetails().forEach(d=>{if(d.closest('details.cty-d.empty'))return;d.open=true});flash('Every heading is open.')});
+  const bc=mk('Collapse all','rcollapse',()=>{areaDetails().forEach(d=>{d.open=false});flash('Every heading is closed.')});
+  const st=document.createElement('span');st.className='vh';st.setAttribute('role','status');
+  function flash(t){st.textContent='';setTimeout(()=>{st.textContent=t},30)}
+  const grp=document.createElement('span');grp.className='rexpg';grp.dataset.m='year';grp.append(bx,bc,st);opts.appendChild(grp);
+  const modeSync=()=>{grp.hidden=(typeof ordMode!=='undefined'&&ordMode!=='year')};modeSync();
+  document.addEventListener('click',()=>setTimeout(modeSync,30),true);
+  /* active filters line */
+  const fl=document.createElement('p');fl.className='rfact';fl.setAttribute('role','status');fl.hidden=true;
+  const after=rec.querySelector('.rtypes')||opts;after.after(fl);
+  const rf=document.getElementById('recfilt');
+  function activeFilters(){const a=[];const y0=document.getElementById('y0'),y1=document.getElementById('y1'),yu=document.getElementById('yund');
+    if(y0&&y1&&(+y0.value!==+y0.min||+y1.value!==+y1.max))a.push('Record years');
+    if(yu&&!yu.checked)a.push('Undated records left out');
+    if(['landall','ratall','cenall','milall','courtall','bmdall','miscall'].some(i=>{const e=document.getElementById(i);return e&&!e.checked}))a.push('Record types');
+    const c=document.querySelector('#records .selareas .sa-chips');if(c&&!c.querySelector('.sa-all'))a.push('Areas chosen on the map');
+    return a}
+  function syncFilters(){const a=activeFilters();fl.hidden=!a.length;
+    fl.textContent=a.length?'Filters active ('+a.length+'): '+a.join(', ')+'. Heading counts include only the records the filters show.':'';
+    if(rf){let n=rf.querySelector('.fcount');if(!n){n=document.createElement('span');n.className='fcount';rf.append(n)}n.textContent=a.length?' ('+a.length+' active)':'';rf.classList.toggle('fon',!!a.length)}}
+  document.addEventListener('change',()=>setTimeout(syncFilters,60));document.addEventListener('input',()=>setTimeout(syncFilters,60));document.addEventListener('click',()=>setTimeout(syncFilters,80));
+  /* search: "x of y" on headings */
+  function xofy(){const q=document.getElementById('rsq'),act=!!(q&&q.value.trim());
+    L.querySelectorAll('details > summary .tc').forEach(tc=>{const d=tc.closest('details');if(tc.dataset.t6!==undefined&&!act){tc.textContent=tc.dataset.t6;delete tc.dataset.t6;return}
+      if(!act)return;if(tc.dataset.t6===undefined)tc.dataset.t6=tc.textContent;
+      const all=new Set([...d.querySelectorAll('tr.rec[data-rid]')].map(r=>r.dataset.rid)),hit=new Set([...d.querySelectorAll('tr.rec[data-rid]:not(.rs-off)')].map(r=>r.dataset.rid));
+      tc.textContent=hit.size+' of '+all.size})}
+  {const q=document.getElementById('rsq');if(q)q.addEventListener('input',()=>setTimeout(xofy,420))}
+  /* C4: long descriptions */
+  function clampRows(){L.querySelectorAll('tr.rec td.bd').forEach(td=>{if(td.dataset.c6)return;td.dataset.c6='1';
+    const txt=(td.textContent||'').trim();if(txt.length<260)return;
+    const w=document.createElement('div');w.className='clamp6';while(td.firstChild)w.appendChild(td.firstChild);td.appendChild(w);
+    const b=document.createElement('button');b.type='button';b.className='more6';b.setAttribute('aria-label','Show the full text of this description');b.setAttribute('aria-expanded','false');
+    b.addEventListener('click',()=>{const o=w.classList.toggle('open');b.setAttribute('aria-expanded',o);b.setAttribute('aria-label',o?'Show less of this description':'Show the full text of this description')});td.appendChild(b)})}
+  const _y=buildYearList;buildYearList=function(){_y.apply(this,arguments);areaP6();clampRows();xofy()};
+  const _a=buildAllList;buildAllList=function(){_a.apply(this,arguments);clampRows()};
+  const _t=buildTypeList;buildTypeList=function(){_t.apply(this,arguments);clampRows()};
+  areaP6();clampRows();syncFilters();setTimeout(syncFilters,400);
+}catch(e){console.error('records by area (9.37)',e)}})();
 /* 9.2 (Michelle, 7 Dec 2026): "Open the full list" in a map pop-up (tax square, township, lettered place, county)
    opens the Records page (All Records) showing only the records that pop-up lists, under a bar that names them,
    with a "Show all records" button. The filters are not changed; records they hide are counted in the bar. */
