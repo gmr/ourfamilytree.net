@@ -1772,6 +1772,47 @@ async fn the_real_first_load_applies_as_one_proposal() {
 /// Tests a rows file against a copy of the LIVE records (every record the live site showed, with its text and page id),
 /// loaded into the local test database. Runs only when OFT_LIVE_RECORDS (a JSON list of {page_id, list, group, position,
 /// entry}, made from the live data.js) and OFT_ROWS (a rows file) are set. Prints the counts.
+async fn load_live_copy(t: &T, live: &[Value]) {
+    let mut c = t.pool.acquire().await.unwrap();
+    let ctx = oft_db::entry_ctx(&mut c).await.unwrap();
+    sqlx::query("UPDATE record SET status='removed', position=NULL, source_list=NULL, source_group=NULL WHERE source_list IS NOT NULL")
+        .execute(&mut *c)
+        .await
+        .unwrap();
+    let (mut updated, mut inserted) = (0, 0);
+    for r in live {
+        let pid = r["page_id"].as_str().unwrap();
+        let list = r["list"].as_str().unwrap();
+        let group = r["group"].as_str();
+        let pos = r["position"].as_i64().unwrap() as i32;
+        let entry = r["entry"].clone();
+        let d = ctx.derive(list, group, &entry);
+        let n = sqlx::query("UPDATE record SET source_list=$2, source_group=$3, position=$4, entry=$5::json, listed=$6, status='active', updated_at=now() WHERE legacy_hash=$1")
+            .bind(pid)
+            .bind(list)
+            .bind(group)
+            .bind(pos)
+            .bind(entry.to_string())
+            .bind(d.listed)
+            .execute(&mut *c)
+            .await
+            .unwrap()
+            .rows_affected();
+        if n == 1 {
+            updated += 1;
+        } else {
+            let id = Uuid::parse_str(pid).unwrap_or_else(|_| Uuid::new_v4());
+            let rec = oft_db::new_entry_record(id, pid, list, group, pos, entry, &d);
+            oft_db::insert_entry(&mut c, &rec).await.unwrap();
+            inserted += 1;
+        }
+    }
+    eprintln!(
+        "live copy: {} records ({updated} were in the seed, {inserted} added from the live data)",
+        live.len()
+    );
+}
+
 #[tokio::test]
 async fn rows_load_against_a_copy_of_the_live_records() {
     let (Ok(recs_path), Ok(rows_path)) =
@@ -1784,46 +1825,7 @@ async fn rows_load_against_a_copy_of_the_live_records() {
         serde_json::from_str(&std::fs::read_to_string(recs_path).unwrap()).unwrap();
     let rows: Vec<Value> =
         serde_json::from_str(&std::fs::read_to_string(rows_path).unwrap()).unwrap();
-    {
-        let mut c = t.pool.acquire().await.unwrap();
-        let ctx = oft_db::entry_ctx(&mut c).await.unwrap();
-        sqlx::query("UPDATE record SET status='removed', position=NULL, source_list=NULL, source_group=NULL WHERE source_list IS NOT NULL")
-            .execute(&mut *c)
-            .await
-            .unwrap();
-        let (mut updated, mut inserted) = (0, 0);
-        for r in &live {
-            let pid = r["page_id"].as_str().unwrap();
-            let list = r["list"].as_str().unwrap();
-            let group = r["group"].as_str();
-            let pos = r["position"].as_i64().unwrap() as i32;
-            let entry = r["entry"].clone();
-            let d = ctx.derive(list, group, &entry);
-            let n = sqlx::query("UPDATE record SET source_list=$2, source_group=$3, position=$4, entry=$5::json, listed=$6, status='active', updated_at=now() WHERE legacy_hash=$1")
-                .bind(pid)
-                .bind(list)
-                .bind(group)
-                .bind(pos)
-                .bind(entry.to_string())
-                .bind(d.listed)
-                .execute(&mut *c)
-                .await
-                .unwrap()
-                .rows_affected();
-            if n == 1 {
-                updated += 1;
-            } else {
-                let id = Uuid::parse_str(pid).unwrap_or_else(|_| Uuid::new_v4());
-                let rec = oft_db::new_entry_record(id, pid, list, group, pos, entry, &d);
-                oft_db::insert_entry(&mut c, &rec).await.unwrap();
-                inserted += 1;
-            }
-        }
-        eprintln!(
-            "live copy: {} records ({updated} were in the seed, {inserted} added from the live data)",
-            live.len()
-        );
-    }
+    load_live_copy(&t, &live).await;
     let start = std::time::Instant::now();
     let p = propose(
         &t,
@@ -1867,5 +1869,153 @@ async fn rows_load_against_a_copy_of_the_live_records() {
         rows.len()
     );
     eprintln!("backup and restore round trip: {} rows back", rows.len());
+    t.done().await;
+}
+
+#[tokio::test]
+async fn full_load_safeguards_on_live_copy() {
+    let (Ok(recs_path), Ok(rows_path)) =
+        (std::env::var("OFT_LIVE_RECORDS"), std::env::var("OFT_ROWS"))
+    else {
+        return;
+    };
+    let Some(t) = setup().await else { return };
+    let live: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(recs_path).unwrap()).unwrap();
+    let rows: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(rows_path).unwrap()).unwrap();
+    load_live_copy(&t, &live).await;
+    let n = rows.len() as i64;
+    let args = json!({"rows": rows, "batch": "First load"});
+    let rec_text = "SELECT entry::text FROM record WHERE status='active' AND source_list IS NOT NULL ORDER BY position LIMIT 1";
+    let _ = rec_text;
+    // 1. Rejection loads nothing.
+    let p = propose(&t, "load_name_rows", args.clone()).await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    gate::run_rejection(&t.mcp.st, &t.user, &[p]).await.unwrap();
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await,
+        0,
+        "rejected"
+    );
+    // 2. A listed record edited after proposing: stale, nothing loaded.
+    let p = propose(&t, "load_name_rows", args.clone()).await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    let rid = rows[0]["r"].as_str().unwrap().to_string();
+    let uid: Uuid = sqlx::query_scalar("SELECT id FROM record WHERE legacy_hash=$1")
+        .bind(&rid)
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO audit_log (action, entity, entity_id) VALUES ('update','record',$1)")
+        .bind(uid.to_string())
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p]).await.unwrap();
+    eprintln!("stale: {:?} {}", out[0].status, out[0].note);
+    assert_eq!(out[0].status, "stale");
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 0, "stale");
+    // 3. Injected failures at each step: nothing loaded.
+    let marked = {
+        let mut r = rows.clone();
+        r[0]["o"] = json!("INJECT-9c1");
+        json!({"rows": r, "batch": "First load (failure test)"})
+    };
+    let pm = propose(&t, "load_name_rows", marked).await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    for step in ["apply", "mark", "commit"] {
+        *gate::FAIL_AT.lock().unwrap() = Some(("INJECT-9c1".into(), step));
+        let r = gate::run_approval(&t.mcp.st, &t.user, &[pm]).await;
+        *gate::FAIL_AT.lock().unwrap() = None;
+        eprintln!(
+            "{step}: {:?}",
+            r.as_ref().map(|o| (o[0].status.clone(), o[0].note.clone()))
+        );
+        assert_eq!(t.count("SELECT count(*) FROM name_row").await, 0, "{step}");
+        assert_eq!(
+            t.count(&format!(
+                "SELECT count(*) FROM change_proposal WHERE id={pm} AND status='applied'"
+            ))
+            .await,
+            0,
+            "{step}"
+        );
+        sqlx::query(&format!(
+            "UPDATE change_proposal SET status='pending', note='' WHERE id={pm}"
+        ))
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    }
+    gate::run_rejection(&t.mcp.st, &t.user, &[pm])
+        .await
+        .unwrap();
+    let p = propose(&t, "load_name_rows", args.clone()).await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    // 4. Clean approval loads all rows; a pre_approval backup was taken first and holds none.
+    let pre0 = t
+        .count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+        .await;
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p]).await.unwrap();
+    assert_eq!(out[0].status, "applied", "{}", out[0].note);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, n);
+    assert_eq!(
+        t.count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+            .await,
+        pre0 + 1
+    );
+    // 5. Approving again changes nothing.
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p]).await.unwrap();
+    eprintln!("second approval: {:?} {}", out[0].status, out[0].note);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, n, "twice");
+    // 6. Restore the pre_approval backup: rows gone, records identical in count.
+    let recs0 = t
+        .count("SELECT count(*) FROM record WHERE status='active'")
+        .await;
+    let pre: Uuid = sqlx::query_scalar(
+        "SELECT id FROM research_backup WHERE kind='pre_approval' ORDER BY taken_at DESC LIMIT 1",
+    )
+    .fetch_one(&t.pool)
+    .await
+    .unwrap();
+    let post = {
+        let mut c = t.pool.acquire().await.unwrap();
+        crate::ops::backup(&mut c, "manual", None).await.unwrap()
+    };
+    crate::ops::restore(&t.pool, pre, None).await.unwrap();
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await,
+        0,
+        "pre-load restore"
+    );
+    assert_eq!(
+        t.count("SELECT count(*) FROM record WHERE status='active'")
+            .await,
+        recs0
+    );
+    // 7. Restore the post-load backup: all rows return.
+    crate::ops::restore(&t.pool, post, None).await.unwrap();
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await,
+        n,
+        "post-load restore"
+    );
+    // 8. A backup without NAME_ROWS (older format) leaves rows alone.
+    let mut c = t.pool.acquire().await.unwrap();
+    let mut b = oft_db::records_backup(&mut c).await.unwrap();
+    b.as_object_mut().unwrap().remove("NAME_ROWS");
+    oft_db::restore_records(&mut c, &b).await.unwrap();
+    drop(c);
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await,
+        n,
+        "old backup"
+    );
+    eprintln!("safeguards ok with {n} rows");
     t.done().await;
 }
