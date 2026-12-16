@@ -251,6 +251,7 @@ fn action(tool: &str) -> &'static str {
     match tool {
         "create_record" => "Add",
         "update_record"
+        | "set_record_listed"
         | "update_township_history"
         | "save_profile"
         | "save_family_group"
@@ -260,6 +261,14 @@ fn action(tool: &str) -> &'static str {
         "unassign_records" => "Unassign",
         "import_research" | "restore_backup" => "Replace",
         _ => "Change",
+    }
+}
+
+fn yn(v: &Value) -> &'static str {
+    match v.as_bool() {
+        Some(true) => "Listed: Yes",
+        Some(false) => "Listed: No",
+        None => "Listed: (unknown)",
     }
 }
 
@@ -282,6 +291,12 @@ fn rows(p: &Proposal) -> Vec<(String, String, String, String)> {
             .flatten()
             .map(|(k, v)| (target.clone(), esc(k), val(&before["fields"][k.as_str()], "b4"), val(v, "af")))
             .collect(),
+        "set_record_listed" => vec![(
+            target,
+            "listed flag".into(),
+            val(&Value::String(format!("{}\n{} {}\n{}", yn(&before["listed"]), before["shown"]["year"].as_str().unwrap_or(""), before["shown"]["type"].as_str().unwrap_or(""), before["shown"]["citation"].as_str().unwrap_or(""))), "b4"),
+            val(&Value::String(format!("{}\nOnly the flag changes; the record's text, place and id stay as they are.", yn(&prop["listed"]))), "af"),
+        )],
         "delete_record" => vec![(
             target,
             "whole record".into(),
