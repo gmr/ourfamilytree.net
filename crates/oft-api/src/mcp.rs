@@ -102,6 +102,67 @@ fn who(parts: &Parts) -> Result<oft_db::User, ErrorData> {
         .ok_or_else(|| ErrorData::invalid_request("not signed in", None))
 }
 
+/// All the text of a record (its entry strings and shown fields), for checking a name row's quoted words.
+fn record_text(r: &oft_db::Record) -> String {
+    fn walk(v: &Value, out: &mut String) {
+        match v {
+            Value::String(s) => {
+                out.push_str(s);
+                out.push(' ');
+            }
+            Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
+            Value::Object(o) => o.values().for_each(|x| walk(x, out)),
+            _ => {}
+        }
+    }
+    let mut out = String::new();
+    if let Some(e) = &r.entry {
+        walk(e, &mut out);
+    }
+    for s in [
+        &r.year_text,
+        &r.type_label,
+        &r.citation,
+        &r.details,
+        &r.place,
+    ] {
+        out.push_str(s);
+        out.push(' ');
+    }
+    out
+}
+
+/// Validates rows for a record and returns them as they are stored (the record is kept in the table, not in the row).
+pub(crate) fn checked_name_rows(r: &oft_db::Record, rows: &[Value]) -> Result<Vec<Value>, String> {
+    if rows.is_empty() {
+        return Err("no rows given".into());
+    }
+    if rows.len() > 200 {
+        return Err("at most 200 rows at a time".into());
+    }
+    let text = record_text(r);
+    let mut out = vec![];
+    for (i, row) in rows.iter().enumerate() {
+        let mut row = row.clone();
+        if let Some(o) = row.as_object_mut() {
+            match o.remove("r") {
+                None => {}
+                Some(Value::String(s)) if s == r.legacy_hash || s == r.id.to_string() => {}
+                Some(_) => return Err(format!("row {}: r must be this record", i + 1)),
+            }
+        }
+        // Validate with the record named, as the page reads it.
+        let mut probe = row.clone();
+        if let Some(o) = probe.as_object_mut() {
+            o.insert("r".into(), Value::String(r.legacy_hash.clone()));
+        }
+        oft_domain::names::validate_row(&probe, Some(&text))
+            .map_err(|e| format!("row {}: {e}; nothing was changed", i + 1))?;
+        out.push(row);
+    }
+    Ok(out)
+}
+
 fn parse_id(s: &str, what: &str) -> Result<Uuid, String> {
     Uuid::parse_str(s.trim()).map_err(|_| format!("{what} must be a UUID (got {s:?})"))
 }
@@ -292,6 +353,38 @@ pub struct UpdateRecordReq {
     /// Set true only after the user confirms nobody in the record is living (dates after 1900).
     #[serde(default)]
     confirm_not_living: bool,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct ListNameRowsReq {
+    /// Only this record's rows (UUID or page id). Omit for every row.
+    record_id: Option<String>,
+    /// Default 100, at most 500.
+    limit: Option<i64>,
+    /// Rows to skip (default 0).
+    offset: Option<i64>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct AddNameRowsReq {
+    /// The record the rows belong to (UUID or page id). The record is never changed.
+    record_id: String,
+    /// The rows (see the tool description for the fields).
+    rows: Vec<Value>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct UpdateNameRowReq {
+    /// The row's id (from list_name_rows).
+    id: i64,
+    /// The whole new row; it replaces the old one. Its record does not change.
+    row: Value,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct RemoveNameRowsReq {
+    /// Ids of the rows to remove (from list_name_rows).
+    ids: Vec<i64>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -1309,6 +1402,179 @@ impl Mcp {
         tx.commit().await.map_err(internal)?;
         self.st.invalidate().await;
         ok(json!({"removed": r.id, "page_id": r.legacy_hash}))
+    }
+
+    #[tool(
+        description = "List the Name Index rows (who is named in which record, and in what part). Each row: id, record \
+        (UUID and page id), position and the row as stored.",
+        annotations(read_only_hint = true)
+    )]
+    async fn list_name_rows(&self, Parameters(q): Parameters<ListNameRowsReq>) -> R {
+        let mut c = self.conn().await?;
+        let rec = match q
+            .record_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            Some(s) => match oft_db::record(&mut c, s).await.map_err(internal)? {
+                Some(r) => Some(r.id),
+                None => return fail("no record with that id"),
+            },
+            None => None,
+        };
+        let all = oft_db::name_rows_info(&mut c, rec, None)
+            .await
+            .map_err(internal)?;
+        let total = all.len();
+        let off = q.offset.unwrap_or(0).max(0) as usize;
+        let lim = q.limit.unwrap_or(100).clamp(1, 500) as usize;
+        let rows: Vec<_> = all.into_iter().skip(off).take(lim).collect();
+        ok(json!({"total": total, "offset": off, "rows": rows}))
+    }
+
+    #[tool(
+        description = "Add Name Index rows to a record: a name written in, or tied to, that record, with the person's \
+        part, without changing the record. A row is an object: g (given name, required), p (part: neighbour, former, \
+        witness, named, allottee, lotholder, devisee, heir, executor; omit for a party), t (the record's own words that \
+        show the name; must appear in the record's text when the name is written in it), sp (list of spellings: Kent, \
+        Kint, Kindt, Kintt, Kenet, Kentt, Kinet, surname not given), f (a former name as written), o (wording taken from \
+        another record, not this one), b (\"o\" when the name comes from another source), c (that source: k kind, c \
+        citation, u https link, n note; required when b is \"o\"), rq (research reference: s source, k kind, n note), u \
+        (uncertain reading), w (1 wife, 2 widow) and h (heading, for wife, widow or uncertain rows). Plain text only. \
+        Never state that two same-named men are one person. Rows are added at the end of the index data."
+    )]
+    async fn add_name_rows(
+        &self,
+        Parameters(q): Parameters<AddNameRowsReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        let mut tx = self.begin().await?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        let Some(r) = oft_db::record(&mut tx, q.record_id.trim())
+            .await
+            .map_err(internal)?
+        else {
+            return fail("no record with that id");
+        };
+        if r.status != "active" || r.source_list.is_none() {
+            return fail("this record is removed from the map");
+        }
+        let rows = match checked_name_rows(&r, &q.rows) {
+            Ok(v) => v,
+            Err(e) => return fail(e),
+        };
+        let ids = oft_db::add_name_rows(&mut tx, r.id, &rows, Some(user.id))
+            .await
+            .map_err(internal)?;
+        for (id, row) in ids.iter().zip(&rows) {
+            oft_db::audit(
+                &mut tx,
+                Some(user.id),
+                "create",
+                "name_row",
+                Some(&id.to_string()),
+                None,
+                Some(&json!({"record": r.id, "page_id": r.legacy_hash, "row": row})),
+            )
+            .await
+            .map_err(internal)?;
+        }
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"added": ids, "record": r.id, "page_id": r.legacy_hash}))
+    }
+
+    #[tool(
+        description = "Replace one Name Index row (its whole contents; same fields as add_name_rows). Its record and its \
+        place in the index data stay. Use list_name_rows for ids."
+    )]
+    async fn update_name_row(
+        &self,
+        Parameters(q): Parameters<UpdateNameRowReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        let mut tx = self.begin().await?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        let Some(old) = oft_db::name_rows_info(&mut tx, None, Some(&[q.id]))
+            .await
+            .map_err(internal)?
+            .pop()
+        else {
+            return fail("no name row with that id");
+        };
+        let Some(r) = oft_db::record(&mut tx, &old.record_id.to_string())
+            .await
+            .map_err(internal)?
+        else {
+            return fail("the row's record is missing");
+        };
+        let row = match checked_name_rows(&r, std::slice::from_ref(&q.row)) {
+            Ok(mut v) => v.remove(0),
+            Err(e) => return fail(e),
+        };
+        oft_db::update_name_row(&mut tx, q.id, &row)
+            .await
+            .map_err(internal)?;
+        oft_db::audit(
+            &mut tx,
+            Some(user.id),
+            "update",
+            "name_row",
+            Some(&q.id.to_string()),
+            Some(&json!({"record": r.id, "page_id": r.legacy_hash, "row": old.row})),
+            Some(&json!({"record": r.id, "page_id": r.legacy_hash, "row": row})),
+        )
+        .await
+        .map_err(internal)?;
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"updated": q.id}))
+    }
+
+    #[tool(
+        description = "Remove Name Index rows by id. Only the index rows go; no record changes. Their contents stay in the \
+        audit log and in backups.",
+        annotations(destructive_hint = true)
+    )]
+    async fn remove_name_rows(
+        &self,
+        Parameters(q): Parameters<RemoveNameRowsReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        if q.ids.is_empty() {
+            return fail("no ids given");
+        }
+        let mut tx = self.begin().await?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        let old = oft_db::name_rows_info(&mut tx, None, Some(&q.ids))
+            .await
+            .map_err(internal)?;
+        if let Some(m) = q.ids.iter().find(|i| !old.iter().any(|o| o.id == **i)) {
+            return fail(format!("no name row {m}; nothing was removed"));
+        }
+        oft_db::delete_name_rows(&mut tx, &q.ids)
+            .await
+            .map_err(internal)?;
+        for o in &old {
+            oft_db::audit(
+                &mut tx,
+                Some(user.id),
+                "delete",
+                "name_row",
+                Some(&o.id.to_string()),
+                Some(&json!({"record": o.record_id, "page_id": o.page_id, "row": o.row})),
+                None,
+            )
+            .await
+            .map_err(internal)?;
+        }
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"removed": q.ids}))
     }
 
     #[tool(

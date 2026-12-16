@@ -423,6 +423,95 @@ pub async fn name_rows(c: &mut PgConnection) -> Result<Vec<Value>> {
         .collect()
 }
 
+/// One stored name row as the connector tools show it.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct NameRowInfo {
+    pub id: i64,
+    pub record_id: Uuid,
+    pub page_id: String,
+    pub position: i32,
+    /// The row as stored (no `r`; the record is `record_id`).
+    pub row: Value,
+}
+
+/// Stored name rows (any record status), oldest position first; one record's only when `record` is given.
+pub async fn name_rows_info(
+    c: &mut PgConnection,
+    record: Option<Uuid>,
+    ids: Option<&[i64]>,
+) -> Result<Vec<NameRowInfo>> {
+    let rows: Vec<(i64, Uuid, String, i32, String)> = sqlx::query_as(
+        "SELECT n.id, n.record_id, r.legacy_hash, n.position, n.row::text FROM name_row n
+         JOIN record r ON r.id = n.record_id
+         WHERE ($1::uuid IS NULL OR n.record_id = $1) AND ($2::bigint[] IS NULL OR n.id = ANY($2))
+         ORDER BY n.position",
+    )
+    .bind(record)
+    .bind(ids)
+    .fetch_all(c)
+    .await?;
+    rows.into_iter()
+        .map(|(id, record_id, page_id, position, body)| {
+            Ok(NameRowInfo {
+                id,
+                record_id,
+                page_id,
+                position,
+                row: serde_json::from_str(&body).map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
+            })
+        })
+        .collect()
+}
+
+/// Adds rows at the end of the index data; returns their ids. Call `lock_entries` first.
+pub async fn add_name_rows(
+    c: &mut PgConnection,
+    record: Uuid,
+    rows: &[Value],
+    user: Option<Uuid>,
+) -> Result<Vec<i64>> {
+    let mut next: i32 = sqlx::query_scalar("SELECT coalesce(max(position) + 1, 0) FROM name_row")
+        .fetch_one(&mut *c)
+        .await?;
+    let mut ids = vec![];
+    for r in rows {
+        ids.push(
+            sqlx::query_scalar(
+                "INSERT INTO name_row (record_id, position, row, created_by) VALUES ($1,$2,$3::json,$4) RETURNING id",
+            )
+            .bind(record)
+            .bind(next)
+            .bind(r.to_string())
+            .bind(user)
+            .fetch_one(&mut *c)
+            .await?,
+        );
+        next += 1;
+    }
+    Ok(ids)
+}
+
+/// Replaces one row's contents (its record and place in the index stay).
+pub async fn update_name_row(c: &mut PgConnection, id: i64, row: &Value) -> Result<bool> {
+    Ok(
+        sqlx::query("UPDATE name_row SET row=$2::json, updated_at=now() WHERE id=$1")
+            .bind(id)
+            .bind(row.to_string())
+            .execute(c)
+            .await?
+            .rows_affected()
+            == 1,
+    )
+}
+
+pub async fn delete_name_rows(c: &mut PgConnection, ids: &[i64]) -> Result<u64> {
+    Ok(sqlx::query("DELETE FROM name_row WHERE id = ANY($1)")
+        .bind(ids)
+        .execute(c)
+        .await?
+        .rows_affected())
+}
+
 /// The derivation rules, read from the current datasets.
 pub async fn entry_ctx(c: &mut PgConnection) -> Result<recs::Ctx> {
     recs::Ctx::new(&datasets(c).await?).map_err(proto)
@@ -704,7 +793,48 @@ pub async fn records_backup(c: &mut PgConnection) -> Result<Value> {
             "group": r.source_group, "position": r.position, "status": r.status, "entry": v}),
         );
     }
-    Ok(serde_json::json!({"version": 1, "entries": entries, "OLDTW": dataset(c, "OLDTW").await?}))
+    // Name rows (Name Index, Option B), always listed (empty when there are none) so that restoring this
+    // backup puts the rows back as they were, including removing rows made since. Backups taken before the
+    // table existed have no NAME_ROWS key, and restoring one leaves the rows alone.
+    let name_rows = name_rows_info(c, None, None).await?;
+    let mut out =
+        serde_json::json!({"version": 1, "entries": entries, "OLDTW": dataset(c, "OLDTW").await?});
+    out["NAME_ROWS"] = Value::Array(
+        name_rows
+            .into_iter()
+            .map(|n| serde_json::json!({"id": n.id, "record_id": n.record_id, "position": n.position, "row": n.row}))
+            .collect(),
+    );
+    Ok(out)
+}
+
+async fn restore_name_rows(c: &mut PgConnection, rows: &[Value]) -> Result<()> {
+    sqlx::query("DELETE FROM name_row").execute(&mut *c).await?;
+    let mut top = 0i64;
+    for n in rows {
+        let id = n["id"]
+            .as_i64()
+            .ok_or_else(|| proto("name row id".into()))?;
+        let rec: Uuid = serde_json::from_value(n["record_id"].clone())
+            .map_err(|e| proto(format!("name row record: {e}")))?;
+        let pos = n["position"].as_i64().unwrap_or(0) as i32;
+        sqlx::query(
+            "INSERT INTO name_row (id, record_id, position, row) VALUES ($1,$2,$3,$4::json)",
+        )
+        .bind(id)
+        .bind(rec)
+        .bind(pos)
+        .bind(n["row"].to_string())
+        .execute(&mut *c)
+        .await?;
+        top = top.max(id);
+    }
+    // New rows must not reuse an id (or collide) after a restore.
+    sqlx::query("SELECT setval(pg_get_serial_sequence('name_row','id'), greatest($1, (SELECT coalesce(max(id),0) FROM name_row), (SELECT last_value FROM name_row_id_seq), 1::bigint))")
+        .bind(top)
+        .execute(c)
+        .await?;
+    Ok(())
 }
 
 /// Puts the record entries and township histories of a backup back: entries in the backup take
@@ -767,6 +897,10 @@ pub async fn restore_records(c: &mut PgConnection, b: &Value) -> Result<(usize, 
     .rows_affected();
     if let Some(o) = b.get("OLDTW").filter(|o| o.is_object()) {
         set_dataset(&mut *c, "OLDTW", o).await?;
+    }
+    // Name rows: a backup that lists them puts back exactly those rows (same ids, same order).
+    if let Some(n) = b.get("NAME_ROWS").and_then(Value::as_array) {
+        restore_name_rows(&mut *c, n).await?;
     }
     Ok((items.len(), removed))
 }

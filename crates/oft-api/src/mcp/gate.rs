@@ -31,6 +31,7 @@ pub(super) const READ_TOOLS: &[&str] = &[
     "list_backups",
     "preview",
     "export_research",
+    "list_name_rows",
 ];
 
 /// Tools whose arguments the proposal must carry `confirm: true` for when applied (the approver's
@@ -49,6 +50,7 @@ pub const DESTRUCTIVE: &[&str] = &[
     "delete_family_group",
     "restore_backup",
     "import_research",
+    "remove_name_rows",
 ];
 
 const BATCH_NOTE: &str = " NOT APPLIED AT ONCE: this tool only queues the change as a proposal for the site administrator's \
@@ -521,6 +523,75 @@ impl Mcp {
                     Some(json!({"visibility": q.visibility})),
                 )
             }
+            "add_name_rows" => {
+                let q = q!(AddNameRowsReq);
+                let Some(r) = oft_db::record(c, q.record_id.trim())
+                    .await
+                    .map_err(internal)?
+                else {
+                    bail!("no record with that id")
+                };
+                if r.status != "active" || r.source_list.is_none() {
+                    bail!("this record is removed from the map")
+                }
+                if let Err(e) = crate::mcp::checked_name_rows(&r, &q.rows) {
+                    bail!("{e}")
+                }
+                plan(
+                    format!(
+                        "Add {} name row(s) to record {}",
+                        q.rows.len(),
+                        r.legacy_hash
+                    ),
+                    vec![("record", r.id.to_string())],
+                    None,
+                    Some(json!({"record": r.id, "page_id": r.legacy_hash, "rows": q.rows})),
+                )
+            }
+            "update_name_row" => {
+                let q = q!(UpdateNameRowReq);
+                let Some(old) = oft_db::name_rows_info(c, None, Some(&[q.id]))
+                    .await
+                    .map_err(internal)?
+                    .pop()
+                else {
+                    bail!("no name row with that id")
+                };
+                let Some(r) = oft_db::record(c, &old.record_id.to_string())
+                    .await
+                    .map_err(internal)?
+                else {
+                    bail!("the row's record is missing")
+                };
+                if let Err(e) = crate::mcp::checked_name_rows(&r, std::slice::from_ref(&q.row)) {
+                    bail!("{e}")
+                }
+                plan(
+                    format!("Change name row {} of record {}", q.id, old.page_id),
+                    vec![("name_row", q.id.to_string()), ("record", r.id.to_string())],
+                    Some(json!({"page_id": old.page_id, "row": old.row})),
+                    Some(json!({"page_id": old.page_id, "row": q.row})),
+                )
+            }
+            "remove_name_rows" => {
+                let q = q!(RemoveNameRowsReq);
+                let old = oft_db::name_rows_info(c, None, Some(&q.ids))
+                    .await
+                    .map_err(internal)?;
+                if let Some(m) = q.ids.iter().find(|i| !old.iter().any(|o| o.id == **i)) {
+                    bail!("no name row {m}")
+                }
+                plan(
+                    format!("Remove {} name row(s)", q.ids.len()),
+                    old.iter().map(|o| ("name_row", o.id.to_string())).collect(),
+                    Some(Value::Array(
+                        old.iter()
+                            .map(|o| json!({"id": o.id, "page_id": o.page_id, "row": o.row}))
+                            .collect(),
+                    )),
+                    Some(json!({"remove": q.ids})),
+                )
+            }
             "import_research" => {
                 let q = q!(ImportReq);
                 plan(
@@ -572,6 +643,9 @@ impl Mcp {
             "create_record" => go!(create_record),
             "update_record" => go!(update_record),
             "delete_record" => go!(delete_record),
+            "add_name_rows" => go!(add_name_rows),
+            "update_name_row" => go!(update_name_row),
+            "remove_name_rows" => go!(remove_name_rows),
             "update_township_history" => go!(update_township_history),
             "save_profile" => go!(save_profile),
             "delete_profile" => go!(delete_profile),

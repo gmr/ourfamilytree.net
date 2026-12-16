@@ -923,6 +923,9 @@ fn every_tool_is_classified_and_reads_are_read_only() {
         "set_visibility",
         "import_research",
         "restore_backup",
+        "add_name_rows",
+        "update_name_row",
+        "remove_name_rows",
     ];
     for t in &tools {
         let name: &str = &t.name;
@@ -1451,5 +1454,116 @@ async fn name_rows_reach_the_page_only_for_active_records() {
         del.is_err(),
         "a record with name rows cannot be hard-deleted"
     );
+    t.done().await;
+}
+
+#[tokio::test]
+async fn name_rows_change_only_through_the_queue_and_restore_with_backups() {
+    let Some(t) = setup().await else { return };
+    let rec = t.seeded("TLR").await;
+    let rid = rec.id.to_string();
+    let words = {
+        let e = rec.details.clone() + " " + &rec.citation;
+        e.split_whitespace().take(3).collect::<Vec<_>>().join(" ")
+    };
+    // Queued, not applied: nothing is stored.
+    let p = propose(
+        &t,
+        "add_name_rows",
+        json!({"record_id": rid, "rows": [{"g":"Helmer","p":"former","t":words}], "batch": "Names"}),
+    )
+    .await;
+    let pid = p["proposal_id"].as_i64().unwrap();
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 0);
+    // Quoted words that are not in the record are refused when proposed.
+    let e = err_text(
+        t.mcp
+            .propose(
+                "add_name_rows",
+                map(json!({"record_id": rid, "rows": [{"g":"Mary","p":"devisee","t":"words that are not there at all zzq"}]})),
+                &client_parts(&t.user),
+            )
+            .await,
+    );
+    assert!(e.contains("not in the record"), "{e}");
+    // Approved: the row exists, the audit row names the proposal, the page gets NAMEROWS, the record is unchanged.
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[pid])
+        .await
+        .unwrap();
+    assert_eq!(out[0].status, "applied", "{:?}", out[0]);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 1);
+    assert_eq!(
+        t.count(&format!("SELECT count(*) FROM audit_log WHERE entity='name_row' AND action='create' AND proposal_id={pid}")).await,
+        1
+    );
+    assert_eq!(t.page().await["NAMEROWS"][0]["g"], json!("Helmer"));
+    // Backup (taken now, one row), then change and remove through the queue.
+    let b1 = {
+        let mut c = t.pool.acquire().await.unwrap();
+        crate::ops::backup(&mut c, "manual", None).await.unwrap()
+    };
+    let id: i64 = sqlx::query_scalar("SELECT id FROM name_row")
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    let p2 = propose(
+        &t,
+        "update_name_row",
+        json!({"id": id, "row": {"g":"Helmer","p":"neighbour"}}),
+    )
+    .await;
+    let p3 = propose(
+        &t,
+        "add_name_rows",
+        json!({"record_id": rid, "rows": [{"g":"Anna","p":"allottee"}]}),
+    )
+    .await;
+    let out = gate::run_approval(
+        &t.mcp.st,
+        &t.user,
+        &[
+            p2["proposal_id"].as_i64().unwrap(),
+            p3["proposal_id"].as_i64().unwrap(),
+        ],
+    )
+    .await
+    .unwrap();
+    assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
+    assert_eq!(t.page().await["NAMEROWS"][0]["p"], json!("neighbour"));
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 2);
+    // Stale: a row changed outside the proposal after it was prepared is not overwritten.
+    let p4 = propose(&t, "remove_name_rows", json!({"ids": [id]})).await;
+    let p5 = propose(
+        &t,
+        "update_name_row",
+        json!({"id": id, "row": {"g":"Helmer","p":"witness"}}),
+    )
+    .await;
+    gate::run_approval(&t.mcp.st, &t.user, &[p5["proposal_id"].as_i64().unwrap()])
+        .await
+        .unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p4["proposal_id"].as_i64().unwrap()])
+        .await
+        .unwrap();
+    assert_eq!(out[0].status, "stale", "{:?}", out[0]);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 2);
+    // Removing really removes (and only the rows named).
+    let p6 = propose(&t, "remove_name_rows", json!({"ids": [id]})).await;
+    gate::run_approval(&t.mcp.st, &t.user, &[p6["proposal_id"].as_i64().unwrap()])
+        .await
+        .unwrap();
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 1);
+    // Restoring the backup that had one row (the first) puts that row back as it was, and drops the later one.
+    crate::ops::restore(&t.pool, b1, None).await.unwrap();
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 1);
+    let rows = t.page().await["NAMEROWS"].clone();
+    assert_eq!(rows[0]["g"], json!("Helmer"));
+    assert_eq!(rows[0]["p"], json!("former"));
+    // A row added after a restore does not reuse an old id.
+    let mut c = t.pool.acquire().await.unwrap();
+    let new = oft_db::add_name_rows(&mut c, rec.id, &[json!({"g":"Jacob"})], None)
+        .await
+        .unwrap();
+    assert!(new[0] > id);
     t.done().await;
 }
