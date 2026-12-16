@@ -432,7 +432,16 @@ fn record_json(r: &oft_db::Record) -> Value {
         "fields": r.entry.as_ref().map(|v| recs::entry_fields(list, v)),
         "shown": {"year": r.year_text, "type": r.type_label, "citation": r.citation, "details": r.details,
                   "place": r.place, "sections": r.sections, "marker_keys": r.marker_keys},
+        "source_citation": source_cite(r),
     })
+}
+
+/// The record's complete source citation as stored ("" if none), shown beside the page's own text.
+fn source_cite(r: &oft_db::Record) -> String {
+    match (r.source_list.as_deref(), r.entry.as_ref()) {
+        (Some(list), Some(v)) => recs::source_citation(list, v),
+        _ => String::new(),
+    }
 }
 
 const SECTIONS_NOTE: &str = "The record list on the site updates at once. Section names in search results are \
@@ -485,7 +494,9 @@ impl Mcp {
 
     #[tool(
         description = "Search the historical records. Every word must appear. Returns records with their id, \
-        year, type, citation, details, place and current assignments. Use the ids with assign_records.",
+        year, type, citation and details as the site lists them, place, current assignments, and source_citation \
+        (the record's complete source citation as stored, when it has one; its words are searched too). Use the ids \
+        with assign_records.",
         annotations(read_only_hint = true)
     )]
     async fn search_records(&self, Parameters(q): Parameters<SearchReq>) -> R {
@@ -513,9 +524,14 @@ impl Mcp {
                         json!({"profile_id": p.id, "profile": p.full_name, "confidence": a.confidence.as_str()})
                     }))
                     .collect();
-                json!({"id": r.id, "legacy_id": r.legacy_hash, "year": r.year_text, "type": r.type_label,
+                let mut o = json!({"id": r.id, "legacy_id": r.legacy_hash, "year": r.year_text, "type": r.type_label,
                        "category": record_category(r), "citation": r.citation, "details": r.details, "place": r.place,
-                       "sections": r.sections, "listed": r.listed, "assigned_to": assigned})
+                       "sections": r.sections, "listed": r.listed, "assigned_to": assigned});
+                let sc = source_cite(r);
+                if !sc.is_empty() {
+                    o["source_citation"] = json!(sc);
+                }
+                o
             })
             .collect();
         ok(
@@ -526,7 +542,8 @@ impl Mcp {
 
     #[tool(
         description = "Get one record by UUID or legacy id, with every profile it is assigned to, its list, \
-        category and named fields (the names update_record takes).",
+        category, named fields (the names update_record takes) and source_citation (the complete source citation \
+        as stored; \"\" if none).",
         annotations(read_only_hint = true)
     )]
     async fn get_record(&self, Parameters(q): Parameters<IdReq>) -> R {

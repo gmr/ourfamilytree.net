@@ -1928,3 +1928,148 @@ async fn the_ten_narratives_the_eight_place_not_stated_and_the_20_newark_citatio
     assert!(e.contains("already Yes"), "{e}");
     t.done().await;
 }
+
+/// The 13 approved flag fixes without the ten map narratives (Michelle, 16 Dec 2026: keep all ten unchanged,
+/// listed flags included). The other 8 of the 13 are narratives; the ids are the same records, not a mismatch.
+const CORRECTED_5: &[&str] = &[
+    "s2e962453ca3ded7b",
+    "s202bf0bb48400f67",
+    "s3a6ddd643094ae38",
+    "sdb1419cfe0b5c43b",
+    "s4b3c67bed49627b0",
+];
+
+#[tokio::test]
+async fn the_corrected_five_leave_all_ten_narratives_unchanged_flags_included() {
+    let Some(t) = setup().await else { return };
+    t.make_13_stale().await;
+    // The 13 are the 5 plus the 8 narratives that the 13 Dec list shared with the ten.
+    let mut both: Vec<&str> = CORRECTED_5.to_vec();
+    both.extend(TEN_NARRATIVES.iter().filter(|i| APPROVED_13.contains(i)));
+    both.sort_unstable();
+    let mut a13 = APPROVED_13.to_vec();
+    a13.sort_unstable();
+    assert_eq!(both, a13);
+    let ten0 = t
+        .whole(TEN_NARRATIVES.iter().map(|s| s.to_string()).collect())
+        .await;
+    let mut pids = vec![];
+    for id in CORRECTED_5 {
+        pids.push(
+            propose(&t, "set_record_listed", listed_args(id, true)).await["proposal_id"]
+                .as_i64()
+                .unwrap(),
+        );
+    }
+    let out = gate::run_approval(&t.mcp.st, &t.user, &pids).await.unwrap();
+    assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
+    assert_eq!(t.listed_of(CORRECTED_5).await, vec![true; 5]);
+    // Every column of all ten, the listed flag included, is unchanged.
+    assert_eq!(
+        t.whole(TEN_NARRATIVES.iter().map(|s| s.to_string()).collect())
+            .await,
+        ten0
+    );
+    assert_eq!(t.listed_of(TEN_NARRATIVES).await, vec![false; 10]);
+    t.done().await;
+}
+
+fn search(query: &str) -> Parameters<SearchReq> {
+    Parameters(SearchReq {
+        query: query.into(),
+        year_from: None,
+        year_to: None,
+        types: vec![],
+        place: None,
+        assignment: None,
+        limit: Some(200),
+        offset: None,
+        include_unlisted: true,
+    })
+}
+
+/// Option B (Michelle, 16 Dec 2026): the connector shows a record's complete source citation and searches
+/// its words; the site's pages (data.js) are unchanged.
+#[tokio::test]
+async fn the_connector_shows_and_searches_complete_source_citations() {
+    let Some(t) = setup().await else { return };
+    let newark: Vec<(&str, &str)> = NEWARK_20
+        .lines()
+        .map(|l| l.split_once('\t').unwrap())
+        .collect();
+    // Before the citations exist, their words find nothing.
+    assert_eq!(
+        ok_v(t.mcp.search_records(search("SAS00001 Newark")).await)["total"],
+        0
+    );
+    for (id, cite) in &newark {
+        let uuid = t.record(id).await.id.to_string();
+        ok_v(
+            t.mcp
+                .update_record(update(&uuid, json!({"citation": cite})), t.p())
+                .await,
+        );
+    }
+    let rows0 = t.rows_but_listed().await;
+    let page0 = t.page().await;
+    // Search finds every word of the citation, alone or with the name.
+    let all = ok_v(t.mcp.search_records(search("SAS00001 Newark")).await);
+    assert_eq!(all["total"], 20, "{all}");
+    let b560 = ok_v(t.mcp.search_records(search("Book 560")).await);
+    assert_eq!(b560["total"], 2);
+    let levi = ok_v(t.mcp.search_records(search("levi book 560 scan")).await);
+    assert_eq!(levi["total"], 1);
+    // Results carry the complete citation; the page's own text stays as it was.
+    let r = &levi["records"][0];
+    assert_eq!(r["legacy_id"], "sbdce34a33983415d");
+    assert_eq!(r["citation"], "10 ac");
+    let want = newark
+        .iter()
+        .find(|(i, _)| *i == "sbdce34a33983415d")
+        .unwrap()
+        .1;
+    assert_eq!(r["source_citation"], want);
+    // get_record shows it too, beside the stored field.
+    let g = ok_v(
+        t.mcp
+            .get_record(Parameters(IdReq {
+                id: "sbdce34a33983415d".into(),
+            }))
+            .await,
+    );
+    assert_eq!(g["record"]["source_citation"], want);
+    assert_eq!(g["record"]["fields"]["citation"], want);
+    // Every TLR and D record's citation was already in the text it is shown and searched by.
+    let rows: Vec<(String, String, String, String)> = sqlx::query_as(
+        "SELECT source_list, entry::text, citation, details FROM record WHERE source_list IN ('TLR','D') AND status='active'",
+    )
+    .fetch_all(&t.pool)
+    .await
+    .unwrap();
+    let norm = |s: &str| oft_domain::words(s).join(" ");
+    let mut with_cite = 0;
+    for (list, e, c, d) in &rows {
+        let sc = recs::source_citation(list, &serde_json::from_str(e).unwrap());
+        if sc.is_empty() {
+            continue;
+        }
+        with_cite += 1;
+        assert!(
+            norm(&format!("{c} {d}")).contains(&norm(&sc)),
+            "{list} {sc:?} not in {c:?} {d:?}"
+        );
+    }
+    assert!(with_cite > 100, "{with_cite}");
+    // A record without a citation shows none; nothing stored and nothing on the site changed by reading.
+    let plain = ok_v(
+        t.mcp
+            .get_record(Parameters(IdReq {
+                id: CORRECTED_5[1].into(),
+            }))
+            .await,
+    );
+    assert_eq!(plain["record"]["source_citation"], "");
+    assert_eq!(t.rows_but_listed().await, rows0);
+    assert_eq!(t.page().await, page0);
+    t.done().await;
+}
