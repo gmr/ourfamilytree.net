@@ -30,8 +30,9 @@ const SPELLINGS: [&str; 8] = [
     "surname not given",
 ];
 
-const KEYS: [&str; 18] = [
+const KEYS: [&str; 19] = [
     "r", "g", "h", "s", "w", "u", "sp", "p", "f", "o", "b", "c", "t", "rq", "k", "id", "ov", "uk",
+    "sn",
 ];
 
 fn text<'a>(row: &'a Value, key: &str) -> Option<&'a str> {
@@ -47,6 +48,58 @@ fn plain(s: &str, what: &str, max: usize) -> Result<(), String> {
     }
     if s.contains('<') || s.contains('>') {
         return Err(format!("{what} must be plain text (no markup)"));
+    }
+    Ok(())
+}
+
+/// No literal asterisks anywhere in a row: names are shown in bold by the page, never with markup characters.
+fn no_asterisks(v: &Value) -> bool {
+    match v {
+        Value::String(s) => !s.contains('*'),
+        Value::Array(a) => a.iter().all(no_asterisks),
+        Value::Object(o) => o.values().all(no_asterisks),
+        _ => true,
+    }
+}
+
+/// The surname convention of a name row (Michelle, 16 Dec 2026): `st` is w (written in the record: Isaac Kent),
+/// e (supplied editorially: Isaac [Kent]), q (probable but uncertain: Isaac [Kent?]) or u (unknown or not
+/// established: Isaac [-?-]). An editorial or uncertain surname says on what evidence (kind `k` and basis `b`).
+fn validate_surname(sn: &Value) -> Result<(), String> {
+    let o = sn.as_object().ok_or("sn must be an object")?;
+    if let Some(k) = o
+        .keys()
+        .find(|k| !["s", "st", "k", "b", "u"].contains(&k.as_str()))
+    {
+        return Err(format!("unknown surname field {k}"));
+    }
+    let st = text(sn, "st").ok_or("sn needs its status (st)")?;
+    match st {
+        "w" | "e" | "q" => {
+            let s = text(sn, "s").ok_or("sn needs the surname (s)")?;
+            plain(s, "surname", 60)?;
+            if s.contains('[') || s.contains(']') || s.contains('?') {
+                return Err(
+                    "write the surname plainly; the page adds the brackets and question mark"
+                        .into(),
+                );
+            }
+        }
+        "u" => {
+            if o.contains_key("s") {
+                return Err("an unknown surname has no surname text".into());
+            }
+        }
+        _ => return Err(format!("surname status {st:?} is not w, e, q or u")),
+    }
+    if st == "e" || st == "q" {
+        plain(text(sn, "k").unwrap_or(""), "surname evidence kind", 300)?;
+        plain(text(sn, "b").unwrap_or(""), "surname evidence", 600)?;
+    }
+    if let Some(u) = text(sn, "u")
+        && !http_url(u)
+    {
+        return Err("a surname source link must start with https:// or http://".into());
     }
     Ok(())
 }
@@ -69,6 +122,9 @@ pub fn validate_row(row: &Value, record_text: Option<&str>) -> Result<(), String
     let o = row.as_object().ok_or("a name row must be an object")?;
     if let Some(k) = o.keys().find(|k| !KEYS.contains(&k.as_str())) {
         return Err(format!("unknown field {k}"));
+    }
+    if !no_asterisks(row) {
+        return Err("no asterisks: names are shown in bold by the page, never with * marks".into());
     }
     let is_note = text(row, "k") == Some("note");
     if is_note {
@@ -93,6 +149,14 @@ pub fn validate_row(row: &Value, record_text: Option<&str>) -> Result<(), String
             "heading",
             200,
         )?;
+    }
+    if let Some(sn) = row.get("sn") {
+        if !is_name {
+            return Err(
+                "a surname status belongs on a name row, not a wife, widow or uncertain row".into(),
+            );
+        }
+        validate_surname(sn)?;
     }
     if let Some(w) = row.get("w")
         && !matches!(w.as_u64(), Some(1 | 2))
@@ -184,6 +248,41 @@ mod tests {
             )
             .is_ok()
         );
+    }
+
+    #[test]
+    fn the_four_surname_conventions() {
+        let r = |sn: Value| json!({"r":"s1","g":"Isaac","sn":sn});
+        assert!(validate_row(&r(json!({"st":"w","s":"Kent"})), None).is_ok());
+        assert!(validate_row(&r(json!({"st":"w","s":"Kitchel"})), None).is_ok());
+        assert!(validate_row(&r(json!({"st":"e","s":"Kent","k":"deed index","b":"same deed names his father Kent"})), None).is_ok());
+        assert!(
+            validate_row(
+                &r(json!({"st":"q","s":"Kent","k":"census","b":"household of Kents"})),
+                None
+            )
+            .is_ok()
+        );
+        assert!(validate_row(&r(json!({"st":"u"})), None).is_ok());
+        // an editorial or uncertain surname needs its evidence; brackets are added by the page, never stored
+        assert!(validate_row(&r(json!({"st":"e","s":"Kent"})), None).is_err());
+        assert!(validate_row(&r(json!({"st":"q","s":"Kent?","k":"x","b":"y"})), None).is_err());
+        assert!(validate_row(&r(json!({"st":"u","s":"Kent"})), None).is_err());
+        assert!(validate_row(&r(json!({"st":"x","s":"Kent"})), None).is_err());
+        // not on wife or uncertain rows
+        assert!(
+            validate_row(
+                &json!({"r":"s1","h":"Kent, Wife of Isaac","w":1,"sn":{"st":"w","s":"Kent"}}),
+                None
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn literal_asterisks_are_refused() {
+        assert!(validate_row(&json!({"r":"s1","g":"**Isaac**"}), None).is_err());
+        assert!(validate_row(&json!({"r":"s1","g":"Isaac","t":"*Isaac Kent*"}), None).is_err());
     }
 
     #[test]

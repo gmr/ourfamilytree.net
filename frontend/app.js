@@ -1512,11 +1512,14 @@ const IDX=(()=>{
   const missing=[];
   const fromRows=rows=>{const em=new Map(),rqs=new Map();
     rows.forEach(w=>{const base=w.r?REFREG[w.r]:{};if(!base){missing.push(w);return}
-      const kind=w.u?'u':w.w?'w':'n',label=kind==='n'?'Kent, '+w.g:w.h,key=kind+'|'+label;let e=em.get(key);
-      if(!e){e={g:w.g||w.h,sp:new Set(),refs:[],label,sk:kind==='n'?label:(w.s||label)};if(kind==='w'){e.wife=true;e.widow=w.w===2}if(kind==='u')e.unc=true;em.set(key,e)}
+      const kind=w.u?'u':w.w?'w':'n',sn=kind==='n'&&w.sn?w.sn:null,
+        /* surname conventions (Michelle, 16 Dec 2026): Isaac Kent = written; Isaac [Kent] = supplied editorially; Isaac [Kent?] = probable, uncertain; Isaac [-?-] = unknown or not established */
+        snTxt=sn?(sn.st==='u'?'[-?-]':sn.st==='e'?'['+sn.s+']':sn.st==='q'?'['+sn.s+'?]':sn.s):'',
+        label=sn?w.g+' '+snTxt:kind==='n'?'Kent, '+w.g:w.h,key=kind+'|'+label;let e=em.get(key);
+      if(!e){e={g:w.g||w.h,sp:new Set(),refs:[],label,sk:kind==='n'?label:(w.s||label)};if(sn){e.sn=1;e.spx=1;e.gk=w.g;e.ssn=sn.st==='u'?'zzzz':sn.s;e.snr='weqXu'.indexOf(sn.st==='u'?'u':sn.st)}if(kind==='w'){e.wife=true;e.widow=w.w===2}if(kind==='u')e.unc=true;em.set(key,e)}
       if(w.sp){e.spx=1;w.sp.forEach(x=>e.sp.add(x))}
       const ln=Object.assign({},base);
-      if(w.p)ln.role=w.p;if(w.f)ln.fs=w.f;if(w.o)ln.fo=w.o;if(w.t)ln.q=w.t;if(w.b==='o'){ln.basis='other';ln.src=w.c||{}}if(w.uk)ln.uk=w.uk;
+      if(sn&&sn.st!=='w')ln.sn=sn;if(w.p)ln.role=w.p;if(w.f)ln.fs=w.f;if(w.o)ln.fo=w.o;if(w.t)ln.q=w.t;if(w.b==='o'){ln.basis='other';ln.src=w.c||{}}if(w.uk)ln.uk=w.uk;
       if(w.ov)Object.assign(ln,w.ov);
       if(w.rq){const k=[w.rq.s,w.rq.k,w.rq.n].join('|');if(!rqs.has(k))rqs.set(k,w.rq);ln.rq=rqs.get(k)}
       e.refs.push(ln)});
@@ -1528,31 +1531,40 @@ const IDX=(()=>{
   all.forEach(e=>{e.rq=[...new Set(e.refs.map(r=>rqOf(e,r)).filter(Boolean))]});
   all.rqOf=rqOf;all.rowsMode=rowsMode;all.missing=missing;all.reg=REFREG;
   const cmp=new Intl.Collator('en',{sensitivity:'base',ignorePunctuation:true});
-  return all.sort((a,b)=>(a.unc?1:0)-(b.unc?1:0)||cmp.compare(a.sk,b.sk)||(a.wife?1:0)-(b.wife?1:0)||cmp.compare(a.label,b.label));
+  /* the three views: 'k' = Kent and variants (every entry without a surname status, and a surname status of a Kent spelling), 'o' = other surnames and surnames not established */
+  const KV=/^(?:Kent|Kint|Kindt|Kintt|Kenet|Kentt|Kinet)$/;all.forEach(e=>{e.vw=e.sn&&!(KV.test(e.ssn||''))?'o':'k'});
+  const base=e=>e.gk||e.sk.replace(/^Kent,\s*/,'');
+  return all.sort((a,b)=>(a.unc?1:0)-(b.unc?1:0)||cmp.compare(base(a),base(b))||cmp.compare(a.ssn||'',b.ssn||'')||(a.wife?1:0)-(b.wife?1:0)||(a.snr||0)-(b.snr||0)||cmp.compare(a.label,b.label));
 })();
 const IDXTY={deeds:'Land',rat:'Tax',cen:'Census',mil:'Military',court:'Court',bmd:'B/M/D',misc:'Misc.'};
+let IDXV='a',IDXX=false;/* the Kent & Variants view is the default; until a view is chosen, a search looks through All Names so no one is hidden */
 function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
   const norm=t=>t.toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ');
-  const es=IDX.filter(e=>!q||q.split(' ').every(w=>norm(e.label+' '+[...e.sp].join(' ')+' '+(e.rq||[]).map(x=>x.s).join(' ')+' '+e.refs.map(r=>r.fs||'').join(' ')).includes(w)));/* spellings as written (Kint, Kindt, Kintt) are searchable too */
+  const vsel=q&&!IDXX?'a':IDXV;
+  document.querySelectorAll('#idxviews button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vsel?'true':'false'));
+  const es=IDX.filter(e=>(vsel==='a'||e.vw===vsel)).filter(e=>!q||q.split(' ').every(w=>norm(e.label+' '+[...e.sp].join(' ')+' '+(e.rq||[]).map(x=>x.s).join(' ')+' '+e.refs.map(r=>r.fs||'').join(' ')).includes(w)));/* spellings as written (Kint, Kindt, Kintt) are searchable too */
   /* Phase 6.2: the overall counts are not shown; they stay on #idxlist (data-entries, data-references) for checking */
   const il=document.getElementById('idxlist');il.dataset.entries=IDX.length;il.dataset.references=IDX.reduce((n,e)=>n+e.refs.length,0);
   document.getElementById('idxn').textContent=q?(es.length===1?'1 name entry matches':es.length+' name entries match'):'';
   /* book-style index: entries under their given name's first letter, with an A-Z bar; "Record dates" are
      the earliest and latest dated records naming the entry (not a lifespan); the count is unique records */
-  const letter=e=>e.unc?'?':((e.sk.replace(/^Kent,\s*/,'').match(/[A-Za-z]/)||['#'])[0]).toUpperCase();
+  const letter=e=>e.unc?'?':(((e.gk||e.sk.replace(/^Kent,\s*/,'')).match(/[A-Za-z]/)||['#'])[0]).toUpperCase();
+  /* the name is shown in bold as a display rule (no asterisks are stored or shown); only the personal name is bold */
+  const nm=e=>e.sn?'<b>'+tipEsc(e.label)+'</b>':tipEsc(e.label);
+  const SNW={e:'supplied editorially',q:'probable but uncertain',u:'unknown or not established'};
   /* one line per record: two records with the same wording each keep their own line (Name Index review, 13 Dec 2026) */
   const uniq=refs=>{const seen=new Set();return refs.filter(r=>{const k=r.uk||r.rid||(r.k+'|'+r.t);if(seen.has(k))return false;seen.add(k);return true})};
   const PART={neighbour:'Neighbour',former:'Former owner',witness:'Witness',named:'Named only',allottee:'Allottee',lotholder:'Former lot holder',devisee:'Devisee or legatee',heir:'Heir',executor:'Executor or administrator'};
   /* after the record's own words: the words a name row quotes, and a line that comes from another source, never shown as the record's wording */
-  const exHtml=r=>(r.fo?` <span class="irw">From another record, not this deed: ${tipEsc(r.fo)}</span>`:'')+(r.q?` <span class="irw">Record’s words: “${tipEsc(r.q)}”</span>`:'')+(r.basis==='other'?` <span class="irq irqs"><b>Research reference</b>${r.src&&r.src.k?' ('+tipEsc(r.src.k)+')':''}: ${r.src&&r.src.c?tipEsc(r.src.c)+'. ':''}${r.src&&r.src.n?tipEsc(r.src.n)+' ':''}${r.src&&r.src.u?`<a href="${tipEsc(r.src.u)}" rel="noopener">source</a>`:''}</span>`:'')
+  const exHtml=r=>(r.sn?` <span class="irq irqs"><b>Surname ${SNW[r.sn.st]}</b>${r.sn.k?' ('+tipEsc(r.sn.k)+')':''}${r.sn.b?': '+tipEsc(r.sn.b)+' ':''}${r.sn.u?`<a href="${tipEsc(r.sn.u)}" rel="noopener">source</a>`:''}</span>`:'')+(r.fo?` <span class="irw">From another record, not this deed: ${tipEsc(r.fo)}</span>`:'')+(r.q?` <span class="irw">Record’s words: “${tipEsc(r.q)}”</span>`:'')+(r.basis==='other'?` <span class="irq irqs"><b>Research reference</b>${r.src&&r.src.k?' ('+tipEsc(r.src.k)+')':''}: ${r.src&&r.src.c?tipEsc(r.src.c)+'. ':''}${r.src&&r.src.n?tipEsc(r.src.n)+' ':''}${r.src&&r.src.u?`<a href="${tipEsc(r.src.u)}" rel="noopener">source</a>`:''}</span>`:'')
   let cur='';const used=new Set();
   /* Found in record text (Michelle, 15 Dec 2026, option A): when a search finds no name heading but its words are in the record
      text of index lines, those lines are listed, under their own heading; names searches are unchanged */
-  const esS=new Set(es),tx=q&&!es.length?IDX.filter(e=>!esS.has(e)).map(e=>[e,uniq(e.refs).filter(r=>{const t=norm(r.x||r.t||'');return q.split(' ').every(w=>t.includes(w))})]).filter(z=>z[1].length):[];
+  const esS=new Set(es),tx=q&&!es.length?IDX.filter(e=>!esS.has(e)&&(vsel==='a'||e.vw===vsel)).map(e=>[e,uniq(e.refs).filter(r=>{const t=norm(r.x||r.t||'');return q.split(' ').every(w=>t.includes(w))})]).filter(z=>z[1].length):[];
   const li=r=>{const tc=r.tab==='deeds'?'land':r.tab==='rat'?'tax':r.tab;const pl=[r.pl?tipEsc(r.pl):'',r.so&&r.so!==r.pl?'<i>'+tipEsc(r.so)+'</i>':''].filter(Boolean);
     return `<li><b class="ird">${tipEsc(r.dt||'Undated')}</b><span class="irb"><span class="ir1"><span class="tbg irt" style="--tc:var(--c-${tc})">${IDXTY[r.tab]||'Misc'}</span> ${r.role?`<span class="irr">${PART[r.role]}:</span> `:''}${r.fs?`<span class="irw">Written: ${tipEsc(r.fs)}.</span> `:''}<span class="irx">${tipEsc(r.x||cut(r.t))}</span>${exHtml(r)}</span>${pl.length?`<span class="ir2">${pl.join(' &middot; ')}</span>`:''}</span><button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`};
   /* one entry; "only" = the lines found by a record-text search (Found in record text: no letter heading, no references) */
-  const ent=(e,only)=>{const ys=(only||e.refs).map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=!e.unc&&(vs.length===1&&vs[0]==='surname not given'||!vs.length);
+  const ent=(e,only)=>{const ys=(only||e.refs).map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=e.sn?[]:vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=!e.unc&&!e.sn&&(vs.length===1&&vs[0]==='surname not given'||!vs.length);
     const refs=uniq(only||e.refs).sort((a,b)=>(a.y||9999)-(b.y||9999));const L=letter(e);let head='';
     if(!only&&L!==cur){cur=L;used.add(L);head=L==='?'?`<h4 class="idxL idxU" id="idx-L-unc" tabindex="-1" aria-level="3">Uncertain readings</h4><p class="zhint idxUn">Names whose surname or given name could not be read with certainty, shown exactly as written. They may or may not be Kents.</p>`:`<h4 class="idxL" id="idx-L-${L}" tabindex="-1" aria-level="3">${L}</h4>`}
     const yr=ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):'';
@@ -1561,8 +1573,8 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
     const rqPart=new Set(),rqHtml=(only?[]:e.rq||[]).map(q=>{const on=refs.filter(r=>IDX.rqOf(e,r)===q),all=on.length===refs.length;if(!all)rqPart.add(q);
       const n=on.length>1?q.n.replace(/this record/g,'these records'):q.n;
       return `<p class="irq irqh"><b>Research reference</b> (${q.k}): maiden surname ${tipEsc(q.s)}${all?'':', for '+(on.length===1?'the record':'the records')+' dated '+on.map(r=>tipEsc(r.dt||'n.d.')).join('; ')}. ${tipEsc(n)}</p>`}).join('');
-    if(only)return `<details${tx.length<4?' open':''}><summary><span class="in">${tipEsc(e.label)}</span><span class="im">search words found in ${refs.length} ${refs.length===1?'record':'records'}</span></summary><ul class="irl">${refs.map(li).join('')}</ul></details>`;
-    return head+`<details${q&&es.length<4?' open':''}><summary><span class="in">${tipEsc(e.label)}</span><span class="im">${e.rq&&e.rq.length?'research reference '+e.rq.map(x=>x.s).join(', ')+' &middot; ':''}${nos?'surname not written &middot; ':wr.length?'also written '+wr.join(', ')+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}${yr?(refs.length===1?' dated ':', dated ')+yr:''}</span></summary>${rqHtml}<ul class="irl">${refs.map(r=>{const tc=r.tab==='deeds'?'land':r.tab==='rat'?'tax':r.tab;const pl=[r.pl?tipEsc(r.pl):'',r.so&&r.so!==r.pl?'<i>'+tipEsc(r.so)+'</i>':''].filter(Boolean);
+    if(only)return `<details${tx.length<4?' open':''}><summary><span class="in">${nm(e)}</span><span class="im">search words found in ${refs.length} ${refs.length===1?'record':'records'}</span></summary><ul class="irl">${refs.map(li).join('')}</ul></details>`;
+    return head+`<details${q&&es.length<4?' open':''}><summary><span class="in">${nm(e)}</span><span class="im">${e.rq&&e.rq.length?'research reference '+e.rq.map(x=>x.s).join(', ')+' &middot; ':''}${nos?'surname not written &middot; ':wr.length?'also written '+wr.join(', ')+' &middot; ':''}${refs.length} ${refs.length===1?'record':'records'}${yr?(refs.length===1?' dated ':', dated ')+yr:''}</span></summary>${rqHtml}<ul class="irl">${refs.map(r=>{const tc=r.tab==='deeds'?'land':r.tab==='rat'?'tax':r.tab;const pl=[r.pl?tipEsc(r.pl):'',r.so&&r.so!==r.pl?'<i>'+tipEsc(r.so)+'</i>':''].filter(Boolean);
       return `<li><b class="ird">${tipEsc(r.dt||'Undated')}</b><span class="irb"><span class="ir1"><span class="tbg irt" style="--tc:var(--c-${tc})">${IDXTY[r.tab]||'Misc'}</span> ${r.role?`<span class="irr">${PART[r.role]}:</span> `:''}${r.fs?`<span class="irw">Written: ${tipEsc(r.fs)}.</span> `:''}<span class="irx">${tipEsc(r.x||cut(r.t))}</span>${exHtml(r)}</span>${pl.length?`<span class="ir2">${pl.join(' &middot; ')}</span>`:''}${(q=>q&&rqPart.has(q)?`<span class="irq irqs">Research reference above: maiden surname ${tipEsc(q.s)}</span>`:'')(IDX.rqOf(e,r))}</span><button type="button" class="go" data-tab="${r.tab}" data-a="${r.a||''}" data-rid="${r.rid||''}" aria-label="Open this record">Open record</button></li>`}).join('')}</ul></details>`};
   const html=es.map(e=>ent(e)).join('');
   const txHtml=tx.length?`<h4 class="idxL idxT" id="idx-txt" tabindex="-1" aria-level="3">Found in record text</h4><p class="zhint idxUn">The search words are not in these names, but they appear in the text of these records. They are listed under the name the record is indexed by; no other connection is implied.</p>`+tx.map(([e,rs])=>ent(e,rs)).join(''):'';
@@ -1571,6 +1583,12 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
   const sp0=document.getElementById('idxspace');if(sp0)sp0.style.height='0px';
   const az=document.getElementById('azbar');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')+(used.has('?')?'<a href="#idx-L-unc" class="azu" aria-label="Uncertain readings">?</a>':'')}
 document.getElementById('idxq').addEventListener('input',renderIdx);
+/* three views of the same index: All Names, Kent & Variants (the default), Other Surnames */
+const idxViews=document.getElementById('idxviews');
+if(idxViews){const nv={a:IDX.length,k:IDX.filter(e=>e.vw==='k').length,o:IDX.filter(e=>e.vw==='o').length};
+  idxViews.querySelectorAll('button').forEach(b=>{b.querySelector('.n').textContent=nv[b.dataset.v]});
+  const setV=v=>{IDXV=v;IDXX=true;idxViews.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false'));renderIdx()};
+  idxViews.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)setV(b.dataset.v)});IDXV='k';idxViews.querySelector('[data-v=k]').setAttribute('aria-pressed','true')}
 document.getElementById('idxopen').onclick=()=>document.querySelectorAll('#idxlist details').forEach(d=>d.open=true);
 document.getElementById('idxclose').onclick=()=>document.querySelectorAll('#idxlist details').forEach(d=>d.open=false);
 document.getElementById('idxlist').addEventListener('click',e=>{const b=e.target.closest('button.go');if(!b)return;showTab(b.dataset.tab);const t=(b.dataset.a&&document.getElementById(b.dataset.a))||document.getElementById('records');t.scrollIntoView({behavior:'smooth',block:'start'})});
