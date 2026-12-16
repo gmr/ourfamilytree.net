@@ -389,9 +389,22 @@ fn record_category(r: &oft_db::Record) -> &'static str {
     }
 }
 
+/// The only records whose stored listed flag this tool may change: the five corrections Michelle accepted on
+/// 16 Dec 2026 (13 approved 13 Dec, less the eight map narratives she keeps unchanged, flags included). Any
+/// other record is refused, even where the server's rule disagrees with its stored flag. Widening this list
+/// needs her approval of each record and a release.
+pub(crate) const LISTED_FIX_ALLOWED: [&str; 5] = [
+    "s2e962453ca3ded7b",
+    "s202bf0bb48400f67",
+    "s3a6ddd643094ae38",
+    "sdb1419cfe0b5c43b",
+    "s4b3c67bed49627b0",
+];
+
 /// A record as the record tools show it: its ids, its entry as named fields, and what the page shows.
 /// Whether a record's stored listed flag may be set to `want`: an active record with an entry, a
-/// value that agrees with the server's own rule (the same rule every save applies), and a real change.
+/// value that agrees with the server's own rule (the same rule every save applies), a real change, and
+/// one of the five accepted corrections (`LISTED_FIX_ALLOWED`).
 pub(crate) fn listed_check(ctx: &recs::Ctx, r: &oft_db::Record, want: bool) -> Result<(), String> {
     let (Some(list), Some(v)) = (r.source_list.as_deref(), r.entry.as_ref()) else {
         return Err("this record has no entry (removed before records could be edited)".into());
@@ -419,6 +432,12 @@ pub(crate) fn listed_check(ctx: &recs::Ctx, r: &oft_db::Record, want: bool) -> R
         return Err(format!(
             "the flag is already {}; nothing to change",
             yn(want)
+        ));
+    }
+    if !LISTED_FIX_ALLOWED.contains(&r.legacy_hash.as_str()) {
+        return Err(format!(
+            "{} is not one of the five listed-flag corrections accepted on 16 Dec 2026; this tool changes only those",
+            r.legacy_hash
         ));
     }
     Ok(())
@@ -1243,7 +1262,9 @@ impl Mcp {
         description = "Correct a record's stored listed flag (whether search_records finds it without \
         include_unlisted). Only the flag changes: no wording, citation, link, place, county, township, lettered \
         place, id or section. The flag is worked out by the server from the record; a value that disagrees with \
-        that rule, a record held out of the Records list, a removed record or an unchanged flag is refused."
+        that rule, a record held out of the Records list, a removed record, an unchanged flag, or any record other \
+        than the five accepted corrections (s2e962453ca3ded7b, s202bf0bb48400f67, s3a6ddd643094ae38, \
+        sdb1419cfe0b5c43b, s4b3c67bed49627b0) is refused."
     )]
     async fn set_record_listed(
         &self,

@@ -1534,10 +1534,10 @@ fn listed_args(page_id: &str, listed: bool) -> Value {
 }
 
 #[tokio::test]
-async fn the_13_approved_listed_flags_apply_through_the_queue_and_change_nothing_else() {
+async fn the_5_accepted_listed_flags_apply_through_the_queue_and_change_nothing_else() {
     let Some(t) = setup().await else { return };
     t.make_13_stale().await;
-    assert_eq!(t.listed_of(APPROVED_13).await, vec![false; 13]);
+    assert_eq!(t.listed_of(CORRECTED_5).await, vec![false; 5]);
     let rows0 = t.rows_but_listed().await;
     let page0 = t.page().await;
     let narr0 = t.narratives().await;
@@ -1550,19 +1550,19 @@ async fn the_13_approved_listed_flags_apply_through_the_queue_and_change_nothing
 
     // Proposing changes nothing.
     let mut pids = vec![];
-    for id in APPROVED_13 {
+    for id in CORRECTED_5 {
         let p = propose(&t, "set_record_listed", listed_args(id, true)).await;
         assert_eq!(p["applied"], false);
         assert!(p["summary"].as_str().unwrap().contains("No -> Yes"), "{p}");
         pids.push(p["proposal_id"].as_i64().unwrap());
     }
-    assert_eq!(t.listed_of(APPROVED_13).await, vec![false; 13]);
+    assert_eq!(t.listed_of(CORRECTED_5).await, vec![false; 5]);
     assert_eq!(t.count("SELECT count(*) FROM change_batch").await, 1);
 
-    // Approving all 13 together: one backup first, then all applied.
+    // Approving all 5 together: one backup first, then all applied.
     let out = gate::run_approval(&t.mcp.st, &t.user, &pids).await.unwrap();
     assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
-    assert_eq!(t.listed_of(APPROVED_13).await, vec![true; 13]);
+    assert_eq!(t.listed_of(CORRECTED_5).await, vec![true; 5]);
     assert_eq!(
         t.count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
             .await,
@@ -1576,7 +1576,7 @@ async fn the_13_approved_listed_flags_apply_through_the_queue_and_change_nothing
     assert_eq!(narr0.len(), narr1.len());
     for ((id0, a), (id1, b)) in narr0.iter().zip(&narr1) {
         assert_eq!(id0, id1);
-        if APPROVED_13.contains(&id0.as_str()) {
+        if CORRECTED_5.contains(&id0.as_str()) {
             let (mut a, mut b): (Value, Value) = (
                 serde_json::from_str(a).unwrap(),
                 serde_json::from_str(b).unwrap(),
@@ -1593,12 +1593,12 @@ async fn the_13_approved_listed_flags_apply_through_the_queue_and_change_nothing
     // The ten records kept off the Records page are untouched (flag included).
     assert_eq!(t.listed_of(TEN_UNLISTED).await, ten0);
     assert_eq!(ten0, vec![false; 10]);
-    // Searches without include_unlisted find exactly 13 more; the total is the same.
-    assert_eq!(t.search_count(false).await, listed0 + 13);
+    // Searches without include_unlisted find exactly 5 more; the total is the same.
+    assert_eq!(t.search_count(false).await, listed0 + 5);
     assert_eq!(t.search_count(true).await, all0);
 
     // One audit row per record, tagged with its proposal, before No and after Yes, fields identical.
-    for (id, pid) in APPROVED_13.iter().zip(&pids) {
+    for (id, pid) in CORRECTED_5.iter().zip(&pids) {
         let uuid = t.record(id).await.id.to_string();
         let rows = t.audit(&uuid).await;
         let a: Vec<_> = rows.iter().filter(|r| r.action == "update").collect();
@@ -1694,6 +1694,16 @@ async fn invalid_listed_flag_changes_are_refused() {
             .await,
     );
     assert!(e.contains("already Yes"), "{e}");
+    // The eight map narratives of the 13 Dec list: the rule says Yes and the flag is No, but they are not
+    // among the five accepted corrections (Michelle, 16 Dec 2026: keep them unchanged, flags included).
+    for id in APPROVED_13.iter().filter(|i| !CORRECTED_5.contains(i)) {
+        let e = refused(
+            t.mcp
+                .propose("set_record_listed", map(listed_args(id, true)), &cp)
+                .await,
+        );
+        assert!(e.contains("not one of the five"), "{id}: {e}");
+    }
     // Unknown id; bad arguments.
     let e = refused(
         t.mcp
@@ -1811,7 +1821,7 @@ async fn a_listed_flag_proposal_goes_stale_and_a_bad_one_stops_the_whole_batch()
     t.done().await;
 }
 
-/// All 13 work out as listed by the server's rule from the seed.
+/// All 13 work out as listed by the server's rule from the seed; only the five accepted ones may be set.
 #[tokio::test]
 async fn the_server_rule_says_yes_for_all_13() {
     let Some(t) = setup().await else { return };
@@ -1820,8 +1830,24 @@ async fn the_server_rule_says_yes_for_all_13() {
     for id in APPROVED_13 {
         let mut r = t.record(id).await;
         r.listed = false;
-        assert!(listed_check(&ctx, &r, true).is_ok(), "{id}");
+        let (list, v) = (r.source_list.clone().unwrap(), r.entry.clone().unwrap());
+        assert!(
+            ctx.derive(&list, r.source_group.as_deref(), &v).listed && !recs::held(id),
+            "{id}"
+        );
+        // The rule check passes for all 13; the allowlist then admits only the five.
+        match listed_check(&ctx, &r, true) {
+            Ok(()) => assert!(CORRECTED_5.contains(id), "{id}"),
+            Err(e) => {
+                assert!(!CORRECTED_5.contains(id), "{id}: {e}");
+                assert!(e.contains("not one of the five"), "{id}: {e}");
+            }
+        }
     }
+    assert_eq!(
+        crate::mcp::LISTED_FIX_ALLOWED.to_vec(),
+        CORRECTED_5.to_vec()
+    );
     drop(c);
     t.done().await;
 }
@@ -1875,9 +1901,9 @@ async fn the_ten_narratives_the_eight_place_not_stated_and_the_20_newark_citatio
     assert_eq!(held0.len(), 2);
     assert_eq!(newark0.len(), 20);
 
-    // Apply the 13 approved listed-flag corrections through the queue.
+    // Apply the 5 accepted listed-flag corrections through the queue (the other 8 of the 13 are refused).
     let mut pids = vec![];
-    for id in APPROVED_13 {
+    for id in CORRECTED_5 {
         pids.push(
             propose(&t, "set_record_listed", listed_args(id, true)).await["proposal_id"]
                 .as_i64()
@@ -1887,13 +1913,13 @@ async fn the_ten_narratives_the_eight_place_not_stated_and_the_20_newark_citatio
     let out = gate::run_approval(&t.mcp.st, &t.user, &pids).await.unwrap();
     assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
 
-    // The ten narratives: text, place, marker, id and everything else unchanged; the eight among the 13
-    // change their listed flag only (No -> Yes); MD 0 and MD 1 change nothing at all (flag stays No).
+    // The ten narratives: text, place, marker, id, listed flag and everything else unchanged.
     let narr1 = t.rows_but_listed().await;
     for id in TEN_NARRATIVES {
         assert_eq!(narr0.get(*id), narr1.get(*id), "{id}");
         assert!(narr1.contains_key(*id), "{id} exists");
     }
+    assert_eq!(t.listed_of(TEN_NARRATIVES).await, vec![false; 10]);
     assert_eq!(
         t.whole(ids(&TEN_NARRATIVES[3..5])).await,
         held0,
