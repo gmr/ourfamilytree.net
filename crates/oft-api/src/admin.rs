@@ -249,19 +249,83 @@ fn tag(s: &str) -> &'static str {
 
 fn action(tool: &str) -> &'static str {
     match tool {
-        "create_record" => "Add",
+        "create_record" | "add_name_rows" | "load_name_rows" => "Add",
         "update_record"
         | "set_record_listed"
         | "update_township_history"
         | "save_profile"
         | "save_family_group"
+        | "update_name_row"
         | "set_visibility" => "Update",
-        "delete_record" | "delete_profile" | "delete_family_group" => "Delete",
+        "delete_record" | "delete_profile" | "delete_family_group" | "remove_name_rows" => "Delete",
         "assign_records" | "reassign_records" => "Assign",
         "unassign_records" => "Unassign",
         "import_research" | "restore_backup" => "Replace",
         _ => "Change",
     }
+}
+
+/// One name row as a plain line for the approval page: the name as the index will show it, its part, the quoted
+/// words, and any source or surname note.
+fn name_line(row: &Value) -> String {
+    let t = |k: &str| row[k].as_str().unwrap_or("");
+    let name = if let Some(sn) = row.get("sn") {
+        let s = sn["s"].as_str().unwrap_or("");
+        let sur = match sn["st"].as_str() {
+            Some("e") => format!("[{s}]"),
+            Some("q") => format!("[{s}?]"),
+            Some("u") => "[-?-]".to_string(),
+            _ => s.to_string(),
+        };
+        format!("{} {sur}", t("g"))
+    } else if !t("h").is_empty() {
+        t("h").to_string()
+    } else {
+        format!("Kent, {}", t("g"))
+    };
+    let part = match t("p") {
+        "neighbour" => "Neighbour",
+        "former" => "Former owner",
+        "witness" => "Witness",
+        "named" => "Named only",
+        "allottee" => "Allottee",
+        "lotholder" => "Former lot holder",
+        "devisee" => "Devisee or legatee",
+        "heir" => "Heir",
+        "executor" => "Executor",
+        "administrator" => "Administrator",
+        "chainbearer" => "Chain bearer",
+        "remainderman" => "Remainderman",
+        _ => "",
+    };
+    let mut out = name;
+    if !part.is_empty() {
+        out.push_str(&format!(" · {part}"));
+    }
+    if !t("t").is_empty() {
+        out.push_str(&format!(" · “{}”", t("t")));
+    }
+    if row["b"] == "o" {
+        out.push_str(&format!(
+            " · research reference ({})",
+            row["c"]["k"].as_str().unwrap_or("")
+        ));
+    }
+    if let Some(sn) = row.get("sn")
+        && sn["st"] != "w"
+    {
+        match sn["b"].as_str() {
+            Some(b) => out.push_str(&format!(" · surname evidence: {b}")),
+            None => out.push_str(" · surname not established"),
+        }
+    }
+    if let Some(ss) = row.get("ss") {
+        out.push_str(&format!(
+            " · secondary source ({})",
+            ss["k"].as_str().unwrap_or("")
+        ));
+    }
+    out
 }
 
 fn yn(v: &Value) -> &'static str {
@@ -291,6 +355,57 @@ fn rows(p: &Proposal) -> Vec<(String, String, String, String)> {
             .flatten()
             .map(|(k, v)| (target.clone(), esc(k), val(&before["fields"][k.as_str()], "b4"), val(v, "af")))
             .collect(),
+        "add_name_rows" => prop["rows"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|r| (target.clone(), "name row (new)".into(), "<span class=empty>(none)</span>".into(), val(&Value::String(name_line(r)), "af")))
+            .collect(),
+        "update_name_row" => vec![(
+            target,
+            "name row".into(),
+            val(&Value::String(name_line(&before["row"])), "b4"),
+            val(&Value::String(name_line(&prop["row"])), "af"),
+        )],
+        "remove_name_rows" => before
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|r| {
+                (
+                    idc(r["page_id"].as_str().unwrap_or("")),
+                    "name row".into(),
+                    val(&Value::String(name_line(&r["row"])), "b4"),
+                    "<span class=ex>Removed from the index. No record changes.</span>".into(),
+                )
+            })
+            .collect(),
+        "load_name_rows" => {
+            let all: Vec<String> = prop["rows"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|r| format!("{}  ·  record {}", name_line(r), r["r"].as_str().unwrap_or("")))
+                .collect();
+            let parts = prop["rows"].as_array().map_or(0, |a| a.iter().filter(|r| r.get("p").is_some()).count());
+            let sn = prop["rows"].as_array().map_or(0, |a| a.iter().filter(|r| r.get("sn").is_some()).count());
+            let refs = prop["rows"].as_array().map_or(0, |a| a.iter().filter(|r| r["b"] == "o").count());
+            vec![(
+                "<span class=ex>(whole Name Index)</span>".into(),
+                "first load of name rows".into(),
+                "<span class=empty>(no name rows yet)</span>".into(),
+                format!(
+                    "<span class='v af'>{} name rows for {} records ({} with a part such as Neighbour or Devisee, {} with a surname status, {} research reference(s)). No record text changes. The index should look the same as it does now except where a row has a part, status or source.</span>\
+                     <details class=id><summary>Show every line</summary><pre style='max-height:420px;overflow:auto;white-space:pre-wrap'>{}</pre></details>",
+                    all.len(),
+                    p.targets.as_array().map_or(0, Vec::len),
+                    parts,
+                    sn,
+                    refs,
+                    esc(&all.join("\n"))
+                ),
+            )]
+        }
         "set_record_listed" => vec![(
             target,
             "listed flag".into(),
@@ -307,7 +422,7 @@ fn rows(p: &Proposal) -> Vec<(String, String, String, String)> {
     }
 }
 
-fn proposal_rows(p: &Proposal, with_check: bool) -> String {
+pub(crate) fn proposal_rows(p: &Proposal, with_check: bool) -> String {
     let rs = rows(p);
     let mut out = String::new();
     for (i, (rec, field, b, a)) in rs.iter().enumerate() {

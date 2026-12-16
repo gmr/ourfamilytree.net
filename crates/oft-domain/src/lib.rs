@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub mod names;
 pub mod records;
 pub mod research;
 

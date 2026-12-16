@@ -92,6 +92,7 @@ just sections                # store the section names the running site shows (a
   bolds Jacob K. Mead). Such words go in `PN`'s `STOP` list, never words that are also surnames here (Squire, Sergeant,
   Clerk, Board, West). After a change, compare every bolded phrase before and after (Records and Name Index) and
   run `tools/extract/names_check.mjs` (Michelle, 11 Dec 2026).
+- Name Index rows (`name_row`, Option B): changed only by `add_name_rows`, `update_name_row`, `remove_name_rows` (queued, approved on the website; `list_name_rows` reads). Rows never change a record; backups list them (`NAME_ROWS`) and a restore puts them back as they were (older backups without the key leave rows alone). Rules in `oft_domain::names`.
 - Fields the page inserts as HTML (RATS entry, prose entries, R items, township histories) allow
   only `<b>` and `<i>`; links must be http(s) (`records::check_markup`, `check_url`).
 - Record-tool tests (`crates/oft-api/src/mcp_record_tests.rs`) need `DATABASE_URL`; they skip without it.

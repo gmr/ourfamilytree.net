@@ -924,6 +924,10 @@ fn every_tool_is_classified_and_reads_are_read_only() {
         "set_visibility",
         "import_research",
         "restore_backup",
+        "add_name_rows",
+        "load_name_rows",
+        "update_name_row",
+        "remove_name_rows",
     ];
     for t in &tools {
         let name: &str = &t.name;
@@ -2097,5 +2101,603 @@ async fn the_connector_shows_and_searches_complete_source_citations() {
     assert_eq!(plain["record"]["source_citation"], "");
     assert_eq!(t.rows_but_listed().await, rows0);
     assert_eq!(t.page().await, page0);
+    t.done().await;
+}
+
+#[tokio::test]
+async fn name_rows_reach_the_page_only_for_active_records() {
+    let Some(t) = setup().await else { return };
+    // No rows: the page's data has no NAMEROWS, exactly as before.
+    assert!(!t.page().await.contains_key("NAMEROWS"));
+    let rec = t.seeded("TLR").await;
+    sqlx::query("INSERT INTO name_row (record_id, position, row) VALUES ($1, 0, $2::json)")
+        .bind(rec.id)
+        .bind(r#"{"g":"Helmer","p":"former","t":"plantation of Helmer Kent deceased"}"#)
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let page = t.page().await;
+    let rows = page["NAMEROWS"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    // the row carries its record's page id and its keys as written
+    assert_eq!(rows[0]["r"], json!(rec.legacy_hash));
+    assert_eq!(rows[0]["p"], json!("former"));
+    // a row cannot outlive its record row, and a removed record's rows are left out of the page
+    sqlx::query("UPDATE record SET status='removed' WHERE id=$1")
+        .bind(rec.id)
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    assert!(!t.page().await.contains_key("NAMEROWS"));
+    let del = sqlx::query("DELETE FROM record WHERE id=$1")
+        .bind(rec.id)
+        .execute(&t.pool)
+        .await;
+    assert!(
+        del.is_err(),
+        "a record with name rows cannot be hard-deleted"
+    );
+    t.done().await;
+}
+
+#[tokio::test]
+async fn name_rows_change_only_through_the_queue_and_restore_with_backups() {
+    let Some(t) = setup().await else { return };
+    let rec = t.seeded("TLR").await;
+    let rid = rec.id.to_string();
+    let words = {
+        let e = rec.details.clone() + " " + &rec.citation;
+        e.split_whitespace().take(3).collect::<Vec<_>>().join(" ")
+    };
+    // Queued, not applied: nothing is stored.
+    let p = propose(
+        &t,
+        "add_name_rows",
+        json!({"record_id": rid, "rows": [{"g":"Helmer","p":"former","t":words}], "batch": "Names"}),
+    )
+    .await;
+    let pid = p["proposal_id"].as_i64().unwrap();
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 0);
+    // Quoted words that are not in the record are refused when proposed.
+    let e = err_text(
+        t.mcp
+            .propose(
+                "add_name_rows",
+                map(json!({"record_id": rid, "rows": [{"g":"Mary","p":"devisee","t":"words that are not there at all zzq"}]})),
+                &client_parts(&t.user),
+            )
+            .await,
+    );
+    assert!(e.contains("not in the record"), "{e}");
+    // Approved: the row exists, the audit row names the proposal, the page gets NAMEROWS, the record is unchanged.
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[pid])
+        .await
+        .unwrap();
+    assert_eq!(out[0].status, "applied", "{:?}", out[0]);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 1);
+    assert_eq!(
+        t.count(&format!("SELECT count(*) FROM audit_log WHERE entity='name_row' AND action='create' AND proposal_id={pid}")).await,
+        1
+    );
+    assert_eq!(t.page().await["NAMEROWS"][0]["g"], json!("Helmer"));
+    // Backup (taken now, one row), then change and remove through the queue.
+    let b1 = {
+        let mut c = t.pool.acquire().await.unwrap();
+        crate::ops::backup(&mut c, "manual", None).await.unwrap()
+    };
+    let id: i64 = sqlx::query_scalar("SELECT id FROM name_row")
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    let p2 = propose(
+        &t,
+        "update_name_row",
+        json!({"id": id, "row": {"g":"Helmer","p":"neighbour"}}),
+    )
+    .await;
+    let p3 = propose(
+        &t,
+        "add_name_rows",
+        json!({"record_id": rid, "rows": [{"g":"Anna","p":"allottee"}]}),
+    )
+    .await;
+    let out = gate::run_approval(
+        &t.mcp.st,
+        &t.user,
+        &[
+            p2["proposal_id"].as_i64().unwrap(),
+            p3["proposal_id"].as_i64().unwrap(),
+        ],
+    )
+    .await
+    .unwrap();
+    assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
+    assert_eq!(t.page().await["NAMEROWS"][0]["p"], json!("neighbour"));
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 2);
+    // Stale: a row changed outside the proposal after it was prepared is not overwritten.
+    let p4 = propose(&t, "remove_name_rows", json!({"ids": [id]})).await;
+    let p5 = propose(
+        &t,
+        "update_name_row",
+        json!({"id": id, "row": {"g":"Helmer","p":"witness"}}),
+    )
+    .await;
+    gate::run_approval(&t.mcp.st, &t.user, &[p5["proposal_id"].as_i64().unwrap()])
+        .await
+        .unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p4["proposal_id"].as_i64().unwrap()])
+        .await
+        .unwrap();
+    assert_eq!(out[0].status, "stale", "{:?}", out[0]);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 2);
+    // Removing really removes (and only the rows named).
+    let p6 = propose(&t, "remove_name_rows", json!({"ids": [id]})).await;
+    gate::run_approval(&t.mcp.st, &t.user, &[p6["proposal_id"].as_i64().unwrap()])
+        .await
+        .unwrap();
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 1);
+    // Restoring the backup that had one row (the first) puts that row back as it was, and drops the later one.
+    crate::ops::restore(&t.pool, b1, None).await.unwrap();
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 1);
+    let rows = t.page().await["NAMEROWS"].clone();
+    assert_eq!(rows[0]["g"], json!("Helmer"));
+    assert_eq!(rows[0]["p"], json!("former"));
+    // A row added after a restore does not reuse an old id.
+    let mut c = t.pool.acquire().await.unwrap();
+    let new = oft_db::add_name_rows(&mut c, rec.id, &[json!({"g":"Jacob"})], None)
+        .await
+        .unwrap();
+    assert!(new[0] > id);
+    t.done().await;
+}
+
+#[tokio::test]
+async fn the_first_load_is_one_proposal_that_applies_whole_or_not_at_all() {
+    let Some(t) = setup().await else { return };
+    let a = t.seeded("TLR").await;
+    let b = t.seeded("D").await;
+    let rows = json!([
+        {"r": a.legacy_hash, "g": "Helmer"},
+        {"r": a.legacy_hash, "g": "Anna", "p": "allottee"},
+        {"r": b.id.to_string(), "g": "Isaac", "sn": {"st": "q", "s": "Kent", "k": "Demonstration", "b": "Example evidence"}},
+        {"r": b.legacy_hash, "g": "Lemuel", "ss": {"k": "Find a Grave"}},
+    ]);
+    let p = propose(
+        &t,
+        "load_name_rows",
+        json!({"rows": rows, "batch": "First load"}),
+    )
+    .await;
+    let pid = p["proposal_id"].as_i64().unwrap();
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 0);
+    // The approval page shows it as one readable line with the whole list inside.
+    let prop = oft_db::queue::proposal(&mut t.pool.acquire().await.unwrap(), pid)
+        .await
+        .unwrap()
+        .unwrap();
+    let html = crate::admin::proposal_rows(&prop, false);
+    assert!(html.contains("first load of name rows"), "{html}");
+    assert!(html.contains("4 name rows for 2 records"), "{html}");
+    assert!(html.contains("Isaac [Kent?]"), "{html}");
+    assert!(html.contains("secondary source (Find a Grave)"), "{html}");
+    // A bad row anywhere refuses the whole proposal; a missing record likewise.
+    let e = err_text(
+        t.mcp
+            .propose(
+                "load_name_rows",
+                map(
+                    json!({"rows": [{"r": a.legacy_hash, "g": "Helmer"}, {"r": "nope", "g": "X"}]}),
+                ),
+                &client_parts(&t.user),
+            )
+            .await,
+    );
+    assert!(e.contains("no record nope"), "{e}");
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[pid])
+        .await
+        .unwrap();
+    assert_eq!(out[0].status, "applied", "{:?}", out[0]);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 4);
+    let page = t.page().await;
+    assert_eq!(page["NAMEROWS"].as_array().unwrap().len(), 4);
+    assert_eq!(page["NAMEROWS"][2]["sn"]["st"], json!("q"));
+    // A record edited after the proposal was prepared makes it stale: nothing is loaded.
+    let p2 = propose(
+        &t,
+        "load_name_rows",
+        json!({"rows": [{"r": a.legacy_hash, "g": "Jacob"}]}),
+    )
+    .await;
+    sqlx::query("INSERT INTO audit_log (action, entity, entity_id) VALUES ('update','record',$1)")
+        .bind(a.id.to_string())
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p2["proposal_id"].as_i64().unwrap()])
+        .await
+        .unwrap();
+    assert_eq!(out[0].status, "stale", "{:?}", out[0]);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 4);
+    t.done().await;
+}
+
+#[tokio::test]
+async fn name_row_proposals_read_as_plain_lines_on_the_approval_page() {
+    let Some(t) = setup().await else { return };
+    let a = t.seeded("TLR").await;
+    let b = t.seeded("D").await;
+    let load = propose(
+        &t,
+        "load_name_rows",
+        json!({"batch": "OFT 02: Name Index first load (example)", "rows": [
+            {"r": a.legacy_hash, "g": "Helmer", "p": "former"},
+            {"r": a.legacy_hash, "g": "Agnes", "p": "lotholder", "b": "o", "c": {"k": "documented in other records", "c": "Morris Deeds O 187 (12 May 1807)"}},
+            {"r": b.legacy_hash, "g": "Isaac", "sn": {"st": "q", "s": "Kent", "k": "Example", "b": "Example evidence"}},
+            {"r": b.legacy_hash, "g": "Hannah", "sn": {"st": "w", "s": "Kitchel"}},
+            {"r": b.legacy_hash, "g": "Lemuel", "ss": {"k": "Find a Grave"}}]}),
+    )
+    .await;
+    let add = propose(
+        &t,
+        "add_name_rows",
+        json!({"batch": "OFT 02: review rows (example)", "record_id": a.legacy_hash, "rows": [{"g": "David", "p": "neighbour"}]}),
+    )
+    .await;
+    sqlx::query("INSERT INTO name_row (record_id, position, row) VALUES ($1, 0, $2::json)")
+        .bind(a.id)
+        .bind(r#"{"g":"Elisha","p":"named"}"#)
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let rid: i64 = sqlx::query_scalar("SELECT id FROM name_row")
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    let upd = propose(
+        &t,
+        "update_name_row",
+        json!({"batch": "OFT 02: review rows (example)", "id": rid, "row": {"g": "Elisha", "p": "devisee", "sn": {"st": "u"}}}),
+    )
+    .await;
+    let rem = propose(
+        &t,
+        "remove_name_rows",
+        json!({"batch": "OFT 02: review rows (example)", "ids": [rid]}),
+    )
+    .await;
+    let mut all = String::new();
+    for p in [&load, &add, &upd, &rem] {
+        let prop = oft_db::queue::proposal(
+            &mut t.pool.acquire().await.unwrap(),
+            p["proposal_id"].as_i64().unwrap(),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        let html = crate::admin::proposal_rows(&prop, false);
+        all.push_str(&format!(
+            "<h3>{} : {}</h3>{}",
+            prop.tool, prop.summary, html
+        ));
+        if prop.tool == "update_name_row" {
+            assert!(html.contains("Elisha · Named only"), "{html}");
+            assert!(html.contains("Elisha [-?-] · Devisee or legatee"), "{html}");
+        }
+        if prop.tool == "remove_name_rows" {
+            assert!(html.contains("Removed from the index"), "{html}");
+        }
+    }
+    assert!(all.contains("David · Neighbour"), "{all}");
+    if let Ok(path) = std::env::var("OFT_DUMP_APPROVAL") {
+        std::fs::write(path, &all).unwrap();
+    }
+    t.done().await;
+}
+
+/// The real first load (every row of tools/names/rows-initial.json) as one proposal, on the local test copy of the
+/// database. Rows whose record is not in the seed this database was loaded from (records added on the live site
+/// since) are left out here and counted.
+#[tokio::test]
+async fn the_real_first_load_applies_as_one_proposal() {
+    let Some(t) = setup().await else { return };
+    let all: Vec<Value> =
+        serde_json::from_str(include_str!("../../../tools/names/rows-initial.json")).unwrap();
+    let have: std::collections::HashSet<String> =
+        sqlx::query_scalar("SELECT legacy_hash FROM record WHERE status='active' AND source_list IS NOT NULL UNION SELECT id::text FROM record WHERE status='active' AND source_list IS NOT NULL")
+            .fetch_all(&t.pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .collect();
+    let rows: Vec<Value> = all
+        .iter()
+        .filter(|r| r["r"].as_str().is_some_and(|x| have.contains(x)))
+        .cloned()
+        .collect();
+    eprintln!(
+        "first load: {} of {} rows have their record in this database",
+        rows.len(),
+        all.len()
+    );
+    assert!(
+        rows.len() > 300,
+        "the test database has too few of the records"
+    );
+    let start = std::time::Instant::now();
+    let p = propose(
+        &t,
+        "load_name_rows",
+        json!({"rows": rows, "batch": "First load"}),
+    )
+    .await;
+    eprintln!("proposed in {:?}", start.elapsed());
+    let pid = p["proposal_id"].as_i64().unwrap();
+    let start = std::time::Instant::now();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[pid])
+        .await
+        .unwrap();
+    eprintln!("applied in {:?}: {:?}", start.elapsed(), out[0].status);
+    assert_eq!(out[0].status, "applied", "{:?}", out[0]);
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await as usize,
+        rows.len()
+    );
+    // the page data carries every row in order, and a backup lists them all
+    let page = t.page().await;
+    assert_eq!(page["NAMEROWS"].as_array().unwrap().len(), rows.len());
+    let mut c = t.pool.acquire().await.unwrap();
+    let b = oft_db::records_backup(&mut c).await.unwrap();
+    assert_eq!(b["NAME_ROWS"].as_array().unwrap().len(), rows.len());
+    t.done().await;
+}
+
+/// Tests a rows file against a copy of the LIVE records (every record the live site showed, with its text and page id),
+/// loaded into the local test database. Runs only when OFT_LIVE_RECORDS (a JSON list of {page_id, list, group, position,
+/// entry}, made from the live data.js) and OFT_ROWS (a rows file) are set. Prints the counts.
+async fn load_live_copy(t: &T, live: &[Value]) {
+    let mut c = t.pool.acquire().await.unwrap();
+    let ctx = oft_db::entry_ctx(&mut c).await.unwrap();
+    sqlx::query("UPDATE record SET status='removed', position=NULL, source_list=NULL, source_group=NULL WHERE source_list IS NOT NULL")
+        .execute(&mut *c)
+        .await
+        .unwrap();
+    let (mut updated, mut inserted) = (0, 0);
+    for r in live {
+        let pid = r["page_id"].as_str().unwrap();
+        let list = r["list"].as_str().unwrap();
+        let group = r["group"].as_str();
+        let pos = r["position"].as_i64().unwrap() as i32;
+        let entry = r["entry"].clone();
+        let d = ctx.derive(list, group, &entry);
+        let n = sqlx::query("UPDATE record SET source_list=$2, source_group=$3, position=$4, entry=$5::json, listed=$6, status='active', updated_at=now() WHERE legacy_hash=$1")
+            .bind(pid)
+            .bind(list)
+            .bind(group)
+            .bind(pos)
+            .bind(entry.to_string())
+            .bind(d.listed)
+            .execute(&mut *c)
+            .await
+            .unwrap()
+            .rows_affected();
+        if n == 1 {
+            updated += 1;
+        } else {
+            let id = Uuid::parse_str(pid).unwrap_or_else(|_| Uuid::new_v4());
+            let rec = oft_db::new_entry_record(id, pid, list, group, pos, entry, &d);
+            oft_db::insert_entry(&mut c, &rec).await.unwrap();
+            inserted += 1;
+        }
+    }
+    eprintln!(
+        "live copy: {} records ({updated} were in the seed, {inserted} added from the live data)",
+        live.len()
+    );
+}
+
+#[tokio::test]
+async fn rows_load_against_a_copy_of_the_live_records() {
+    let (Ok(recs_path), Ok(rows_path)) =
+        (std::env::var("OFT_LIVE_RECORDS"), std::env::var("OFT_ROWS"))
+    else {
+        return;
+    };
+    let Some(t) = setup().await else { return };
+    let live: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(recs_path).unwrap()).unwrap();
+    let rows: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(rows_path).unwrap()).unwrap();
+    load_live_copy(&t, &live).await;
+    let start = std::time::Instant::now();
+    let p = propose(
+        &t,
+        "load_name_rows",
+        json!({"rows": rows, "batch": "First load"}),
+    )
+    .await;
+    eprintln!(
+        "{} rows proposed (all validated against their record text) in {:?}",
+        rows.len(),
+        start.elapsed()
+    );
+    let pid = p["proposal_id"].as_i64().unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[pid])
+        .await
+        .unwrap();
+    eprintln!("approval: {:?} {}", out[0].status, out[0].note);
+    assert_eq!(out[0].status, "applied");
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await as usize,
+        rows.len()
+    );
+    let page = t.page().await;
+    let served = page["NAMEROWS"].as_array().unwrap();
+    assert_eq!(served.len(), rows.len());
+    // every served row carries the live page id of its record, in the order given
+    for (a, b) in served.iter().zip(&rows) {
+        assert_eq!(a["r"], b["r"]);
+    }
+    // a backup lists them all and a restore round trip puts them back
+    let mut c = t.pool.acquire().await.unwrap();
+    let bk = crate::ops::backup(&mut c, "manual", None).await.unwrap();
+    sqlx::query("DELETE FROM name_row")
+        .execute(&mut *c)
+        .await
+        .unwrap();
+    drop(c);
+    crate::ops::restore(&t.pool, bk, None).await.unwrap();
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await as usize,
+        rows.len()
+    );
+    eprintln!("backup and restore round trip: {} rows back", rows.len());
+    t.done().await;
+}
+
+#[tokio::test]
+async fn full_load_safeguards_on_live_copy() {
+    let (Ok(recs_path), Ok(rows_path)) =
+        (std::env::var("OFT_LIVE_RECORDS"), std::env::var("OFT_ROWS"))
+    else {
+        return;
+    };
+    let Some(t) = setup().await else { return };
+    let live: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(recs_path).unwrap()).unwrap();
+    let rows: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(rows_path).unwrap()).unwrap();
+    load_live_copy(&t, &live).await;
+    let n = rows.len() as i64;
+    let args = json!({"rows": rows, "batch": "First load"});
+    let rec_text = "SELECT entry::text FROM record WHERE status='active' AND source_list IS NOT NULL ORDER BY position LIMIT 1";
+    let _ = rec_text;
+    // 1. Rejection loads nothing.
+    let p = propose(&t, "load_name_rows", args.clone()).await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    gate::run_rejection(&t.mcp.st, &t.user, &[p]).await.unwrap();
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await,
+        0,
+        "rejected"
+    );
+    // 2. A listed record edited after proposing: stale, nothing loaded.
+    let p = propose(&t, "load_name_rows", args.clone()).await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    let rid = rows[0]["r"].as_str().unwrap().to_string();
+    let uid: Uuid = sqlx::query_scalar("SELECT id FROM record WHERE legacy_hash=$1")
+        .bind(&rid)
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO audit_log (action, entity, entity_id) VALUES ('update','record',$1)")
+        .bind(uid.to_string())
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p]).await.unwrap();
+    eprintln!("stale: {:?} {}", out[0].status, out[0].note);
+    assert_eq!(out[0].status, "stale");
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 0, "stale");
+    // 3. Injected failures at each step: nothing loaded.
+    let marked = {
+        let mut r = rows.clone();
+        r[0]["o"] = json!("INJECT-9c1");
+        json!({"rows": r, "batch": "First load (failure test)"})
+    };
+    let pm = propose(&t, "load_name_rows", marked).await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    for step in ["apply", "mark", "commit"] {
+        *gate::FAIL_AT.lock().unwrap() = Some(("INJECT-9c1".into(), step));
+        let r = gate::run_approval(&t.mcp.st, &t.user, &[pm]).await;
+        *gate::FAIL_AT.lock().unwrap() = None;
+        eprintln!(
+            "{step}: {:?}",
+            r.as_ref().map(|o| (o[0].status.clone(), o[0].note.clone()))
+        );
+        assert_eq!(t.count("SELECT count(*) FROM name_row").await, 0, "{step}");
+        assert_eq!(
+            t.count(&format!(
+                "SELECT count(*) FROM change_proposal WHERE id={pm} AND status='applied'"
+            ))
+            .await,
+            0,
+            "{step}"
+        );
+        sqlx::query(&format!(
+            "UPDATE change_proposal SET status='pending', note='' WHERE id={pm}"
+        ))
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    }
+    gate::run_rejection(&t.mcp.st, &t.user, &[pm])
+        .await
+        .unwrap();
+    let p = propose(&t, "load_name_rows", args.clone()).await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    // 4. Clean approval loads all rows; a pre_approval backup was taken first and holds none.
+    let pre0 = t
+        .count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+        .await;
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p]).await.unwrap();
+    assert_eq!(out[0].status, "applied", "{}", out[0].note);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, n);
+    assert_eq!(
+        t.count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+            .await,
+        pre0 + 1
+    );
+    // 5. Approving again changes nothing.
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p]).await.unwrap();
+    eprintln!("second approval: {:?} {}", out[0].status, out[0].note);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, n, "twice");
+    // 6. Restore the pre_approval backup: rows gone, records identical in count.
+    let recs0 = t
+        .count("SELECT count(*) FROM record WHERE status='active'")
+        .await;
+    let pre: Uuid = sqlx::query_scalar(
+        "SELECT id FROM research_backup WHERE kind='pre_approval' ORDER BY taken_at DESC LIMIT 1",
+    )
+    .fetch_one(&t.pool)
+    .await
+    .unwrap();
+    let post = {
+        let mut c = t.pool.acquire().await.unwrap();
+        crate::ops::backup(&mut c, "manual", None).await.unwrap()
+    };
+    crate::ops::restore(&t.pool, pre, None).await.unwrap();
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await,
+        0,
+        "pre-load restore"
+    );
+    assert_eq!(
+        t.count("SELECT count(*) FROM record WHERE status='active'")
+            .await,
+        recs0
+    );
+    // 7. Restore the post-load backup: all rows return.
+    crate::ops::restore(&t.pool, post, None).await.unwrap();
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await,
+        n,
+        "post-load restore"
+    );
+    // 8. A backup without NAME_ROWS (older format) leaves rows alone.
+    let mut c = t.pool.acquire().await.unwrap();
+    let mut b = oft_db::records_backup(&mut c).await.unwrap();
+    b.as_object_mut().unwrap().remove("NAME_ROWS");
+    oft_db::restore_records(&mut c, &b).await.unwrap();
+    drop(c);
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await,
+        n,
+        "old backup"
+    );
+    eprintln!("safeguards ok with {n} rows");
     t.done().await;
 }
