@@ -1879,7 +1879,7 @@ function dView(r,v){const f=[],shown=p5n(v.name+' '+v.bd),bdn=p5n(v.bd),W=new Se
     add('Citation',r.ct||NONE_YET,'cite');
     let pw=r.pl||'';
     if(!r.ti&&!r.ct&&!has(r.c)){const t=stripTags(r.c),m=/\(([^()]*\bTwp\.?[^()]*)\)/.exec(t);if(m&&has(t.replace(m[0],' '))){if(!pw)pw=m[1]}else add('Record entry',r.c)}
-    add('Geography',r.co==='np'?'The record states no place. No location has been assigned to it.':r.co==='nn'?'No township given. A specific township cannot be assigned from this record alone.':'Names '+r.cty+' only, with no township. It may relate to any location within the county.'+(pw?' Place as written: '+pw+(/\.$/.test(pw)?'':'.'):''))}
+    add('Geography',r.co==='np'?'The record states no place. No location has been assigned to it.':r.co==='op'?'Recorded outside the counties listed on this page. No map location has been assigned to it.':r.co==='nn'?'No township given. A specific township cannot be assigned from this record alone.':'Names '+r.cty+' only, with no township. It may relate to any location within the county.'+(pw?' Place as written: '+pw+(/\.$/.test(pw)?'':'.'):''))}
   else{
     if(/^M/.test(rk)){const ks=String(r.c||'').replace(/Place /g,'');add('Map marker',ks,'mk')}
     if(r.ti&&!has(r.ti))add('Source',p5sec(r.ti),'src');
@@ -1910,7 +1910,7 @@ const tr=r=>{const v=p5row(r);return `<tr class="rec${WILLS.has(r.id)?' will':''
    place the source itself supplies is repeated under it. */
 const dRowCo=(r,v)=>{const bits=[];
   bits.push(`<div class="df"><dt>Record entry</dt><dd class="canon-c">${r.c||'\u2014'}</dd></div>`);
-  bits.push(`<div class="df"><dt>Geography</dt><dd>${r.co==='np'?'The record states no place. No location has been assigned to it.':r.co==='nn'?'No township given. A specific township cannot be assigned from this record alone.':'Names '+r.cty+' only, with no township. It may relate to any location within the county.'}${r.pl?' Place as written: '+r.pl+'.':''}</dd></div>`);
+  bits.push(`<div class="df"><dt>Geography</dt><dd>${r.co==='np'?'The record states no place. No location has been assigned to it.':r.co==='op'?'Recorded outside the counties listed on this page. No map location has been assigned to it.':r.co==='nn'?'No township given. A specific township cannot be assigned from this record alone.':'Names '+r.cty+' only, with no township. It may relate to any location within the county.'}${r.pl?' Place as written: '+r.pl+'.':''}</dd></div>`);
   if(r.ur)bits.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
   bits.push(`<dd class="canon-d" hidden></dd><dd class="canon-p" hidden></dd>`);
   return `<tr class="det" hidden><td colspan="5"><dl class="dets dsrc" aria-hidden="true">${bits.join('')}</dl>${dView(r,v)}</td></tr>`};
@@ -1994,12 +1994,25 @@ function noPlaceRows(){const out=[];
     out.push({id,n:r[6]||0,y:r[6]||'n.d.',q,c:`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${yLink(r[10])}`,
       d:'',p:'',co:'np',cty:'',nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),en:RECLAB[q]||RECLAB.misc,ds:(RNOTE.has(id)?'<span class="rnote">Research note, not a historical source record.</span> ':'')+tipEsc(r[9]||r[2]||''),ur:r[10]||'',pl:'',ct:tipEsc(r[11]||''),dt:tipEsc(r[5]||'')})});
   return out}
+/* Other places (Michelle, 16 Dec 2026; preview): records whose recorded place lies outside the counties this page lists
+   (another state or country), or that name a place but no county the page knows. They are grouped by the place as written,
+   have no map marker, and nothing is reassigned. Records held out of the list (REC_HOLD) stay out. */
+function opKey(r){const p=String(r[4]||r[12]||r[14]||'').trim();if(!p)return'';const parts=p.split(',');return parts[parts.length-1].trim()||p}
+function otherRows(){const out=[];
+  TLR.forEach((r,ix)=>{if(r[13]&&MUN_ORDER.indexOf(r[13])>=0)return;if(!r[13]&&!(r[12]||r[4]||r[14]))return;
+    const id=sids().T[ix];if(!id||REC_HOLD.has(id))return;
+    const q=TFLAB[r[0]]?r[0]:'misc';if(!on(q)||!tfYr(r[6]))return;
+    const pl=String(r[4]||'').trim();
+    out.push({id,n:r[6]||0,y:r[6]||'n.d.',q,c:`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''} <span class="im">${tipEsc(r[11])}</span>${yLink(r[10])}`,
+      d:'',p:'',co:'op',cty:'',opk:opKey(r)||'Place as written',nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),en:RECLAB[q]||RECLAB.misc,ds:tipEsc(r[9]||r[2]||''),ur:r[10]||'',pl:tipEsc(pl),ct:tipEsc(r[11]||''),dt:tipEsc(r[5]||'')})});
+  return out}
 function allRecordRows(){
   const seen=new Set(),out=[];
   munIds().forEach(m=>{if(!munOn.has(m))return;
     coll(m).forEach(r=>{if(!r.id||seen.has(r.id))return;seen.add(r.id);out.push(r)})});
   MUN_ORDER.forEach(c=>{if(!cActive(c))return;const g=ctyOnlyRows(c);
     g.nc.concat(g.nn,...Object.values(g.ht||{})).forEach(r=>{if(!r.id||seen.has(r.id))return;seen.add(r.id);out.push(r)})});
+  otherRows().forEach(r=>{if(seen.has(r.id))return;seen.add(r.id);out.push(r)});
   noPlaceRows().forEach(r=>{if(seen.has(r.id))return;seen.add(r.id);out.push(r)});
   return out;
 }
@@ -2091,6 +2104,13 @@ function buildYearList(){
      county view. In A-Z view there are no county sections, so they are listed here. */
   let h='';
   if(lbMode!=='county')MUN_ORDER.forEach(c=>{if(!cActive(c))return;const o=ctyOnly(c);if(o.html)h+=o.html;if(o.hhtml)h+=o.hhtml});
+  /* Other places: records recorded outside the listed counties, grouped by the place as written */
+  const op=otherRows();
+  if(op.length){const gk={};op.forEach(r=>{(gk[r.opk]=gk[r.opk]||[]).push(r)});
+    h+=`<h4 class="gsec" id="opsec">Other places<span class="tc">${op.length}</span></h4><div class="gwrap">`
+      +Object.keys(gk).sort((x,y)=>x.localeCompare(y)).map(k=>{const rs=sortRows(gk[k]);
+        return `<details class="ctyblk" id="co-op-${k.replace(/[^A-Za-z0-9]+/g,'-')}"><summary><span>${tipEsc(k)}</span><span class="tc">${rs.length} ${rs.length===1?'record':'records'}</span></summary>`
+        +`<div class="twb"><p class="why2">Listed by the place as recorded. These records are not assigned to a mapped township and have no map marker.</p><table class="twt rec5" data-sec="Other places &middot; ${tipEsc(k)}">${th.slice(th.indexOf('<thead>'))}${rs.map(trCo).join('')}</tbody></table></div></details>`}).join('')+'</div>'}
   /* Place not stated: after every county, in both views */
   const np=sortRows(noPlaceRows());
   if(np.length)h+=`<h4 class="gsec" id="npsec">Place not stated<span class="tc">${np.length}</span></h4><div class="gwrap"><details class="ctyblk" id="co-np-none"><summary><span>Records that state no place</span><span class="tc">${np.length} ${np.length===1?'record':'records'}</span></summary>`
