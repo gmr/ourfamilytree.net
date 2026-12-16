@@ -10,6 +10,8 @@ proposal and the connected app. Standard library only:  python3 tools/mcp_smoke.
 import base64
 import hashlib
 import json
+import os
+import subprocess
 import re
 import secrets
 import sys
@@ -171,12 +173,14 @@ data_js = lambda: urllib.request.urlopen(BASE + '/data.js').read().decode()
 r, probe = call('update_record', {'id': rec['id'], 'fields': {'details': 'Smoke pause probe.'}, 'batch': 'Smoke probe'})
 if r.get('isError') and 'paused' in json.dumps(r):
     before = json.dumps(call('get_record', {'id': rec['id']})[1]['record'], sort_keys=True)
-    for w in ['create_record', 'update_record', 'delete_record', 'update_township_history', 'save_profile', 'delete_profile',
+    for w in ['create_record', 'update_record', 'set_record_listed', 'delete_record', 'update_township_history', 'save_profile', 'delete_profile',
               'assign_records', 'unassign_records', 'reassign_records', 'save_family_group', 'delete_family_group',
               'set_visibility', 'import_research', 'restore_backup']:
         args = {'id': rec['id'], 'fields': {'details': 'X'}, 'batch': 'Paused'}
         if w == 'import_research':
             args.update({'data': {}, 'dry_run': False})
+        if w == 'set_record_listed':
+            args = {'id': rec['id'], 'listed': True, 'batch': 'Paused'}
         r, o = call(w, args)
         assert r.get('isError') and 'paused' in json.dumps(r), (w, r)
     assert json.dumps(call('get_record', {'id': rec['id']})[1]['record'], sort_keys=True) == before
@@ -184,13 +188,13 @@ if r.get('isError') and 'paused' in json.dumps(r):
     cookie = (hh.get('set-cookie') or hh.get('Set-Cookie')).split(';')[0]
     s, _, page = http('GET', BASE + '/admin/approvals?view=all', headers={'Cookie': cookie})
     assert s == 200 and 'Pending record changes' in page, page[:300]
-    print('MCP smoke test passed (paused rollback build): all 14 write tools refused, reads and approval page work')
+    print('MCP smoke test passed (paused rollback build): all 15 write tools refused, reads and approval page work')
     sys.exit(0)
 # Not paused: the probe was queued like any write; it is rejected in section 9.
 assert probe.get('queued'), probe
 
 # 4. Every write tool is queued. The tool list advertises the batch fields on each.
-WRITES = ['create_record', 'update_record', 'delete_record', 'update_township_history', 'save_profile', 'delete_profile',
+WRITES = ['create_record', 'update_record', 'set_record_listed', 'delete_record', 'update_township_history', 'save_profile', 'delete_profile',
           'assign_records', 'unassign_records', 'reassign_records', 'save_family_group', 'delete_family_group',
           'set_visibility', 'import_research', 'restore_backup']
 for w in WRITES:
@@ -301,6 +305,39 @@ assert call('get_record', {'id': rec['id']})[1]['record']['fields']['details'] =
 s, _, page = http('GET', BASE + '/admin/approvals', headers=ch)
 assert 'All or nothing' in page, 'the batch is still pending'
 s, b, loc = decide('reject', [an1['proposal_id']], confirmed=True)
+
+# 8c. Listed-flag corrections (15 Dec 2026): only the flag changes, through the same approval. A value
+# against the server's rule, or a held record, is refused at once. To try a real correction the test
+# stores one approved record's flag as the live site had it (No) directly in the database.
+r, o = call('set_record_listed', {'id': 'sccd689ee2beac12e', 'listed': True, 'batch': 'Smoke listed'})
+assert r.get('isError') and 'held out' in json.dumps(r), r
+r, o = call('set_record_listed', {'id': 's2e962453ca3ded7b', 'listed': False, 'batch': 'Smoke listed'})
+assert r.get('isError') and 'rule gives listed = Yes' in json.dumps(r), r
+r, o = call('set_record_listed', {'id': 's2e962453ca3ded7b', 'listed': True, 'batch': 'Smoke listed'})
+assert r.get('isError') and 'already Yes' in json.dumps(r), r
+if os.environ.get('DATABASE_URL'):
+    subprocess.run(['psql', os.environ['DATABASE_URL'], '-qc',
+                    "UPDATE record SET listed=false WHERE legacy_hash='s2e962453ca3ded7b'"], check=True)
+    js0 = data_js()
+    lr0 = call('get_record', {'id': 's2e962453ca3ded7b'})[1]['record']
+    assert lr0['listed'] is False
+    r, ql = call('set_record_listed', {'id': 's2e962453ca3ded7b', 'listed': True, 'batch': 'Smoke listed'})
+    assert ql['queued'] and ql['applied'] is False, ql
+    assert call('get_record', {'id': 's2e962453ca3ded7b'})[1]['record']['listed'] is False, 'proposal changes nothing'
+    s, _, page = http('GET', BASE + '/admin/approvals', headers=ch)
+    assert 'Listed: No' in page and 'Listed: Yes' in page and 'listed flag' in page, 'approval page shows before and after'
+    s, b, loc = decide('approve', [ql['proposal_id']], confirmed=True)
+    lr1 = call('get_record', {'id': 's2e962453ca3ded7b'})[1]['record']
+    assert lr1['listed'] is True, lr1
+    lr0.pop('listed'); lr1.pop('listed')
+    assert lr0 == lr1, 'only the flag changed'
+    assert data_js() == js0, 'the public data file is unchanged'
+    r, log = call('get_audit_log', {'entity_id': lr1['id']})
+    ev = [e for e in log['events'] if e['proposal_id'] == ql['proposal_id']]
+    assert len(ev) == 1 and ev[0]['before']['listed'] is False and ev[0]['after']['listed'] is True, ev
+    print('listed-flag correction: proposed, shown, approved, audited; data.js unchanged')
+else:
+    print('listed-flag correction: DATABASE_URL not set, real correction not tried (refusals checked)')
 
 # 9. New record and rejection; removal needs the box; reject needs no box.
 s, b, loc = decide('approve', [q3['proposal_id']], confirmed=True)

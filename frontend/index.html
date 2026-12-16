@@ -1168,6 +1168,22 @@ html.fp #records .rloc .bs,html.fp #records .rloc .also{display:inline-block;mar
 html.fp #yrlist .cty-b.coonly > p.asub,html.fp #yrlist .cty-b.coonly > h4.gsec{display:none}
 html.fp #yrlist .cty-b.coonly.co1 details.ctyblk > summary{display:none}
 html.fp #yrlist h3.stsec[hidden]{display:none}
+/* 9.37 (16 Dec 2026): By Area headings (historical townships first), expand/collapse, active filters, three-line descriptions */
+html.fp #yrlist p.anow{margin:2px 12px 6px;font:500 13px var(--m-sans);color:var(--m-sub)}
+html.fp #yrlist p.asub.a6{margin:14px 0 4px}
+html.fp .recopts .rexpg{display:inline-flex;gap:8px}
+html.fp .recopts .rexpg[hidden]{display:none}
+html.fp .rexp{min-height:40px;padding:0 14px;font:600 13px var(--m-sans);border:1px solid var(--m-field);border-radius:8px;background:var(--m-card);color:var(--m-ink);cursor:pointer}
+html.fp .rexp:hover{border-color:var(--m-burg-ink)}
+html.fp .rexp:active{background:var(--m-rule)}
+html.fp .rexp:focus-visible,html.fp .more6::after{content:'Show full text'}
+html.fp .more6[aria-expanded=true]::after{content:'Show less'}
+html.fp .more6:focus-visible{outline:3px solid var(--m-burg-ink);outline-offset:2px}
+html.fp p.rfact{margin:4px 0 10px;padding:8px 12px;border-left:4px solid var(--m-burg-ink);background:var(--m-card);font:600 13.5px var(--m-sans);color:var(--m-ink)}
+html.fp #recfilt.fon{border-color:var(--m-burg-ink);color:var(--m-burg-ink);font-weight:700}
+html.fp .clamp6{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+html.fp .clamp6.open{display:block;overflow:visible}
+html.fp .more6{margin-top:4px;min-height:40px;padding:0 8px;border:0;background:none;color:var(--m-burg-ink);font:600 13px var(--m-sans);text-decoration:underline;cursor:pointer}
 /* record types: the agreed category names */
 html.fp .tbg{font:600 12px/1.3 var(--m-sans);white-space:normal}
 html.fp .tbg[data-l] .tbo{display:none}

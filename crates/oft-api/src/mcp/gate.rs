@@ -300,6 +300,29 @@ impl Mcp {
                     Some(json!({"fields": q.fields})),
                 )
             }
+            "set_record_listed" => {
+                let q = q!(SetListedReq);
+                let Some(r) = oft_db::record(c, q.id.trim()).await.map_err(internal)? else {
+                    bail!("no record with that id");
+                };
+                let ctx = oft_db::entry_ctx(c).await.map_err(internal)?;
+                if let Err(e) = listed_check(&ctx, &r, q.listed) {
+                    bail!("Not proposed: {e}");
+                }
+                let yn = |b: bool| if b { "Yes" } else { "No" };
+                plan(
+                    format!(
+                        "Listed flag of record {} ({}): {} -> {}",
+                        short(&r.id),
+                        r.legacy_hash,
+                        yn(r.listed),
+                        yn(q.listed)
+                    ),
+                    vec![("record", r.id.to_string())],
+                    Some(record_json(&r)),
+                    Some(json!({"listed": q.listed})),
+                )
+            }
             "delete_record" => {
                 let q = q!(DeleteRecordReq);
                 let Some(r) = oft_db::record(c, q.id.trim()).await.map_err(internal)? else {
@@ -665,6 +688,7 @@ impl Mcp {
         match name {
             "create_record" => go!(create_record),
             "update_record" => go!(update_record),
+            "set_record_listed" => go!(set_record_listed),
             "delete_record" => go!(delete_record),
             "add_name_rows" => go!(add_name_rows),
             "load_name_rows" => go!(load_name_rows),

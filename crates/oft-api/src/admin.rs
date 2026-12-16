@@ -251,6 +251,7 @@ fn action(tool: &str) -> &'static str {
     match tool {
         "create_record" | "add_name_rows" | "load_name_rows" => "Add",
         "update_record"
+        | "set_record_listed"
         | "update_township_history"
         | "save_profile"
         | "save_family_group"
@@ -327,6 +328,14 @@ fn name_line(row: &Value) -> String {
     out
 }
 
+fn yn(v: &Value) -> &'static str {
+    match v.as_bool() {
+        Some(true) => "Listed: Yes",
+        Some(false) => "Listed: No",
+        None => "Listed: (unknown)",
+    }
+}
+
 /// (record, field, before, after) rows of a proposal, as the page shows them.
 fn rows(p: &Proposal) -> Vec<(String, String, String, String)> {
     let target = p
@@ -397,6 +406,12 @@ fn rows(p: &Proposal) -> Vec<(String, String, String, String)> {
                 ),
             )]
         }
+        "set_record_listed" => vec![(
+            target,
+            "listed flag".into(),
+            val(&Value::String(format!("{}\n{} {}\n{}", yn(&before["listed"]), before["shown"]["year"].as_str().unwrap_or(""), before["shown"]["type"].as_str().unwrap_or(""), before["shown"]["citation"].as_str().unwrap_or(""))), "b4"),
+            val(&Value::String(format!("{}\nOnly the flag changes; the record's text, place and id stay as they are.", yn(&prop["listed"]))), "af"),
+        )],
         "delete_record" => vec![(
             target,
             "whole record".into(),

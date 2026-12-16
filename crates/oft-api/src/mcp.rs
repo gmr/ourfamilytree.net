@@ -337,6 +337,15 @@ pub struct CreateRecordReq {
 }
 
 #[derive(Deserialize, JsonSchema)]
+pub struct SetListedReq {
+    /// Record UUID or page id (legacy id). The ids never change.
+    id: String,
+    /// The approved value of the record's listed flag (true = listed). It must agree with what the
+    /// server works out for the record; nothing else about the record changes.
+    listed: bool,
+}
+
+#[derive(Deserialize, JsonSchema)]
 pub struct UpdateRecordReq {
     /// Record UUID or page id (legacy id). The ids never change.
     id: String,
@@ -479,7 +488,60 @@ fn record_category(r: &oft_db::Record) -> &'static str {
     }
 }
 
+/// The only records whose stored listed flag this tool may change: the five corrections Michelle accepted on
+/// 16 Dec 2026 (13 approved 13 Dec, less the eight map narratives she keeps unchanged, flags included). Any
+/// other record is refused, even where the server's rule disagrees with its stored flag. Widening this list
+/// needs her approval of each record and a release.
+pub(crate) const LISTED_FIX_ALLOWED: [&str; 5] = [
+    "s2e962453ca3ded7b",
+    "s202bf0bb48400f67",
+    "s3a6ddd643094ae38",
+    "sdb1419cfe0b5c43b",
+    "s4b3c67bed49627b0",
+];
+
 /// A record as the record tools show it: its ids, its entry as named fields, and what the page shows.
+/// Whether a record's stored listed flag may be set to `want`: an active record with an entry, a
+/// value that agrees with the server's own rule (the same rule every save applies), a real change, and
+/// one of the five accepted corrections (`LISTED_FIX_ALLOWED`).
+pub(crate) fn listed_check(ctx: &recs::Ctx, r: &oft_db::Record, want: bool) -> Result<(), String> {
+    let (Some(list), Some(v)) = (r.source_list.as_deref(), r.entry.as_ref()) else {
+        return Err("this record has no entry (removed before records could be edited)".into());
+    };
+    if r.status != "active" {
+        return Err("this record was removed from the map".into());
+    }
+    let held = recs::held(&r.legacy_hash);
+    let mut d = ctx.derive(list, r.source_group.as_deref(), v);
+    d.listed &= !held;
+    let yn = |b: bool| if b { "Yes" } else { "No" };
+    if want != d.listed {
+        return Err(format!(
+            "the server's rule gives listed = {} for this record{}, not {}; the flag cannot be set against it",
+            yn(d.listed),
+            if held {
+                " (held out of the Records list)"
+            } else {
+                ""
+            },
+            yn(want)
+        ));
+    }
+    if r.listed == want {
+        return Err(format!(
+            "the flag is already {}; nothing to change",
+            yn(want)
+        ));
+    }
+    if !LISTED_FIX_ALLOWED.contains(&r.legacy_hash.as_str()) {
+        return Err(format!(
+            "{} is not one of the five listed-flag corrections accepted on 16 Dec 2026; this tool changes only those",
+            r.legacy_hash
+        ));
+    }
+    Ok(())
+}
+
 fn record_json(r: &oft_db::Record) -> Value {
     let list = r.source_list.as_deref().unwrap_or("");
     json!({
@@ -488,7 +550,16 @@ fn record_json(r: &oft_db::Record) -> Value {
         "fields": r.entry.as_ref().map(|v| recs::entry_fields(list, v)),
         "shown": {"year": r.year_text, "type": r.type_label, "citation": r.citation, "details": r.details,
                   "place": r.place, "sections": r.sections, "marker_keys": r.marker_keys},
+        "source_citation": source_cite(r),
     })
+}
+
+/// The record's complete source citation as stored ("" if none), shown beside the page's own text.
+fn source_cite(r: &oft_db::Record) -> String {
+    match (r.source_list.as_deref(), r.entry.as_ref()) {
+        (Some(list), Some(v)) => recs::source_citation(list, v),
+        _ => String::new(),
+    }
 }
 
 const SECTIONS_NOTE: &str = "The record list on the site updates at once. Section names in search results are \
@@ -541,7 +612,9 @@ impl Mcp {
 
     #[tool(
         description = "Search the historical records. Every word must appear. Returns records with their id, \
-        year, type, citation, details, place and current assignments. Use the ids with assign_records.",
+        year, type, citation and details as the site lists them, place, current assignments, and source_citation \
+        (the record's complete source citation as stored, when it has one; its words are searched too). Use the ids \
+        with assign_records.",
         annotations(read_only_hint = true)
     )]
     async fn search_records(&self, Parameters(q): Parameters<SearchReq>) -> R {
@@ -569,9 +642,14 @@ impl Mcp {
                         json!({"profile_id": p.id, "profile": p.full_name, "confidence": a.confidence.as_str()})
                     }))
                     .collect();
-                json!({"id": r.id, "legacy_id": r.legacy_hash, "year": r.year_text, "type": r.type_label,
+                let mut o = json!({"id": r.id, "legacy_id": r.legacy_hash, "year": r.year_text, "type": r.type_label,
                        "category": record_category(r), "citation": r.citation, "details": r.details, "place": r.place,
-                       "sections": r.sections, "listed": r.listed, "assigned_to": assigned})
+                       "sections": r.sections, "listed": r.listed, "assigned_to": assigned});
+                let sc = source_cite(r);
+                if !sc.is_empty() {
+                    o["source_citation"] = json!(sc);
+                }
+                o
             })
             .collect();
         ok(
@@ -582,7 +660,8 @@ impl Mcp {
 
     #[tool(
         description = "Get one record by UUID or legacy id, with every profile it is assigned to, its list, \
-        category and named fields (the names update_record takes).",
+        category, named fields (the names update_record takes) and source_citation (the complete source citation \
+        as stored; \"\" if none).",
         annotations(read_only_hint = true)
     )]
     async fn get_record(&self, Parameters(q): Parameters<IdReq>) -> R {
@@ -1276,6 +1355,54 @@ impl Mcp {
         tx.commit().await.map_err(internal)?;
         self.st.invalidate().await;
         ok(json!({"created": after, "note": SECTIONS_NOTE}))
+    }
+
+    #[tool(
+        description = "Correct a record's stored listed flag (whether search_records finds it without \
+        include_unlisted). Only the flag changes: no wording, citation, link, place, county, township, lettered \
+        place, id or section. The flag is worked out by the server from the record; a value that disagrees with \
+        that rule, a record held out of the Records list, a removed record, an unchanged flag, or any record other \
+        than the five accepted corrections (s2e962453ca3ded7b, s202bf0bb48400f67, s3a6ddd643094ae38, \
+        sdb1419cfe0b5c43b, s4b3c67bed49627b0) is refused."
+    )]
+    async fn set_record_listed(
+        &self,
+        Parameters(q): Parameters<SetListedReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        let mut tx = self.begin().await?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        let Some(mut r) = oft_db::record(&mut tx, q.id.trim())
+            .await
+            .map_err(internal)?
+        else {
+            return fail("no record with that id");
+        };
+        let ctx = oft_db::entry_ctx(&mut tx).await.map_err(internal)?;
+        if let Err(e) = listed_check(&ctx, &r, q.listed) {
+            return fail(format!("Not changed: {e}"));
+        }
+        let before = record_json(&r);
+        oft_db::set_record_listed(&mut tx, r.id, q.listed)
+            .await
+            .map_err(internal)?;
+        r.listed = q.listed;
+        let after = record_json(&r);
+        oft_db::audit(
+            &mut tx,
+            Some(user.id),
+            "update",
+            "record",
+            Some(&r.id.to_string()),
+            Some(&before),
+            Some(&after),
+        )
+        .await
+        .map_err(internal)?;
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"updated": after}))
     }
 
     #[tool(

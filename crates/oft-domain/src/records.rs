@@ -1012,6 +1012,17 @@ pub fn field_names(list: &str) -> Vec<&'static str> {
 }
 
 /// An entry as named fields, for tool results and the audit log.
+/// A record's complete source citation as stored (its `citation` field), or "" when it has none.
+/// Tax-list (RATS) citations are not part of the text the page lists, so the connector shows and searches
+/// this beside the shown fields (Michelle, 15 Dec 2026, Option B). The page itself is unchanged.
+pub fn source_citation(list: &str, v: &Value) -> String {
+    entry_fields(list, v)["citation"]
+        .as_str()
+        .unwrap_or("")
+        .trim()
+        .to_string()
+}
+
 pub fn entry_fields(list: &str, v: &Value) -> Value {
     let mut m = Map::new();
     if list == "TLR" {

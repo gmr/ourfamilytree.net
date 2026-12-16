@@ -218,12 +218,14 @@ pub struct RecordFilter {
     pub offset: i64,
 }
 
-/// Word search per PRD §7.5: every word must appear. Undated records match any year range.
+/// Word search per PRD §7.5: every word must appear. Undated records match any year range. A tax-list
+/// entry's source citation (RATS field 6) is searched too, read from the entry at query time, so the stored
+/// rows need no change (the other lists' citations are already in their shown text).
 pub async fn search_records(c: &mut PgConnection, f: &RecordFilter) -> Result<(Vec<Record>, i64)> {
     let patterns: Vec<String> = f.words.iter().map(|w| format!("%{w}%")).collect();
     let place = f.place.as_ref().map(|p| format!("%{}%", p.to_lowercase()));
     let filter = "status='active'
-          AND search_text LIKE ALL($1)
+          AND (search_text || ' ' || lower(coalesce(CASE WHEN source_list = 'RATS' THEN entry->>6 END, ''))) LIKE ALL($1)
           AND ($2::int IS NULL OR year IS NULL OR year >= $2)
           AND ($3::int IS NULL OR year IS NULL OR year <= $3)
           AND (cardinality($4::text[]) = 0 OR type_label = ANY($4))
@@ -616,6 +618,16 @@ pub async fn update_entry(
     .bind(r.listed)
     .execute(c)
     .await?;
+    Ok(())
+}
+
+/// Stores a record's listed flag only (approved listed-flag corrections). Nothing else changes.
+pub async fn set_record_listed(c: &mut PgConnection, id: Uuid, listed: bool) -> Result<()> {
+    sqlx::query("UPDATE record SET listed=$2, updated_at=now() WHERE id=$1")
+        .bind(id)
+        .bind(listed)
+        .execute(c)
+        .await?;
     Ok(())
 }
 
