@@ -291,7 +291,10 @@ fn name_line(row: &Value) -> String {
         "lotholder" => "Former lot holder",
         "devisee" => "Devisee or legatee",
         "heir" => "Heir",
-        "executor" => "Executor or administrator",
+        "executor" => "Executor",
+        "administrator" => "Administrator",
+        "chainbearer" => "Chain bearer",
+        "remainderman" => "Remainderman",
         _ => "",
     };
     let mut out = name;

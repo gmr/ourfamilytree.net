@@ -1768,3 +1768,104 @@ async fn the_real_first_load_applies_as_one_proposal() {
     assert_eq!(b["NAME_ROWS"].as_array().unwrap().len(), rows.len());
     t.done().await;
 }
+
+/// Tests a rows file against a copy of the LIVE records (every record the live site showed, with its text and page id),
+/// loaded into the local test database. Runs only when OFT_LIVE_RECORDS (a JSON list of {page_id, list, group, position,
+/// entry}, made from the live data.js) and OFT_ROWS (a rows file) are set. Prints the counts.
+#[tokio::test]
+async fn rows_load_against_a_copy_of_the_live_records() {
+    let (Ok(recs_path), Ok(rows_path)) =
+        (std::env::var("OFT_LIVE_RECORDS"), std::env::var("OFT_ROWS"))
+    else {
+        return;
+    };
+    let Some(t) = setup().await else { return };
+    let live: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(recs_path).unwrap()).unwrap();
+    let rows: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(rows_path).unwrap()).unwrap();
+    {
+        let mut c = t.pool.acquire().await.unwrap();
+        let ctx = oft_db::entry_ctx(&mut c).await.unwrap();
+        sqlx::query("UPDATE record SET status='removed', position=NULL, source_list=NULL, source_group=NULL WHERE source_list IS NOT NULL")
+            .execute(&mut *c)
+            .await
+            .unwrap();
+        let (mut updated, mut inserted) = (0, 0);
+        for r in &live {
+            let pid = r["page_id"].as_str().unwrap();
+            let list = r["list"].as_str().unwrap();
+            let group = r["group"].as_str();
+            let pos = r["position"].as_i64().unwrap() as i32;
+            let entry = r["entry"].clone();
+            let d = ctx.derive(list, group, &entry);
+            let n = sqlx::query("UPDATE record SET source_list=$2, source_group=$3, position=$4, entry=$5::json, listed=$6, status='active', updated_at=now() WHERE legacy_hash=$1")
+                .bind(pid)
+                .bind(list)
+                .bind(group)
+                .bind(pos)
+                .bind(entry.to_string())
+                .bind(d.listed)
+                .execute(&mut *c)
+                .await
+                .unwrap()
+                .rows_affected();
+            if n == 1 {
+                updated += 1;
+            } else {
+                let id = Uuid::parse_str(pid).unwrap_or_else(|_| Uuid::new_v4());
+                let rec = oft_db::new_entry_record(id, pid, list, group, pos, entry, &d);
+                oft_db::insert_entry(&mut c, &rec).await.unwrap();
+                inserted += 1;
+            }
+        }
+        eprintln!(
+            "live copy: {} records ({updated} were in the seed, {inserted} added from the live data)",
+            live.len()
+        );
+    }
+    let start = std::time::Instant::now();
+    let p = propose(
+        &t,
+        "load_name_rows",
+        json!({"rows": rows, "batch": "First load"}),
+    )
+    .await;
+    eprintln!(
+        "{} rows proposed (all validated against their record text) in {:?}",
+        rows.len(),
+        start.elapsed()
+    );
+    let pid = p["proposal_id"].as_i64().unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[pid])
+        .await
+        .unwrap();
+    eprintln!("approval: {:?} {}", out[0].status, out[0].note);
+    assert_eq!(out[0].status, "applied");
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await as usize,
+        rows.len()
+    );
+    let page = t.page().await;
+    let served = page["NAMEROWS"].as_array().unwrap();
+    assert_eq!(served.len(), rows.len());
+    // every served row carries the live page id of its record, in the order given
+    for (a, b) in served.iter().zip(&rows) {
+        assert_eq!(a["r"], b["r"]);
+    }
+    // a backup lists them all and a restore round trip puts them back
+    let mut c = t.pool.acquire().await.unwrap();
+    let bk = crate::ops::backup(&mut c, "manual", None).await.unwrap();
+    sqlx::query("DELETE FROM name_row")
+        .execute(&mut *c)
+        .await
+        .unwrap();
+    drop(c);
+    crate::ops::restore(&t.pool, bk, None).await.unwrap();
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await as usize,
+        rows.len()
+    );
+    eprintln!("backup and restore round trip: {} rows back", rows.len());
+    t.done().await;
+}

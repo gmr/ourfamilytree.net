@@ -21,7 +21,7 @@
    "uk": "a4-agnes-ref",
    "c": {
     "k": "documented in other records",
-    "c": "Morris Deeds O 187 (12 May 1807): Lot 3 bounded SW by Agnes Palmer \"alias Agnes Kent\"; Morris Deeds F 178 (24 Mar 1802): Lot 5 beside \"Agnes Kent's lot\"",
+    "c": "Morris Deeds O 187 (12 May 1807): Lot 3 bounded SW by Agnes Palmer \"alias Agnes Kent\"; Morris Deeds F 178 (24 Mar 1802): Lot 5 beside \"Agnes Kent's lot\"; Morris marriage index, Liber B p. 133: Agnes Kent m. Daniel Palmer (record s0c41f80e47135dec; compiler's note \"Helmer dau\")",
     "u": "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSGD-J8MN?i=103&cat=124224",
     "n": "Not wording from this record. The 1795 division record is the expected source for the Lot 4 allotment; its Lot 4 line is not readable in the copy checked here."
    },
@@ -211,7 +211,7 @@
   "after": {
    "g": "David",
    "p": "executor",
-   "t": "David Kint, son-in-law and executor",
+   "t": "Executors: Joseph Gould and David Kint",
    "uk": "exec",
    "r": "849bdd5d-77fb-4caf-b70b-99d3c062d846"
   },
@@ -264,6 +264,231 @@
    "r": "bf1ba92d-e616-4cb3-b03e-3e7dedc75db8"
   },
   "item": "#30 Elizabeth, wife (recited)"
+ },
+ {
+  "kind": "add",
+  "record": "s613b803f57a2dd77",
+  "after": {
+   "g": "Peggy",
+   "p": "heir",
+   "t": "Richard Lewis, Peggy Kent, Betsey Kent, Sarah M. Wheeler and Polly Vancey/Vaney, heirs of Benjamin Lewis",
+   "uk": "heir-peggy",
+   "r": "s613b803f57a2dd77"
+  },
+  "item": "#1 Peggy Kent, named as an heir in the 1810 patent"
+ },
+ {
+  "kind": "add",
+  "record": "s613b803f57a2dd77",
+  "after": {
+   "g": "Betsey",
+   "p": "heir",
+   "t": "Richard Lewis, Peggy Kent, Betsey Kent, Sarah M. Wheeler and Polly Vancey/Vaney, heirs of Benjamin Lewis",
+   "uk": "heir-betsey",
+   "r": "s613b803f57a2dd77"
+  },
+  "item": "#1 Betsey Kent, named as an heir in the 1810 patent"
+ },
+ {
+  "kind": "change",
+  "record": "s87cf993fa23ebc2f",
+  "name": "Daniel",
+  "before": {
+   "r": "s87cf993fa23ebc2f",
+   "g": "Daniel"
+  },
+  "after": {
+   "r": "s87cf993fa23ebc2f",
+   "g": "Daniel",
+   "p": "administrator",
+   "t": "Daniel Kent, administrator of Ferdinand Mulliner deceased"
+  },
+  "item": "#15 administrator"
+ },
+ {
+  "kind": "change",
+  "record": "sdc9d321675212f80",
+  "name": "Isaac",
+  "before": {
+   "r": "sdc9d321675212f80",
+   "g": "Isaac"
+  },
+  "after": {
+   "r": "sdc9d321675212f80",
+   "g": "Isaac",
+   "p": "administrator",
+   "t": "Isaac Kent co-administrator (with Henry Tindle, Cornelius Day) of John J. Snidle"
+  },
+  "item": "#17 co-administrator"
+ },
+ {
+  "kind": "change",
+  "record": "53611f31-fe70-49b9",
+  "name": "Erasmus",
+  "before": {
+   "r": "53611f31-fe70-49b9-99cd-055362d08169",
+   "g": "Erasmus"
+  },
+  "after": {
+   "r": "53611f31-fe70-49b9-99cd-055362d08169",
+   "g": "Erasmus",
+   "p": "executor",
+   "t": "Erasmus Kent, Executor"
+  },
+  "item": "#24 executor (newspaper notice)"
+ },
+ {
+  "kind": "change",
+  "record": "3b8c925f-702b-481a",
+  "name": "John De/D.",
+  "before": {
+   "r": "3b8c925f-702b-481a-8bdf-003f9c7952b4",
+   "g": "John De/D."
+  },
+  "after": {
+   "r": "3b8c925f-702b-481a-8bdf-003f9c7952b4",
+   "g": "John De/D.",
+   "p": "executor",
+   "t": "John De/D. Kent, executor of John Delant, Esq."
+  },
+  "item": "#27 executor"
+ },
+ {
+  "kind": "add",
+  "record": "b2a5e6f0-ea5c-47bc-bcd8-0ea24a44b339",
+  "after": {
+   "g": "Jacob",
+   "p": "chainbearer",
+   "b": "o",
+   "uk": "chain",
+   "c": {
+    "k": "documented in another record",
+    "c": "Euphemia Leonard's 1787 tract, the survey S8-284 (Andrew Bell, Second Mountain), as described in this record's note",
+    "n": "Wording taken from the note about a different survey, not from this mortgage: Jacob Kent was a sworn chain bearer there."
+   },
+   "r": "b2a5e6f0-ea5c-47bc-bcd8-0ea24a44b339"
+  },
+  "item": "#25 chain bearer on another survey (externally sourced)"
+ },
+ {
+  "kind": "change",
+  "record": "70372a48-bb1b-4244",
+  "name": "Abraham",
+  "before": {
+   "r": "70372a48-bb1b-4244-b0a0-d2e398df317c",
+   "g": "Abraham"
+  },
+  "after": {
+   "r": "70372a48-bb1b-4244-b0a0-d2e398df317c",
+   "g": "Abraham",
+   "p": "remainderman",
+   "t": "remainder to William Price and Abraham Kent"
+  },
+  "item": "#32 remainderman"
+ },
+ {
+  "kind": "add",
+  "record": "s72f799711a6b8897",
+  "after": {
+   "g": "Helemigh",
+   "sp": [
+    "Kint"
+   ],
+   "t": "\"Helemigh & Sara\" Kint marry at Pompton Plains",
+   "uk": "pl-1",
+   "r": "s72f799711a6b8897"
+  },
+  "item": "baptism/marriage: Helemigh (Kint), marriage 1781"
+ },
+ {
+  "kind": "add",
+  "record": "s72f799711a6b8897",
+  "after": {
+   "g": "Sara",
+   "sp": [
+    "Kint"
+   ],
+   "t": "\"Helemigh & Sara\" Kint marry at Pompton Plains",
+   "uk": "pl-2",
+   "r": "s72f799711a6b8897"
+  },
+  "item": "baptism/marriage: Sara (Kint), marriage 1781"
+ },
+ {
+  "kind": "add",
+  "record": "s72f799711a6b8897",
+  "after": {
+   "g": "Maria",
+   "sn": {
+    "st": "e",
+    "s": "Kint",
+    "k": "wording of this record",
+    "b": "The record writes only \"daughter Maria baptized\" after \"Helemigh & Sara\" Kint; the surname is supplied from the parents as written."
+   },
+   "t": "daughter Maria baptized 16 Apr 1781",
+   "uk": "pl-3",
+   "r": "s72f799711a6b8897"
+  },
+  "item": "baptism: Maria, surname supplied [Kint]"
+ },
+ {
+  "kind": "add",
+  "record": "s72f799711a6b8897",
+  "after": {
+   "g": "Hellemach",
+   "sp": [
+    "Kent"
+   ],
+   "t": "\"Hellemach & Sara Cook\" Kent baptize Helmer at Parsippany",
+   "uk": "pl-4",
+   "r": "s72f799711a6b8897"
+  },
+  "item": "baptism/marriage: Hellemach (Kent), baptism 1786"
+ },
+ {
+  "kind": "add",
+  "record": "s72f799711a6b8897",
+  "after": {
+   "g": "Sara Cook",
+   "sp": [
+    "Kent"
+   ],
+   "t": "\"Hellemach & Sara Cook\" Kent baptize Helmer at Parsippany",
+   "uk": "pl-5",
+   "r": "s72f799711a6b8897"
+  },
+  "item": "baptism: \"Sara Cook\" Kent as written, 1786"
+ },
+ {
+  "kind": "add",
+  "record": "s72f799711a6b8897",
+  "after": {
+   "g": "Helmer",
+   "sn": {
+    "st": "e",
+    "s": "Kent",
+    "k": "wording of this record",
+    "b": "The record writes only \"baptize Helmer\" after \"Hellemach & Sara Cook\" Kent; the surname is supplied from the parents as written."
+   },
+   "t": "baptize Helmer at Parsippany",
+   "uk": "pl-6",
+   "r": "s72f799711a6b8897"
+  },
+  "item": "baptism: Helmer, surname supplied [Kent]"
+ },
+ {
+  "kind": "add",
+  "record": "514540c0-1850-4ee9-b873-daa6be35d28e",
+  "after": {
+   "g": "Jacob Jun.",
+   "sp": [
+    "Kint"
+   ],
+   "t": "Jacob Kint Jun",
+   "uk": "tax-jun",
+   "r": "514540c0-1850-4ee9-b873-daa6be35d28e"
+  },
+  "item": "tax ratable 1810: Jacob Kint Jun as written"
  },
  {
   "kind": "secondary",

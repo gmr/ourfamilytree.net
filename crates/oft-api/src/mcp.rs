@@ -1442,7 +1442,7 @@ impl Mcp {
     #[tool(
         description = "Add Name Index rows to a record: a name written in, or tied to, that record, with the person's \
         part, without changing the record. A row is an object: g (given name, required), p (part: neighbour, former, \
-        witness, named, allottee, lotholder, devisee, heir, executor; omit for a party), t (the record's own words that \
+        witness, named, allottee, lotholder, devisee, heir, executor, administrator, chainbearer, remainderman; omit for a party), t (the record's own words that \
         show the name; must appear in the record's text when the name is written in it), sp (list of spellings: Kent, \
         Kint, Kindt, Kintt, Kenet, Kentt, Kinet, surname not given), f (a former name as written), o (wording taken from \
         another record, not this one), b (\"o\" when the name comes from another source), c (that source: k kind, c \

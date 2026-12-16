@@ -12,7 +12,7 @@ const grab=p=>p.evaluate(()=>({n:IDX.length,missing:IDX.missing.length,lines:IDX
  const a=await grab(p1),c=await grab(p2);
  ck('no row is missing its record',a.missing===0&&c.missing===0);
  ck('every quotation is in its record',c.quotesBad.length===0,c.quotesBad);
- ck('five new lines (2 on A4, 1 executor, 2 on the 1810 release of dower)',c.lines.length===a.lines.length+5,[a.lines.length,c.lines.length]);
+ ck('fifteen new lines (2 on A4, 1 executor, 2 on the 1810 dower release, 2 heirs, 1 chain bearer, 6 baptism and marriage, 1 tax line)',c.lines.length===a.lines.length+15,[a.lines.length,c.lines.length]);
  ck('23 lines carry a secondary-source mark',c.lines.filter(l=>l.ss).length===23,c.lines.filter(l=>l.ss).length);
  const roles={};c.lines.filter(l=>l.role).forEach(l=>roles[l.role]=(roles[l.role]||0)+1);const roles1={};a.lines.filter(l=>l.role).forEach(l=>roles1[l.role]=(roles1[l.role]||0)+1);
  out.roles_before=roles1;out.roles_after=roles;
@@ -22,5 +22,9 @@ const grab=p=>p.evaluate(()=>({n:IDX.length,missing:IDX.missing.length,lines:IDX
  ck('Helmer: A4 shows Former owner',/Former owner:[^]*Helmer Kent Sr\. plantation/.test(h2));
  const h3=await p2.evaluate(()=>{document.getElementById('idxq').value='Lemuel';renderIdx();return document.getElementById('idxlist').textContent});
  ck('Lemuel (Find a Grave) line says Secondary source',/Secondary source \(Find a Grave\)/.test(h3));
+ const h4=await p2.evaluate(()=>{const t=[];['Administrator:','Chain bearer:','Remainderman:','Executor:','Heir:'].forEach(l=>t.push([l,(document.getElementById('idxlist').innerHTML.match(new RegExp(l,'g'))||[]).length]));return t});
+ const all4=await p2.evaluate(()=>{document.getElementById('idxq').value='';renderIdx();const h=document.getElementById('idxlist').innerHTML;return {adm:(h.match(/Administrator:/g)||[]).length,chain:(h.match(/Chain bearer:/g)||[]).length,rem:(h.match(/Remainderman:/g)||[]).length,exe:(h.match(/Executor:/g)||[]).length,heir:(h.match(/Heir:/g)||[]).length,maria:/Maria \[Kint\]/.test(h),helmer:/Helmer \[Kent\]/.test(h),from:(h.match(/From another record|Research reference<\/b> \(documented in another record\)/g)||[]).length}});
+ ck('new labels shown: 2 administrators, 1 chain bearer, 1 remainderman, 3 executors, 6 heirs (4 + 2)',all4.adm===2&&all4.chain===1&&all4.rem===1&&all4.exe===3&&all4.heir===6,all4);
+ ck('children named only by the parents: Maria [Kint] and Helmer [Kent] with their evidence',all4.maria&&all4.helmer,all4);
  ck('no page errors',errs.length===0,errs);
  console.log(JSON.stringify(out,null,1));console.log(bad?`FAILED ${bad}`:`ALL ${out.checks.length} CHECKS PASSED`);await b.close();s1.close();s2.close();process.exit(bad?1:0)})();

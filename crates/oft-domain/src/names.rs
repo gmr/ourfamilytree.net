@@ -7,7 +7,7 @@
 use serde_json::Value;
 
 /// The parts a person can have in a record. No part means a party to the record (or its subject).
-pub const PARTS: [&str; 9] = [
+pub const PARTS: [&str; 12] = [
     "neighbour",
     "former",
     "witness",
@@ -17,6 +17,9 @@ pub const PARTS: [&str; 9] = [
     "devisee",
     "heir",
     "executor",
+    "administrator",
+    "chainbearer",
+    "remainderman",
 ];
 
 const SPELLINGS: [&str; 8] = [
@@ -378,7 +381,7 @@ mod tests {
             let rows: Vec<Value> = serde_json::from_str(body).unwrap();
             assert_eq!(
                 rows.len(),
-                if name == "rows-batch2" { 1327 } else { 1322 },
+                if name == "rows-batch2" { 1337 } else { 1322 },
                 "{name}"
             );
             for r in &rows {
