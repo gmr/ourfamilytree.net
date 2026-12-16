@@ -40,7 +40,7 @@ print(f"rows {a['rowCount']} / {b['rowCount']}; records {len(A)} / {len(B)}; "
       f"missing {len(A.keys() - B.keys())}; extra {len(extra)} ({len(extra) - len(unexpected)} approved); "
       f"changed fields {len(diff)}; "
       f"page errors {len(b['errors'])}")
-for k in sorted(unexpected)[:10]:
+for k in sorted(unexpected)[:60]:
     print(f"  unexpected extra record {k}")
 ok = (not (A.keys() - B.keys()) and not unexpected and not diff and not b['errors']
       and b['rowCount'] - a['rowCount'] == sum(len(B[k]['sections']) for k in extra)
