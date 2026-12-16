@@ -548,6 +548,29 @@ impl Mcp {
                     Some(json!({"record": r.id, "page_id": r.legacy_hash, "rows": q.rows})),
                 )
             }
+            "load_name_rows" => {
+                let q = q!(LoadNameRowsReq);
+                let checked = match self.checked_load(c, &q.rows).await? {
+                    Ok(v) => v,
+                    Err(e) => bail!("{e}"),
+                };
+                let mut seen = std::collections::BTreeSet::new();
+                let targets: Vec<(&str, String)> = checked
+                    .iter()
+                    .filter(|(r, _)| seen.insert(r.id))
+                    .map(|(r, _)| ("record", r.id.to_string()))
+                    .collect();
+                plan(
+                    format!(
+                        "Load {} name row(s) for {} record(s)",
+                        checked.len(),
+                        targets.len()
+                    ),
+                    targets,
+                    None,
+                    Some(json!({"rows": q.rows})),
+                )
+            }
             "update_name_row" => {
                 let q = q!(UpdateNameRowReq);
                 let Some(old) = oft_db::name_rows_info(c, None, Some(&[q.id]))
@@ -568,7 +591,7 @@ impl Mcp {
                 }
                 plan(
                     format!("Change name row {} of record {}", q.id, old.page_id),
-                    vec![("name_row", q.id.to_string()), ("record", r.id.to_string())],
+                    vec![("record", r.id.to_string()), ("name_row", q.id.to_string())],
                     Some(json!({"page_id": old.page_id, "row": old.row})),
                     Some(json!({"page_id": old.page_id, "row": q.row})),
                 )
@@ -644,6 +667,7 @@ impl Mcp {
             "update_record" => go!(update_record),
             "delete_record" => go!(delete_record),
             "add_name_rows" => go!(add_name_rows),
+            "load_name_rows" => go!(load_name_rows),
             "update_name_row" => go!(update_name_row),
             "remove_name_rows" => go!(remove_name_rows),
             "update_township_history" => go!(update_township_history),

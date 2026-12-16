@@ -924,6 +924,7 @@ fn every_tool_is_classified_and_reads_are_read_only() {
         "import_research",
         "restore_backup",
         "add_name_rows",
+        "load_name_rows",
         "update_name_row",
         "remove_name_rows",
     ];
@@ -1565,5 +1566,205 @@ async fn name_rows_change_only_through_the_queue_and_restore_with_backups() {
         .await
         .unwrap();
     assert!(new[0] > id);
+    t.done().await;
+}
+
+#[tokio::test]
+async fn the_first_load_is_one_proposal_that_applies_whole_or_not_at_all() {
+    let Some(t) = setup().await else { return };
+    let a = t.seeded("TLR").await;
+    let b = t.seeded("D").await;
+    let rows = json!([
+        {"r": a.legacy_hash, "g": "Helmer"},
+        {"r": a.legacy_hash, "g": "Anna", "p": "allottee"},
+        {"r": b.id.to_string(), "g": "Isaac", "sn": {"st": "q", "s": "Kent", "k": "Demonstration", "b": "Example evidence"}},
+        {"r": b.legacy_hash, "g": "Lemuel", "ss": {"k": "Find a Grave"}},
+    ]);
+    let p = propose(
+        &t,
+        "load_name_rows",
+        json!({"rows": rows, "batch": "First load"}),
+    )
+    .await;
+    let pid = p["proposal_id"].as_i64().unwrap();
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 0);
+    // The approval page shows it as one readable line with the whole list inside.
+    let prop = oft_db::queue::proposal(&mut t.pool.acquire().await.unwrap(), pid)
+        .await
+        .unwrap()
+        .unwrap();
+    let html = crate::admin::proposal_rows(&prop, false);
+    assert!(html.contains("first load of name rows"), "{html}");
+    assert!(html.contains("4 name rows for 2 records"), "{html}");
+    assert!(html.contains("Isaac [Kent?]"), "{html}");
+    assert!(html.contains("secondary source (Find a Grave)"), "{html}");
+    // A bad row anywhere refuses the whole proposal; a missing record likewise.
+    let e = err_text(
+        t.mcp
+            .propose(
+                "load_name_rows",
+                map(
+                    json!({"rows": [{"r": a.legacy_hash, "g": "Helmer"}, {"r": "nope", "g": "X"}]}),
+                ),
+                &client_parts(&t.user),
+            )
+            .await,
+    );
+    assert!(e.contains("no record nope"), "{e}");
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[pid])
+        .await
+        .unwrap();
+    assert_eq!(out[0].status, "applied", "{:?}", out[0]);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 4);
+    let page = t.page().await;
+    assert_eq!(page["NAMEROWS"].as_array().unwrap().len(), 4);
+    assert_eq!(page["NAMEROWS"][2]["sn"]["st"], json!("q"));
+    // A record edited after the proposal was prepared makes it stale: nothing is loaded.
+    let p2 = propose(
+        &t,
+        "load_name_rows",
+        json!({"rows": [{"r": a.legacy_hash, "g": "Jacob"}]}),
+    )
+    .await;
+    sqlx::query("INSERT INTO audit_log (action, entity, entity_id) VALUES ('update','record',$1)")
+        .bind(a.id.to_string())
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p2["proposal_id"].as_i64().unwrap()])
+        .await
+        .unwrap();
+    assert_eq!(out[0].status, "stale", "{:?}", out[0]);
+    assert_eq!(t.count("SELECT count(*) FROM name_row").await, 4);
+    t.done().await;
+}
+
+#[tokio::test]
+async fn name_row_proposals_read_as_plain_lines_on_the_approval_page() {
+    let Some(t) = setup().await else { return };
+    let a = t.seeded("TLR").await;
+    let b = t.seeded("D").await;
+    let load = propose(
+        &t,
+        "load_name_rows",
+        json!({"batch": "OFT 02: Name Index first load (example)", "rows": [
+            {"r": a.legacy_hash, "g": "Helmer", "p": "former"},
+            {"r": a.legacy_hash, "g": "Agnes", "p": "lotholder", "b": "o", "c": {"k": "documented in other records", "c": "Morris Deeds O 187 (12 May 1807)"}},
+            {"r": b.legacy_hash, "g": "Isaac", "sn": {"st": "q", "s": "Kent", "k": "Example", "b": "Example evidence"}},
+            {"r": b.legacy_hash, "g": "Hannah", "sn": {"st": "w", "s": "Kitchel"}},
+            {"r": b.legacy_hash, "g": "Lemuel", "ss": {"k": "Find a Grave"}}]}),
+    )
+    .await;
+    let add = propose(
+        &t,
+        "add_name_rows",
+        json!({"batch": "OFT 02: review rows (example)", "record_id": a.legacy_hash, "rows": [{"g": "David", "p": "neighbour"}]}),
+    )
+    .await;
+    sqlx::query("INSERT INTO name_row (record_id, position, row) VALUES ($1, 0, $2::json)")
+        .bind(a.id)
+        .bind(r#"{"g":"Elisha","p":"named"}"#)
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let rid: i64 = sqlx::query_scalar("SELECT id FROM name_row")
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    let upd = propose(
+        &t,
+        "update_name_row",
+        json!({"batch": "OFT 02: review rows (example)", "id": rid, "row": {"g": "Elisha", "p": "devisee", "sn": {"st": "u"}}}),
+    )
+    .await;
+    let rem = propose(
+        &t,
+        "remove_name_rows",
+        json!({"batch": "OFT 02: review rows (example)", "ids": [rid]}),
+    )
+    .await;
+    let mut all = String::new();
+    for p in [&load, &add, &upd, &rem] {
+        let prop = oft_db::queue::proposal(
+            &mut t.pool.acquire().await.unwrap(),
+            p["proposal_id"].as_i64().unwrap(),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        let html = crate::admin::proposal_rows(&prop, false);
+        all.push_str(&format!(
+            "<h3>{} : {}</h3>{}",
+            prop.tool, prop.summary, html
+        ));
+        if prop.tool == "update_name_row" {
+            assert!(html.contains("Elisha · Named only"), "{html}");
+            assert!(html.contains("Elisha [-?-] · Devisee or legatee"), "{html}");
+        }
+        if prop.tool == "remove_name_rows" {
+            assert!(html.contains("Removed from the index"), "{html}");
+        }
+    }
+    assert!(all.contains("David · Neighbour"), "{all}");
+    if let Ok(path) = std::env::var("OFT_DUMP_APPROVAL") {
+        std::fs::write(path, &all).unwrap();
+    }
+    t.done().await;
+}
+
+/// The real first load (every row of tools/names/rows-initial.json) as one proposal, on the local test copy of the
+/// database. Rows whose record is not in the seed this database was loaded from (records added on the live site
+/// since) are left out here and counted.
+#[tokio::test]
+async fn the_real_first_load_applies_as_one_proposal() {
+    let Some(t) = setup().await else { return };
+    let all: Vec<Value> =
+        serde_json::from_str(include_str!("../../../tools/names/rows-initial.json")).unwrap();
+    let have: std::collections::HashSet<String> =
+        sqlx::query_scalar("SELECT legacy_hash FROM record WHERE status='active' AND source_list IS NOT NULL UNION SELECT id::text FROM record WHERE status='active' AND source_list IS NOT NULL")
+            .fetch_all(&t.pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .collect();
+    let rows: Vec<Value> = all
+        .iter()
+        .filter(|r| r["r"].as_str().is_some_and(|x| have.contains(x)))
+        .cloned()
+        .collect();
+    eprintln!(
+        "first load: {} of {} rows have their record in this database",
+        rows.len(),
+        all.len()
+    );
+    assert!(
+        rows.len() > 300,
+        "the test database has too few of the records"
+    );
+    let start = std::time::Instant::now();
+    let p = propose(
+        &t,
+        "load_name_rows",
+        json!({"rows": rows, "batch": "First load"}),
+    )
+    .await;
+    eprintln!("proposed in {:?}", start.elapsed());
+    let pid = p["proposal_id"].as_i64().unwrap();
+    let start = std::time::Instant::now();
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[pid])
+        .await
+        .unwrap();
+    eprintln!("applied in {:?}: {:?}", start.elapsed(), out[0].status);
+    assert_eq!(out[0].status, "applied", "{:?}", out[0]);
+    assert_eq!(
+        t.count("SELECT count(*) FROM name_row").await as usize,
+        rows.len()
+    );
+    // the page data carries every row in order, and a backup lists them all
+    let page = t.page().await;
+    assert_eq!(page["NAMEROWS"].as_array().unwrap().len(), rows.len());
+    let mut c = t.pool.acquire().await.unwrap();
+    let b = oft_db::records_backup(&mut c).await.unwrap();
+    assert_eq!(b["NAME_ROWS"].as_array().unwrap().len(), rows.len());
     t.done().await;
 }

@@ -30,9 +30,9 @@ const SPELLINGS: [&str; 8] = [
     "surname not given",
 ];
 
-const KEYS: [&str; 19] = [
+const KEYS: [&str; 20] = [
     "r", "g", "h", "s", "w", "u", "sp", "p", "f", "o", "b", "c", "t", "rq", "k", "id", "ov", "uk",
-    "sn",
+    "sn", "ss",
 ];
 
 fn text<'a>(row: &'a Value, key: &str) -> Option<&'a str> {
@@ -158,6 +158,17 @@ pub fn validate_row(row: &Value, record_text: Option<&str>) -> Result<(), String
         }
         validate_surname(sn)?;
     }
+    if let Some(ss) = row.get("ss") {
+        // The record itself is a secondary source (Find a Grave, a published history, an index): shown on the line.
+        let o = ss.as_object().ok_or("ss must be an object")?;
+        if o.keys().any(|k| !["k", "n"].contains(&k.as_str())) {
+            return Err("ss has only k (kind) and n (note)".into());
+        }
+        plain(text(ss, "k").unwrap_or(""), "secondary source kind", 120)?;
+        if let Some(n) = o.get("n") {
+            plain(n.as_str().unwrap_or(""), "secondary source note", 300)?;
+        }
+    }
     if let Some(w) = row.get("w")
         && !matches!(w.as_u64(), Some(1 | 2))
     {
@@ -280,6 +291,19 @@ mod tests {
     }
 
     #[test]
+    fn a_secondary_source_mark_needs_its_kind() {
+        assert!(
+            validate_row(
+                &json!({"r":"s1","g":"Lemuel","ss":{"k":"Find a Grave"}}),
+                None
+            )
+            .is_ok()
+        );
+        assert!(validate_row(&json!({"r":"s1","g":"Lemuel","ss":{}}), None).is_err());
+        assert!(validate_row(&json!({"r":"s1","g":"Lemuel","ss":{"k":"x","z":1}}), None).is_err());
+    }
+
+    #[test]
     fn literal_asterisks_are_refused() {
         assert!(validate_row(&json!({"r":"s1","g":"**Isaac**"}), None).is_err());
         assert!(validate_row(&json!({"r":"s1","g":"Isaac","t":"*Isaac Kent*"}), None).is_err());
@@ -346,9 +370,17 @@ mod tests {
                 "rows-batch1",
                 include_str!("../../../tools/names/rows-batch1.json"),
             ),
+            (
+                "rows-batch2",
+                include_str!("../../../tools/names/rows-batch2.json"),
+            ),
         ] {
             let rows: Vec<Value> = serde_json::from_str(body).unwrap();
-            assert_eq!(rows.len(), 1322, "{name}");
+            assert_eq!(
+                rows.len(),
+                if name == "rows-batch2" { 1327 } else { 1322 },
+                "{name}"
+            );
             for r in &rows {
                 if let Err(e) = validate_row(r, None) {
                     panic!("{name}: {e}: {r}");

@@ -374,6 +374,12 @@ pub struct AddNameRowsReq {
 }
 
 #[derive(Deserialize, JsonSchema)]
+pub struct LoadNameRowsReq {
+    /// Rows for many records, in index order. Each row names its record in `r` (record UUID or page id).
+    rows: Vec<Value>,
+}
+
+#[derive(Deserialize, JsonSchema)]
 pub struct UpdateNameRowReq {
     /// The row's id (from list_name_rows).
     id: i64,
@@ -1487,6 +1493,47 @@ impl Mcp {
     }
 
     #[tool(
+        description = "Add many Name Index rows at once, for any records (one proposal; the first load of the index data). \
+        Each row is as in add_name_rows and also carries `r`, its record's UUID or page id. Applied in the order given; \
+        rows are added at the end of the index data. A record changed after the proposal is prepared makes it stale."
+    )]
+    async fn load_name_rows(
+        &self,
+        Parameters(q): Parameters<LoadNameRowsReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        let mut tx = self.begin().await?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        let checked = match self.checked_load(&mut tx, &q.rows).await? {
+            Ok(v) => v,
+            Err(e) => return fail(e),
+        };
+        let mut added = 0usize;
+        for (r, row) in &checked {
+            oft_db::add_name_rows(&mut tx, r.id, std::slice::from_ref(row), Some(user.id))
+                .await
+                .map_err(internal)?;
+            added += 1;
+        }
+        let records: std::collections::BTreeSet<_> = checked.iter().map(|(r, _)| r.id).collect();
+        oft_db::audit(
+            &mut tx,
+            Some(user.id),
+            "create",
+            "name_row",
+            Some("bulk"),
+            None,
+            Some(&json!({"rows": added, "records": records.len()})),
+        )
+        .await
+        .map_err(internal)?;
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"added": added, "records": records.len()}))
+    }
+
+    #[tool(
         description = "Replace one Name Index row (its whole contents; same fields as add_name_rows). Its record and its \
         place in the index data stay. Use list_name_rows for ids."
     )]
@@ -1796,6 +1843,47 @@ impl Mcp {
 }
 
 impl Mcp {
+    /// Validates rows that each name their record; returns each row with its record, in the order given.
+    pub(crate) async fn checked_load(
+        &self,
+        c: &mut PgConnection,
+        rows: &[Value],
+    ) -> Result<Result<Vec<(oft_db::Record, Value)>, String>, ErrorData> {
+        if rows.is_empty() {
+            return Ok(Err("no rows given".into()));
+        }
+        if rows.len() > 5000 {
+            return Ok(Err("at most 5,000 rows in one proposal".into()));
+        }
+        let mut recs: std::collections::HashMap<String, oft_db::Record> = Default::default();
+        let mut out = Vec::with_capacity(rows.len());
+        for (i, row) in rows.iter().enumerate() {
+            let Some(key) = row.get("r").and_then(Value::as_str).map(str::trim) else {
+                return Ok(Err(format!("row {}: r (its record) is missing", i + 1)));
+            };
+            if !recs.contains_key(key) {
+                match oft_db::record(c, key).await.map_err(internal)? {
+                    Some(r) if r.status == "active" && r.source_list.is_some() => {
+                        recs.insert(key.to_string(), r);
+                    }
+                    Some(_) => {
+                        return Ok(Err(format!(
+                            "row {}: record {key} is removed from the map",
+                            i + 1
+                        )));
+                    }
+                    None => return Ok(Err(format!("row {}: no record {key}", i + 1))),
+                }
+            }
+            let r = &recs[key];
+            match checked_name_rows(r, std::slice::from_ref(row)) {
+                Ok(mut v) => out.push((r.clone(), v.remove(0))),
+                Err(e) => return Ok(Err(format!("row {}: {e}", i + 1))),
+            }
+        }
+        Ok(Ok(out))
+    }
+
     async fn record_ids(
         &self,
         c: &mut PgConnection,

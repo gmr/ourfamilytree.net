@@ -1519,7 +1519,7 @@ const IDX=(()=>{
       if(!e){e={g:w.g||w.h,sp:new Set(),refs:[],label,sk:kind==='n'?label:(w.s||label)};if(sn){e.sn=1;e.spx=1;e.gk=w.g;e.ssn=sn.st==='u'?'zzzz':sn.s;e.snr='weqXu'.indexOf(sn.st==='u'?'u':sn.st)}if(kind==='w'){e.wife=true;e.widow=w.w===2}if(kind==='u')e.unc=true;em.set(key,e)}
       if(w.sp){e.spx=1;w.sp.forEach(x=>e.sp.add(x))}
       const ln=Object.assign({},base);
-      if(sn&&sn.st!=='w')ln.sn=sn;if(w.p)ln.role=w.p;if(w.f)ln.fs=w.f;if(w.o)ln.fo=w.o;if(w.t)ln.q=w.t;if(w.b==='o'){ln.basis='other';ln.src=w.c||{}}if(w.uk)ln.uk=w.uk;
+      if(sn&&sn.st!=='w')ln.sn=sn;if(w.ss)ln.ss=w.ss;if(w.p)ln.role=w.p;if(w.f)ln.fs=w.f;if(w.o)ln.fo=w.o;if(w.t)ln.q=w.t;if(w.b==='o'){ln.basis='other';ln.src=w.c||{}}if(w.uk)ln.uk=w.uk;
       if(w.ov)Object.assign(ln,w.ov);
       if(w.rq){const k=[w.rq.s,w.rq.k,w.rq.n].join('|');if(!rqs.has(k))rqs.set(k,w.rq);ln.rq=rqs.get(k)}
       e.refs.push(ln)});
@@ -1556,7 +1556,7 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
   const uniq=refs=>{const seen=new Set();return refs.filter(r=>{const k=r.uk||r.rid||(r.k+'|'+r.t);if(seen.has(k))return false;seen.add(k);return true})};
   const PART={neighbour:'Neighbour',former:'Former owner',witness:'Witness',named:'Named only',allottee:'Allottee',lotholder:'Former lot holder',devisee:'Devisee or legatee',heir:'Heir',executor:'Executor or administrator'};
   /* after the record's own words: the words a name row quotes, and a line that comes from another source, never shown as the record's wording */
-  const exHtml=r=>(r.sn?` <span class="irq irqs"><b>Surname ${SNW[r.sn.st]}</b>${r.sn.k?' ('+tipEsc(r.sn.k)+')':''}${r.sn.b?': '+tipEsc(r.sn.b)+' ':''}${r.sn.u?`<a href="${tipEsc(r.sn.u)}" rel="noopener">source</a>`:''}</span>`:'')+(r.fo?` <span class="irw">From another record, not this deed: ${tipEsc(r.fo)}</span>`:'')+(r.q?` <span class="irw">Record’s words: “${tipEsc(r.q)}”</span>`:'')+(r.basis==='other'?` <span class="irq irqs"><b>Research reference</b>${r.src&&r.src.k?' ('+tipEsc(r.src.k)+')':''}: ${r.src&&r.src.c?tipEsc(r.src.c)+'. ':''}${r.src&&r.src.n?tipEsc(r.src.n)+' ':''}${r.src&&r.src.u?`<a href="${tipEsc(r.src.u)}" rel="noopener">source</a>`:''}</span>`:'')
+  const exHtml=r=>(r.ss?` <span class="irq irqs"><b>Secondary source</b> (${tipEsc(r.ss.k)})${r.ss.n?': '+tipEsc(r.ss.n):''}</span>`:'')+(r.sn?` <span class="irq irqs"><b>Surname ${SNW[r.sn.st]}</b>${r.sn.k?' ('+tipEsc(r.sn.k)+')':''}${r.sn.b?': '+tipEsc(r.sn.b)+' ':''}${r.sn.u?`<a href="${tipEsc(r.sn.u)}" rel="noopener">source</a>`:''}</span>`:'')+(r.fo?` <span class="irw">From another record, not this deed: ${tipEsc(r.fo)}</span>`:'')+(r.q?` <span class="irw">Record’s words: “${tipEsc(r.q)}”</span>`:'')+(r.basis==='other'?` <span class="irq irqs"><b>Research reference</b>${r.src&&r.src.k?' ('+tipEsc(r.src.k)+')':''}: ${r.src&&r.src.c?tipEsc(r.src.c)+'. ':''}${r.src&&r.src.n?tipEsc(r.src.n)+' ':''}${r.src&&r.src.u?`<a href="${tipEsc(r.src.u)}" rel="noopener">source</a>`:''}</span>`:'')
   let cur='';const used=new Set();
   /* Found in record text (Michelle, 15 Dec 2026, option A): when a search finds no name heading but its words are in the record
      text of index lines, those lines are listed, under their own heading; names searches are unchanged */

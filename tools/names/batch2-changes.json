@@ -1,0 +1,406 @@
+[
+ {
+  "kind": "add",
+  "record": "edea480a-b75d-48c4-8584-d828103f2a2e",
+  "after": {
+   "g": "Helmer",
+   "p": "former",
+   "t": "Helmer Kent Sr. plantation",
+   "uk": "a4-helmer",
+   "r": "edea480a-b75d-48c4-8584-d828103f2a2e"
+  },
+  "item": "A4: Helmer Kent, former owner (named in the place wording)"
+ },
+ {
+  "kind": "add",
+  "record": "edea480a-b75d-48c4-8584-d828103f2a2e",
+  "after": {
+   "g": "Agnes",
+   "p": "lotholder",
+   "b": "o",
+   "uk": "a4-agnes-ref",
+   "c": {
+    "k": "documented in other records",
+    "c": "Morris Deeds O 187 (12 May 1807): Lot 3 bounded SW by Agnes Palmer \"alias Agnes Kent\"; Morris Deeds F 178 (24 Mar 1802): Lot 5 beside \"Agnes Kent's lot\"",
+    "u": "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSGD-J8MN?i=103&cat=124224",
+    "n": "Not wording from this record. The 1795 division record is the expected source for the Lot 4 allotment; its Lot 4 line is not readable in the copy checked here."
+   },
+   "r": "edea480a-b75d-48c4-8584-d828103f2a2e"
+  },
+  "item": "A4: Agnes Kent as research reference (other records)"
+ },
+ {
+  "kind": "change",
+  "record": "s4376d04eef5ca8aa",
+  "name": "David",
+  "before": {
+   "r": "s4376d04eef5ca8aa",
+   "g": "David"
+  },
+  "after": {
+   "r": "s4376d04eef5ca8aa",
+   "g": "David",
+   "p": "neighbour",
+   "t": "Heirs of David Kent [Kint]"
+  },
+  "item": "#14 boundary only"
+ },
+ {
+  "kind": "change",
+  "record": "se0d7594db61812ef",
+  "name": "George",
+  "before": {
+   "r": "se0d7594db61812ef",
+   "g": "George"
+  },
+  "after": {
+   "r": "se0d7594db61812ef",
+   "g": "George",
+   "p": "heir",
+   "t": "heirs Mary Jane (m. John Vreeland Jr), William, John, Sarah Ann, George Kent"
+  },
+  "item": "#6 named heirs"
+ },
+ {
+  "kind": "change",
+  "record": "se0d7594db61812ef",
+  "name": "John",
+  "before": {
+   "r": "se0d7594db61812ef",
+   "g": "John"
+  },
+  "after": {
+   "r": "se0d7594db61812ef",
+   "g": "John",
+   "p": "heir",
+   "t": "heirs Mary Jane (m. John Vreeland Jr), William, John, Sarah Ann, George Kent"
+  },
+  "item": "#6 named heirs"
+ },
+ {
+  "kind": "change",
+  "record": "se0d7594db61812ef",
+  "name": "Sarah Ann",
+  "before": {
+   "r": "se0d7594db61812ef",
+   "g": "Sarah Ann"
+  },
+  "after": {
+   "r": "se0d7594db61812ef",
+   "g": "Sarah Ann",
+   "p": "heir",
+   "t": "heirs Mary Jane (m. John Vreeland Jr), William, John, Sarah Ann, George Kent"
+  },
+  "item": "#6 named heirs"
+ },
+ {
+  "kind": "change",
+  "record": "se0d7594db61812ef",
+  "name": "William",
+  "before": {
+   "r": "se0d7594db61812ef",
+   "g": "William"
+  },
+  "after": {
+   "r": "se0d7594db61812ef",
+   "g": "William",
+   "p": "heir",
+   "t": "heirs Mary Jane (m. John Vreeland Jr), William, John, Sarah Ann, George Kent"
+  },
+  "item": "#6 named heirs"
+ },
+ {
+  "kind": "change",
+  "record": "se0d7594db61812ef",
+  "name": "Isaac",
+  "before": {
+   "r": "se0d7594db61812ef",
+   "g": "Isaac"
+  },
+  "after": {
+   "r": "se0d7594db61812ef",
+   "g": "Isaac",
+   "p": "former",
+   "t": "Isaac Kent, late of Caldwell, died seized of four lots"
+  },
+  "item": "#6 former owner"
+ },
+ {
+  "kind": "change",
+  "record": "sae04503c62d856a4",
+  "name": "David Jr.",
+  "before": {
+   "r": "sae04503c62d856a4",
+   "g": "David Jr."
+  },
+  "after": {
+   "r": "sae04503c62d856a4",
+   "g": "David Jr.",
+   "p": "witness",
+   "t": "witness in Vanwinkle v. Cook"
+  },
+  "item": "#7 witness"
+ },
+ {
+  "kind": "change",
+  "record": "ebf6ab01-b870-44e7",
+  "name": "Elisha",
+  "before": {
+   "r": "ebf6ab01-b870-44e7-8f0f-210129870678",
+   "g": "Elisha"
+  },
+  "after": {
+   "r": "ebf6ab01-b870-44e7-8f0f-210129870678",
+   "g": "Elisha",
+   "p": "named",
+   "t": "book debts as follows: John Phillips, Zacharia Baldwin, Caleb Ward, Elisha Kent"
+  },
+  "item": "#22 named in a list of debts"
+ },
+ {
+  "kind": "change",
+  "record": "4f5de6c1-7a8d-4255",
+  "name": "Edmund",
+  "before": {
+   "r": "4f5de6c1-7a8d-4255-9576-4f122cf5e6ab",
+   "g": "Edmund"
+  },
+  "after": {
+   "r": "4f5de6c1-7a8d-4255-9576-4f122cf5e6ab",
+   "g": "Edmund",
+   "p": "devisee",
+   "t": "divided between Edmund Kent, Erasmus Kent, Richard Vickory"
+  },
+  "item": "#23 legatee in the will of William Chandler"
+ },
+ {
+  "kind": "change",
+  "record": "4f5de6c1-7a8d-4255",
+  "name": "Erasmus",
+  "before": {
+   "r": "4f5de6c1-7a8d-4255-9576-4f122cf5e6ab",
+   "g": "Erasmus"
+  },
+  "after": {
+   "r": "4f5de6c1-7a8d-4255-9576-4f122cf5e6ab",
+   "g": "Erasmus",
+   "p": "devisee",
+   "t": "divided between Edmund Kent, Erasmus Kent, Richard Vickory"
+  },
+  "item": "#23 legatee in the will of William Chandler"
+ },
+ {
+  "kind": "change",
+  "record": "849bdd5d-77fb-4caf",
+  "name": "David",
+  "before": {
+   "r": "849bdd5d-77fb-4caf-b70b-99d3c062d846",
+   "g": "David"
+  },
+  "after": {
+   "r": "849bdd5d-77fb-4caf-b70b-99d3c062d846",
+   "g": "David",
+   "p": "devisee",
+   "t": "my beloved Daughter Mary and David Kint my son in law"
+  },
+  "item": "#36 devisee"
+ },
+ {
+  "kind": "add",
+  "record": "849bdd5d-77fb-4caf-b70b-99d3c062d846",
+  "after": {
+   "g": "David",
+   "p": "executor",
+   "t": "David Kint, son-in-law and executor",
+   "uk": "exec",
+   "r": "849bdd5d-77fb-4caf-b70b-99d3c062d846"
+  },
+  "item": "#36 executor of the will of John Freeman"
+ },
+ {
+  "kind": "change",
+  "record": "s964aaf51fc3ebc6b",
+  "name": "Rynear",
+  "before": {
+   "r": "s964aaf51fc3ebc6b",
+   "g": "Rynear"
+  },
+  "after": {
+   "r": "s964aaf51fc3ebc6b",
+   "g": "Rynear",
+   "p": "former",
+   "t": "Rynear Kent's executors"
+  },
+  "item": "#45 former owner (his executors convey)"
+ },
+ {
+  "kind": "add",
+  "record": "bf1ba92d-e616-4cb3-b03e-3e7dedc75db8",
+  "after": {
+   "g": "John",
+   "sp": [
+    "Kint"
+   ],
+   "p": "former",
+   "t": "bought of John Kint & Elizabeth his wife by deed of 7 Dec 1798",
+   "uk": "bf-john",
+   "r": "bf1ba92d-e616-4cb3-b03e-3e7dedc75db8"
+  },
+  "item": "#30 John Kint, former owner of Lot 7 (recited)"
+ },
+ {
+  "kind": "add",
+  "record": "bf1ba92d-e616-4cb3-b03e-3e7dedc75db8",
+  "after": {
+   "w": 1,
+   "h": "Kent, Elizabeth (____), wife of John Kent",
+   "s": "Kent, Elizabeth",
+   "g": "Elizabeth",
+   "sp": [
+    "Kint"
+   ],
+   "t": "bought of John Kint & Elizabeth his wife by deed of 7 Dec 1798",
+   "uk": "bf-elizabeth",
+   "r": "bf1ba92d-e616-4cb3-b03e-3e7dedc75db8"
+  },
+  "item": "#30 Elizabeth, wife (recited)"
+ },
+ {
+  "kind": "secondary",
+  "record": "s7203451c4aa7debc",
+  "name": "David",
+  "ss": "Find a Grave"
+ },
+ {
+  "kind": "secondary",
+  "record": "s7203451c4aa7debc",
+  "name": "Mary",
+  "ss": "Find a Grave"
+ },
+ {
+  "kind": "secondary",
+  "record": "s564d44b6c4289b76",
+  "name": "Mary",
+  "ss": "Find a Grave"
+ },
+ {
+  "kind": "secondary",
+  "record": "s59759797c91cfa13",
+  "name": "Lemuel",
+  "ss": "Find a Grave"
+ },
+ {
+  "kind": "secondary",
+  "record": "s5185f0635d83184b",
+  "name": "Nathaniel",
+  "ss": "Find a Grave"
+ },
+ {
+  "kind": "secondary",
+  "record": "s15af1d3c62e9d27a",
+  "name": "Isaac",
+  "ss": "Find a Grave"
+ },
+ {
+  "kind": "secondary",
+  "record": "sde1b7ceaa81e9a1a",
+  "name": "Jacob",
+  "ss": "Find a Grave"
+ },
+ {
+  "kind": "secondary",
+  "record": "sd7e53186a7cc74b2",
+  "name": "Jacob",
+  "ss": "Find a Grave"
+ },
+ {
+  "kind": "secondary",
+  "record": "s21faaac915fc24ff",
+  "name": "Rodulphus",
+  "ss": "Find a Grave"
+ },
+ {
+  "kind": "secondary",
+  "record": "s42a2fa9c5c62ed64",
+  "name": "David",
+  "ss": "Find a Grave"
+ },
+ {
+  "kind": "secondary",
+  "record": "s278eb1ff61d1b6ad",
+  "name": "William N.",
+  "ss": "published county or local history"
+ },
+ {
+  "kind": "secondary",
+  "record": "sf7ee258d37e3db0f",
+  "name": "David",
+  "ss": "published county or local history"
+ },
+ {
+  "kind": "secondary",
+  "record": "sf7ee258d37e3db0f",
+  "name": "John",
+  "ss": "published county or local history"
+ },
+ {
+  "kind": "secondary",
+  "record": "sf7ee258d37e3db0f",
+  "name": "Stephen",
+  "ss": "published county or local history"
+ },
+ {
+  "kind": "secondary",
+  "record": "sf7ee258d37e3db0f",
+  "name": "William",
+  "ss": "published county or local history"
+ },
+ {
+  "kind": "secondary",
+  "record": "b768558e-54cf-4941-b824-e813e2a677c9",
+  "name": "Jacob",
+  "ss": "published county or local history"
+ },
+ {
+  "kind": "secondary",
+  "record": "20241e2a-444e-4b00-9abc-3322636fa65f",
+  "name": "Elisha",
+  "ss": "published county or local history"
+ },
+ {
+  "kind": "secondary",
+  "record": "7067c90a-0e1e-4257-8bc5-081b76b243e8",
+  "name": "Daniel",
+  "ss": "published county or local history"
+ },
+ {
+  "kind": "secondary",
+  "record": "0c85c706-b9e8-4e68-8bb0-1aa2df9c57bb",
+  "name": "Charles",
+  "ss": "published county or local history"
+ },
+ {
+  "kind": "secondary",
+  "record": "s6267e136a266e4a6",
+  "name": "Margaret",
+  "ss": "secondary index (The American Genealogist, Apr 1958); underlying record not seen"
+ },
+ {
+  "kind": "secondary",
+  "record": "b4beef9c-21ed-4bec-ba25-61a3553b3cfa",
+  "name": "David",
+  "ss": "published transcription of a church register"
+ },
+ {
+  "kind": "secondary",
+  "record": "2f49e3cd-23e0-4eef-9310-2a08305e71b5",
+  "name": "Ungoneche",
+  "ss": "published transcription of a church register"
+ },
+ {
+  "kind": "secondary",
+  "record": "sf1d28d7f123afa97",
+  "name": "John",
+  "ss": "published index of Morris County marriages"
+ }
+]
