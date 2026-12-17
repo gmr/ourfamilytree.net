@@ -51,17 +51,18 @@ const REGION2=(function(){
     R2G.c.forEach(c=>{const[x,y]=P2(c.l[0],c.l[1]);
       if(!c.o){if(x<X0||x>X1||y<Y0||y>Y1)return;lab(x,y,'r2-other',c.n+(c.s==='PA'?', Pa.':''),g);return}
       const n=cnt['c:'+c.k]||0,b=lab(x,y,'r2-cty',null,g);b.setAttribute('tabindex','0');b.setAttribute('role','button');b.dataset.k=c.k;
-      b.setAttribute('aria-label',`${NAME(c)}: show its county-only records`);
+      b.setAttribute('aria-label',`${NAME(c)}: zoom in to this county`);
       const t=e2('text',{x:0,y:5,class:'r2-cn','text-anchor':'middle'},b);t.textContent=c.n;
       /* its county-only count stands beside the name (oftCountyMarks in app.js, 8 Dec 2026) */void n});
     /* above the overview, below the historical map */
     const ov=svg.querySelector(':scope > g.ovw');svg.insertBefore(g,ov?ov.nextSibling:svg.firstChild)}
   /* a county: its records on the Records page (By Area), as for the other counties without townships drawn */
   /* a county: its county-only records in a pop-up on the map, as in the first region (app.js oftCountyPop, 8 Dec 2026) */
-  function goCounty(k){if(R2G.c.some(x=>x.k===k))oftCountyPop(k)}
+  /* autozoom (17 Dec 2026): a county zooms in to it, as in the first region (app.js oftCountySelect) */
+  function goCounty(k,e){if(R2G.c.some(x=>x.k===k))oftCountySelect(k,e&&e.clientX,e&&e.clientY)}
 
   /* ---- clicks and keys on the region's counties ---- */
-  svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('g.r2 [data-k]');if(t&&e.detail<2){e.stopPropagation();goCounty(t.dataset.k)}});
+  svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('g.r2 [data-k]');if(t&&e.detail<2){e.stopPropagation();goCounty(t.dataset.k,e)}});
   svg.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('g.r2 g.r2-cty');
     if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();goCounty(t.dataset.k)}},true);
   /* redrawn with the map */

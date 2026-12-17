@@ -2712,6 +2712,41 @@ function oftCountyPop(c){if(typeof tipHide==='function')tipHide();const o=oftCou
   /* nothing further to open: only the window's own Close button is shown, and the other comes back once it closes */
   const go=document.getElementById('popgo'),pop=document.getElementById('pop');go.hidden=true;
   const mo=new MutationObserver(()=>{if(pop.hidden){go.hidden=false;mo.disconnect()}});mo.observe(pop,{attributes:true,attributeFilter:['hidden']})}
+/* Autozoom restored (Michelle, 17 Dec 2026; reference: the November page and d6ee173, where clicking a county zoomed
+   the map to it). Selecting a county on the map zooms in step by step:
+   1. on the whole-area map (the overview), a county's name or shape zooms to that county, exactly as choosing the
+      county under Location does (tfGo): the detailed map, the 1830 township lines and the record markers appear;
+   2. on the detailed map, a click on the map inside a county (not on a marker, a name or a button), or on a county's
+      name, zooms in again, centred there, so crowded markers separate and their names and dates show;
+   3. once the map is at AUTOZ_MAX it zooms no further by clicking (the + button still does).
+   The round county-only count beside a county's name still opens the county-only pop-up (8 Dec 2026). */
+const AUTOZ_MAX=1000,AUTOZ_MIN=250;
+function oftZoomPct(){const v=Z.view(),b=Z.home();return b[2]/v[2]*100}
+/* a client (screen) point in map units */
+function oftMapPt(x,y){const m=svg.getScreenCTM();if(!m)return null;const q=svg.createSVGPoint();q.x=x;q.y=y;const r=q.matrixTransform(m.inverse());return[r.x,r.y]}
+/* the county outline (overview or second region) */
+function oftCtyPath(c){const q=CSS&&CSS.escape?CSS.escape(c):c.replace(/"/g,'\\"');
+  return svg.querySelector(':scope > g.ovw path.ov-c[data-c="'+q+'"]')||svg.querySelector(':scope > g.r2 path.r2-c[data-k="'+q+'"]')}
+/* which county holds a map point (by its outline), or null (water, or outside the counties drawn) */
+function oftCtyHolding(m){if(!m||typeof SVGGeometryElement==='undefined'||!SVGGeometryElement.prototype.isPointInFill)return null;
+  const p=svg.createSVGPoint();p.x=m[0];p.y=m[1];
+  const paths=[...svg.querySelectorAll(':scope > g.r2 path.r2-c[data-k]'),...svg.querySelectorAll(':scope > g.ovw path.ov-c[data-c]')];
+  for(const q of paths){let hit=false;try{hit=q.isPointInFill(p)}catch(e){}if(hit)return q.dataset.c||q.dataset.k}return null}
+function oftCountySelect(c,cx,cy){if(typeof tipHide==='function')tipHide();
+  const zv=svg.classList.contains('zov'),pct=oftZoomPct();
+  if(zv){
+    /* step 1: the whole county. The counties the Location list zooms to go exactly that way */
+    const s=document.getElementById('tfsel');
+    if(window.CMLL&&CMLL[c]&&s&&[...s.options].some(o=>o.value==='c:'+c)){s.value='c:'+c;s.dispatchEvent(new Event('change'));return}
+    /* any other county (Hunterdon, Connecticut, Pennsylvania, the second region): its outline, fitted to the map */
+    const p=oftCtyPath(c);let bb=null;try{bb=p&&p.getBBox()}catch(e){}
+    if(bb&&bb.width>0){const b=Z.home(),f=Math.max(bb.width/b[2],bb.height/b[3])*1.15;
+      const want=Math.max(AUTOZ_MIN,Math.min(600,100/f));Z.zoomToPct(bb.x+bb.width/2,bb.y+bb.height/2,want);return}
+    if(cx!=null){const m=oftMapPt(cx,cy);if(m)Z.zoomToPct(m[0],m[1],AUTOZ_MIN)}return}
+  /* step 2 and on: closer, centred where the county was clicked */
+  if(pct>=AUTOZ_MAX-1||cx==null)return;
+  const m=oftMapPt(cx,cy);if(!m)return;
+  Z.zoomToPct(m[0],m[1],Math.min(AUTOZ_MAX,Math.max(pct*2,AUTOZ_MIN)))}
 /* County-only record counts (Michelle, 8 Dec 2026): a round marker, styled like the township count markers, beside
    each county's name on the map. The number is the county-only pop-up's own count (oftCountyRecs: records that name
    the county but no township, with the years and record types chosen in Filters); records filed with a historical
@@ -2798,7 +2833,7 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
   return best?best.k:null}
 (function(){svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cgo]');if(!t)return;e.stopPropagation();
   /* the second click of a double-click lands while the first is still being acted on: ignore it */
-  if(e.detail>1)return;oftCountyPop(t.dataset.cgo)});
+  if(e.detail>1)return;if(t.classList.contains('ccmk'))oftCountyPop(t.dataset.cgo);else oftCountySelect(t.dataset.cgo,e.clientX,e.clientY)});
   /* Every county click is resolved here from the map's own geometry, at every zoom (Michelle, 8 Dec 2026: below 200% the
      clicks did not behave as above it on her device). The overview (to 200%) and the second region draw names and counts
      with CSS transforms, and some browsers (Safari) do not hit-test those reliably, so the click is not left to the
@@ -2815,28 +2850,31 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
       /* 9.19 (Michelle, 9 Dec 2026): a round count marker answers inside its circle only, not in the corners of its square box (a tap in Monmouth beside the Middlesex count opened Middlesex) */
       if(t.tagName==='circle'&&Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2)>r.width/2+pad)return;const a=r.width*r.height;
       /* 9.19: where two names or counts overlap, the one whose middle is nearest the pointer wins (was: the smallest box), so a tap on the middle of a name always opens that name */
-      const d=Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2);if(!best||d<best.d-.5||(Math.abs(d-best.d)<=.5&&a<best.a))best={a,d,c:key,r2}})};
+      const d=Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2);if(!best||d<best.d-.5||(Math.abs(d-best.d)<=.5&&a<best.a))best={a,d,c:key,r2,mk:!!(t.closest&&t.closest('g.ccmk'))}})};
     svg.querySelectorAll(':scope > g.ccm g.ccmk[data-cgo]').forEach(g=>lab({querySelectorAll:()=>g.querySelectorAll('circle.hit')},g.dataset.cgo));
     svg.querySelectorAll('g.c30lab[data-cgo]').forEach(g=>lab(g,g.dataset.cgo,!!g.dataset.r2));
     if(!zv)svg.querySelectorAll('text.cntylabel[data-cgo]').forEach(t=>lab({querySelectorAll:()=>[t]},t.dataset.cgo));
     if(zv){svg.querySelectorAll(':scope > g.ovw g.ov-cty[data-c]').forEach(g=>lab(g,g.dataset.c));
       svg.querySelectorAll(':scope > g.r2 g.r2-cty[data-k]').forEach(g=>lab(g,g.dataset.k,true))}
-    if(best)return best.c;if(!zv)return null;
+    if(best)return best;if(!zv)return null;
     /* the county outline under the point: the second region's own counties, then the overview's */
     const ctm=svg.getScreenCTM();if(!ctm)return null;const q=svg.createSVGPoint();q.x=x;q.y=y;const m=q.matrixTransform(ctm.inverse());
     const paths=[...svg.querySelectorAll(':scope > g.r2 path.r2-c[data-k]'),...svg.querySelectorAll(':scope > g.ovw path.ov-c[data-c]')];
     if(typeof SVGGeometryElement==='undefined'||!SVGGeometryElement.prototype.isPointInFill){
-      const el0=document.elementFromPoint(x,y),h=el0&&el0.closest&&el0.closest('path.ov-c[data-c],path.r2-c[data-k]');return h?(h.dataset.c||h.dataset.k):null}
-    for(const p of paths){let hit=false;try{hit=p.isPointInFill(m)}catch(e){}if(hit)return p.dataset.c||p.dataset.k}
+      const el0=document.elementFromPoint(x,y),h=el0&&el0.closest&&el0.closest('path.ov-c[data-c],path.r2-c[data-k]');return h?{c:h.dataset.c||h.dataset.k}:null}
+    for(const p of paths){let hit=false;try{hit=p.isPointInFill(m)}catch(e){}if(hit)return{c:p.dataset.c||p.dataset.k}}
     return null}
   svg.addEventListener('click',e=>{if(e.defaultPrevented)return;const top=e.target;
     if(top&&top.closest&&top.closest(NOCTY))return;
-    const zv=svg.classList.contains('zov'),c=ctyAtPoint(e.clientX,e.clientY,zv);if(!c)return;
-    e.stopPropagation();e.preventDefault();if(e.detail>1)return;oftCountyPop(c)},true)})();
+    const zv=svg.classList.contains('zov');let h=ctyAtPoint(e.clientX,e.clientY,zv);
+    /* the detailed map: a click on the map itself, inside a county, zooms in further (autozoom, 17 Dec 2026) */
+    if(!h&&!zv){const c=oftCtyHolding(oftMapPt(e.clientX,e.clientY));if(c)h={c}}
+    if(!h)return;
+    e.stopPropagation();e.preventDefault();if(e.detail>1)return;if(h.mk)oftCountyPop(h.c);else oftCountySelect(h.c,e.clientX,e.clientY)},true)})();
 /* the historical map's county names (MORRIS, ESSEX (now Union), ORANGE, N.Y. ...): each opens the county it names */
 function oftTagCountyLabels(){svg.querySelectorAll('text.cntylabel').forEach(t=>{if(t.dataset.cgo!==undefined||t.dataset.cgo0)return;
   const k=oftCtyAt(t.dataset.nm||t.textContent);if(!k){t.dataset.cgo0='1';return}t.dataset.cgo=k;
-  const ti=document.createElementNS('http://www.w3.org/2000/svg','title');ti.textContent=oftCtyName(k)+': show its county-only records';t.appendChild(ti)})}
+  const ti=document.createElementNS('http://www.w3.org/2000/svg','title');ti.textContent=oftCtyName(k)+': click to zoom in to it';t.appendChild(ti)})}
 const OVW=(function(){
   const NJC=new Set(['Essex','Morris','Passaic','Bergen','Union','Sussex']);
   const NYC=new Set(typeof NYSET!=='undefined'?NYSET:[]);
@@ -2849,7 +2887,7 @@ const OVW=(function(){
   const line=pts=>'M'+pts.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L');
   /* a county the historical map covers zooms there; any other county opens its records (Records, By Area) */
   /* a county (its name, count or shape): its county-only records in a pop-up on the map (Michelle, 8 Dec 2026) */
-  function goCounty(c){oftCountyPop(c)}
+  function goCounty(c,e){oftCountySelect(c,e&&e.clientX,e&&e.clientY)}
   const isOurs=c=>MUN_ORDER.includes(c.n)&&stateOf(c.n)===c.s;
   const isOn=c=>c.s==='NY'?nyOn.has(c.n):(typeof cActive!=='function'||cActive(c.n));
   function render(){if(typeof OVG==='undefined'||!P)return;
@@ -2893,7 +2931,7 @@ const OVW=(function(){
       /* the zoom box covers the top-left corner on wider screens: no county name under it */
       if(svg.clientWidth>720&&x-hw<bx+150*k&&y<by+240*k)return;
       let pill=sm||far?null:PILL[c.n];if(sm&&!ours)return;if(sm&&PILL[c.n]&&!n)return;
-      const b=ours?el('g',{class:'ov-cty'+(on?'':' ov-off'),tabindex:0,role:'button','data-c':c.n,'aria-label':`${c.n} County${c.s==='NY'?', New York':''}: show its county-only records`},g):g;
+      const b=ours?el('g',{class:'ov-cty'+(on?'':' ov-off'),tabindex:0,role:'button','data-c':c.n,'aria-label':`${c.n} County${c.s==='NY'?', New York':''}: zoom in to this county`},g):g;
       if(pill){const[px,py]=P(pill[0],pill[1]),lines=pill.slice(3),hh=(lines.length?26:17)*k,ww=Math.max(pill[2].length,...lines.map(t=>t.length))*6*k+12*k;
         /* a callout box that would be cut by the edge of the map is not drawn; the county keeps its plain name (Phase 3) */
         if(px-ww/2<bx+4*k||px+ww/2>bx+bw-4*k||py-hh/2<by+4*k||py+hh/2>by+bh-4*k)pill=null}
@@ -3004,7 +3042,7 @@ const OVW=(function(){
         const r=t.getBoundingClientRect();if(!r.width)break;if(r.left<sr.left+2||r.right>sr.right-2||r.top<sr.top+2||r.bottom>sr.bottom-2)continue;
         if(!hit(r)){occ.push(r);placed=true;break}}
       if(!placed)q.remove();else{placedK.add(K);const ck=oftCtyAt(n,a,b);if(ck){q.dataset.cgo=ck;if(src==='r2')q.dataset.r2='1'}
-        const ti=el('title',{},q);ti.textContent=(src==='r2'?n+' County about 1830 (sources: see About, Historical geography)':n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)')+(ck?'. Click for its county-only records.':'')}});
+        const ti=el('title',{},q);ti.textContent=(src==='r2'?n+' County about 1830 (sources: see About, Historical geography)':n+' County on 1 June 1830 (Newberry Atlas of Historical County Boundaries)')+(ck?'. Click to zoom in to it.':'')}});
     /* a held-back present-day name comes back when its 1830 name could not be placed */
     const back=new Set();held.forEach(([t,k])=>{if(!placedK.has(k)){t.classList.remove('nmdup');back.add(t);const r=t.getBoundingClientRect();if(r.width)occ.push(r)}});
     /* 9.20 item A: a present-day name brought back, or one now touching a placed 1830 name, gives way on a phone */
@@ -3015,7 +3053,7 @@ const OVW=(function(){
     low.filter(t=>!t.classList.contains('ramz')).forEach(fit)}
   svg.addEventListener('click',e=>{if(!svg.classList.contains('zov'))return;const t=e.target.closest&&e.target.closest('.ovw [data-c]');if(t){e.stopPropagation();
     /* the second click of a double-click lands while the map is already moving to the first county: ignore it */
-    if(e.detail>1)return;goCounty(t.dataset.c)}});
+    if(e.detail>1)return;goCounty(t.dataset.c,e)}});
   svg.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('.ovw g.ov-cty');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();goCounty(t.dataset.c)}},true);
   let drawnSm=null;const _d=draw;draw=function(){_d.apply(this,arguments);drawnSm=ovSmall();render()};
   let lastW=0,lastA=0;try{new ResizeObserver(()=>{const w=svg.clientWidth,h=svg.clientHeight,a=h?w/h:0;

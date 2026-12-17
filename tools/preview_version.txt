@@ -1,1 +1,1 @@
-Version 9.39 (Records: Other places group; By Area, Option A; Tax List badge)
+Version 9.40 (map autozoom restored: county click zooms in; further clicks zoom deeper; count circle keeps its pop-up)
