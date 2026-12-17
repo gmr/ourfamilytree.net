@@ -1541,8 +1541,17 @@ const IDX=(()=>{
   const cmp=new Intl.Collator('en',{sensitivity:'base',ignorePunctuation:true});
   /* the three views: 'k' = Kent and variants (every entry without a surname status, and a surname status of a Kent spelling), 'o' = other surnames and surnames not established */
   const KV=/^(?:Kent|Kint|Kindt|Kintt|Kenet|Kentt|Kinet)$/;all.forEach(e=>{e.vw=e.sn&&!(KV.test(e.ssn||''))?'o':'k'});
+  /* Name Index order (Michelle, 17 Dec 2026): surname first, then given name. Brackets, question marks and parentheses are ignored
+     when alphabetizing (Isaac [Kent?] sorts as Kent, [Fre]derick as Frederick); the names are shown exactly as before. Groups:
+     0 = surname written or supplied, A-Z (Kent spellings filed together under Kent); 1 = surname unknown or not established ([-?-]); 2 = uncertain readings (shown as
+     written, "Kun [?], James"), surname then given name; 3 = uncertain readings with no readable surname. */
   const base=e=>e.gk||e.sk.replace(/^Kent,\s*/,'');
-  return all.sort((a,b)=>(a.unc?1:0)-(b.unc?1:0)||cmp.compare(base(a),base(b))||cmp.compare(a.ssn||'',b.ssn||'')||(a.wife?1:0)-(b.wife?1:0)||(a.snr||0)-(b.snr||0)||cmp.compare(a.label,b.label));
+  const clean=t=>String(t||'').replace(/[\[\]?()]/g,'').replace(/\s+/g,' ').trim();
+  all.forEach(e=>{
+    if(e.unc){const i=e.label.indexOf(', ');e.sur=clean(i<0?e.label:e.label.slice(0,i));e.giv=clean(i<0?'':e.label.slice(i+2));e.sg=e.sur&&/[A-Za-z]/.test(e.sur)?2:3}
+    else if(e.sn){e.sur=KV.test(e.ssn||'')?'Kent':clean(e.ssn);/* Kint, Kindt and Kintt are filed under Kent, as the page says; the spelling still breaks ties */e.giv=clean(e.gk);e.sg=e.ssn==='zzzz'?1:0;if(e.sg)e.sur=''}
+    else{e.sur='Kent';e.giv=clean(base(e));e.sg=0}});
+  return all.sort((a,b)=>a.sg-b.sg||cmp.compare(a.sur,b.sur)||(a.giv?0:1)-(b.giv?0:1)||cmp.compare(a.giv,b.giv)||(a.wife?1:0)-(b.wife?1:0)||(a.snr||0)-(b.snr||0)||cmp.compare(a.label,b.label));
 })();
 const IDXTY={deeds:'Land',rat:'Tax',cen:'Census',mil:'Military',court:'Court',bmd:'B/M/D',misc:'Misc.'};
 let IDXV='a',IDXX=false;/* the Kent & Variants view is the default; until a view is chosen, a search looks through All Names so no one is hidden */
@@ -1556,7 +1565,10 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
   document.getElementById('idxn').textContent=q?(es.length===1?'1 name entry matches':es.length+' name entries match'):'';
   /* book-style index: entries under their given name's first letter, with an A-Z bar; "Record dates" are
      the earliest and latest dated records naming the entry (not a lifespan); the count is unique records */
-  const letter=e=>e.unc?'?':(((e.gk||e.sk.replace(/^Kent,\s*/,'')).match(/[A-Za-z]/)||['#'])[0]).toUpperCase();
+  /* headings and the A-Z bar follow the sort: the surname's first letter in All Names and Other Surnames; in Kent & Variants
+     (every surname is a Kent spelling, so one letter would be no help) the given name's first letter. Uncertain readings
+     keep their own "?" heading and unknown surnames their own "!" heading. */
+  const letter=e=>e.sg>=2?'?':e.sg===1?'!':(((vsel==='k'?e.giv:e.sur).match(/[A-Za-z]/)||['#'])[0]).toUpperCase();
   /* the name is shown in bold as a display rule (no asterisks are stored or shown); only the personal name is bold */
   const nm=e=>e.sn?'<b>'+tipEsc(e.label)+'</b>':tipEsc(e.label);
   const SNW={e:'supplied editorially',q:'probable but uncertain',u:'unknown or not established'};
@@ -1574,7 +1586,7 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
   /* one entry; "only" = the lines found by a record-text search (Found in record text: no letter heading, no references) */
   const ent=(e,only)=>{const ys=(only||e.refs).map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=e.sn?[]:vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=!e.unc&&!e.sn&&(vs.length===1&&vs[0]==='surname not given'||!vs.length);
     const refs=uniq(only||e.refs).sort((a,b)=>(a.y||9999)-(b.y||9999));const L=letter(e);let head='';
-    if(!only&&L!==cur){cur=L;used.add(L);head=L==='?'?`<h4 class="idxL idxU" id="idx-L-unc" tabindex="-1" aria-level="3">Uncertain readings</h4><p class="zhint idxUn">Names whose surname or given name could not be read with certainty, shown exactly as written. They may or may not be Kents.</p>`:`<h4 class="idxL" id="idx-L-${L}" tabindex="-1" aria-level="3">${L}</h4>`}
+    if(!only&&L!==cur){cur=L;used.add(L);head=L==='!'?`<h4 class="idxL idxU" id="idx-L-unk" tabindex="-1" aria-level="3">Surname unknown or not established</h4><p class="zhint idxUn">Names written with no surname, or whose surname could not be established. They are listed by given name.</p>`:L==='?'?`<h4 class="idxL idxU" id="idx-L-unc" tabindex="-1" aria-level="3">Uncertain readings</h4><p class="zhint idxUn">Names whose surname or given name could not be read with certainty, shown exactly as written. They may or may not be Kents.</p>`:`<h4 class="idxL" id="idx-L-${L}" tabindex="-1" aria-level="3">${L}</h4>`}
     const yr=ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):'';
     /* maiden-surname research references: shown once under the heading (Michelle, 13 Dec 2026); when one covers only some of
        the entry's records, it names their dates and those lines carry a short pointer */
@@ -1589,7 +1601,7 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
   if(q&&tx.length){const nr=new Set(tx.flatMap(z=>z[1].map(r=>r.rid||r.t))).size;document.getElementById('idxn').textContent='No name entries match · found in the text of '+nr+(nr===1?' record':' records')}
   document.getElementById('idxlist').innerHTML=es.length||tx.length?html+txHtml:'<p class="zhint">No name entries match.</p>';
   const sp0=document.getElementById('idxspace');if(sp0)sp0.style.height='0px';
-  const az=document.getElementById('azbar');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')+(used.has('?')?'<a href="#idx-L-unc" class="azu" aria-label="Uncertain readings">?</a>':'')}
+  const az=document.getElementById('azbar');if(az)az.setAttribute('aria-label',vsel==='k'?'Given names A to Z':'Surnames A to Z');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')+(used.has('!')?'<a href="#idx-L-unk" class="azu" aria-label="Surname unknown or not established">–</a>':'')+(used.has('?')?'<a href="#idx-L-unc" class="azu" aria-label="Uncertain readings">?</a>':'')}
 document.getElementById('idxq').addEventListener('input',renderIdx);
 /* three views of the same index: All Names, Kent & Variants (the default), Other Surnames */
 const idxViews=document.getElementById('idxviews');
