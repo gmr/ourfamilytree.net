@@ -2744,7 +2744,10 @@ function oftCtyHolding(m){if(!m||typeof SVGGeometryElement==='undefined'||!SVGGe
   const p=svg.createSVGPoint();p.x=m[0];p.y=m[1];
   const paths=[...svg.querySelectorAll(':scope > g.r2 path.r2-c[data-k]'),...svg.querySelectorAll(':scope > g.ovw path.ov-c[data-c]')];
   for(const q of paths){let hit=false;try{hit=q.isPointInFill(p)}catch(e){}if(hit)return q.dataset.c||q.dataset.k}return null}
-function oftCountySelect(c,cx,cy){if(typeof tipHide==='function')tipHide();
+/* 17 Dec 2026 (Michelle): a county click also opens that county's records panel (oftCountyPop) after the zoom, with no
+   second click. The zoom, boundaries, layers, markers and filters are unchanged; the panel reads the same filtered lists. */
+function oftCountySelect(c,cx,cy){oftCountyZoom(c,cx,cy);oftCountyPop(c)}
+function oftCountyZoom(c,cx,cy){if(typeof tipHide==='function')tipHide();
   const zv=svg.classList.contains('zov'),pct=oftZoomPct();
   if(zv){
     /* step 1: the whole county. The counties the Location list zooms to go exactly that way */
