@@ -1,1 +1,1 @@
-Version 9.40 (map autozoom restored: county click zooms in; further clicks zoom deeper; count circle keeps its pop-up)
+Version 9.42 (Name Index sorted by surname first, then given name; also carries the county click that opens the county records panel, 9.41)
