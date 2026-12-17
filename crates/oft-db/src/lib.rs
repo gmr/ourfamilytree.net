@@ -28,6 +28,7 @@ pub async fn connect(url: &str, ca_pem: Option<&str>) -> Result<PgPool> {
     }
     let pool = PgPoolOptions::new()
         .max_connections(10)
+        .acquire_timeout(std::time::Duration::from_secs(30))
         .connect_with(opts)
         .await?;
     sqlx::migrate!("./migrations").run(&pool).await?;

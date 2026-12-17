@@ -100,6 +100,82 @@ pub struct AppState {
     /// Bumped by every invalidate(); a data.js built before a bump is never cached.
     pub data_gen: Arc<std::sync::atomic::AtomicU64>,
     pub auth_window: Arc<Mutex<(Instant, u32)>>,
+    /// Held while data.js is rebuilt, so that only one rebuild runs at a time however many visitors ask.
+    pub data_build: Arc<Mutex<()>>,
+}
+
+/// How long to wait for a database connection before reporting "pool timed out" (sqlx's default, made explicit).
+pub const ACQUIRE_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+/// A wait longer than this is logged even when it succeeds.
+const SLOW_WAIT: std::time::Duration = std::time::Duration::from_millis(1500);
+
+/// "open/idle/max" of the pool, for diagnostics.
+pub fn pool_stats(pool: &sqlx::PgPool) -> String {
+    let size = pool.size() as usize;
+    let idle = pool.num_idle();
+    format!(
+        "{} in use, {} idle, {} open, max {}",
+        size.saturating_sub(idle),
+        idle,
+        size,
+        pool.options().get_max_connections()
+    )
+}
+
+/// `pool.acquire()` that logs how busy the pool was when the wait was slow or failed.
+pub async fn acquire_logged(
+    pool: &sqlx::PgPool,
+    what: &str,
+) -> Result<sqlx::pool::PoolConnection<sqlx::Postgres>, String> {
+    let t = Instant::now();
+    match pool.acquire().await {
+        Ok(c) => {
+            if t.elapsed() > SLOW_WAIT {
+                tracing::warn!(
+                    "pool: {what} waited {:?} for a connection ({})",
+                    t.elapsed(),
+                    pool_stats(pool)
+                );
+            }
+            Ok(c)
+        }
+        Err(e) => {
+            tracing::error!(
+                "pool: {what} failed after {:?}: {e} ({})",
+                t.elapsed(),
+                pool_stats(pool)
+            );
+            Err(e.to_string())
+        }
+    }
+}
+
+/// `pool.begin()` with the same logging.
+pub async fn begin_logged(
+    pool: &sqlx::PgPool,
+    what: &str,
+) -> Result<sqlx::Transaction<'static, sqlx::Postgres>, String> {
+    let t = Instant::now();
+    match pool.begin().await {
+        Ok(tx) => {
+            if t.elapsed() > SLOW_WAIT {
+                tracing::warn!(
+                    "pool: {what} waited {:?} for a connection ({})",
+                    t.elapsed(),
+                    pool_stats(pool)
+                );
+            }
+            Ok(tx)
+        }
+        Err(e) => {
+            tracing::error!(
+                "pool: {what} failed after {:?}: {e} ({})",
+                t.elapsed(),
+                pool_stats(pool)
+            );
+            Err(e.to_string())
+        }
+    }
 }
 
 impl AppState {
@@ -242,6 +318,7 @@ async fn serve(pool: PgPool) -> Result<(), Error> {
         data_js: Default::default(),
         data_gen: Default::default(),
         auth_window: Arc::new(Mutex::new((Instant::now(), 0))),
+        data_build: Default::default(),
     };
 
     let mcp_state = st.clone();

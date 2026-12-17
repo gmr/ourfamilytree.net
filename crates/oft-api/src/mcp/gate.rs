@@ -742,11 +742,13 @@ pub async fn run_approval(
     if WRITES_PAUSED {
         return Err("approvals are paused on this website (rollback in place)".into());
     }
-    let mut lock = st.pool.acquire().await.map_err(|e| e.to_string())?;
+    // One connection holds the queue lock, takes the backup and records a stop; the shared transaction
+    // is the only other one. An approval therefore needs at most two connections at any moment.
+    let mut lock = crate::acquire_logged(&st.pool, "approval lock").await?;
     queue::lock_queue(&mut lock)
         .await
         .map_err(|e| e.to_string())?;
-    let r = run_locked(st, approver, ids).await;
+    let r = run_locked(st, approver, ids, &mut lock).await;
     let _ = queue::unlock_queue(&mut lock).await;
     r
 }
@@ -783,18 +785,15 @@ async fn run_locked(
     st: &AppState,
     approver: &oft_db::User,
     ids: &[i64],
+    c: &mut PgConnection,
 ) -> Result<Vec<Outcome>, String> {
-    let mut c = st.pool.acquire().await.map_err(|e| e.to_string())?;
     let mut ids = ids.to_vec();
     ids.sort_unstable();
     ids.dedup();
     let mut out = vec![];
     let mut todo = vec![];
     for id in &ids {
-        match queue::proposal(&mut c, *id)
-            .await
-            .map_err(|e| e.to_string())?
-        {
+        match queue::proposal(c, *id).await.map_err(|e| e.to_string())? {
             Some(p) if p.status == "pending" => todo.push(p),
             Some(p) => out.push(Outcome {
                 id: *id,
@@ -812,11 +811,11 @@ async fn run_locked(
         return Ok(out);
     }
     // The backup is its own step and is kept whatever happens next.
-    let backup = crate::ops::backup(&mut c, "pre_approval", Some(approver.id))
+    let backup = crate::ops::backup(c, "pre_approval", Some(approver.id))
         .await
         .map_err(|e| e.to_string())?;
     let run: Vec<i64> = todo.iter().map(|p| p.id).collect();
-    let tx = st.pool.begin().await.map_err(|e| e.to_string())?;
+    let tx = crate::begin_logged(&st.pool, "approval transaction").await?;
     let shared: crate::mcp::Shared = std::sync::Arc::new(tokio::sync::Mutex::new(tx));
     let mcp = Mcp::in_shared(st.clone(), shared.clone());
     let mut applied = vec![];
@@ -929,7 +928,7 @@ async fn run_locked(
             st.invalidate().await;
             // Only the proposal that stopped the approval is marked; nothing else was changed.
             queue::decide(
-                &mut c,
+                c,
                 stop.id,
                 stop.status,
                 approver.id,
@@ -941,7 +940,7 @@ async fn run_locked(
             .map_err(|e| e.to_string())?;
             if stop.status != "stale" {
                 queue::audit_queue(
-                    &mut c,
+                    c,
                     approver.id,
                     "approve",
                     stop.id,

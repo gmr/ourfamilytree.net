@@ -72,6 +72,7 @@ async fn setup() -> Option<T> {
         data_js: Default::default(),
         data_gen: Default::default(),
         auth_window: Arc::new(Mutex::new((Instant::now(), 0))),
+        data_build: Default::default(),
     };
     Some(T {
         mcp: Mcp::new(st),
@@ -2699,5 +2700,269 @@ async fn full_load_safeguards_on_live_copy() {
         "old backup"
     );
     eprintln!("safeguards ok with {n} rows");
+    t.done().await;
+}
+
+// ---------- connection pool: approvals under a small pool and concurrent traffic ----------
+
+/// The same database through a pool of `max` connections that waits `wait_ms` for a free one.
+async fn small_state(t: &T, max: u32, wait_ms: u64) -> AppState {
+    let mut u = reqwest::Url::parse(&std::env::var("DATABASE_URL").unwrap()).unwrap();
+    u.set_path(&t.name);
+    let pool = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(max)
+        .acquire_timeout(std::time::Duration::from_millis(wait_ms))
+        .connect(u.as_str())
+        .await
+        .unwrap();
+    let mut st = t.mcp.st.clone();
+    st.pool = pool;
+    st
+}
+
+/// `n` pending update_record proposals (one batch) on different seeded records; (ids, record ids).
+async fn pending_batch(t: &T, n: usize, marker: &str) -> (Vec<i64>, Vec<String>) {
+    let recs: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM record WHERE source_list='TLR' AND listed AND status='active' ORDER BY position LIMIT $1",
+    )
+    .bind(n as i64)
+    .fetch_all(&t.pool)
+    .await
+    .unwrap();
+    let mut ids = vec![];
+    let mut rs = vec![];
+    for (i, r) in recs.iter().enumerate() {
+        let r = r.to_string();
+        let p = propose(
+            t,
+            "update_record",
+            json!({"id": r, "fields": {"details": format!("{marker} {i}.")}, "batch": "B-test"}),
+        )
+        .await["proposal_id"]
+            .as_i64()
+            .unwrap();
+        ids.push(p);
+        rs.push(r);
+    }
+    (ids, rs)
+}
+
+async fn pending_count(t: &T, ids: &[i64]) -> i64 {
+    t.count(&format!(
+        "SELECT count(*) FROM change_proposal WHERE status='pending' AND id IN ({})",
+        ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",")
+    ))
+    .await
+}
+
+async fn fetch_data_js(st: &AppState) -> StatusCode {
+    use axum::response::IntoResponse;
+    crate::site::data_js(axum::extract::State(st.clone()), http::HeaderMap::new())
+        .await
+        .into_response()
+        .status()
+}
+use axum::http::StatusCode;
+
+#[tokio::test]
+async fn approval_of_17_changes_needs_only_two_connections() {
+    let Some(t) = setup().await else { return };
+    let (ids, recs) = pending_batch(&t, 17, "TWO-CONN").await;
+    let audit0 = t.count("SELECT count(*) FROM audit_log").await;
+    let backups0 = t.count("SELECT count(*) FROM research_backup").await;
+    // A pool of exactly two: the old approval (lock + backup + transaction = three) could not run in it.
+    let st = small_state(&t, 2, 2000).await;
+    let out = gate::run_approval(&st, &t.user, &ids).await.unwrap();
+    assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
+    assert_eq!(out.len(), 17);
+    assert_eq!(
+        t.count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+            .await,
+        backups0 + 1,
+        "one automatic backup for the whole batch"
+    );
+    assert!(t.count("SELECT count(*) FROM audit_log").await > audit0);
+    for (i, r) in recs.iter().enumerate() {
+        assert!(
+            format!("{:?}", t.record(r).await.entry).contains(&format!("TWO-CONN {i}.")),
+            "record {i} changed"
+        );
+    }
+    assert_eq!(pending_count(&t, &ids).await, 0);
+    // Every connection is back and the queue lock is free: a second approval can start.
+    let again = gate::run_approval(&st, &t.user, &ids).await.unwrap();
+    assert!(
+        again.iter().all(|o| o.status == "applied"),
+        "not pending: {again:?}"
+    );
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert_eq!(st.pool.size() as usize, st.pool.num_idle());
+    t.done().await;
+}
+
+#[tokio::test]
+async fn pool_timeout_applies_nothing_keeps_backup_and_recovers() {
+    let Some(t) = setup().await else { return };
+    let (ids, recs) = pending_batch(&t, 17, "POOL-FULL").await;
+    let before: Vec<String> = {
+        let mut v = vec![];
+        for r in &recs {
+            v.push(format!("{:?}", t.record(r).await.entry));
+        }
+        v
+    };
+    let st = small_state(&t, 2, 700).await;
+    // Another request holds one of the two connections: the lock and backup succeed, the transaction
+    // cannot start. This is the failure Michelle saw.
+    let held = st.pool.acquire().await.unwrap();
+    let audit0 = t.count("SELECT count(*) FROM audit_log").await;
+    let backups0 = t
+        .count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+        .await;
+    let r = gate::run_approval(&st, &t.user, &ids).await;
+    let e = r.expect_err("must time out");
+    assert!(e.contains("pool timed out"), "{e}");
+    for (i, r) in recs.iter().enumerate() {
+        assert_eq!(
+            format!("{:?}", t.record(r).await.entry),
+            before[i],
+            "unchanged"
+        );
+    }
+    assert_eq!(pending_count(&t, &ids).await, 17, "all still pending");
+    assert_eq!(
+        t.count("SELECT count(*) FROM audit_log").await,
+        audit0,
+        "no audit rows"
+    );
+    assert_eq!(
+        t.count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+            .await,
+        backups0 + 1,
+        "the automatic backup is kept"
+    );
+    // The queue lock was released with the connection: a retry works once the pool is free again.
+    drop(held);
+    let out = gate::run_approval(&st, &t.user, &ids).await.unwrap();
+    assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
+    t.done().await;
+}
+
+#[tokio::test]
+async fn failed_approval_under_traffic_rolls_back_fully() {
+    let Some(t) = setup().await else { return };
+    let (ids, recs) = pending_batch(&t, 6, "INJECT-7f3").await;
+    let before: Vec<String> = {
+        let mut v = vec![];
+        for r in &recs {
+            v.push(format!("{:?}", t.record(r).await.entry));
+        }
+        v
+    };
+    let st = small_state(&t, 4, 5000).await;
+    let updates0 = t
+        .count("SELECT count(*) FROM audit_log WHERE action='update'")
+        .await;
+    for step in ["apply", "mark", "commit"] {
+        // 40 visitors fetch data.js while the approval fails at this step.
+        st.invalidate().await;
+        let visitors: Vec<_> = (0..40)
+            .map(|_| {
+                let st = st.clone();
+                tokio::spawn(async move { fetch_data_js(&st).await })
+            })
+            .collect();
+        *gate::FAIL_AT.lock().unwrap() = Some(("INJECT-7f3".into(), step));
+        let r = gate::run_approval(&st, &t.user, &ids).await;
+        *gate::FAIL_AT.lock().unwrap() = None;
+        for v in visitors {
+            assert_eq!(v.await.unwrap(), StatusCode::OK, "{step}: visitor served");
+        }
+        if step == "apply" {
+            assert!(r.is_ok(), "{step}");
+        } else {
+            assert!(r.is_err(), "{step}");
+        }
+        for (i, r) in recs.iter().enumerate() {
+            assert_eq!(
+                format!("{:?}", t.record(r).await.entry),
+                before[i],
+                "{step}: unchanged"
+            );
+        }
+        assert_eq!(
+            t.count(&format!(
+                "SELECT count(*) FROM change_proposal WHERE status='applied' AND id IN ({})",
+                ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",")
+            ))
+            .await,
+            0,
+            "{step}: none applied"
+        );
+        assert_eq!(
+            t.count("SELECT count(*) FROM audit_log WHERE action='update'")
+                .await,
+            updates0,
+            "{step}: no record change audited"
+        );
+        assert_eq!(
+            st.pool.size() as usize,
+            st.pool.num_idle(),
+            "{step}: all connections returned"
+        );
+        // Put a failed proposal back to pending for the next round.
+        sqlx::query("UPDATE change_proposal SET status='pending', note='' WHERE id = ANY($1)")
+            .bind(&ids)
+            .execute(&t.pool)
+            .await
+            .unwrap();
+    }
+    assert!(
+        t.count("SELECT count(*) FROM research_backup WHERE kind='pre_approval'")
+            .await
+            >= 3,
+        "a backup per attempt"
+    );
+    // And after all that a clean approval under traffic succeeds.
+    st.invalidate().await;
+    let visitors: Vec<_> = (0..40)
+        .map(|_| {
+            let st = st.clone();
+            tokio::spawn(async move { fetch_data_js(&st).await })
+        })
+        .collect();
+    let out = gate::run_approval(&st, &t.user, &ids).await.unwrap();
+    for v in visitors {
+        assert_eq!(v.await.unwrap(), StatusCode::OK);
+    }
+    assert!(out.iter().all(|o| o.status == "applied"), "{out:?}");
+    assert_eq!(
+        t.count("SELECT count(*) FROM audit_log WHERE action='update'")
+            .await,
+        updates0 + 6
+    );
+    t.done().await;
+}
+
+#[tokio::test]
+async fn data_js_is_rebuilt_once_for_many_visitors() {
+    let Some(t) = setup().await else { return };
+    let st = small_state(&t, 3, 5000).await;
+    st.invalidate().await;
+    crate::site::BUILDS.store(0, std::sync::atomic::Ordering::SeqCst);
+    let visitors: Vec<_> = (0..60)
+        .map(|_| {
+            let st = st.clone();
+            tokio::spawn(async move { fetch_data_js(&st).await })
+        })
+        .collect();
+    for v in visitors {
+        assert_eq!(v.await.unwrap(), StatusCode::OK);
+    }
+    assert_eq!(
+        crate::site::BUILDS.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "60 simultaneous visitors, one rebuild"
+    );
     t.done().await;
 }

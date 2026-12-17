@@ -42,6 +42,12 @@ pub async fn data_js(State(st): State<AppState>, headers: HeaderMap) -> Response
     let (etag, body) = match cached {
         Some(c) => c,
         None => {
+            // One rebuild at a time: visitors who arrive meanwhile wait here (holding no connection) and
+            // then use the finished copy, instead of each building their own and draining the pool.
+            let _one = st.data_build.lock().await;
+            if let Some(c) = st.data_js.read().await.clone() {
+                return data_js_response(&headers, c);
+            }
             let generation = st.data_gen.load(Ordering::SeqCst);
             match build_public_data_js(&st).await {
                 Ok(c) => {
@@ -59,6 +65,10 @@ pub async fn data_js(State(st): State<AppState>, headers: HeaderMap) -> Response
             }
         }
     };
+    data_js_response(&headers, (etag, body))
+}
+
+fn data_js_response(headers: &HeaderMap, (etag, body): Cached) -> Response {
     if headers
         .get(header::IF_NONE_MATCH)
         .is_some_and(|v| v.as_bytes() == etag.as_bytes())
@@ -82,8 +92,19 @@ pub async fn data_js(State(st): State<AppState>, headers: HeaderMap) -> Response
         .into_response()
 }
 
+/// Rebuilds counted by the tests.
+#[cfg(test)]
+pub static BUILDS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 async fn build_public_data_js(st: &AppState) -> Result<Cached, oft_db::sqlx::Error> {
-    let mut c = st.pool.acquire().await?;
+    #[cfg(test)]
+    BUILDS.fetch_add(1, Ordering::SeqCst);
+    let mut c = st.pool.acquire().await.inspect_err(|e| {
+        tracing::error!(
+            "pool: data.js build failed: {e} ({})",
+            crate::pool_stats(&st.pool)
+        )
+    })?;
     let sets = oft_db::page_datasets(&mut c).await?;
     let research = oft_db::research(&mut c).await?.published().to_page();
     let updated = oft_db::content_updated(&mut c).await?;
