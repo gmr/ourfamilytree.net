@@ -238,7 +238,7 @@ let taxLyr=false,earlyLyr=false;
 const EARLY_MAX=1831;
 /* Known Haplogroups (Dec 2026): ring width in screen px (preview tests 6, 8 and 11) is turned into map units at the
    reference marker size (MARK_PX 1.33 screen px per unit), so the ring scales with its marker at every zoom */
-const HG_GAP=1.0,HG_COL={R:'var(--hgR)',EA:'var(--hgEA)',EB:'var(--hgEB)',O:'var(--hgO)'},hgOn={R:false,EA:false,EB:false,O:false};
+const HG_GAP=1.0,HG_COL={R:'var(--hgR)',EA:'var(--hgEA)',EB:'var(--hgEB)',O:'var(--hgO)'},hgOn={R:true,EA:true,EB:true,O:true};/* on when the map opens (Michelle, 18 Dec 2026 20:18 UTC) */
 const hgW=()=>(window.OFT_RINGPX||8)/1.33,hgExt=()=>HG_GAP+hgW();
 /* assignments come from window.OFT_HG = {markerKey: 'R'|'EA'|'EB'|'O'}; a marker with none, or whose layer is off, has no ring */
 const hgOf=key=>{const c=window.OFT_HG&&window.OFT_HG[key];return c&&hgOn[c]&&HG_COL[c]?{c,v:HG_COL[c]}:null};
@@ -4277,13 +4277,14 @@ const resYr=q=>String(q.yr||'').replace('-','–');
 /* one person: register place and years, the record(s) behind those years, then every supporting record */
 /* documented first, then probable; each by its first year */
 const resOrd=L=>L.slice().sort((a,b)=>(a.cls===b.cls?0:a.cls==='D'?-1:1)||(parseInt(a.yr,10)||9999)-(parseInt(b.yr,10)||9999));
+const resHgTxt=q=>{const c=window.OFT_HG&&window.OFT_HG['r:'+q.no];return c?({R:'Haplogroup R',EA:'Haplogroup E: Branch A',EB:'Haplogroup E: Branch B',O:'Haplogroup: Other'}[c]||''):''};
 const resCls=q=>q.cls==='P'?'Probable residence':q.cls==='D'?'Documented residence':'Early resident';
 /* one person: register place and years, the record(s) behind those years, then every supporting record */
 function resPersonOpen(q){const ids=q.rids||[],rs=resRecs(ids),y=String(q.yr||'').split('-').map(n=>parseInt(n,10)).filter(n=>n>0);
   const rec=x=>`<li><span class="cy">${x[0]||'n.d.'}</span>${tbg(x[1])}<span class="ct">${x[2]}</span></li>`;
   const ends=y.length?[...new Set([y[0],y[y.length-1]])].map(n=>rs.filter(x=>x[0]===n)):[];
   const endTxt=ends.length&&ends.every(e=>e.length)?`<h4 class="resh">Behind the years ${resEsc(resYr(q))}</h4><ul class="chrono">${ends.map(e=>rec(e[0])).join('')}</ul>`:'';
-  tipHide();popShow(q.n+' '+resYr(q)+(q.cls==='P'?' (probable)':''),`<p><b>${resCls(q)}</b>, ${resEsc(q.pl)}, ${resEsc(resYr(q))} (register ${resEsc(q.no)}). ${q.cls==='P'?'Indirect evidence, such as a freeholder list, a poll list or a tax ratable, puts this person in the place at that time; no record states where they lived.':q.cls==='D'?'A record states where this person lived, names a house as theirs, or puts land in their occupation.':'A record on this site that cites its source puts this person in the place at that time.'}</p>`+endTxt+
+  tipHide();popShow(q.n+' '+resYr(q)+(q.cls==='P'?' (probable)':''),`<p><b>${resCls(q)}</b>, ${resEsc(q.pl)}, ${resEsc(resYr(q))} (register ${resEsc(q.no)}).${resHgTxt(q)?' <b>'+resHgTxt(q)+'</b> (preview assignment).':''} ${q.cls==='P'?'Indirect evidence, such as a freeholder list, a poll list or a tax ratable, puts this person in the place at that time; no record states where they lived.':q.cls==='D'?'A record states where this person lived, names a house as theirs, or puts land in their occupation.':'A record on this site that cites its source puts this person in the place at that time.'}</p>`+endTxt+
     (ids.length?`<h4 class="resh">All supporting records (${ids.length})</h4>`+(rs.length?`<ul class="chrono">${rs.map(rec).join('')}</ul>`:'')+(rs.length<ids.length?`<p class="resno">${ids.length-rs.length} more ${ids.length-rs.length===1?'is':'are'} not filed with a township on the map; “Open the full list” shows every one.</p>`:''):'<p class="resno">The register lists no single supporting record for this entry.</p>'),popHide,'',ids)}
 function resList2(){return (window.OFT_RES||[]).filter(q=>q&&(q.cls==='D'||q.cls==='P'||q.cls==='R'))}
 function resOpen2(title,people,note){const ps=resOrd(people),D=ps.filter(q=>q.cls!=='P'),Pp=ps.filter(q=>q.cls==='P'),one=!Pp.length;
@@ -4328,11 +4329,11 @@ function drawRes(v){
     const g=el('g',{class:'mk rescard'},lay);const bg=el('rect',{class:'rcb',x:cx,y:cy-h/2,width:10,height:h,rx:7},g);
     const hts=hl.map((t,i)=>{const e=el('text',{class:'rch'+(i?' rch2':''),x:0,y:cy-h/2+12+11*i},g);e.textContent=t;return e});
     const rows=ps.map((q,i)=>{const y=cy-h/2+HH+3+RH*i+RH/2,r=el('g',{class:'resrow'+(q.cls==='P'?' prob':''),tabindex:0,role:'button','aria-label':`${q.n}, ${resYr(q)}${q.cls==='P'?', probable residence':''}. Open the supporting records.`},g);
-      el('rect',{class:'rdi',x:0,y:y-3.6,width:7.2,height:7.2,rx:1},r);el('path',{class:'rst',d:''},r);
+      const hg=hgOf('r:'+q.no);if(hg){r.classList.add('hgr-on');el('circle',{class:'rhg',cx:0,cy:y,r:7,style:'--hg:'+hg.v},r)}el('rect',{class:'rdi',x:0,y:y-3.6,width:7.2,height:7.2,rx:1},r);el('path',{class:'rst',d:''},r);
       const t=el('text',{class:'rnm',x:0,y:y+3.6},r);t.textContent=q.n+' ';const ty=el('tspan',{class:'rny'},t);ty.textContent=resYr(q)+(q.cls==='P'?' (probable)':'');
       el('rect',{class:'hit',x:0,y:y-RH/2,width:10,height:RH,fill:'transparent'},r);
       const open=()=>resPersonOpen(q);r.addEventListener('click',e=>{e.stopPropagation();open()});r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
-      tipHook(r,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(q.n)}</span></div><div class="tb">${resCls(q)}, ${resEsc(q.pl)}, ${resEsc(resYr(q))}</div><div class="tm">Click for the supporting records.</div>`);
+      tipHook(r,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(q.n)}</span></div><div class="tb">${resCls(q)}, ${resEsc(q.pl)}, ${resEsc(resYr(q))}${resHgTxt(q)?'. '+resHgTxt(q):''}</div><div class="tm">Click for the supporting records.</div>`);
       return[r,t,y]});
     let mt=null;if(tog){const y=cy-h/2+HH+3+RH*ps.length+RH/2,r=el('g',{class:'resmore',tabindex:0,role:'button','aria-expanded':exp?'true':'false','aria-label':exp?'Show fewer names':`Show ${more} more ${more===1?'name':'names'}`},g);
       mt=el('text',{class:'rmore',x:0,y:y+3.6},r);mt.textContent=exp?'▴ Show fewer':`▾ Show ${more} more`;const hr=el('rect',{class:'hit',x:0,y:y-RH/2,width:10,height:RH,fill:'transparent'},r);
@@ -4341,7 +4342,7 @@ function drawRes(v){
       r.dataset.gid=gid;r.addEventListener('click',e=>{e.stopPropagation();go()});r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});rows.push([r,mt,y,1])}
     let tw=0;hts.forEach(e=>{try{tw=Math.max(tw,e.getComputedTextLength())}catch(x){tw=Math.max(tw,60)}});rows.forEach(([,t])=>{try{tw=Math.max(tw,t.getComputedTextLength()+14)}catch(e){tw=Math.max(tw,120)}});
     const w=tw+14,x0=cx-w/2+7;bg.setAttribute('x',cx-w/2);bg.setAttribute('width',w);hts.forEach(e=>e.setAttribute('x',x0));
-    rows.forEach(([r,t,y,isMore])=>{if(isMore){t.setAttribute('x',x0+12);const hr=r.querySelector('rect.hit');hr.setAttribute('x',cx-w/2);hr.setAttribute('width',w);return}const d=r.querySelector('rect.rdi'),ix=x0+3.6;d.setAttribute('x',ix-3.6);d.setAttribute('transform',`rotate(45 ${ix} ${y})`);
+    rows.forEach(([r,t,y,isMore])=>{if(isMore){t.setAttribute('x',x0+12);const hr=r.querySelector('rect.hit');hr.setAttribute('x',cx-w/2);hr.setAttribute('width',w);return}const d=r.querySelector('rect.rdi'),ix=x0+3.6;const rg=r.querySelector('circle.rhg');if(rg)rg.setAttribute('cx',ix);d.setAttribute('x',ix-3.6);d.setAttribute('transform',`rotate(45 ${ix} ${y})`);
       const k=2.5;r.querySelector('path.rst').setAttribute('d',`M${ix} ${y-k}L${ix+k*.29} ${y-k*.31}L${ix+k} ${y-k*.28}L${ix+k*.45} ${y+k*.17}L${ix+k*.62} ${y+k*.88}L${ix} ${y+k*.49}L${ix-k*.62} ${y+k*.88}L${ix-k*.45} ${y+k*.17}L${ix-k} ${y-k*.28}L${ix-k*.29} ${y-k*.31}Z`);
       t.setAttribute('x',x0+12);const hr=r.querySelector('rect.hit');hr.setAttribute('x',cx-w/2);hr.setAttribute('width',w)});
     return[w,h]};
@@ -4350,6 +4351,8 @@ function drawRes(v){
   const inv=svg.getScreenCTM()&&svg.getScreenCTM().inverse(),pt=svg.createSVGPoint();
   const toMap=r=>{pt.x=r.left;pt.y=r.top;const p1=pt.matrixTransform(inv);pt.x=r.right;pt.y=r.bottom;const p2=pt.matrixTransform(inv);return[p1.x,p1.y,p2.x,p2.y]};
   const obs=[];if(inv)svg.querySelectorAll('g.mk:not(.restag):not(.rescard),text.cntylabel'+(names?',text.pinlab':'')).forEach(g=>{if(g.closest('.ovw')||g.closest('.reslay'))return;const r=g.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(g).visibility!=='hidden'&&getComputedStyle(g).display!=='none')obs.push(toMap(r))});
+  /* the map's own controls (zoom buttons, records pointer) sit over the map: keep panels clear of them too */
+  if(inv&&svg.parentNode)[...svg.parentNode.children].forEach(e=>{if(e===svg||e.classList.contains('basemap')||e.hidden)return;const cs=getComputedStyle(e);if(cs.position!=='absolute'||cs.display==='none')return;const r=e.getBoundingClientRect();if(r.width&&r.height)obs.push(toMap(r))});
   const clash=q=>obs.some(o=>q[0]<o[2]&&o[0]<q[2]&&q[1]<o[3]&&o[1]<q[3]);
   const lap=q=>obs.reduce((t,o)=>t+Math.max(0,Math.min(q[2],o[2])-Math.max(q[0],o[0]))*Math.max(0,Math.min(q[3],o[3])-Math.max(q[1],o[1])),0);
   /* build(cx,cy) draws at that centre and returns its [width,height] before scaling */
