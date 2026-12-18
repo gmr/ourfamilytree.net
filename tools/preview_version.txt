@@ -1,1 +1,1 @@
-Version 9.50 PROPOSAL (county click zooms only, records panel not opened automatically, as before 17 Dec; haplogroup rings 8 px with subtle edge; Map Layers/Markers/Legend redesign with demonstration data only; not published)
+Version 9.51 PROPOSAL (Early Property Owners unticked hides plotted and approximate markers, labels and rings; Early Residents and their rings stay; county click zooms only; haplogroup rings 8 px with subtle edge; demonstration data only; not published)
