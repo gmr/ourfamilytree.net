@@ -2758,7 +2758,17 @@ function oftCtyHolding(m){if(!m||typeof SVGGeometryElement==='undefined'||!SVGGe
   for(const q of paths){let hit=false;try{hit=q.isPointInFill(p)}catch(e){}if(hit)return q.dataset.c||q.dataset.k}return null}
 /* 17 Dec 2026 (Michelle): a county click also opens that county's records panel (oftCountyPop) after the zoom, with no
    second click. The zoom, boundaries, layers, markers and filters are unchanged; the panel reads the same filtered lists. */
-function oftCountySelect(c,cx,cy){oftCountyZoom(c,cx,cy);oftCountyPop(c)}
+/* 18 Dec 2026 (Michelle, option A): the panel opens only after the automatic zoom has finished. A new click cancels a panel
+   still waiting. The zoom itself (steps, thresholds, 280 ms animation) is unchanged. */
+let oftCtyTok=0;
+function oftCountySelect(c,cx,cy){const tok=++oftCtyTok;oftCountyZoom(c,cx,cy);
+  const t0=performance.now();let last=Z.view().join(','),still=0,moved=false;
+  const step=()=>{if(tok!==oftCtyTok)return;const now=Z.view().join(',');
+    if(now!==last){moved=true;still=0;last=now}else still++;
+    const el=performance.now()-t0;
+    if((moved&&still>=4)||(!moved&&el>400)||el>2500){oftCountyPop(c);return}
+    requestAnimationFrame(step)};
+  requestAnimationFrame(step)}
 function oftCountyZoom(c,cx,cy){if(typeof tipHide==='function')tipHide();
   const zv=svg.classList.contains('zov'),pct=oftZoomPct();
   if(zv){
@@ -2860,7 +2870,7 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
   return best?best.k:null}
 (function(){svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cgo]');if(!t)return;e.stopPropagation();
   /* the second click of a double-click lands while the first is still being acted on: ignore it */
-  if(e.detail>1)return;if(t.classList.contains('ccmk'))oftCountyPop(t.dataset.cgo);else oftCountySelect(t.dataset.cgo,e.clientX,e.clientY)});
+  if(e.detail>1)return;if(t.classList.contains('ccmk')){oftCtyTok++;oftCountyPop(t.dataset.cgo)}else oftCountySelect(t.dataset.cgo,e.clientX,e.clientY)});
   /* Every county click is resolved here from the map's own geometry, at every zoom (Michelle, 8 Dec 2026: below 200% the
      clicks did not behave as above it on her device). The overview (to 200%) and the second region draw names and counts
      with CSS transforms, and some browsers (Safari) do not hit-test those reliably, so the click is not left to the

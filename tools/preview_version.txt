@@ -1,1 +1,1 @@
-Version 9.47 PROPOSAL (Map Layers, Markers and Legend Redesign: Early Residents, Known Haplogroups; demonstration data only; zoom code verified identical to live ca3579f; not published)
+Version 9.48 PROPOSAL (county click: records panel opens after the automatic zoom finishes; Map Layers/Markers/Legend redesign with demonstration data only; not published)
