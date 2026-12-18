@@ -4219,11 +4219,19 @@ function resDiamond(g,x,y,hgc,hit){
    documented residence and a pale chip counts probable residence, so the two are never added together as documented.
    Entries: {no,n,cls:'D'|'P',lv:'mk'|'twp'|'cty'|'out',mk,tk,ck,pl,yr} in window.OFT_RES (preview file only). */
 const RES_TW_ANCH={pompton:'h:pompton'};
+/* names from 400%, or from twice the zoom at which the detailed map starts on this screen (phones: 550%) */
+const resNamesAt=v=>{const b=Z.home();if(!b)return false;return b[2]/v[2]*100>=Math.max(400,2*Z.detailPct())-1};
+let resRecIdx=null;
+function resRecs(ids){if(!resRecIdx){resRecIdx=new Map();(typeof TFK!=='undefined'?TFK:[]).forEach(k=>{let o;try{o=tfData(k,true)}catch(e){return}TFT.forEach(([q])=>(o[q]||[]).forEach(x=>{if(x[2]&&!resRecIdx.has(x[2]))resRecIdx.set(x[2],[x[0],q,x[1]])}))})}
+  return ids.map(id=>resRecIdx.get(id)).filter(Boolean).sort((a,b)=>(a[0]||9999)-(b[0]||9999))}
+function resPersonOpen(q){const ids=q.rids||[],rs=resRecs(ids);
+  tipHide();popShow(q.n+(q.cls==='P'?' (probable)':''),`<p><b>${q.cls==='D'?'Documented residence':'Probable residence'}</b>, ${resEsc(q.pl)}, ${resEsc(q.yr)} (register ${resEsc(q.no)}). ${q.cls==='D'?'A record states where this person lived, names a house as theirs, or puts land in their occupation.':'Indirect evidence only, such as a freeholder list, the 1776 poll list or a tax ratable; not proof of residence.'}</p>`+
+    (ids.length?`<h4 class="resh">Supporting records (${ids.length})</h4>`+(rs.length?`<ul class="chrono">${rs.map(x=>`<li><span class="cy">${x[0]||'n.d.'}</span>${tbg(x[1])}<span class="ct">${x[2]}</span></li>`).join('')}</ul>`:'')+(rs.length<ids.length?`<p class="resno">${ids.length-rs.length} more ${ids.length-rs.length===1?'is':'are'} not filed with a township on the map; “Open the full list” shows every one.</p>`:''):'<p class="resno">The register lists no single supporting record for this entry.</p>'),popHide,'',ids)}
 function resList2(){return (window.OFT_RES||[]).filter(q=>q&&(q.cls==='D'||q.cls==='P'))}
 function resOpen2(title,people,note){const D=people.filter(q=>q.cls==='D'),Pp=people.filter(q=>q.cls==='P');
-  const li=(q,pr)=>`<li${pr?' class="resprob"':''}>${pr?'':'<b>'}${resEsc(q.n)}${pr?'':'</b>'}${pr?' <span class="resp">probable</span>':''}, ${resEsc(q.pl)}, ${resEsc(q.yr)} <span class="resno">(register ${resEsc(q.no)})</span></li>`;
+  const li=(q,pr)=>`<li${pr?' class="resprob"':''}><button type="button" class="resbtn" data-no="${resEsc(q.no)}">${pr?'':'<b>'}${resEsc(q.n)}${pr?'':'</b>'}</button>${pr?' <span class="resp">probable</span>':''}, ${resEsc(q.pl)}, ${resEsc(q.yr)} <span class="resno">(register ${resEsc(q.no)})</span></li>`;
   tipHide();popShow(title,`<p>${D.length} with documented residence and ${Pp.length} with probable residence, through 1810 (people, not records). Probable residence rests on indirect evidence, such as a freeholder or tax list. ${note||''}</p>`+
-    (D.length?`<h4 class="resh">Documented residence (${D.length})</h4><ul>${D.map(q=>li(q,0)).join('')}</ul>`:'')+(Pp.length?`<h4 class="resh">Probable residence (${Pp.length})</h4><ul>${Pp.map(q=>li(q,1)).join('')}</ul>`:''),popHide,'',[])}
+    (D.length?`<h4 class="resh">Documented residence (${D.length})</h4><ul>${D.map(q=>li(q,0)).join('')}</ul>`:'')+(Pp.length?`<h4 class="resh">Probable residence (${Pp.length})</h4><ul>${Pp.map(q=>li(q,1)).join('')}</ul>`:''),popHide,'',[]);document.querySelectorAll('#popb button.resbtn').forEach(b=>b.addEventListener('click',()=>{const q=people.find(x=>x.no===b.dataset.no);if(q)resPersonOpen(q)}))}
 function resNote(){const n=document.getElementById('resnote');if(!n)return;const L=resList2(),on=L.filter(q=>q.lv!=='out'),out=L.filter(q=>q.lv==='out');
   n.hidden=!resLyr;if(!L.length){n.textContent='No residents loaded yet.';return}
   n.textContent=`On the map: ${on.filter(q=>q.cls==='D').length} documented and ${on.filter(q=>q.cls==='P').length} probable, shown on the detailed map.`+(out.length?` ${out.length} outside the mapped area: ${out.map(q=>q.n+', '+q.pl).join('; ')}.`:'')}
@@ -4232,55 +4240,83 @@ function drawRes(v){
   resNote();
   if(svg.classList.contains('zov')){svg.querySelectorAll('g.reslay').forEach(n=>n.remove());window.__resKey='';return}/* the detailed map only */
   const all=resList2().filter(q=>q.lv!=='out');if(!all.length){svg.querySelectorAll('g.reslay').forEach(n=>n.remove());return}
-  const zs=window.ZS||1,key=Math.round(zs*60)+view+JSON.stringify(hgOn)+all.length;
+  const zs=window.ZS||1,key=Math.round(zs*1000)+':'+v.map(n=>Math.round(n)).join()+view+JSON.stringify(hgOn)+all.length+(resNamesAt(v)?'n':'t');
   if(key===window.__resKey&&svg.querySelector('g.reslay'))return;window.__resKey=key;
   svg.querySelectorAll('g.reslay').forEach(n=>n.remove());
-  const lay=el('g',{class:'reslay'});
-  /* one tag: [label] [documented chip] [probable chip]; built at its final centre (cx,cy) in map units, scaled by --zs about that centre */
-  const tag=(cx,cy,label,people,title,note,place)=>{const d=people.filter(q=>q.cls==='D').length,p=people.filter(q=>q.cls==='P').length;
+  const lay=el('g',{class:'reslay'});svg.appendChild(lay);
+  /* two levels (Michelle, 18 Dec 2026 18:59 UTC): intermediate zoom = one tag per township, place or county reading "Early
+     Resident(s)" with the documented (solid) and probable (pale) counts; closer zoom = the names themselves, each with the
+     approved gold diamond and white star (probable: open diamond, lighter name), grouped in one panel per township, place
+     or county so that a township-only residence never looks like a point. Clicking a name opens its supporting records. */
+  const names=resNamesAt(v);
+  const tag=(cx,cy,people,title,note,place,compact)=>{const d=people.filter(q=>q.cls==='D').length,p=people.filter(q=>q.cls==='P').length,label=d+p===1?'Early Resident':'Early Residents';
     const g=el('g',{class:'mk restag',tabindex:0,role:'button','aria-label':`${title}: ${d} documented, ${p} probable early ${d+p===1?'resident':'residents'}. Open the list.`},lay);
     const bg=el('rect',{class:'rtb',x:cx,y:cy-9,width:10,height:18,rx:9},g);
-    const parts=[];if(label){const t=el('text',{class:'rtl',x:0,y:cy+3.9},g);t.textContent=label;parts.push([t,0])}
+    const ic=el('g',{class:'resrow resic'},g);el('rect',{class:'rdi',x:-3.6,y:-3.6,width:7.2,height:7.2,rx:1,transform:'rotate(45)'},ic);el('path',{class:'rst',d:'M0 -2.5L.72 -.78L2.5 -.7L1.12 .42L1.55 2.2L0 1.22L-1.55 2.2L-1.12 .42L-2.5 -.7L-.72 -.78Z'},ic);
+    const parts=[[ic,'ic']];if(!compact){const t0=el('text',{class:'rtl',x:0,y:cy+3.9},g);t0.textContent=label;parts.push([t0,0])}else g.classList.add('cmp');
     const chip=(n,c)=>{const r=el('rect',{class:c,x:0,y:cy-6.5,width:10,height:13,rx:6.5},g),t=el('text',{class:c+'t',x:0,y:cy+3.6,'text-anchor':'middle'},g);t.textContent=n;parts.push([t,r])};
     if(d)chip(d,'rcd');if(p)chip(p,'rcp');
-    let w=6;const ws=parts.map(([t,r])=>{let tw=8;try{tw=t.getComputedTextLength()}catch(e){}return r?Math.max(13,tw+8):tw});w+=ws.reduce((a,b)=>a+b,0)+3*(parts.length-1)+6;
-    let x=cx-w/2+6;parts.forEach(([t,r],i)=>{if(r){r.setAttribute('x',x);r.setAttribute('width',ws[i]);t.setAttribute('x',x+ws[i]/2)}else t.setAttribute('x',x);x+=ws[i]+3});
+    let w=6;const ws=parts.map(([t,r])=>{if(r==='ic')return 10;let tw=8;try{tw=t.getComputedTextLength()}catch(e){}return r?Math.max(13,tw+8):tw});w+=ws.reduce((a,b)=>a+b,0)+3*(parts.length-1)+6;
+    let x=cx-w/2+6;parts.forEach(([t,r],i)=>{if(r==='ic')t.setAttribute('transform',`translate(${x+5} ${cy})`);else if(r){r.setAttribute('x',x);r.setAttribute('width',ws[i]);t.setAttribute('x',x+ws[i]/2)}else t.setAttribute('x',x);x+=ws[i]+3});
     bg.setAttribute('x',cx-w/2);bg.setAttribute('width',w);
     el('rect',{class:'hit',x:cx-w/2-4,y:cy-15,width:w+8,height:30,fill:'transparent'},g);
     const open=()=>resOpen2(title,people,note);g.addEventListener('click',open);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
-    tipHook(g,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(title)}</span></div><div class="tb">${d} documented, ${p} probable residence through 1810${place?'. '+resEsc(place):''}</div><div class="tm">Click for the list.</div>`);return w};
-  /* placement: each tag tries a few spots next to its anchor and takes the first that covers no marker, township
-     circle, haplogroup ring, county name or earlier tag (preview 9.59). Rectangles in map units, from the screen. */
+    tipHook(g,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(title)}</span></div><div class="tb">${d} documented, ${p} probable residence through 1810${place?'. '+resEsc(place):''}</div><div class="tm">Click for the list.</div>`);return[w,18]};
+  /* the names panel: a header saying what the group is (never a place name standing for a point), then one row per person */
+  const card=(cx,cy,people,title,note,head)=>{const ps=people.slice().sort((a,b)=>(a.cls===b.cls?0:a.cls==='D'?-1:1));const RH=15,HH=head?14:0,n=ps.length,h=HH+n*RH+6;
+    const g=el('g',{class:'mk rescard'},lay);const bg=el('rect',{class:'rcb',x:cx,y:cy-h/2,width:10,height:h,rx:7},g);
+    let ht=null;if(head){ht=el('text',{class:'rch',x:0,y:cy-h/2+12},g);ht.textContent=head}
+    const rows=ps.map((q,i)=>{const y=cy-h/2+HH+3+RH*i+RH/2,r=el('g',{class:'resrow'+(q.cls==='P'?' prob':''),tabindex:0,role:'button','aria-label':`${q.n}, ${q.cls==='D'?'documented':'probable'} residence, ${q.yr}. Open the supporting records.`},g);
+      el('rect',{class:'rdi',x:0,y:y-3.6,width:7.2,height:7.2,rx:1},r);el('path',{class:'rst',d:''},r);
+      const t=el('text',{class:'rnm',x:0,y:y+3.6},r);t.textContent=q.n+(q.cls==='P'?' (probable)':'');
+      el('rect',{class:'hit',x:0,y:y-RH/2,width:10,height:RH,fill:'transparent'},r);
+      const open=()=>resPersonOpen(q);r.addEventListener('click',e=>{e.stopPropagation();open()});r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
+      tipHook(r,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(q.n)}</span></div><div class="tb">${q.cls==='D'?'Documented':'Probable'} residence, ${resEsc(q.pl)}, ${resEsc(q.yr)}</div><div class="tm">Click for the supporting records.</div>`);
+      return[r,t,y]});
+    let tw=ht?(()=>{try{return ht.getComputedTextLength()}catch(e){return 60}})():0;rows.forEach(([,t])=>{try{tw=Math.max(tw,t.getComputedTextLength()+14)}catch(e){tw=Math.max(tw,120)}});
+    const w=tw+14,x0=cx-w/2+7;bg.setAttribute('x',cx-w/2);bg.setAttribute('width',w);if(ht)ht.setAttribute('x',x0);
+    rows.forEach(([r,t,y])=>{const d=r.querySelector('rect.rdi'),ix=x0+3.6;d.setAttribute('x',ix-3.6);d.setAttribute('transform',`rotate(45 ${ix} ${y})`);
+      const k=2.5;r.querySelector('path.rst').setAttribute('d',`M${ix} ${y-k}L${ix+k*.29} ${y-k*.31}L${ix+k} ${y-k*.28}L${ix+k*.45} ${y+k*.17}L${ix+k*.62} ${y+k*.88}L${ix} ${y+k*.49}L${ix-k*.62} ${y+k*.88}L${ix-k*.45} ${y+k*.17}L${ix-k} ${y-k*.28}L${ix-k*.29} ${y-k*.31}Z`);
+      t.setAttribute('x',x0+12);const hr=r.querySelector('rect.hit');hr.setAttribute('x',cx-w/2);hr.setAttribute('width',w)});
+    return[w,h]};
+  /* placement: each tag or panel tries spots next to its anchor and takes the first that covers no marker, ring, county
+     name, property name (names level) or earlier tag; otherwise the spot with the least overlap. Rectangles in map units. */
   const inv=svg.getScreenCTM()&&svg.getScreenCTM().inverse(),pt=svg.createSVGPoint();
   const toMap=r=>{pt.x=r.left;pt.y=r.top;const p1=pt.matrixTransform(inv);pt.x=r.right;pt.y=r.bottom;const p2=pt.matrixTransform(inv);return[p1.x,p1.y,p2.x,p2.y]};
-  const obs=[];if(inv)svg.querySelectorAll('g.mk:not(.restag),text.cntylabel').forEach(g=>{if(g.closest('.ovw'))return;const r=g.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(g).visibility!=='hidden')obs.push(toMap(r))});
+  const obs=[];if(inv)svg.querySelectorAll('g.mk:not(.restag):not(.rescard),text.cntylabel'+(names?',text.pinlab':'')).forEach(g=>{if(g.closest('.ovw')||g.closest('.reslay'))return;const r=g.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(g).visibility!=='hidden'&&getComputedStyle(g).display!=='none')obs.push(toMap(r))});
   const clash=q=>obs.some(o=>q[0]<o[2]&&o[0]<q[2]&&q[1]<o[3]&&o[1]<q[3]);
   const lap=q=>obs.reduce((t,o)=>t+Math.max(0,Math.min(q[2],o[2])-Math.max(q[0],o[0]))*Math.max(0,Math.min(q[3],o[3])-Math.max(q[1],o[1])),0);
-  const put=(cands,label,people,title,note,place)=>{const w=tag(0,0,label,people,title,note,place);lay.removeChild(lay.lastChild);
-    const hw=zs*(w/2+2),hh=zs*11,rects=cands.map(f=>{const[cx,cy]=f(w);return[cx,cy,[cx-hw,cy-hh,cx+hw,cy+hh]]});
-    const pick=rects.find(c=>!clash(c[2]))||rects.map(c=>[c,lap(c[2])+rects.indexOf(c)*1e-6]).sort((a,b)=>a[1]-b[1])[0][0];obs.push(pick[2]);tag(pick[0],pick[1],label,people,title,note,place)};
-  const around=(x,y,r)=>[w=>[x,y+zs*(r+4+9)],w=>[x+zs*(r+4+w/2),y],w=>[x-zs*(r+4+w/2),y],w=>[x,y-zs*(r+4+9)],
-    w=>[x+zs*(r+4+w/2),y+zs*(r+4+9)],w=>[x-zs*(r+4+w/2),y+zs*(r+4+9)],w=>[x+zs*(r+4+w/2),y-zs*(r+4+9)],w=>[x-zs*(r+4+w/2),y-zs*(r+4+9)],w=>[x,y+zs*(r+26+9)],w=>[x,y-zs*(r+26+9)],w=>[x+zs*(r+26+w/2),y],w=>[x-zs*(r+26+w/2),y],
-    w=>[x+zs*(r+20+w/2),y+zs*(r+26+9)],w=>[x-zs*(r+20+w/2),y+zs*(r+26+9)],w=>[x+zs*(r+20+w/2),y-zs*(r+26+9)],w=>[x-zs*(r+20+w/2),y-zs*(r+26+9)]];
-  /* 1 entries the register ties to a lettered marker: a small tag beside that marker (an offset, not a separate place) */
+  /* build(cx,cy) draws at that centre and returns its [width,height] before scaling */
+  /* builds: forms to try in order (fuller first); the first form with a clear spot wins, else the last form at the spot
+     with the least overlap. build(cx,cy) draws at that centre and returns its [width,height] before scaling */
+  const VR=inv?toMap(svg.getBoundingClientRect()):null,inVis=q=>!VR||(q[0]>=VR[0]&&q[1]>=VR[1]&&q[2]<=VR[2]&&q[3]<=VR[3]);
+  const put=(anchor,builds)=>{const[x,y,r]=anchor,d=zs*(r+4);
+    const forms=builds.map(build=>{const[w,h]=build(0,0);lay.removeChild(lay.lastChild);const hw=zs*(w/2+2),hh=zs*(h/2+2);
+      const C=[[0,d+zs*h/2],[d+zs*w/2,0],[-(d+zs*w/2),0],[0,-(d+zs*h/2)],[d+zs*w/2,d+zs*h/2],[-(d+zs*w/2),d+zs*h/2],[d+zs*w/2,-(d+zs*h/2)],[-(d+zs*w/2),-(d+zs*h/2)]];
+      return[build,C.concat(C.map(([a,b])=>[a+Math.sign(a)*zs*22,b+Math.sign(b)*zs*22])).map(([a,b])=>{const cx=x+a,cy=y+b;return[cx,cy,[cx-hw,cy-hh,cx+hw,cy+hh]]})]});
+    /* a clear spot inside the visible map first, then any clear spot, then the least overlap with the last (smallest) form */
+    for(const test of [c=>!clash(c[2])&&inVis(c[2]),c=>!clash(c[2])])for(const[build,cands]of forms){const ok=cands.find(test);if(ok){obs.push(ok[2]);build(ok[0],ok[1]);return}}
+    const[build,cands]=forms[forms.length-1],pick=cands.map((c,i)=>[c,lap(c[2])+i*1e-6]).sort((p,q)=>p[1]-q[1])[0][0];obs.push(pick[2]);build(pick[0],pick[1])};
+  const one=(people,title,note,place,head)=>(names?[(cx,cy)=>card(cx,cy,people,title,note,head)]:[]).concat([(cx,cy)=>tag(cx,cy,people,title,note,place),(cx,cy)=>tag(cx,cy,people,title,note,place,1)]);
+  /* 1 entries the register ties to a lettered marker: beside that marker (an offset, not a separate place) */
   const byM={};all.filter(q=>q.lv==='mk').forEach(q=>{(byM[q.mk]=byM[q.mk]||[]).push(q)});
   Object.keys(byM).forEach(k=>{const r=R.find(x=>x.k===k);if(!r)return;const g0=svg.querySelector(`g.mk.pin[data-mk="m:${k}"]`);if(g0&&!g0.getClientRects().length)return;
-    const[x,y]=P(r.lat,r.lon),rr=10.5+(hgOf('m:'+k)?hgExt():0),c=around(x,y,rr);
-    put([c[2],c[1],c[0],c[3],c[5],c[7],c[4],c[6]],k,byM[k],`Place ${k}: early residents`,'The tag sits beside the marker; the residence is tied to this place in the register.','Beside marker '+k)});
-  /* 2 township only: one tag next to the township's circle (or its point when no circle is drawn) */
+    const[x,y]=P(r.lat,r.lon),rr=10.5+(hgOf('m:'+k)?hgExt():0);
+    put([x,y,rr],one(byM[k],`Place ${k}: early residents`,'The register ties these residences to place '+k+'; the tag sits beside the marker.','Beside place '+k,'At place '+k))});
+  /* 2 township only: next to the township's circle (or its point when no circle is drawn) */
   const byT={};all.filter(q=>q.lv==='twp').forEach(q=>{(byT[q.tk]=byT[q.tk]||[]).push(q)});
   Object.keys(byT).forEach(k=>{const circ=svg.querySelector(`g.mk.tm[data-mk="${RES_TW_ANCH[k]||'t:'+k}"] circle.c`);let x,y,r=0;
     if(circ&&circ.getClientRects().length){x=+circ.getAttribute('cx');y=+circ.getAttribute('cy');r=+circ.getAttribute('r')}else{const ll=typeof tfLL==='function'&&tfLL(k);if(!ll)return;[x,y]=P(ll[0],ll[1])}
-    const nm=((TF[k]&&TF[k].n)||(typeof HIST_TW!=='undefined'&&HIST_TW[k]&&HIST_TW[k].n)||k).replace(/ Twp\.$/,'').replace(/ \(.*\)$/,'');
-    const c=around(x,y,r);put([c[0],c[3],c[4],c[5],c[1],c[2],c[6],c[7]].concat(c.slice(8)),nm,byT[k],`${nm}: early residents`,'Only the township is known, so the tag is placed beside the township circle; that position is not a location.','Township only')});
-  /* 3 county only: one tag under the county's name as drawn (its point when the name is not shown) */
+    const nm=((TF[k]&&TF[k].n)||(typeof HIST_TW!=='undefined'&&HIST_TW[k]&&HIST_TW[k].n)||k).replace(/ \(.*\)$/,'');
+    put([x,y,r],one(byT[k],`${nm}: early residents`,'Only the township is known, so they are grouped beside the township circle; that position is not a location.',nm+', township only',nm.replace(/ Twp\.$/,'')+' Twp. (place not known)'))});
+  /* 3 county only: under the county's name as drawn (its point when the name is not shown) */
   const byC={};all.filter(q=>q.lv==='cty').forEach(q=>{(byC[q.ck]=byC[q.ck]||[]).push(q)});
   Object.keys(byC).forEach(k=>{const cn=(typeof CNTY!=='undefined')&&CNTY.find(c=>c[2]===k);if(!cn)return;let[x,y]=P(cn[0],cn[1]),hh=12;
     const base=k.replace(/ CO\.$/,''),lt=inv&&[...svg.querySelectorAll('text.cntylabel')].find(t=>t.textContent.trim().toUpperCase().indexOf(base)===0&&!t.closest('.ovw')&&getComputedStyle(t).display!=='none'&&t.getBoundingClientRect().width);
     if(lt){const m=toMap(lt.getBoundingClientRect());x=(m[0]+m[2])/2;y=(m[1]+m[3])/2;hh=(m[3]-m[1])/2/zs}
     const nm=base.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+' Co.';
-    put([w=>[x,y+zs*(hh+4+9)],w=>[x,y-zs*(hh+4+9)],w=>[x,y+zs*(hh+26+9)],w=>[x,y-zs*(hh+26+9)]],nm,byC[k],`${nm}: early residents, no township`,'The register names the county or a tract but no township, so the tag is placed under the county name; that position is not a location.','No township')});
-  svg.appendChild(lay);zsSetup();
+    put([x,y,hh],one(byC[k],`${nm}: early residents, no township`,'The register names the county or a tract but no township, so they are grouped under the county name; that position is not a location.',nm+', no township',nm+' (township not known)'))});
+  zsSetup();
 }
 window.oftResView=(v,base)=>{if(!resLyr)return;const z=Math.round(base[2]/v[2]*100);if(Math.abs(z-(window.__resZoom||100))<1&&window.__resV)return;window.__resZoom=z;window.__resV=1;
   clearTimeout(window.__resT);window.__resT=setTimeout(()=>{drawRes(v);if(typeof declutterSoon==='function')declutterSoon()},120)};
