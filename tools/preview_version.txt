@@ -1,1 +1,1 @@
-Version 9.56 PROPOSAL (Maximum Contrast haplogroup palette; 8 px solid rings, no outline, ring about 11% smaller than 9.53; first county click 18% closer; residents only on the detailed map; demonstration data only; not published)
+Version 9.57 PROPOSAL (Haplogroup R on markers G and D only; Maximum Contrast 8 px rings; demonstration haplogroup assignments removed; first county click 18% closer; residents only on the detailed map; demonstration residents only; not published)
