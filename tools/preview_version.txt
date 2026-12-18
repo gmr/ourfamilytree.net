@@ -1,1 +1,1 @@
-Version 9.54 PROPOSAL (new haplogroup colours; rings without dark outline, about 15% smaller; first county click 18% closer; residents only on the detailed map; demonstration data only; not published)
+Version 9.55 PROPOSAL (haplogroup rings 8 px solid, no outline, visible gap, slightly larger diameter; revised palette; first county click 18% closer; residents only on the detailed map; demonstration data only; not published)
