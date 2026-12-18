@@ -1,1 +1,1 @@
-Version 9.42 (Name Index sorted by surname first, then given name; also carries the county click that opens the county records panel, 9.41)
+Version 9.43 (Name Index: Surname, Given display, surname A-Z, one name weight; also carries county click panel 9.41)
