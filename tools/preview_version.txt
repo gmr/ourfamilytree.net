@@ -1,1 +1,1 @@
-Version 9.57 PROPOSAL (Haplogroup R on markers G and D only; Maximum Contrast 8 px rings; demonstration haplogroup assignments removed; first county click 18% closer; residents only on the detailed map; demonstration residents only; not published)
+Version 9.58 PROPOSAL (Zoom review: phone detail level follows on-screen size; records pointer under the map; Essex count on phones; built on 9.57; not published)
