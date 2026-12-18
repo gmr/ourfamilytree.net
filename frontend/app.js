@@ -1523,7 +1523,7 @@ const IDX=(()=>{
       const kind=w.u?'u':w.w?'w':'n',sn=kind==='n'&&w.sn?w.sn:null,
         /* surname conventions (Michelle, 16 Dec 2026): Isaac Kent = written; Isaac [Kent] = supplied editorially; Isaac [Kent?] = probable, uncertain; Isaac [-?-] = unknown or not established */
         snTxt=sn?(sn.st==='u'?'[-?-]':sn.st==='e'?'['+sn.s+']':sn.st==='q'?'['+sn.s+'?]':sn.s):'',
-        label=sn?w.g+' '+snTxt:kind==='n'?'Kent, '+w.g:w.h,key=kind+'|'+label;let e=em.get(key);
+        label=sn?snTxt+', '+w.g:kind==='n'?'Kent, '+w.g:w.h,key=kind+'|'+label;let e=em.get(key);
       if(!e){e={g:w.g||w.h,sp:new Set(),refs:[],label,sk:kind==='n'?label:(w.s||label)};if(sn){e.sn=1;e.spx=1;e.gk=w.g;e.ssn=sn.st==='u'?'zzzz':sn.s;e.snr='weqXu'.indexOf(sn.st==='u'?'u':sn.st)}if(kind==='w'){e.wife=true;e.widow=w.w===2}if(kind==='u')e.unc=true;em.set(key,e)}
       if(w.sp){e.spx=1;w.sp.forEach(x=>e.sp.add(x))}
       const ln=Object.assign({},base);
@@ -1541,8 +1541,17 @@ const IDX=(()=>{
   const cmp=new Intl.Collator('en',{sensitivity:'base',ignorePunctuation:true});
   /* the three views: 'k' = Kent and variants (every entry without a surname status, and a surname status of a Kent spelling), 'o' = other surnames and surnames not established */
   const KV=/^(?:Kent|Kint|Kindt|Kintt|Kenet|Kentt|Kinet)$/;all.forEach(e=>{e.vw=e.sn&&!(KV.test(e.ssn||''))?'o':'k'});
+  /* Name Index order (Michelle, 17 Dec 2026): surname first, then given name. Brackets, question marks and parentheses are ignored
+     when alphabetizing (Isaac [Kent?] sorts as Kent, [Fre]derick as Frederick); the names are shown exactly as before. Groups:
+     0 = surname written, supplied or tentative, A-Z by its letters (Kun [?] sorts as Kun; Kent, Kindt, Kint, Kintt each by spelling); 1 = surname completely
+     unknown or unreadable ([-?-]), last (Michelle, 18 Dec 2026). */
   const base=e=>e.gk||e.sk.replace(/^Kent,\s*/,'');
-  return all.sort((a,b)=>(a.unc?1:0)-(b.unc?1:0)||cmp.compare(base(a),base(b))||cmp.compare(a.ssn||'',b.ssn||'')||(a.wife?1:0)-(b.wife?1:0)||(a.snr||0)-(b.snr||0)||cmp.compare(a.label,b.label));
+  const clean=t=>String(t||'').replace(/[\[\]?()]/g,'').replace(/\s+/g,' ').trim();
+  all.forEach(e=>{
+    if(e.unc){const i=e.label.indexOf(', ');e.sur=clean((i<0?e.label:e.label.slice(0,i)).replace(/\s*\(.*$/,''));e.giv=clean(i<0?'':e.label.slice(i+2));e.sg=e.sur&&/[A-Za-z]/.test(e.sur)?0:1}
+    else if(e.sn){e.sur=clean(e.ssn);e.giv=clean(e.gk);e.sg=e.ssn==='zzzz'?1:0;if(e.sg)e.sur=''}
+    else{e.sur='Kent';e.giv=clean(base(e));e.sg=0}});
+  return all.sort((a,b)=>a.sg-b.sg||cmp.compare(a.sur,b.sur)||(a.giv?0:1)-(b.giv?0:1)||cmp.compare(a.giv,b.giv)||(a.wife?1:0)-(b.wife?1:0)||(a.snr||0)-(b.snr||0)||cmp.compare(a.label,b.label));
 })();
 const IDXTY={deeds:'Land',rat:'Tax',cen:'Census',mil:'Military',court:'Court',bmd:'B/M/D',misc:'Misc.'};
 let IDXV='a',IDXX=false;/* the Kent & Variants view is the default; until a view is chosen, a search looks through All Names so no one is hidden */
@@ -1556,16 +1565,17 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
   document.getElementById('idxn').textContent=q?(es.length===1?'1 name entry matches':es.length+' name entries match'):'';
   /* book-style index: entries under their given name's first letter, with an A-Z bar; "Record dates" are
      the earliest and latest dated records naming the entry (not a lifespan); the count is unique records */
-  const letter=e=>e.unc?'?':(((e.gk||e.sk.replace(/^Kent,\s*/,'')).match(/[A-Za-z]/)||['#'])[0]).toUpperCase();
+  /* headings and the A-Z bar: surname initials in All Names and Other Surnames; in Kent & Variants the given name's initial within each surname (Michelle, 18 Dec 2026). Unknown surnames have their own "!" heading. */
+  const letter=e=>e.sg===1?'!':(((vsel==='k'?e.giv:e.sur).match(/[A-Za-z]/)||['#'])[0]).toUpperCase();
   /* the name is shown in bold as a display rule (no asterisks are stored or shown); only the personal name is bold */
-  const nm=e=>e.sn?'<b>'+tipEsc(e.label)+'</b>':tipEsc(e.label);
+  const nm=e=>tipEsc(e.label);
   const SNW={e:'supplied editorially',q:'probable but uncertain',u:'unknown or not established'};
   /* one line per record: two records with the same wording each keep their own line (Name Index review, 13 Dec 2026) */
   const uniq=refs=>{const seen=new Set();return refs.filter(r=>{const k=r.uk||r.rid||(r.k+'|'+r.t);if(seen.has(k))return false;seen.add(k);return true})};
   const PART={neighbour:'Neighbour',former:'Former owner',witness:'Witness',named:'Named only',allottee:'Allottee',lotholder:'Former lot holder',devisee:'Devisee or legatee',heir:'Heir',executor:'Executor',administrator:'Administrator',chainbearer:'Chain bearer',remainderman:'Remainderman'};
   /* after the record's own words: the words a name row quotes, and a line that comes from another source, never shown as the record's wording */
   const exHtml=r=>(r.ss?` <span class="irq irqs"><b>Secondary source</b> (${tipEsc(r.ss.k)})${r.ss.n?': '+tipEsc(r.ss.n):''}</span>`:'')+(r.sn?` <span class="irq irqs"><b>Surname ${SNW[r.sn.st]}</b>${r.sn.k?' ('+tipEsc(r.sn.k)+')':''}${r.sn.b?': '+tipEsc(r.sn.b)+' ':''}${r.sn.u?`<a href="${tipEsc(r.sn.u)}" rel="noopener">source</a>`:''}</span>`:'')+(r.fo?` <span class="irw">From another record, not this deed: ${tipEsc(r.fo)}</span>`:'')+(r.q?` <span class="irw">Record’s words: “${tipEsc(r.q)}”</span>`:'')+(r.basis==='other'?` <span class="irq irqs"><b>Research reference</b>${r.src&&r.src.k?' ('+tipEsc(r.src.k)+')':''}: ${r.src&&r.src.c?tipEsc(r.src.c)+'. ':''}${r.src&&r.src.n?tipEsc(r.src.n)+' ':''}${r.src&&r.src.u?`<a href="${tipEsc(r.src.u)}" rel="noopener">source</a>`:''}</span>`:'')
-  let cur='';const used=new Set();
+  let cur='',kSur='';const used=new Set();
   /* Found in record text (Michelle, 15 Dec 2026, option A): when a search finds no name heading but its words are in the record
      text of index lines, those lines are listed, under their own heading; names searches are unchanged */
   const esS=new Set(es),tx=q&&!es.length?IDX.filter(e=>!esS.has(e)&&(vsel==='a'||e.vw===vsel)).map(e=>[e,uniq(e.refs).filter(r=>{const t=norm(r.x||r.t||'');return q.split(' ').every(w=>t.includes(w))})]).filter(z=>z[1].length):[];
@@ -1574,7 +1584,7 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
   /* one entry; "only" = the lines found by a record-text search (Found in record text: no letter heading, no references) */
   const ent=(e,only)=>{const ys=(only||e.refs).map(r=>r.y).filter(Boolean),vs=[...e.sp],wr=e.sn?[]:vs.filter(x=>x!=='Kent'&&x!=='surname not given'),nos=!e.unc&&!e.sn&&(vs.length===1&&vs[0]==='surname not given'||!vs.length);
     const refs=uniq(only||e.refs).sort((a,b)=>(a.y||9999)-(b.y||9999));const L=letter(e);let head='';
-    if(!only&&L!==cur){cur=L;used.add(L);head=L==='?'?`<h4 class="idxL idxU" id="idx-L-unc" tabindex="-1" aria-level="3">Uncertain readings</h4><p class="zhint idxUn">Names whose surname or given name could not be read with certainty, shown exactly as written. They may or may not be Kents.</p>`:`<h4 class="idxL" id="idx-L-${L}" tabindex="-1" aria-level="3">${L}</h4>`}
+    const gk=vsel==='k'?e.sur+'|'+L:L;if(!only&&gk!==cur){cur=gk;const first=!used.has(L);used.add(L);if(vsel==='k'&&!kSur)kSur=e.sur;const ht=vsel==='k'&&e.sur!==kSur?tipEsc(e.sur)+': '+L:L,hid=first?` id="idx-L-${L}"`:'';head=L==='!'?`<h4 class="idxL idxU" id="idx-L-unk" tabindex="-1" aria-level="3">Surname unknown or not established</h4><p class="zhint idxUn">Names written with no surname, or whose surname could not be established. They are listed by given name.</p>`:L==='?'?`<h4 class="idxL idxU" id="idx-L-unc" tabindex="-1" aria-level="3">Uncertain readings</h4><p class="zhint idxUn">Names whose surname or given name could not be read with certainty, shown exactly as written. They may or may not be Kents.</p>`:`<h4 class="idxL"${hid} tabindex="-1" aria-level="3">${ht}</h4>`}
     const yr=ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):'';
     /* maiden-surname research references: shown once under the heading (Michelle, 13 Dec 2026); when one covers only some of
        the entry's records, it names their dates and those lines carry a short pointer */
@@ -1589,7 +1599,7 @@ function renderIdx(){const q=(document.getElementById('idxq').value||'').trim().
   if(q&&tx.length){const nr=new Set(tx.flatMap(z=>z[1].map(r=>r.rid||r.t))).size;document.getElementById('idxn').textContent='No name entries match · found in the text of '+nr+(nr===1?' record':' records')}
   document.getElementById('idxlist').innerHTML=es.length||tx.length?html+txHtml:'<p class="zhint">No name entries match.</p>';
   const sp0=document.getElementById('idxspace');if(sp0)sp0.style.height='0px';
-  const az=document.getElementById('azbar');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')+(used.has('?')?'<a href="#idx-L-unc" class="azu" aria-label="Uncertain readings">?</a>':'')}
+  const az=document.getElementById('azbar');if(az)az.setAttribute('aria-label',vsel==='k'?'Given names A to Z':'Surnames A to Z');if(az)az.innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>used.has(c)?`<a href="#idx-L-${c}">${c}</a>`:`<span aria-hidden="true">${c}</span>`).join('')+(used.has('!')?'<a href="#idx-L-unk" class="azu" aria-label="Surname unknown or not established">–</a>':'')+(used.has('?')?'<a href="#idx-L-unc" class="azu" aria-label="Uncertain readings">?</a>':'')}
 document.getElementById('idxq').addEventListener('input',renderIdx);
 /* three views of the same index: All Names, Kent & Variants (the default), Other Surnames */
 const idxViews=document.getElementById('idxviews');
@@ -2732,7 +2742,10 @@ function oftCtyHolding(m){if(!m||typeof SVGGeometryElement==='undefined'||!SVGGe
   const p=svg.createSVGPoint();p.x=m[0];p.y=m[1];
   const paths=[...svg.querySelectorAll(':scope > g.r2 path.r2-c[data-k]'),...svg.querySelectorAll(':scope > g.ovw path.ov-c[data-c]')];
   for(const q of paths){let hit=false;try{hit=q.isPointInFill(p)}catch(e){}if(hit)return q.dataset.c||q.dataset.k}return null}
-function oftCountySelect(c,cx,cy){if(typeof tipHide==='function')tipHide();
+/* 17 Dec 2026 (Michelle): a county click also opens that county's records panel (oftCountyPop) after the zoom, with no
+   second click. The zoom, boundaries, layers, markers and filters are unchanged; the panel reads the same filtered lists. */
+function oftCountySelect(c,cx,cy){oftCountyZoom(c,cx,cy);oftCountyPop(c)}
+function oftCountyZoom(c,cx,cy){if(typeof tipHide==='function')tipHide();
   const zv=svg.classList.contains('zov'),pct=oftZoomPct();
   if(zv){
     /* step 1: the whole county. The counties the Location list zooms to go exactly that way */
