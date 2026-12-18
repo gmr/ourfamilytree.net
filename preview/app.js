@@ -1000,9 +1000,16 @@ const Z=(()=>{
      k is the zoom measured against the historical map's own frame; H is a margin so a slow pinch sitting on a
      boundary cannot flicker between levels. */
   const T3=1.15,T4=2,H=.06,TOV=.8;let tier=1,ov=true;
+  /* Zoom review (preview 9.58, 18 Dec 2026): each detail level also needs the map to be drawn large enough on the screen to
+     read. PPU = screen pixels per map unit. On a desktop or tablet the levels above always arrive first, so nothing changes
+     there; on a phone (a much smaller map showing the same area) the detailed map, the place names and the wider label
+     search now wait until markers are about 19 px or more across, instead of arriving at 125% with markers 11 px across. */
+  const P2=.9,P3=.95,P4=1.6;let ppuNow=1;
+  const ppuOf=v=>{const w=svg.clientWidth||1000,h=svg.clientHeight||773;return Math.min(w/v[2],h/v[3])};
   const ke=v=>{const a=P(FRAME0.lat[0],FRAME0.lon[0]),b=P(FRAME0.lat[0],FRAME0.lon[1]);return (b[0]-a[0])/v[2]};
   function tierFor(k){if(ov)return 1;const cur=Math.max(2,tier);
-    const l3=cur>=3?T3-H:T3+H,l4=cur>=4?T4-H:T4+H;return k<l3?2:(k<l4?3:4)}
+    const l3=cur>=3?T3-H:T3+H,l4=cur>=4?T4-H:T4+H,s3=cur>=3?P3-.04:P3+.04,s4=cur>=4?P4-.06:P4+.06;
+    return (k<l3||ppuNow<s3)?2:((k<l4||ppuNow<s4)?3:4)}
   /* Markers and labels keep one size on screen once the map is magnified past MARK_PX (screen pixels per map
      unit): the map grows beneath them, so neighbouring places separate as you zoom in. Only the drawn size is
      changed (a CSS scale about each marker's own centre); no position is altered. */
@@ -1011,7 +1018,7 @@ const Z=(()=>{
   try{new ResizeObserver(()=>{if(base&&svg.clientWidth)render(vb||base)}).observe(svg)}catch(e){}
   function zsFor(v){const w=svg.clientWidth||1000,h=svg.clientHeight||773;const ppu=Math.min(w/v[2],h/v[3]);return Math.min(1,MARK_PX/ppu)}
   function render(v){svg.setAttribute('viewBox',v.map(n=>+n.toFixed(3)).join(' '));
-    const k=ke(v);ov=ov?k<TOV+.03:k<TOV-.03;svg.classList.toggle('zov',ov);
+    const k=ke(v);ppuNow=ppuOf(v);ov=ov?(k<TOV+.03||ppuNow<P2+.03):(k<TOV-.03||ppuNow<P2-.03);svg.classList.toggle('zov',ov);
     const zs=zsFor(v);window.ZS=zs;svg.style.setProperty('--zs',zs.toFixed(4));
     lvl.textContent=Math.round(base[2]/v[2]*100)+'%';document.getElementById('zout').disabled=v[2]>=maxW()-.5;
     {const cw=svg.clientWidth,ch=svg.clientHeight;if(cw&&ch){const u=1/Math.min(cw/v[2],ch/v[3]);svg.style.setProperty('--ok',u.toFixed(4));
@@ -1019,7 +1026,7 @@ const Z=(()=>{
          --upx turns screen pixels into map units; --rvz does the same for labels that already scale by --zs */
       svg.style.setProperty('--upx',u.toFixed(5));svg.style.setProperty('--rvz',(u/zs).toFixed(5))}}svg.classList.toggle('zout',v[2]>base[2]*1.12);
     /* township lines and names appear from about 250% (Michelle, 2 Dec 2026); county lines show at every zoom */
-    {const tw=base[2]/v[2]>=2.45;if(tw!==svg.classList.contains('ztw')){svg.classList.toggle('ztw',tw);if(typeof declutterSoon==='function')declutterSoon();clearTimeout(c30T);c30T=setTimeout(()=>{if(typeof window.C30N==='function')window.C30N()},700)}}
+    {const tw=base[2]/v[2]>=2.45&&!ov;if(tw!==svg.classList.contains('ztw')){svg.classList.toggle('ztw',tw);if(typeof declutterSoon==='function')declutterSoon();clearTimeout(c30T);c30T=setTimeout(()=>{if(typeof window.C30N==='function')window.C30N()},700)}}
     if(window.BASEMAP)BASEMAP.sync(v);if(typeof window.onMapView==='function')window.onMapView(v,base);if(typeof window.oftResView==='function')window.oftResView(v,base);document.getElementById('zin').disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01;svg.classList.toggle('zoomed',!!vb);
     const was=tier;tier=tierFor(k);svg.classList.toggle('zlo',tier===1);svg.classList.toggle('zmid',tier<3);svg.classList.toggle('zfar',tier>=4);
     /* a new tier means a different set of labels is on the map, so lay them out again */
@@ -1137,14 +1144,15 @@ const Z=(()=>{
     const wide=wideUser!==null?wideUser:!cur;g.classList.toggle('wide',wide);g.classList.toggle('noside',!cur);
     wb.setAttribute('aria-pressed',wide);wb.textContent=wide?'Side by side':'Full width';wb.hidden=!cur};
   wb.onclick=()=>{wideUser=!document.querySelector('.grid').classList.contains('wide');sideSync()};
-  function focus(x,y){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=Math.min((vb||base)[2],bw/2.2);set([x-w/2,y-w*bh/bw/2,w],true,280)}
-  function zoomTo(x,y,f){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=Math.min(bw,VIEWS[view].W*f);set([x-w/2,y-w*bh/bw/2,w],true,280)}
+  function detailPct(){if(!base)return 0;return Math.ceil(Math.max((TOV+.04)/ke(base),(P2+.06)/ppuOf(base))*100)}
+  function focus(x,y){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=Math.min((vb||base)[2],bw/2.2,bw*100/detailPct());set([x-w/2,y-w*bh/bw/2,w],true,280)}
+  function zoomTo(x,y,f,minPct){autoAt=performance.now();const[bx,by,bw,bh]=base;let w=Math.min(bw,VIEWS[view].W*f);if(minPct)w=Math.min(w,bw*100/minPct);set([x-w/2,y-w*bh/bw/2,w],true,280)}
   /* zoom to a place at a given zoom % (of the starting view), the same in every frame */
   function zoomToPct(x,y,pct){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=bw*100/pct;set([x-w/2,y-w*bh/bw/2,w],true,280)}
   /* show a lat/lon box (a region shortcut), as large as fits the map's shape */
   function goBox(lat,lon,dur){const a=P(lat[1],lon[0]),b=P(lat[0],lon[1]),[,,bw,bh]=base;let w=b[0]-a[0],h=b[1]-a[1];
     if(w/h<bw/bh)w=h*bw/bh;const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;autoAt=performance.now();set([cx-w/2,cy-w*bh/bw/2,w],dur!==0,dur||520)}
-  return{sync,focus,zoomTo,zoomToPct,goBox,view:()=>vb||base,home:()=>base,reset:()=>{vb=null;animateTo(base,280)}};
+  return{sync,focus,zoomTo,zoomToPct,goBox,detailPct,view:()=>vb||base,home:()=>base,reset:()=>{vb=null;animateTo(base,280)}};
 })();
 
 /* ---- Label declutter -------------------------------------------------------
@@ -1782,7 +1790,7 @@ function tfGo(k,zoom){tfCur=k||'';
       const xy=pts.map(p=>P(p[0],p[1])),xs=xy.map(q=>q[0]),ys=xy.map(q=>q[1]),{W,H}=VIEWS[view];
       const f=Math.min(.55,Math.max(.3,(ext.length?1.1:1.4)*Math.max((Math.max(...xs)-Math.min(...xs))/W,(Math.max(...ys)-Math.min(...ys))/H)));
       const bst=window.__ctyBoost||1;window.__ctyBoost=0;
-      Z.zoomTo((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,f/bst)}
+      Z.zoomTo((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,f/bst,Z.detailPct())}
     tfMark();tfRender();return}
   {const t=TF[tfCur];if(t&&t.ny&&!nyOn.has(t.c)){nyOn.add(t.c);buildCBtns();view='all';draw();renderList()}}if(tfCur&&zoom!==false){const ll=tfLL(tfCur);if(ll){const fits=v=>{const{lat:a,lon:o}=VIEWS[v];return ll[0]>=a[0]+.02&&ll[0]<=a[1]-.02&&ll[1]>=o[0]+.02&&ll[1]<=o[1]-.02};const nv=['core','morris'].find(fits)||'all';
     if(nv!==view){view=nv;draw();renderList()}const[x,y]=P(ll[0],ll[1]);Z.zoomToPct(x,y,TWP_ZOOM)}}
@@ -2817,8 +2825,8 @@ function oftCountyZoom(c,cx,cy){if(typeof tipHide==='function')tipHide();
     /* any other county (Hunterdon, Connecticut, Pennsylvania, the second region): its outline, fitted to the map */
     const p=oftCtyPath(c);let bb=null;try{bb=p&&p.getBBox()}catch(e){}
     if(bb&&bb.width>0){const b=Z.home(),f=Math.max(bb.width/b[2],bb.height/b[3])*1.15;
-      const want=Math.max(AUTOZ_MIN,Math.min(600,100/f*OFT_CTY_ZOOM_BOOST));Z.zoomToPct(bb.x+bb.width/2,bb.y+bb.height/2,want);return}
-    if(cx!=null){const m=oftMapPt(cx,cy);if(m)Z.zoomToPct(m[0],m[1],AUTOZ_MIN)}return}
+      const want=Math.max(AUTOZ_MIN,Z.detailPct(),Math.min(600,100/f*OFT_CTY_ZOOM_BOOST));Z.zoomToPct(bb.x+bb.width/2,bb.y+bb.height/2,want);return}
+    if(cx!=null){const m=oftMapPt(cx,cy);if(m)Z.zoomToPct(m[0],m[1],Math.max(AUTOZ_MIN,Z.detailPct()))}return}
   /* step 2 and on: closer, centred where the county was clicked */
   if(pct>=AUTOZ_MAX-1||cx==null)return;
   const m=oftMapPt(cx,cy);if(!m)return;
@@ -2883,6 +2891,19 @@ function oftCountyMarks(occ,sr,zv){const old=svg.querySelector(':scope > g.ccm')
     const ord=C.map((q,i)=>i),ls=CCM_SIDE[key];if(ls!=null&&ls<C.length){ord.splice(ls,1);ord.unshift(ls)}
     let at=null;for(const i of ord){const[x,y]=C[i];const b={left:x-H,right:x+H,top:y-H,bottom:y+H};
       if(b.left<sr.left+2||b.right>sr.right-2||b.top<sr.top+2||b.bottom>sr.bottom-2)continue;if(!clash(b,own)){at=[x,y,b,i];break}}
+    /* preview 9.58 (county overview only): on a phone Essex (the largest count) found no spot clear of every town and river name and was left off the map.
+       A second try keeps clear only of county names, other counts and the map's controls, so every county with records shows its count. */
+    if(!at&&zv){const key2=x=>!x.t||(x.t.closest&&(x.t.closest('g.ov-cty,g.c30lab,g.r2-cty')||(x.t.classList&&x.t.classList.contains('cntylabel'))));
+      const clash2=b=>busy.some(x=>{if(!key2(x))return false;const o=x.r;return b.left<o.right+2&&b.right>o.left-2&&b.top<o.bottom+2&&b.bottom>o.top-2})||ctl.some(o=>b.left<o.right+2&&b.right>o.left-2&&b.top<o.bottom+2&&b.bottom>o.top-2);
+      for(const i of ord){const[x,y]=C[i];const b={left:x-H,right:x+H,top:y-H,bottom:y+H};
+        if(b.left<sr.left+2||b.right>sr.right-2||b.top<sr.top+2||b.bottom>sr.bottom-2)continue;if(!clash2(b)){at=[x,y,b,i];break}}
+      /* still nowhere: the spot beside its name that covers the least (county names count three times as much as other names),
+         never another count or a control */
+      if(!at){let bestA=1/0;const ov=(b,o)=>Math.max(0,Math.min(b.right,o.right)-Math.max(b.left,o.left))*Math.max(0,Math.min(b.bottom,o.bottom)-Math.max(b.top,o.top));
+        for(const i of ord){const[x,y]=C[i];const b={left:x-H,right:x+H,top:y-H,bottom:y+H};
+        if(b.left<sr.left+2||b.right>sr.right-2||b.top<sr.top+2||b.bottom>sr.bottom-2)continue;
+        if(busy.some(q=>(!q.t||(q.t.closest&&q.t.closest('g.mk')))&&ov(b,q.r)>0)||ctl.some(o=>ov(b,o)>0))continue;
+        const a=busy.reduce((n,q)=>n+(q.t===own?0:ov(b,q.r)*(key2(q)?3:1)),0);if(a<bestA){bestA=a;at=[x,y,b,i]}}}}
     if(!at)return;occ.push(at[2]);busy.push({r:at[2]});
     const q=svg.createSVGPoint();q.x=at[0];q.y=at[1];const m=q.matrixTransform(inv),nm=oftCtyName(key);
     const k=el('g',{class:'ccmk',tabindex:0,role:'button','data-cgo':key,'aria-label':`${nm}: ${n} county-only ${n===1?'record':'records'}. Open the list.`},g);
@@ -4291,6 +4312,26 @@ window.oftResView=(v,base)=>{if(!resLyr)return;const z=Math.round(base[2]/v[2]*1
   if(resLyr){const vb=svg.viewBox.baseVal;drawRes([vb.x,vb.y,vb.width,vb.height]);zsSetup();declutter()}else resNote();
   /* ring width follows the preview's choice */ svg.style.setProperty('--hgw',hgW().toFixed(2))}}
 window.oftRedraw=()=>draw();
+
+/* Zoom review (preview 9.58, 18 Dec 2026): a pointer to the records list. Choosing a county or township (a click on the map or
+   Location) fills the records list below the map, which is out of sight on most screens. The map does not open a window (the
+   first click only zooms, as Michelle chose on 18 Dec); this button at the foot of the map names what was chosen and how many
+   records it has, and scrolls to them. It shows only while the list is off screen, and goes when the choice is cleared. */
+(function(){const b=document.getElementById('zrec'),out=document.getElementById('tfout');if(!b||!out)return;let raf=0,seen='';
+  function upd(){raf=0;const h=out.querySelector('h3'),n=[...out.querySelectorAll('p.zhint b')].find(x=>/^\d[\d,]* records?$/.test(x.textContent.trim()));
+    if(!tfCur||!h||!n){b.hidden=true;seen='';return}
+    const r=out.getBoundingClientRect(),onScreen=r.top<innerHeight-60&&r.bottom>60;
+    if(onScreen){seen=tfCur+'|'+n.textContent;b.hidden=true;return}
+    /* once the list has been looked at for this choice the pointer stays away */
+    if(seen===tfCur+'|'+n.textContent){b.hidden=true;return}
+    const t=h.textContent.trim()+': '+n.textContent.trim();b.innerHTML='';const s=document.createElement('span');s.textContent=t+' below';
+    const a=document.createElement('span');a.className='ar';a.setAttribute('aria-hidden','true');a.textContent=r.top>0?'↓':'↑';b.append(s,a);
+    b.setAttribute('aria-label','Show the list: '+t);b.hidden=false}
+  const soon=()=>{if(!raf)raf=requestAnimationFrame(upd)};
+  b.addEventListener('click',()=>{const h=out.querySelector('h3');out.scrollIntoView({block:'start'});if(h){if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');try{h.focus({preventScroll:true})}catch(e){h.focus()}}soon()});
+  addEventListener('scroll',soon,{passive:true});addEventListener('resize',soon);
+  try{new MutationObserver(soon).observe(out,{childList:true,subtree:false})}catch(e){}
+  soon()})();
 
 /* ---- The base map (approved by Michelle, 1 Dec 2026: one continuous map on a web-map engine, option C) ----
    MapLibre GL JS (frontend/vendor/maplibre-gl.js, served from this site; no account, key or other host) draws the land,
