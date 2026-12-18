@@ -1027,7 +1027,7 @@ const Z=(()=>{
       svg.style.setProperty('--upx',u.toFixed(5));svg.style.setProperty('--rvz',(u/zs).toFixed(5))}}svg.classList.toggle('zout',v[2]>base[2]*1.12);
     /* township lines and names appear from about 250% (Michelle, 2 Dec 2026); county lines show at every zoom */
     {const tw=base[2]/v[2]>=2.45&&!ov;if(tw!==svg.classList.contains('ztw')){svg.classList.toggle('ztw',tw);if(typeof declutterSoon==='function')declutterSoon();clearTimeout(c30T);c30T=setTimeout(()=>{if(typeof window.C30N==='function')window.C30N()},700)}}
-    if(window.BASEMAP)BASEMAP.sync(v);if(typeof window.onMapView==='function')window.onMapView(v,base);if(typeof window.oftResView==='function')window.oftResView(v,base);document.getElementById('zin').disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01;svg.classList.toggle('zoomed',!!vb);
+    if(window.BASEMAP)BASEMAP.sync(v);if(typeof window.onMapView==='function')window.onMapView(v,base);/* map layers that follow the view can never stop a zoom (preview 9.65) */try{if(typeof window.oftResView==='function')window.oftResView(v,base)}catch(e){}document.getElementById('zin').disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01;svg.classList.toggle('zoomed',!!vb);
     const was=tier;tier=tierFor(k);svg.classList.toggle('zlo',tier===1);svg.classList.toggle('zmid',tier<3);svg.classList.toggle('zfar',tier>=4);
     /* a new tier means a different set of labels is on the map, so lay them out again */
     if(was!==tier&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}
@@ -1793,7 +1793,11 @@ function tfGo(k,zoom){tfCur=k||'';
       Z.zoomTo((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,f/bst,Z.detailPct())}
     tfMark();tfRender();return}
   {const t=TF[tfCur];if(t&&t.ny&&!nyOn.has(t.c)){nyOn.add(t.c);buildCBtns();view='all';draw();renderList()}}if(tfCur&&zoom!==false){const ll=tfLL(tfCur);if(ll){const fits=v=>{const{lat:a,lon:o}=VIEWS[v];return ll[0]>=a[0]+.02&&ll[0]<=a[1]-.02&&ll[1]>=o[0]+.02&&ll[1]<=o[1]-.02};const nv=['core','morris'].find(fits)||'all';
-    if(nv!==view){view=nv;draw();renderList()}const[x,y]=P(ll[0],ll[1]);Z.zoomToPct(x,y,TWP_ZOOM)}}
+    if(nv!==view){view=nv;draw();renderList()}const[x,y]=P(ll[0],ll[1]);Z.zoomToPct(x,y,TWP_ZOOM)}
+    /* a township or tract with no place of its own on the map (Horseneck Tract, Newtown): the county it is filed under, as a
+       county click on the overview would show it; no position is implied (preview 9.65) */
+    else{const t=TF[tfCur],p=t&&t.c&&typeof oftCtyPath==='function'&&oftCtyPath(t.c);let bb=null;try{bb=p&&p.getBBox()}catch(e){}
+      if(bb&&bb.width>0){const b=Z.home(),f=Math.max(bb.width/b[2],bb.height/b[3])*1.15;Z.zoomToPct(bb.x+bb.width/2,bb.y+bb.height/2,Math.max(AUTOZ_MIN,Z.detailPct(),Math.min(600,100/f*OFT_CTY_ZOOM_BOOST)))}}}
   if(!tfCur&&zoom!==false){const NJX={Bergen:[[40.78,-74.25],[41.13,-73.91]],Essex:[[40.70,-74.38],[40.91,-74.12]],Passaic:[[40.84,-74.50],[41.20,-74.11]],Morris:[[40.67,-74.79],[41.08,-74.27]],Union:[[40.60,-74.47],[40.77,-74.20]],Sussex:[[41.09,-74.66],[41.14,-74.54]]},pts=MUN_ORDER.filter(c=>cActive(c)||nyOn.has(c)).flatMap(c=>NJX[c]||NYEXT[c]||[]);if(view!=='all'){view='all';draw();renderList()}/* Entire map: the whole-region overview (pts kept for reference) */void pts;Z.reset()}
   tfMark();tfRender()}
 (()=>{const sel=document.getElementById('tfsel'),PSC={acquackanonk:'(then Essex Co.)',saddle:'(part; Bergen Co.)'};
@@ -4389,9 +4393,11 @@ function drawRes(v){
   zsSetup();
 }
 window.oftResView=(v,base)=>{if(!resLyr)return;const z=Math.round(base[2]/v[2]*100);if(Math.abs(z-(window.__resZoom||100))<1&&window.__resV)return;window.__resZoom=z;window.__resV=1;
-  clearTimeout(window.__resT);window.__resT=setTimeout(()=>{drawRes(v);if(typeof declutterSoon==='function')declutterSoon()},120)};
+  clearTimeout(window.__resT);window.__resT=setTimeout(()=>{try{drawRes(v)}catch(e){}if(typeof declutterSoon==='function')declutterSoon()},120)};
+/* preview 9.65 (Safari zoom check, 18 Dec 2026): the Early residents layer is drawn inside its own guard, so a problem in it
+   can never stop the redraw that a county, township or Location choice makes before it zooms */
 {const _dr=draw;draw=function(){_dr();window.__resV=0;window.__resKey=null;const svg=document.getElementById('map');
-  if(resLyr){const vb=svg.viewBox.baseVal;drawRes([vb.x,vb.y,vb.width,vb.height]);zsSetup();declutter()}else{svg.querySelectorAll('g.reslay').forEach(n=>n.remove());resNote()}
+  try{if(resLyr){const vb=svg.viewBox.baseVal;drawRes([vb.x,vb.y,vb.width,vb.height]);zsSetup();declutter()}else{svg.querySelectorAll('g.reslay').forEach(n=>n.remove());resNote()}}catch(e){}
   /* ring width follows the preview's choice */ svg.style.setProperty('--hgw',hgW().toFixed(2))}}
 window.oftRedraw=()=>draw();
 
