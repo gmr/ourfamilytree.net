@@ -4257,28 +4257,32 @@ function resDiamond(g,x,y,hgc,hit){
   el('rect',{class:'rdia',x:x-6.2,y:y-6.2,width:12.4,height:12.4,rx:1.5,transform:`rotate(45 ${x} ${y})`},g);
   el('path',{class:'rstar',d:`M${x} ${y-4.3}L${x+1.25} ${y-1.35}L${x+4.3} ${y-1.2}L${x+1.95} ${y+.75}L${x+2.65} ${y+3.8}L${x} ${y+2.1}L${x-2.65} ${y+3.8}L${x-1.95} ${y+.75}L${x-4.3} ${y-1.2}L${x-1.25} ${y-1.35}Z`},g);
   el('circle',{class:'hit',cx:x,cy:y,r:hit||20},g)}
-/* Option A (Michelle, 18 Dec 2026): Early residents (to 1810) from the approved register. No diamonds, circles or rings:
-   one rounded tag per township (its name and count), one per county for county-only entries, and a small tag beside
-   lettered markers A to D and G for the entries the register ties to them. Inside each tag a solid gold chip counts
-   documented residence and a pale chip counts probable residence, so the two are never added together as documented.
-   Entries: {no,n,cls:'D'|'P',lv:'mk'|'twp'|'cty'|'out',mk,tk,ck,pl,yr} in window.OFT_RES (preview file only). */
+/* Early residents (to 1810) from the approved register (Michelle, 18 Dec 2026). One resident class (no documented or
+   probable split; entries without a cited source are left off in the data). One tag per township (people tied to a lettered
+   marker in it are counted there too), one per county for county-only entries, and one beside lettered markers A, B, D and G.
+   Entries: {no,n,cls:'R',lv:'mk'|'twp'|'cty'|'out',mk,tk,ck,pl,yr,rids} in window.OFT_RES (preview file only). */
 const RES_TW_ANCH={pompton:'h:pompton'};
 /* names from 400%, or from twice the zoom at which the detailed map starts on this screen (phones: 550%) */
 const resNamesAt=v=>{const b=Z.home();if(!b)return false;return b[2]/v[2]*100>=Math.max(400,2*Z.detailPct())-1};
 let resRecIdx=null;
 function resRecs(ids){if(!resRecIdx){resRecIdx=new Map();(typeof TFK!=='undefined'?TFK:[]).forEach(k=>{let o;try{o=tfData(k,true)}catch(e){return}TFT.forEach(([q])=>(o[q]||[]).forEach(x=>{if(x[2]&&!resRecIdx.has(x[2]))resRecIdx.set(x[2],[x[0],q,x[1]])}))})}
   return ids.map(id=>resRecIdx.get(id)).filter(Boolean).sort((a,b)=>(a[0]||9999)-(b[0]||9999))}
-function resPersonOpen(q){const ids=q.rids||[],rs=resRecs(ids);
-  tipHide();popShow(q.n+(q.cls==='P'?' (probable)':''),`<p><b>${q.cls==='D'?'Documented residence':'Probable residence'}</b>, ${resEsc(q.pl)}, ${resEsc(q.yr)} (register ${resEsc(q.no)}). ${q.cls==='D'?'A record states where this person lived, names a house as theirs, or puts land in their occupation.':'Indirect evidence only, such as a freeholder list, the 1776 poll list or a tax ratable; not proof of residence.'}</p>`+
-    (ids.length?`<h4 class="resh">Supporting records (${ids.length})</h4>`+(rs.length?`<ul class="chrono">${rs.map(x=>`<li><span class="cy">${x[0]||'n.d.'}</span>${tbg(x[1])}<span class="ct">${x[2]}</span></li>`).join('')}</ul>`:'')+(rs.length<ids.length?`<p class="resno">${ids.length-rs.length} more ${ids.length-rs.length===1?'is':'are'} not filed with a township on the map; “Open the full list” shows every one.</p>`:''):'<p class="resno">The register lists no single supporting record for this entry.</p>'),popHide,'',ids)}
-function resList2(){return (window.OFT_RES||[]).filter(q=>q&&(q.cls==='D'||q.cls==='P'))}
-function resOpen2(title,people,note){const D=people.filter(q=>q.cls==='D'),Pp=people.filter(q=>q.cls==='P');
-  const li=(q,pr)=>`<li${pr?' class="resprob"':''}><button type="button" class="resbtn" data-no="${resEsc(q.no)}">${pr?'':'<b>'}${resEsc(q.n)}${pr?'':'</b>'}</button>${pr?' <span class="resp">probable</span>':''}, ${resEsc(q.pl)}, ${resEsc(q.yr)} <span class="resno">(register ${resEsc(q.no)})</span></li>`;
-  tipHide();popShow(title,`<p>${D.length} with documented residence and ${Pp.length} with probable residence, through 1810 (people, not records). Probable residence rests on indirect evidence, such as a freeholder or tax list. ${note||''}</p>`+
-    (D.length?`<h4 class="resh">Documented residence (${D.length})</h4><ul>${D.map(q=>li(q,0)).join('')}</ul>`:'')+(Pp.length?`<h4 class="resh">Probable residence (${Pp.length})</h4><ul>${Pp.map(q=>li(q,1)).join('')}</ul>`:''),popHide,'',[]);document.querySelectorAll('#popb button.resbtn').forEach(b=>b.addEventListener('click',()=>{const q=people.find(x=>x.no===b.dataset.no);if(q)resPersonOpen(q)}))}
+const resYr=q=>String(q.yr||'').replace('-','–');
+/* one person: register place and years, the record(s) behind those years, then every supporting record */
+function resPersonOpen(q){const ids=q.rids||[],rs=resRecs(ids),y=String(q.yr||'').split('-').map(n=>parseInt(n,10)).filter(n=>n>0);
+  const rec=x=>`<li><span class="cy">${x[0]||'n.d.'}</span>${tbg(x[1])}<span class="ct">${x[2]}</span></li>`;
+  const ends=y.length?[...new Set([y[0],y[y.length-1]])].map(n=>rs.filter(x=>x[0]===n)):[];
+  const endTxt=ends.length&&ends.every(e=>e.length)?`<h4 class="resh">Behind the years ${resEsc(resYr(q))}</h4><ul class="chrono">${ends.map(e=>rec(e[0])).join('')}</ul>`:'';
+  tipHide();popShow(q.n+' '+resYr(q),`<p>Early resident, ${resEsc(q.pl)}, ${resEsc(resYr(q))} (register ${resEsc(q.no)}). The years are those of the residence records below; a record that cites its source puts this person in the place at that time.</p>`+endTxt+
+    (ids.length?`<h4 class="resh">All supporting records (${ids.length})</h4>`+(rs.length?`<ul class="chrono">${rs.map(rec).join('')}</ul>`:'')+(rs.length<ids.length?`<p class="resno">${ids.length-rs.length} more ${ids.length-rs.length===1?'is':'are'} not filed with a township on the map; “Open the full list” shows every one.</p>`:''):'<p class="resno">The register lists no single supporting record for this entry.</p>'),popHide,'',ids)}
+function resList2(){return (window.OFT_RES||[]).filter(q=>q&&q.cls==='R')}
+function resOpen2(title,people,note){const ps=people.slice().sort((a,b)=>(parseInt(a.yr,10)||9999)-(parseInt(b.yr,10)||9999));
+  const li=q=>`<li><button type="button" class="resbtn" data-no="${resEsc(q.no)}"><b>${resEsc(q.n)}</b> ${resEsc(resYr(q))}</button>, ${resEsc(q.pl)} <span class="resno">(register ${resEsc(q.no)})</span></li>`;
+  tipHide();popShow(title,`<p>${ps.length} early ${ps.length===1?'resident':'residents'} through 1810 (people, not records). ${note||''} Click a name for the records behind the years.</p><ul>${ps.map(li).join('')}</ul>`,popHide,'',[]);
+  document.querySelectorAll('#popb button.resbtn').forEach(b=>b.addEventListener('click',()=>{const q=people.find(x=>x.no===b.dataset.no);if(q)resPersonOpen(q)}))}
 function resNote(){const n=document.getElementById('resnote');if(!n)return;const L=resList2(),on=L.filter(q=>q.lv!=='out'),out=L.filter(q=>q.lv==='out');
   n.hidden=!resLyr;if(!L.length){n.textContent='No residents loaded yet.';return}
-  n.textContent=`On the map: ${on.filter(q=>q.cls==='D').length} documented and ${on.filter(q=>q.cls==='P').length} probable, shown on the detailed map.`+(out.length?` ${out.length} outside the mapped area: ${out.map(q=>q.n+', '+q.pl).join('; ')}.`:'')}
+  n.textContent=`${on.length} early residents on the detailed map. People at a lettered place are also counted in their township.`+(out.length?` ${out.length} outside the mapped area: ${out.map(q=>q.n+', '+q.pl).join('; ')}.`:'')}
 function drawRes(v){
   const svg=document.getElementById('map');if(!svg||!resLyr)return;
   resNote();
@@ -4288,34 +4292,34 @@ function drawRes(v){
   if(key===window.__resKey&&svg.querySelector('g.reslay'))return;window.__resKey=key;
   svg.querySelectorAll('g.reslay').forEach(n=>n.remove());
   const lay=el('g',{class:'reslay'});svg.appendChild(lay);
-  /* two levels (Michelle, 18 Dec 2026 18:59 UTC): intermediate zoom = one tag per township, place or county reading "Early
-     Resident(s)" with the documented (solid) and probable (pale) counts; closer zoom = the names themselves, each with the
-     approved gold diamond and white star (probable: open diamond, lighter name), grouped in one panel per township, place
-     or county so that a township-only residence never looks like a point. Clicking a name opens its supporting records. */
+  /* two levels (Michelle, 18 Dec 2026 18:59 and 19:22 UTC): intermediate zoom = one tag per township, place or county reading
+     "Early Resident(s)" with one count; closer zoom = the names with their years, each with the approved gold diamond and
+     white star, grouped in one panel per township, place or county so that a township-only residence never looks like a
+     point. Clicking a name opens the records behind its years. */
   const names=resNamesAt(v);
-  const tag=(cx,cy,people,title,note,place,compact)=>{const d=people.filter(q=>q.cls==='D').length,p=people.filter(q=>q.cls==='P').length,label=d+p===1?'Early Resident':'Early Residents';
-    const g=el('g',{class:'mk restag',tabindex:0,role:'button','aria-label':`${title}: ${d} documented, ${p} probable early ${d+p===1?'resident':'residents'}. Open the list.`},lay);
+  const tag=(cx,cy,people,title,note,place,compact)=>{const n=people.length,label=n===1?'Early Resident':'Early Residents';
+    const g=el('g',{class:'mk restag',tabindex:0,role:'button','aria-label':`${title}: ${n} early ${n===1?'resident':'residents'}. Open the list.`},lay);
     const bg=el('rect',{class:'rtb',x:cx,y:cy-9,width:10,height:18,rx:9},g);
     const ic=el('g',{class:'resrow resic'},g);el('rect',{class:'rdi',x:-3.6,y:-3.6,width:7.2,height:7.2,rx:1,transform:'rotate(45)'},ic);el('path',{class:'rst',d:'M0 -2.5L.72 -.78L2.5 -.7L1.12 .42L1.55 2.2L0 1.22L-1.55 2.2L-1.12 .42L-2.5 -.7L-.72 -.78Z'},ic);
     const parts=[[ic,'ic']];if(!compact){const t0=el('text',{class:'rtl',x:0,y:cy+3.9},g);t0.textContent=label;parts.push([t0,0])}else g.classList.add('cmp');
     const chip=(n,c)=>{const r=el('rect',{class:c,x:0,y:cy-6.5,width:10,height:13,rx:6.5},g),t=el('text',{class:c+'t',x:0,y:cy+3.6,'text-anchor':'middle'},g);t.textContent=n;parts.push([t,r])};
-    if(d)chip(d,'rcd');if(p)chip(p,'rcp');
+    chip(n,'rcd');
     let w=6;const ws=parts.map(([t,r])=>{if(r==='ic')return 10;let tw=8;try{tw=t.getComputedTextLength()}catch(e){}return r?Math.max(13,tw+8):tw});w+=ws.reduce((a,b)=>a+b,0)+3*(parts.length-1)+6;
     let x=cx-w/2+6;parts.forEach(([t,r],i)=>{if(r==='ic')t.setAttribute('transform',`translate(${x+5} ${cy})`);else if(r){r.setAttribute('x',x);r.setAttribute('width',ws[i]);t.setAttribute('x',x+ws[i]/2)}else t.setAttribute('x',x);x+=ws[i]+3});
     bg.setAttribute('x',cx-w/2);bg.setAttribute('width',w);
     el('rect',{class:'hit',x:cx-w/2-4,y:cy-15,width:w+8,height:30,fill:'transparent'},g);
     const open=()=>resOpen2(title,people,note);g.addEventListener('click',open);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
-    tipHook(g,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(title)}</span></div><div class="tb">${d} documented, ${p} probable residence through 1810${place?'. '+resEsc(place):''}</div><div class="tm">Click for the list.</div>`);return[w,18]};
+    tipHook(g,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(title)}</span></div><div class="tb">${n} early ${n===1?'resident':'residents'} through 1810${place?'. '+resEsc(place):''}</div><div class="tm">Click for the list.</div>`);return[w,18]};
   /* the names panel: a header saying what the group is (never a place name standing for a point), then one row per person */
-  const card=(cx,cy,people,title,note,head)=>{const ps=people.slice().sort((a,b)=>(a.cls===b.cls?0:a.cls==='D'?-1:1));const RH=15,HH=head?14:0,n=ps.length,h=HH+n*RH+6;
+  const card=(cx,cy,people,title,note,head)=>{const ps=people.slice().sort((a,b)=>(parseInt(a.yr,10)||9999)-(parseInt(b.yr,10)||9999));const RH=15,HH=head?14:0,n=ps.length,h=HH+n*RH+6;
     const g=el('g',{class:'mk rescard'},lay);const bg=el('rect',{class:'rcb',x:cx,y:cy-h/2,width:10,height:h,rx:7},g);
     let ht=null;if(head){ht=el('text',{class:'rch',x:0,y:cy-h/2+12},g);ht.textContent=head}
-    const rows=ps.map((q,i)=>{const y=cy-h/2+HH+3+RH*i+RH/2,r=el('g',{class:'resrow'+(q.cls==='P'?' prob':''),tabindex:0,role:'button','aria-label':`${q.n}, ${q.cls==='D'?'documented':'probable'} residence, ${q.yr}. Open the supporting records.`},g);
+    const rows=ps.map((q,i)=>{const y=cy-h/2+HH+3+RH*i+RH/2,r=el('g',{class:'resrow',tabindex:0,role:'button','aria-label':`${q.n}, ${resYr(q)}. Open the supporting records.`},g);
       el('rect',{class:'rdi',x:0,y:y-3.6,width:7.2,height:7.2,rx:1},r);el('path',{class:'rst',d:''},r);
-      const t=el('text',{class:'rnm',x:0,y:y+3.6},r);t.textContent=q.n+(q.cls==='P'?' (probable)':'');
+      const t=el('text',{class:'rnm',x:0,y:y+3.6},r);t.textContent=q.n+' ';const ty=el('tspan',{class:'rny'},t);ty.textContent=resYr(q);
       el('rect',{class:'hit',x:0,y:y-RH/2,width:10,height:RH,fill:'transparent'},r);
       const open=()=>resPersonOpen(q);r.addEventListener('click',e=>{e.stopPropagation();open()});r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
-      tipHook(r,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(q.n)}</span></div><div class="tb">${q.cls==='D'?'Documented':'Probable'} residence, ${resEsc(q.pl)}, ${resEsc(q.yr)}</div><div class="tm">Click for the supporting records.</div>`);
+      tipHook(r,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(q.n)}</span></div><div class="tb">Early resident, ${resEsc(q.pl)}, ${resEsc(resYr(q))}</div><div class="tm">Click for the supporting records.</div>`);
       return[r,t,y]});
     let tw=ht?(()=>{try{return ht.getComputedTextLength()}catch(e){return 60}})():0;rows.forEach(([,t])=>{try{tw=Math.max(tw,t.getComputedTextLength()+14)}catch(e){tw=Math.max(tw,120)}});
     const w=tw+14,x0=cx-w/2+7;bg.setAttribute('x',cx-w/2);bg.setAttribute('width',w);if(ht)ht.setAttribute('x',x0);
@@ -4348,11 +4352,11 @@ function drawRes(v){
     const[x,y]=P(r.lat,r.lon),rr=10.5+(hgOf('m:'+k)?hgExt():0);
     put([x,y,rr],one(byM[k],`Place ${k}: early residents`,'The register ties these residences to place '+k+'; the tag sits beside the marker.','Beside place '+k,'At place '+k))});
   /* 2 township only: next to the township's circle (or its point when no circle is drawn) */
-  const byT={};all.filter(q=>q.lv==='twp').forEach(q=>{(byT[q.tk]=byT[q.tk]||[]).push(q)});
+  const byT={};all.filter(q=>(q.lv==='twp'||q.lv==='mk')&&q.tk).forEach(q=>{(byT[q.tk]=byT[q.tk]||[]).push(q)});
   Object.keys(byT).forEach(k=>{const circ=svg.querySelector(`g.mk.tm[data-mk="${RES_TW_ANCH[k]||'t:'+k}"] circle.c`);let x,y,r=0;
     if(circ&&circ.getClientRects().length){x=+circ.getAttribute('cx');y=+circ.getAttribute('cy');r=+circ.getAttribute('r')}else{const ll=typeof tfLL==='function'&&tfLL(k);if(!ll)return;[x,y]=P(ll[0],ll[1])}
     const nm=((TF[k]&&TF[k].n)||(typeof HIST_TW!=='undefined'&&HIST_TW[k]&&HIST_TW[k].n)||k).replace(/ \(.*\)$/,'');
-    put([x,y,r],one(byT[k],`${nm}: early residents`,'Only the township is known, so they are grouped beside the township circle; that position is not a location.',nm+', township only',nm.replace(/ Twp\.$/,'')+' Twp. (place not known)'))});
+    put([x,y,r],one(byT[k],`${nm}: early residents`,'Grouped beside the township circle; that position is not a location. People tied to a lettered place in this township are listed here too.',nm+', township only',nm.replace(/ Twp\.$/,'')+' Twp. (place not known)'))});
   /* 3 county only: under the county's name as drawn (its point when the name is not shown) */
   const byC={};all.filter(q=>q.lv==='cty').forEach(q=>{(byC[q.ck]=byC[q.ck]||[]).push(q)});
   Object.keys(byC).forEach(k=>{const cn=(typeof CNTY!=='undefined')&&CNTY.find(c=>c[2]===k);if(!cn)return;let[x,y]=P(cn[0],cn[1]),hh=12;
