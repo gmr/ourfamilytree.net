@@ -153,7 +153,7 @@ td.bd .dist{color:var(--sub-ink);font-style:italic}
 #p-year td.bd[data-dist]::after{content:' · ' attr(data-dist);color:var(--sub-ink);font-style:italic}
 details.lgg>.lgsub{padding-left:18px}
 .lstrip{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 4px;font-size:13px}
-.legend .sqk{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--twp);margin-right:6px;vertical-align:-1px}
+.legend .sqk{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--tax);margin-right:6px;vertical-align:-1px}
 details.lgg>summary{list-style:none}details.lgg>summary::-webkit-details-marker{display:none}
 details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink);font-size:12px}details.lgg[open]>summary::before{content:'\25BE'}
 
@@ -218,7 +218,7 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
   /* record labels on the map: the name, date and description beside a lettered marker */
   --rec-ink:#C04A00;
   --river:#4f7fa3; --ridge:#9a8a6e; --accent:#b91c1c; --accent-soft:#b91c1c22;
-  --c-land:#9b2d3c; --c-tax:#8a6a2f; --c-cen:#2a6fa8; --c-mil:#55782a; --c-court:#6b4a9a; --c-bmd:#1b857c; --c-misc:#66707a;
+  --c-land:#9b2d3c; --c-tax:#684323; --c-cen:#2a6fa8; --c-mil:#55782a; --c-court:#6b4a9a; --c-bmd:#1b857c; --c-misc:#66707a;
   --tag:#3f6b5a; --twp:#8a6a2f; --ter-ink:#6f6048; --road:#66702c; --bound:#8d8478; --jline:#a8481f;
   --f-serif:'Source Serif 4',Georgia,'Times New Roman',serif;
   --f-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
@@ -227,12 +227,12 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#141a18; --paper:#1b2320; --ink:#e4ebe7; --muted:#9aa8a1; --rule:#33403b;
   --river:#6fa2c8; --ridge:#b3a283; --accent:#e06a78; --accent-soft:#e06a7826;
-  --c-land:#e06a78; --c-tax:#d0a85c; --c-cen:#6fb1e6; --c-mil:#a3c76a; --c-court:#b79bea; --c-bmd:#5fd0c4; --c-misc:#a9b2bb;
+  --c-land:#e06a78; --c-tax:#684323; --c-cen:#6fb1e6; --c-mil:#a3c76a; --c-court:#b79bea; --c-bmd:#5fd0c4; --c-misc:#a9b2bb;
   --tag:#7fbfa6; --twp:#d0a85c; --ter-ink:#c9b894; --road:#a9b46a; --bound:#8f8a80; --jline:#e8956a; --body-ink:#cbd5e1; --sub-ink:#a3b1c2; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141a18; --paper:#1b2320; --ink:#e4ebe7; --muted:#9aa8a1; --rule:#33403b;
   --river:#6fa2c8; --ridge:#b3a283; --accent:#e06a78; --accent-soft:#e06a7826;
-  --c-land:#e06a78; --c-tax:#d0a85c; --c-cen:#6fb1e6; --c-mil:#a3c76a; --c-court:#b79bea; --c-bmd:#5fd0c4; --c-misc:#a9b2bb;
+  --c-land:#e06a78; --c-tax:#684323; --c-cen:#6fb1e6; --c-mil:#a3c76a; --c-court:#b79bea; --c-bmd:#5fd0c4; --c-misc:#a9b2bb;
   --tag:#7fbfa6; --twp:#d0a85c; --ter-ink:#c9b894; --road:#a9b46a; --bound:#8f8a80; --jline:#e8956a; --body-ink:#cbd5e1; --sub-ink:#a3b1c2; color-scheme:dark}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 40px}
@@ -765,7 +765,7 @@ body #zmsg{left:12px;top:12px;right:auto;transform:none;padding:6px 10px;border-
 .lstrip span{display:inline-flex;align-items:center;gap:8px}
 .lstrip .dot{width:12px;height:12px;border-radius:6px;display:inline-block}
 .lstrip .ring{width:16px;height:16px;border-radius:8px;border:2px solid var(--ink);box-sizing:border-box;display:inline-block}
-.lstrip .sqk{width:12px;height:12px;border-radius:2px;background:var(--twp);display:inline-block}
+.lstrip .sqk{width:12px;height:12px;border-radius:2px;background:var(--tax);display:inline-block}
 body .cmbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);margin:0}
 body .cmbar .cmlab{font:600 13px var(--f-sans);color:var(--body-ink)}
 body .cmbar .cmb{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--field);border-radius:8px;background:var(--paper);font:500 14px var(--f-sans);color:var(--ink)}
@@ -1039,7 +1039,7 @@ body .wrap{max-width:1840px}
    marker's edge: solid = the record names the place, dashed inner ring = approximate, hollow = township only.
    In dark mode the label text uses a lighter rose of the same burgundy (burgundy text on the dark map is
    unreadable), and markers get a light outline. */
-:root{--tmk:#253C58;--tmk-ink:#ffffff;--pin:#8B2635;--pin-ink:#ffffff;--pin-lab:#8B2635;--mk-ring:#ffffff}
+:root{--tmk:#253C58;--tmk-ink:#ffffff;--pin:#902D43;--tax:#684323;--res:#BDA36C;--hgR:#76518C;--hgEA:#21665D;--hgEB:#64A99D;--hgO:#73777A;--pin-ink:#ffffff;--pin-lab:#8B2635;--mk-ring:#ffffff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pin-lab:#E8A3AD;--mk-ring:#e8edf3}}
 :root[data-theme="dark"]{--pin-lab:#E8A3AD;--mk-ring:#e8edf3}
 #map g.tm .c{fill:var(--tmk);stroke:var(--mk-ring);stroke-width:2}
@@ -1052,11 +1052,11 @@ body .wrap{max-width:1840px}
 #map g.mk.pin text.k{fill:var(--pin-ink)}
 #map g.mk.pin.b-twp>circle:not(.early):not(.pring):not(.hit){fill:var(--paper);stroke:var(--pin-lab);stroke-width:2.5}
 #map g.mk.pin.b-twp text.k{fill:var(--pin-lab)}
-#map g.mk.pin circle.pring{fill:none;stroke:var(--pin-ink);stroke-width:1.3;stroke-dasharray:2.4 1.8;pointer-events:none}
+#map g.mk.pin circle.pring{fill:none;stroke:var(--pin-ink);stroke-width:1.5;stroke-dasharray:.1 2.6;stroke-linecap:round;pointer-events:none}
 #map .pinlab{fill:var(--pin-lab)}
 i.tmk{background:var(--tmk);border-color:var(--tmk);color:var(--tmk-ink)}
 .lgsub i.dot.pin-named{background:var(--pin)}
-.lgsub i.dot.pin-approx{background:var(--pin);box-shadow:inset 0 0 0 2px var(--pin),inset 0 0 0 3px #fff}
+.lgsub i.dot.pin-approx{background:var(--pin);box-shadow:inset 0 0 0 2px var(--pin);position:relative}.lgsub i.dot.pin-approx::after{content:'';position:absolute;inset:2px;border-radius:50%;border:1.5px dotted #fff}
 .lgsub i.dot.pin-twp{background:var(--paper);box-shadow:inset 0 0 0 2px var(--pin-lab)}
 /* 10 Dec 2026: lettered place with no records at all: grey outline, grey letter and a readable grey italic label (not faded) */
 :root{--pin-empty:#4a5361}
@@ -1068,9 +1068,26 @@ i.tmk{background:var(--tmk);border-color:var(--tmk);color:var(--tmk-ink)}
 #map .pinlab.empty{fill:var(--pin-empty);font-style:italic}
 .lgsub i.dot.pin-empty{background:var(--paper);box-shadow:inset 0 0 0 2px var(--pin-empty)}
 
+
+/* Dec 2026 redesign: Early Residents, Known Haplogroups, legend keys */
+.hgs{display:inline-block;width:16px;height:16px;border-radius:50%;border:4px solid var(--hg);box-sizing:border-box;margin-right:6px;vertical-align:-3px;flex:none;background:transparent}
+.hgl{display:inline-block;width:24px;height:24px;border-radius:50%;border:6px solid var(--hg);box-sizing:border-box;flex:none;background:transparent}
+.lgrow{display:flex!important;align-items:center;gap:9px;min-height:26px}.lgrow>i{margin:0!important;flex:none}.lgk{display:inline-block;width:24px;height:24px;flex:none}.lgk svg{display:block}
+.legend i.dot.pin-twp{background:var(--paper);box-shadow:inset 0 0 0 2px var(--pin-lab)}.legend i.dot.pin-empty{background:var(--paper);box-shadow:inset 0 0 0 2px var(--pin-empty)}.legend .lgrow>i.dot,.legend .lgrow>i.tmk,.legend .lgrow>i.sqk{width:22px;height:22px;box-sizing:border-box;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px}.legend .lgrow>i.sqk{width:16px;height:16px;border-radius:3px;margin:0 3px!important}
+.resnote{display:block;margin:-2px 0 4px 28px;font-size:13px;color:var(--muted)}
+#map g.mk.pin circle.pring.hgr{fill:none;stroke:var(--hg);stroke-width:var(--hgw,6px);stroke-dasharray:none;stroke-linecap:butt;pointer-events:none}
+#map g.mk.res>.rdia{fill:var(--res);stroke:var(--mk-ring);stroke-width:1.6}
+#map g.mk.res>.rstar{fill:#fff;pointer-events:none}
+#map g.mk.res>.hgr{fill:none;stroke:var(--hg);stroke-width:var(--hgw,6px);pointer-events:none}
+#map g.mk.res{cursor:pointer}#map g.mk.res:hover>.rdia,#map g.mk.res:focus-visible>.rdia{stroke:var(--pin-lab);stroke-width:2.6}#map g.mk.res:focus{outline:none}
+#map text.reslab{fill:var(--ink);font:700 10.5px Inter,system-ui,sans-serif;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+#map g.mk.taxsq rect:not(.early){fill:var(--tax);stroke:var(--mk-ring)}
+.legend.und .lgg{margin:2px 0}
 /* ---- Stage 3 (Dec 2026): Property Names (A-Z) layer, on by default since 4 Dec 2026 (was off). The lettered markers always show; their
    name and date labels show only with the layer ticked (a label the reader has selected always shows). ---- */
 #map:not(.pnames) .pinlab:not(.yrlabel):not(.pinsel){display:none}
+/* Early Property Owners (18 Dec 2026): unticked, the plotted and approximate property markers and their labels are hidden; hollow (township only) and grey (no records) places stay, and so does a selected marker */
+#map:not(.pnames) g.mk.pin:not(.b-twp):not(.empty):not(.pinsel){display:none}
 
 /* ===== Front page layout (Dec 2026, design D). The layout script at the end of app.js moves the
    page's own elements into this layout and then sets html.fp. One palette, one type scale. ===== */
@@ -1865,25 +1882,34 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
     <label class="ck"><input type="checkbox" id="wjs">West Jersey shading</label>
     <label class="ck"><input type="checkbox" id="ter" checked>Terrain</label>
     <label class="ck"><input type="checkbox" id="ram" checked>Ramapo Mountains, Valley and River</label>
-    <label class="ck"><input type="checkbox" id="pnames" checked>Property (A&ndash;Z)</label>
+    <label class="ck"><input type="checkbox" id="pnames" checked>Early Property Owners</label>
     <label class="ck"><input type="checkbox" id="taxl">Tax Ratables</label>
-    <label class="ck"><input type="checkbox" id="earlyl">Early Kent Records (Through 1831)</label>
+    <label class="ck"><input type="checkbox" id="resl">Early Residents</label><span class="resnote" id="resnote" hidden></span>
+    <label class="ck hgck"><input type="checkbox" id="hgR"><i class="hgs" style="--hg:var(--hgR)" aria-hidden="true"></i>Haplogroup R</label>
+    <label class="ck hgck"><input type="checkbox" id="hgEA"><i class="hgs" style="--hg:var(--hgEA)" aria-hidden="true"></i>Haplogroup E: Branch A</label>
+    <label class="ck hgck"><input type="checkbox" id="hgEB"><i class="hgs" style="--hg:var(--hgEB)" aria-hidden="true"></i>Haplogroup E: Branch B</label>
+    <label class="ck hgck"><input type="checkbox" id="hgO"><i class="hgs" style="--hg:var(--hgO)" aria-hidden="true"></i>Haplogroup: Other</label>
   </div>
   </div></details>
     <details class="legd" id="legd"><summary>Map Legend &amp; Marker Key</summary>
     <div class="legend">
-      <p class="lgn">Numbers are navy; letters are burgundy. A lettered marker&rsquo;s edge shows how confidently a <b>place</b> has been located. It says nothing about how reliable a <b>record</b> is.</p>
-      <details class="lgg"><summary>Map Markers</summary>
-      <span><i class="tmk">12</i><b>Numbered circle</b> &mdash; a township; the number is how many records name it, not counting its tax ratables and lists (see Square). Placed roughly in the middle of the township, not at a property.</span>
-      <span><i class="sqk"></i><b>Square</b> &mdash; tax ratables and tax lists for an old township, shown when <b>Tax Ratables</b> is ticked in Map Layers; click it for the list. They are not counted in the township&rsquo;s numbered circle, so a name taxed every year does not swell the circle and no record is marked twice. All of them are listed on the Records page.</span>
-      <span><i class="erk" aria-hidden="true"></i><b>Halo</b> &mdash; with <b>Early Kent Records (Through 1831)</b> ticked, a soft burgundy halo marks every marker that has at least one record dated 1831 or earlier. It adds no markers and changes no counts.</span>
-      <span><b>Lettered marker</b> &mdash; one particular place named in the records, shown as soon as the detailed historical map appears when you zoom in. Tick <b>Property (A&ndash;Z)</b> in Map Layers to see the names and dates beside them, one press of + further in. A name is the person (or church) the records connect with the place &mdash; owner, occupant, tenant or heir, as each record states. It does not by itself mean that person owned the land; open the marker for the records. Its edge says how closely the place is located:</span>
-      <span class="lgsub"><i class="dot pin-named"></i><b>Solid</b> &mdash; the record names this place</span>
-      <span class="lgsub"><i class="dot pin-approx"></i><b>Dashed inner ring</b> &mdash; approximate, placed from a description</span>
-      <span class="lgsub"><i class="dot pin-twp"></i><b>Hollow</b> &mdash; historical township only, nothing closer</span>
-      <span class="lgsub"><i class="dot pin-empty"></i><b>Grey</b> &mdash; a known place with no records listed there at present; its label is shown in grey italics</span>
-      <span id="swleg">&#9671; <b>Swine Field</b> &mdash; a court case, not a deed</span>
-      <span><i class="tmk">3</i><b>County-only records</b> &mdash; the numbered circle beside a county name: records that name the county but no township, in the years and record types chosen in Filters. Records filed with a historical township are counted with that township. Click the circle to list them. Clicking a county's name, or the county itself, zooms the map in to it; click inside it again to zoom in further.</span>
+      <details class="lgg" open><summary>Genealogical Markers</summary>
+      <span class="lgrow"><i class="tmk">12</i><span><b>Township record count</b> &mdash; number of records naming the township</span></span>
+      <span class="lgrow"><i class="tmk">3</i><span><b>County-only record count</b> &mdash; records naming only the county</span></span>
+      <span class="lgrow"><i class="sqk"></i><span><b>Tax Ratables</b> &mdash; tax lists for an old township</span></span>
+      <span class="lgrow"><i class="lgk"><svg viewBox="-12 -12 24 24" width="22" height="22" aria-hidden="true"><circle r="10" fill="var(--pin)" stroke="var(--mk-ring)" stroke-width="2"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" font-style="normal" fill="#fff">A</text></svg></i><span><b>Plotted Property</b> &mdash; the record names this place</span></span>
+      <span class="lgrow"><i class="lgk"><svg viewBox="-12 -12 24 24" width="22" height="22" aria-hidden="true"><circle r="10" fill="var(--pin)" stroke="var(--mk-ring)" stroke-width="2"/><circle r="7" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray=".1 2.6" stroke-linecap="round"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" font-style="normal" fill="#fff">B</text></svg></i><span><b>Approximate Property</b> &mdash; placed from a description</span></span>
+      <span class="lgrow"><i class="lgk"><svg viewBox="-12 -12 24 24" width="22" height="22" aria-hidden="true"><rect x="-5.5" y="-5.5" width="11" height="11" transform="rotate(45)" fill="var(--res)" stroke="var(--mk-ring)" stroke-width="1.5"/><path d="M0-4.2 1.2-1.3 4.2-1.2 1.9.7 2.6 3.7 0 2 -2.6 3.7-1.9.7-4.2-1.2-1.2-1.3Z" fill="#fff"/></svg></i><span><b>Early Residents</b> &mdash; documented residence before 1800</span></span>
+      <span class="lgrow"><i class="dot pin-twp"></i><span><b>Historical township only</b> &mdash; nothing closer than the township</span></span>
+      <span class="lgrow"><i class="dot pin-empty"></i><span><b>Known place without associated records</b></span></span>
+      <span id="swleg" class="lgrow"><i class="lgk" aria-hidden="true"><svg viewBox="-12 -12 24 24" width="22" height="22"><rect x="-5" y="-5" width="10" height="10" transform="rotate(45)" fill="var(--paper)" stroke="var(--accent)" stroke-width="2"/></svg></i><span><b>Swine Field</b> (court case)</span></span>
+      </details>
+      <details class="lgg"><summary>Known Haplogroups</summary>
+      <span class="lgrow"><i class="hgl" style="--hg:var(--hgR)" aria-hidden="true"></i><span><b>Haplogroup R</b> &mdash; Jacob of Second Mountain</span></span>
+      <span class="lgrow"><i class="hgl" style="--hg:var(--hgEA)" aria-hidden="true"></i><span><b>Haplogroup E</b> &mdash; Branch A</span></span>
+      <span class="lgrow"><i class="hgl" style="--hg:var(--hgEB)" aria-hidden="true"></i><span><b>Haplogroup E</b> &mdash; Branch B</span></span>
+      <span class="lgrow"><i class="hgl" style="--hg:var(--hgO)" aria-hidden="true"></i><span><b>Haplogroup: Other</b></span></span>
+      <p class="lgn"><i>Solid colored outer rings indicate genetically established lineages through documented descendants.</i></p>
       </details>
       <details class="lgg"><summary>Record Types</summary>
       <p class="lgn">Inside a pop-up window, a coloured dot marks each kind of record:</p>
@@ -1903,6 +1929,32 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
       <span><i class="sw jl"></i>Red line: Coxe&ndash;Barclay line, 1688 &mdash; proposed, then rescinded, so never a lasting boundary (dashed = implied course)</span>
       <span><i class="sw jld"></i>Dotted line: Lawrence line, 1743 (approx.) &mdash; the one finally accepted (NJ Supreme Court, 1855)</span>
       <span><i class="sw wjs"></i>Red shading: the proposed West Jersey side had the 1688 line held (township names in orange)</span>
+      </details>
+    </div>
+  </details>
+    <details class="legd" id="undmap"><summary>Understanding the Map</summary>
+    <div class="legend und">
+      <details class="lgg"><summary>Navigating the Map</summary>
+      <p class="lgn">Select a county to zoom in to it; click inside it again to zoom in further. Hold Ctrl (&#8984; on a Mac) and scroll, pinch, or use + and &minus; to zoom; drag to move. Township lines and names appear from about 250%.</p>
+      </details>
+      <details class="lgg"><summary>Early Property Owners</summary>
+      <p class="lgn">A lettered marker is one particular place named in the records, shown as soon as the detailed historical map appears when you zoom in. Tick <b>Early Property Owners</b> in Map Layers to see the markers with the names and dates beside them, one press of + further in. A name is the person (or church) the records connect with the place &mdash; owner, occupant, tenant or heir, as each record states. It does not by itself mean that person owned the land; open the marker for the records. Numbers are navy; letters are burgundy.</p>
+      </details>
+      <details class="lgg"><summary>Property Locations and Geographic Accuracy</summary>
+      <p class="lgn">A lettered marker&rsquo;s edge shows how confidently a <b>place</b> has been located. It says nothing about how reliable a <b>record</b> is. <b>Plotted</b> (solid): the record names this place. <b>Approximate</b> (dotted white inner ring): placed from a description. <b>Hollow</b>: historical township only, nothing closer. <b>Grey</b>: a known place with no records listed there at present; its label is shown in grey italics. A geographically approximate location does not necessarily mean that the historical record or genetic association is uncertain.</p>
+      </details>
+      <details class="lgg"><summary>Record Counts and Tax Ratables</summary>
+      <p class="lgn">The number in a township&rsquo;s circle is how many records name it, not counting its tax ratables and lists. Placed roughly in the middle of the township, not at a property. The county-only circle beside a county name counts records that name the county but no township, in the years and record types chosen in Filters; records filed with a historical township are counted with that township. Click a circle to list the records.</p>
+      <p class="lgn">The <b>Tax Ratables</b> square marks tax ratables and tax lists for an old township, shown when Tax Ratables is ticked in Map Layers; click it for the list. They are not counted in the township&rsquo;s numbered circle, so a name taxed every year does not swell the circle and no record is marked twice. All of them are listed on the Records page.</p>
+      </details>
+      <details class="lgg"><summary>Early Residents</summary>
+      <p class="lgn">An Early Resident is a person whose residence in an area is established by a historical document dated before 1 January 1800, whether or not that person owned property. A record has to establish residence; presence, a payment or land ownership alone does not. Where only a township or county is documented, residents are shown as a group beside that township or county, with a list; the marker is offset and is not a location. Residents documented at a particular place are grouped at low zoom and appear one by one as you zoom in. The number counts people, not records.</p>
+      </details>
+      <details class="lgg"><summary>Known Haplogroups and Genetic Evidence</summary>
+      <p class="lgn">A solid colored ring around a marker shows a lineage established by genetic testing of documented descendants. Documented ownership, documented residence, tax assessment, geographic accuracy and genetic evidence are separate things: a ring never changes a marker&rsquo;s own color or shape. A person without an established lineage has no ring. Rings are never put on township or county counts or on tax squares.</p>
+      </details>
+      <details class="lgg"><summary>Historical Geography and Boundaries</summary>
+      <p class="lgn">Rivers, roads and terrain are drawn to give the records their setting. Courses are approximate and not from a survey; the map is schematic. Township and county lines moved often. The lines show where they ran at the time, which is why a record&rsquo;s township may not match today&rsquo;s map.</p>
       </details>
     </div>
   </details>
