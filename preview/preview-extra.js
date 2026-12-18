@@ -19,7 +19,7 @@
     D(21,'place',{lat:40.95,lon:-74.40,by:1802})
   ];
   /* demonstration haplogroup assignments on property markers (letters) and residents; none is a real assignment */
-  window.OFT_HG={'m:G':'R','m:D':'R'};/* the only approved assignments (Michelle, 18 Dec 2026 07:01 UTC): marker G and marker D = Haplogroup R. Everything else is unassigned. */
+  window.OFT_HG={'m:G':'R','m:D':'R','m:K':'EB'};/* 'm:K':'EB' = DEMONSTRATION ONLY (Michelle, 18 Dec 2026 17:50 UTC): Haplogroup E: Branch B ring on marker K (David Kint 1833); not a confirmed genetic assignment. *//* the only approved assignments (Michelle, 18 Dec 2026 07:01 UTC): marker G and marker D = Haplogroup R. Everything else is unassigned. */
   window.OFT_RINGPX=8;
   var st=document.createElement('style');st.textContent='.prevtools{position:fixed;left:12px;bottom:12px;z-index:9998;max-width:min(380px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#fff;color:#1d1a1f;border:2px solid #7a1f2b;border-radius:10px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px #0004}.prevtools summary{cursor:pointer;padding:10px 14px;font-weight:700;min-height:40px;box-sizing:border-box;color:#7a1f2b}.prevtools .pt{padding:0 14px 12px}.prevtools fieldset{border:1px solid #d8d0d6;border-radius:6px;margin:6px 0;padding:4px 10px}.prevtools legend{font-weight:700;font-size:13px}.prevtools label{display:flex;align-items:center;gap:8px;min-height:40px}.prevtools input{width:20px;height:20px}.prevtools p{margin:6px 0;font-size:13px}';document.head.appendChild(st);
   var d=document.createElement('details');d.className='prevtools';d.innerHTML='<summary>Preview test controls</summary><div class="pt">'+
