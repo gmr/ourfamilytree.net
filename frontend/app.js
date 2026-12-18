@@ -4199,7 +4199,13 @@ const RES_BEFORE=1800;
 const RES_PRESETS={A:{thr:28,from:0},B:{thr:46,from:150},C:{thr:70,from:250}};
 window.OFT_RESCFG=window.OFT_RESCFG||RES_PRESETS.B;
 const resList=()=>(window.OFT_RES||[]).filter(q=>q&&q.by&&q.by<RES_BEFORE);
-{const m={resl:v=>{resLyr=v;draw()},hgR:v=>{hgOn.R=v;draw()},hgEA:v=>{hgOn.EA=v;draw()},hgEB:v=>{hgOn.EB=v;draw()},hgO:v=>{hgOn.O=v;draw()}};
+/* ticking the layer zooms to where the names show, centred on the townships that have residents (Michelle, 18 Dec 2026
+   20:02 UTC); a view already at that level is left as it is */
+function resAutoZoom(){try{const ks=[...new Set(resList2().filter(q=>q.lv!=='out'&&q.tk).map(q=>q.tk))].map(k=>TF[k]?tfLL(k):null).filter(Boolean);if(!ks.length)return;
+  const pts=ks.map(ll=>P(ll[0],ll[1])),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const b=Z.home(),v=Z.view();if(!b)return;const want=Math.max(400,2*Z.detailPct());if(b[2]/v[2]*100>=want-1)return;
+  Z.zoomToPct(cx,cy,want);const mp=document.getElementById('map'),r=mp&&mp.getBoundingClientRect();if(r&&(r.bottom<60||r.top>innerHeight-60))mp.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
+{const m={resl:v=>{resLyr=v;draw();if(v)resAutoZoom()},hgR:v=>{hgOn.R=v;draw()},hgEA:v=>{hgOn.EA=v;draw()},hgEB:v=>{hgOn.EB=v;draw()},hgO:v=>{hgOn.O=v;draw()}};
  Object.keys(m).forEach(id=>{const i=document.getElementById(id);if(i)i.onchange=()=>m[id](i.checked)});
  const r=document.getElementById('resl');if(r)resLyr=r.checked}
 const resEsc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
