@@ -194,8 +194,8 @@ let taxLyr=false,earlyLyr=false;
 const EARLY_MAX=1831;
 /* Known Haplogroups (Dec 2026): ring width in screen px (preview tests 6, 8 and 11) is turned into map units at the
    reference marker size (MARK_PX 1.33 screen px per unit), so the ring scales with its marker at every zoom */
-const HG_GAP=2.3,HG_EDGE=.9,HG_COL={R:'var(--hgR)',EA:'var(--hgEA)',EB:'var(--hgEB)',O:'var(--hgO)'},hgOn={R:false,EA:false,EB:false,O:false};
-const hgW=()=>(window.OFT_RINGPX||8)/1.33,hgExt=()=>HG_GAP+hgW();
+const HG_GAP=1.6,HG_COL={R:'var(--hgR)',EA:'var(--hgEA)',EB:'var(--hgEB)',O:'var(--hgO)'},hgOn={R:false,EA:false,EB:false,O:false};
+const hgW=()=>(window.OFT_RINGPX||6)/1.33,hgExt=()=>HG_GAP+hgW();
 /* assignments come from window.OFT_HG = {markerKey: 'R'|'EA'|'EB'|'O'}; a marker with none, or whose layer is off, has no ring */
 const hgOf=key=>{const c=window.OFT_HG&&window.OFT_HG[key];return c&&hgOn[c]&&HG_COL[c]?{c,v:HG_COL[c]}:null};
 const tlrRat=k=>TLR.filter(r=>r[0]==='rat'&&r[12]===k&&((showUnd&&r[6]===0)||(r[6]>=y0&&r[6]<=y1))).map(r=>[(r[7]+' '+r[8]).trim(),r[6],tipEsc(r[2])+(r[9]?'. '+tipEsc(r[9]):''),'',0,k]);
@@ -854,7 +854,7 @@ function draw(){tipHide();
     /* approximate places carry a dashed inner ring (the marker colour itself no longer shows precision) */
     if(r.b==='tag')el('circle',{class:'pring',cx:x,cy:y,r:(sel===key?14:10.5)-3.2},g);
     /* Known Haplogroups: a solid outer ring round the marker, clear of it, never changing the marker itself */
-    if(hgc){const hr=(sel===key?14:10.5)+1+HG_GAP+hgW()/2;el('circle',{class:'pring hge',cx:x,cy:y,r:hr,style:'stroke-width:'+(hgW()+2*HG_EDGE).toFixed(2)},g);el('circle',{class:'pring hgr',cx:x,cy:y,r:hr,style:'--hg:'+hgc.v+';stroke-width:'+hgW().toFixed(2)},g)}
+    if(hgc){const hr=(sel===key?14:10.5)+1+HG_GAP+hgW()/2;el('circle',{class:'pring hgr',cx:x,cy:y,r:hr,style:'--hg:'+hgc.v+';stroke-width:'+hgW().toFixed(2)},g)}
     if(earlyLyr&&show&&mItems(r).filter(inYr).some(i=>{const y=yrsOf(i)[0];return y&&y<=EARLY_MAX}))g.insertBefore(el('circle',{class:'early',cx:x,cy:y,r:(sel===key?14:10.5)+4.5}),g.firstChild);
     const t=el('text',{x,y:y+4,'text-anchor':'middle',class:'k'},g);t.textContent=r.k;el('circle',{class:'hit',cx:x,cy:y,r:Math.max(17,(sel===key?14:10.5)+hgx+3)},g);
     const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=mItems(r).filter(inYr),ids=its.map(i=>mId(r,i)).filter(Boolean);popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
@@ -4190,7 +4190,7 @@ function resPerson(q){const lv={place:'at a place on the map',twp:'in the townsh
 function resOpen(title,people,note){const rids=[].concat(...people.map(q=>q.rids||[])).filter(Boolean);
   tipHide();popShow(title,`<p>${people.length} ${people.length===1?'resident':'residents'} (people, not records). ${note||''}</p><ul>${people.map(resPerson).join('')}</ul>`,popHide,'',rids)}
 function resDiamond(g,x,y,hgc,hit){
-  if(hgc){const rr=11.5+HG_GAP+hgW()/2;el('circle',{class:'hge',cx:x,cy:y,r:rr,style:'stroke-width:'+(hgW()+2*HG_EDGE).toFixed(2)},g);el('circle',{class:'hgr',cx:x,cy:y,r:rr,style:'--hg:'+hgc.v+';stroke-width:'+hgW().toFixed(2)},g)}
+  if(hgc){const rr=10.2+HG_GAP+hgW()/2;el('circle',{class:'hgr',cx:x,cy:y,r:rr,style:'--hg:'+hgc.v+';stroke-width:'+hgW().toFixed(2)},g)}
   el('rect',{class:'rdia',x:x-6.2,y:y-6.2,width:12.4,height:12.4,rx:1.5,transform:`rotate(45 ${x} ${y})`},g);
   el('path',{class:'rstar',d:`M${x} ${y-4.3}L${x+1.25} ${y-1.35}L${x+4.3} ${y-1.2}L${x+1.95} ${y+.75}L${x+2.65} ${y+3.8}L${x} ${y+2.1}L${x-2.65} ${y+3.8}L${x-1.95} ${y+.75}L${x-4.3} ${y-1.2}L${x-1.25} ${y-1.35}Z`},g);
   el('circle',{class:'hit',cx:x,cy:y,r:hit||20},g)}

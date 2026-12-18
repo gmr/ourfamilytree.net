@@ -1,1 +1,1 @@
-Version 9.53 PROPOSAL (first county click zooms 18% closer, OFT_CTY_ZOOM_BOOST; residents only on the detailed map; Early Property Owners option A; county click zooms only; haplogroup rings 8 px with subtle edge; demonstration data only; not published)
+Version 9.54 PROPOSAL (new haplogroup colours; rings without dark outline, about 15% smaller; first county click 18% closer; residents only on the detailed map; demonstration data only; not published)
