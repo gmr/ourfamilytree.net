@@ -1,1 +1,1 @@
-Version 9.58 PROPOSAL (Zoom review: phone detail level follows on-screen size; records pointer under the map; Essex count on phones; demonstration Haplogroup E: Branch B ring on marker K (David Kint 1833); built on 9.57; not published)
+Version 9.59 PROPOSAL (Early residents (to 1810), option A: one rounded tag per township with documented and probable counts, from the approved register; off by default; detailed map only; zoom review 9.58 kept; demonstration Haplogroup E: Branch B ring on marker K; built on 9.58; not published)
