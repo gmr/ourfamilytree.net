@@ -1,1 +1,1 @@
-Version 9.48 PROPOSAL (county click: records panel opens after the automatic zoom finishes; Map Layers/Markers/Legend redesign with demonstration data only; not published)
+Version 9.49 PROPOSAL (haplogroup rings 8 px with subtle contrasting edge; county click: records panel opens after the automatic zoom finishes; Map Layers/Markers/Legend redesign with demonstration data only; not published)

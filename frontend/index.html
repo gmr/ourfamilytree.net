@@ -1079,6 +1079,12 @@ i.tmk{background:var(--tmk);border-color:var(--tmk);color:var(--tmk-ink)}
 #map g.mk.res>.rdia{fill:var(--res);stroke:var(--mk-ring);stroke-width:1.6}
 #map g.mk.res>.rstar{fill:#fff;pointer-events:none}
 #map g.mk.res>.hgr{fill:none;stroke:var(--hg);stroke-width:var(--hgw,6px);pointer-events:none}
+/* subtle edge round each ring (18 Dec 2026, Michelle: exact ring colours kept): dark in light mode, light in dark mode */
+:root{--hge:rgba(40,32,44,.78)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hge:rgba(238,242,247,.9)}}
+:root[data-theme="dark"]{--hge:rgba(238,242,247,.9)}
+#map g.mk.pin circle.pring.hge,#map g.mk.res>circle.hge{fill:none;stroke:var(--hge);stroke-dasharray:none;stroke-linecap:butt;pointer-events:none}
+.hgs,.hgl{box-shadow:0 0 0 1px var(--hge),inset 0 0 0 1px var(--hge)}
 #map g.mk.res{cursor:pointer}#map g.mk.res:hover>.rdia,#map g.mk.res:focus-visible>.rdia{stroke:var(--pin-lab);stroke-width:2.6}#map g.mk.res:focus{outline:none}
 #map text.reslab{fill:var(--ink);font:700 10.5px Inter,system-ui,sans-serif;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
 #map g.mk.taxsq rect:not(.early){fill:var(--tax);stroke:var(--mk-ring)}
