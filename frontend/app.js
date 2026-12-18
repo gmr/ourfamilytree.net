@@ -4314,10 +4314,10 @@ function drawRes(v){
     /* a clear spot inside the visible map first, then any clear spot, then the least overlap with the last (smallest) form */
     for(const test of [c=>!clash(c[2])&&inVis(c[2]),c=>!clash(c[2])])for(const[build,cands]of forms){const ok=cands.find(test);if(ok){obs.push(ok[2]);build(ok[0],ok[1]);return}}
     const outA=q=>{if(!VR)return 0;const w=Math.max(0,Math.min(q[2],VR[2])-Math.max(q[0],VR[0])),h=Math.max(0,Math.min(q[3],VR[3])-Math.max(q[1],VR[1]));return(q[2]-q[0])*(q[3]-q[1])-w*h};
-    const[build,cands]=forms[forms.length-1],pick=cands.map((c,i)=>[c,lap(c[2])+3*outA(c[2])+i*1e-6]).sort((p,q)=>p[1]-q[1])[0][0];obs.push(pick[2]);build(pick[0],pick[1])};
+    const[build,cands]=forms[forms.length-1],pick=cands.map((c,i)=>[c,lap(c[2])+(builds.exp?3*outA(c[2]):0)+i*1e-6]).sort((p,q)=>p[1]-q[1])[0][0];obs.push(pick[2]);build(pick[0],pick[1])};
   /* names level: as many names as fit clear of other features (all, then 6, 4, 3, 2, 1 with "Show N more"), else the tag;
      a group the reader expanded keeps all its names */
-  const one=(people,title,note,place,head)=>{const n=people.length,gid=title;if(names&&window.__resExp.has(gid))return[(cx,cy)=>card(cx,cy,people,title,note,head,0,gid)];
+  const one=(people,title,note,place,head)=>{const n=people.length,gid=title;if(names&&window.__resExp.has(gid)){const b=[(cx,cy)=>card(cx,cy,people,title,note,head,0,gid)];b.exp=1;return b}
     const caps=names?[n].concat([6,4,3,2,1].filter(c=>c<n)):[];
     return caps.map(c=>(cx,cy)=>card(cx,cy,people,title,note,head,c,gid)).concat([(cx,cy)=>tag(cx,cy,people,title,note,place),(cx,cy)=>tag(cx,cy,people,title,note,place,1)])};
   /* 1 entries the register ties to a lettered marker: beside that marker (an offset, not a separate place) */
