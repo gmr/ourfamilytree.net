@@ -4235,9 +4235,8 @@ function resDiamond(g,x,y,hgc,hit){
   el('circle',{class:'hit',cx:x,cy:y,r:hit||20},g)}
 function drawRes(v){
   const svg=document.getElementById('map');if(!svg||!resLyr)return;
-  svg.querySelectorAll('g.reslay').forEach(n=>n.remove());resNote();
-  const all=resList();if(!all.length)return;const{W,H}=VIEWS[view];
-  const lay=el('g',{class:'reslay'});
+  resNote();
+  const all=resList();if(!all.length){svg.querySelectorAll('g.reslay').forEach(n=>n.remove());return}const{W,H}=VIEWS[view];
   const vb=v;
   const ppu=Math.min((svg.clientWidth||1000)/vb[2],(svg.clientHeight||773)/vb[3]);
   const zoomPct=window.__resZoom||100,cfg=window.OFT_RESCFG;
@@ -4246,6 +4245,11 @@ function drawRes(v){
   const cl=[];pts.sort((a,b)=>a.x-b.x||a.y-b.y).forEach(o=>{
     const c=cl.find(c=>Math.hypot(c.x-o.x,c.y-o.y)*ppu<cfg.thr||(zoomPct<cfg.from&&Math.hypot(c.x-o.x,c.y-o.y)*ppu<cfg.thr*3));
     if(c){c.m.push(o.q);c.x=c.m.reduce((s,q)=>s+P(q.lat,q.lon)[0],0)/c.m.length;c.y=c.m.reduce((s,q)=>s+P(q.lat,q.lon)[1],0)/c.m.length}else cl.push({x:o.x,y:o.y,m:[o.q]})});
+  /* nothing to redraw when the groups are the same as on the screen now (keeps zooming quick) */
+  const key=cl.map(c=>c.m.map(q=>q.id).join('+')).join('|')+'@'+Math.round((window.ZS||1)*60)+'@'+cfg.thr+'@'+hgW().toFixed(1)+JSON.stringify(hgOn)+view;
+  if(key===window.__resKey&&svg.querySelector('g.reslay'))return;window.__resKey=key;
+  svg.querySelectorAll('g.reslay').forEach(n=>n.remove());
+  const lay=el('g',{class:'reslay'});
   const mark=(c,label,title,note,tip)=>{/* a ring belongs to one person: groups never carry one */const hgc=c.m.length===1?hgOf('r:'+c.m[0].id):null;
     const g=el('g',{class:'mk res',tabindex:0,role:'button','data-res':c.m.map(q=>q.id).join(','),'aria-label':label},lay);
     resDiamond(g,c.x,c.y,hgc,20);
@@ -4277,7 +4281,7 @@ function drawRes(v){
 }
 window.oftResView=(v,base)=>{if(!resLyr)return;const z=Math.round(base[2]/v[2]*100);if(Math.abs(z-(window.__resZoom||100))<1&&window.__resV)return;window.__resZoom=z;window.__resV=1;
   clearTimeout(window.__resT);window.__resT=setTimeout(()=>{drawRes(v);if(typeof declutterSoon==='function')declutterSoon()},120)};
-{const _dr=draw;draw=function(){_dr();window.__resV=0;const svg=document.getElementById('map');
+{const _dr=draw;draw=function(){_dr();window.__resV=0;window.__resKey=null;const svg=document.getElementById('map');
   if(resLyr){const vb=svg.viewBox.baseVal;drawRes([vb.x,vb.y,vb.width,vb.height]);zsSetup();declutter()}else resNote();
   /* ring width follows the preview's choice */ svg.style.setProperty('--hgw',hgW().toFixed(2))}}
 window.oftRedraw=()=>draw();
