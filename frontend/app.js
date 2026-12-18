@@ -4341,11 +4341,14 @@ function drawRes(v){
     for(const test of [c=>!clash(c[2])&&inVis(c[2]),c=>!clash(c[2])])for(const[build,cands]of forms){const ok=cands.find(test);if(ok){obs.push(ok[2]);build(ok[0],ok[1]);return}}
     const outA=q=>{if(!VR)return 0;const w=Math.max(0,Math.min(q[2],VR[2])-Math.max(q[0],VR[0])),h=Math.max(0,Math.min(q[3],VR[3])-Math.max(q[1],VR[1]));return(q[2]-q[0])*(q[3]-q[1])-w*h};
     const[build,cands]=forms[forms.length-1],pick=cands.map((c,i)=>[c,lap(c[2])+(builds.exp?3*outA(c[2]):0)+i*1e-6]).sort((p,q)=>p[1]-q[1])[0][0];obs.push(pick[2]);build(pick[0],pick[1])};
-  /* names level: as many names as fit clear of other features (all, then 6, 4, 3, 2, 1 with "Show N more"), else the tag;
+  /* names level: as many names as fit clear of other features (all, then 6, 4, 3, 2, 1 with "Show N more"), always a box;
      a group the reader expanded keeps all its names */
   const one=(people,title,note,place,head)=>{const n=people.length,gid=title;if(names&&window.__resExp.has(gid)){const b=[(cx,cy)=>card(cx,cy,people,title,note,head,0,gid)];b.exp=1;return b}
     const caps=names?[n].concat([6,4,3,2,1].filter(c=>c<n)):[];
-    return caps.map(c=>(cx,cy)=>card(cx,cy,people,title,note,head,c,gid)).concat([(cx,cy)=>tag(cx,cy,people,title,note,place),(cx,cy)=>tag(cx,cy,people,title,note,place,1)])};
+    /* 9.69 (Michelle, 18 Dec 2026 23:37 UTC): from the names level every group shows its name box (at least one name and
+       "Show N more"), never a count tag; the tags are only for below that level */
+    if(names)return caps.map(c=>(cx,cy)=>card(cx,cy,people,title,note,head,c,gid));
+    return[(cx,cy)=>tag(cx,cy,people,title,note,place),(cx,cy)=>tag(cx,cy,people,title,note,place,1)]};
   /* people the register ties to lettered places A, B, D and G are listed in their township's panel (Michelle, 18 Dec 2026 19:49 UTC) */
   /* 2 township only: next to the township's circle (or its point when no circle is drawn) */
   const byT={};all.filter(q=>(q.lv==='twp'||q.lv==='mk')&&q.tk).forEach(q=>{(byT[q.tk]=byT[q.tk]||[]).push(q)});
