@@ -32,6 +32,10 @@ const D_CTY={otn:'Rockland'};
    Keep in step with REC_HOLD in records.rs. */
 /* Consolidated corrections (Dec 2026): the compiler's working note "Michelle M. Roy transcription" (with the scan or
    sheet name after it) is kept in the stored citation, and in the connector, but not shown on the public pages. */
+/* 18 Dec 2026 (Michelle approved): marker G (Jacob Kent house, Franklin Forge lot on Den Brook) is shown where Cooper Road crosses the Den Brook
+   in the village of Franklin, Denville (40.873, -74.5104), not at the Hanover township point (40.868, -74.5). Display only: the stored
+   dataset is unchanged, the place stays approximate (dashed ring) and no record or its place text changes. Remove this line to go back. */
+if(typeof R!=='undefined')R.forEach(r=>{if(r.k==='G'&&r.lat===40.868&&r.lon===-74.5){r.lat=40.873;r.lon=-74.5104}});
 const TRANSCR_NOTE=/\s*Michelle M\. Roy transcription(?:\s*\([^)]*\))?(?:;[^.]*)?\.?\s*$/;
 TLR.forEach(r=>{if(typeof r[11]==='string'&&TRANSCR_NOTE.test(r[11]))r[11]=r[11].replace(TRANSCR_NOTE,'').trim()});
 /* Preview 9.37 (display only, the stored records are unchanged): tax list (RATS) entries are shown like main-list
