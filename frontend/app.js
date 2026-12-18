@@ -2775,7 +2775,13 @@ function oftCtyHolding(m){if(!m||typeof SVGGeometryElement==='undefined'||!SVGGe
    second click. The zoom, boundaries, layers, markers and filters are unchanged; the panel reads the same filtered lists. */
 /* 18 Dec 2026 (Michelle, option A): the panel opens only after the automatic zoom has finished. A new click cancels a panel
    still waiting. The zoom itself (steps, thresholds, 280 ms animation) is unchanged. */
-function oftCountySelect(c,cx,cy){oftCountyZoom(c,cx,cy)}
+function oftCountySelect(c,cx,cy){clearTimeout(window.__ccmT);oftCountyZoom(c,cx,cy)}
+/* preview 9.66 (Michelle, 18 Dec 2026 21:43 UTC): on the county overview (to 200%) a click on a county's record-count circle zooms
+   in to that county, as a click on its name or shape does, and then opens its records pop-up in the same action. On the
+   detailed map the circle opens the pop-up only, as before. The pop-up waits for the 280 ms zoom; a new click cancels it. */
+function oftCountMk(c){clearTimeout(window.__ccmT);
+  if(!svg.classList.contains('zov')){oftCountyPop(c);return}
+  oftCountyZoom(c);window.__ccmT=setTimeout(()=>oftCountyPop(c),420)}
 function oftCountyZoom(c,cx,cy){if(typeof tipHide==='function')tipHide();
   const zv=svg.classList.contains('zov'),pct=oftZoomPct();
   if(zv){
@@ -2873,7 +2879,7 @@ function oftCountyMarks(occ,sr,zv){const old=svg.querySelector(':scope > g.ccm')
     el('circle',{class:'hit',cx:0,cy:0,r:17},k);el('circle',{class:'c',cx:0,cy:0,r:R},k);
     const t=el('text',{class:'n',x:0,y:3.7,'text-anchor':'middle'},k);t.textContent=n;
     const ti=el('title',{},k);ti.textContent=`County-only records: ${n} in ${nm} (no township named). Click for the list.`;
-    k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();oftCountyPop(key)}})});
+    k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();oftCountMk(key)}})});
   if(g.childNodes.length)svg.appendChild(g);else g.remove()}
 /* which covered county a name stands for: a present-day county of that name near the name's place (lat, lon). An 1830
    county was often larger than the present-day one (1830 Essex held Union; 1830 Queens held Nassau), so "near" is the
@@ -2890,7 +2896,7 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
   return best?best.k:null}
 (function(){svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cgo]');if(!t)return;e.stopPropagation();
   /* the second click of a double-click lands while the first is still being acted on: ignore it */
-  if(e.detail>1)return;if(t.classList.contains('ccmk')){oftCountyPop(t.dataset.cgo)}else oftCountySelect(t.dataset.cgo,e.clientX,e.clientY)});
+  if(e.detail>1)return;if(t.classList.contains('ccmk')){oftCountMk(t.dataset.cgo)}else oftCountySelect(t.dataset.cgo,e.clientX,e.clientY)});
   /* Every county click is resolved here from the map's own geometry, at every zoom (Michelle, 8 Dec 2026: below 200% the
      clicks did not behave as above it on her device). The overview (to 200%) and the second region draw names and counts
      with CSS transforms, and some browsers (Safari) do not hit-test those reliably, so the click is not left to the
@@ -2927,7 +2933,7 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
     /* the detailed map: a click on the map itself, inside a county, zooms in further (autozoom, 17 Dec 2026) */
     if(!h&&!zv){const c=oftCtyHolding(oftMapPt(e.clientX,e.clientY));if(c)h={c}}
     if(!h)return;
-    e.stopPropagation();e.preventDefault();if(e.detail>1)return;if(h.mk)oftCountyPop(h.c);else oftCountySelect(h.c,e.clientX,e.clientY)},true)})();
+    e.stopPropagation();e.preventDefault();if(e.detail>1)return;if(h.mk)oftCountMk(h.c);else oftCountySelect(h.c,e.clientX,e.clientY)},true)})();
 /* the historical map's county names (MORRIS, ESSEX (now Union), ORANGE, N.Y. ...): each opens the county it names */
 function oftTagCountyLabels(){svg.querySelectorAll('text.cntylabel').forEach(t=>{if(t.dataset.cgo!==undefined||t.dataset.cgo0)return;
   const k=oftCtyAt(t.dataset.nm||t.textContent);if(!k){t.dataset.cgo0='1';return}t.dataset.cgo=k;
