@@ -1,1 +1,1 @@
-Version 9.51 PROPOSAL (Early Property Owners unticked hides plotted and approximate markers, labels and rings; Early Residents and their rings stay; county click zooms only; haplogroup rings 8 px with subtle edge; demonstration data only; not published)
+Version 9.52 PROPOSAL (Early Residents appear only once the detailed map shows, county overview stays clear; Early Property Owners option A; county click zooms only; haplogroup rings 8 px with subtle edge; demonstration data only; not published)

@@ -4194,6 +4194,7 @@ function resDiamond(g,x,y,hgc,hit){
 function drawRes(v){
   const svg=document.getElementById('map');if(!svg||!resLyr)return;
   resNote();
+  if(svg.classList.contains('zov')){svg.querySelectorAll('g.reslay').forEach(n=>n.remove());window.__resKey='';return}/* county overview stays uncluttered: residents come with the detailed map */
   const all=resList();if(!all.length){svg.querySelectorAll('g.reslay').forEach(n=>n.remove());return}const{W,H}=VIEWS[view];
   const vb=v;
   const ppu=Math.min((svg.clientWidth||1000)/vb[2],(svg.clientHeight||773)/vb[3]);
