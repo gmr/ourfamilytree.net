@@ -1050,7 +1050,7 @@ const Z=(()=>{
   function show(){stopAnim();render(vb||base)}
   function tick(ts){if(!aStart)aStart=ts;const t=Math.min(1,(ts-aStart)/aDur),e=1-Math.pow(1-t,3);
     render([0,1,2,3].map(i=>aFrom[i]+(aTo[i]-aFrom[i])*e));
-    if(t<1)animId=requestAnimationFrame(tick);else{animId=null;render(aTo);/* 9.20: a finished zoom settles at once */clearTimeout(settleT);settle()}}
+    if(t<1)animId=requestAnimationFrame(tick);else{animId=null;render(aTo);/* 9.20: a finished zoom settles at once */clearTimeout(settleT);settle();/* 9.67: tell anything waiting for the end of an animated zoom */try{document.dispatchEvent(new Event('oftzoomend'))}catch(e){}}}
   function animateTo(target,dur){stopAnim();aFrom=rd();aTo=target;aStart=0;aDur=dur||220;animId=requestAnimationFrame(tick)}
   const clampW=w=>Math.max(base[2]/ZMAX,Math.min(maxW(),w));
   /* the one place a view is limited: width first, then position for that width, inside the whole map; null = the start view */
@@ -2819,13 +2819,18 @@ function oftCtyHolding(m){if(!m||typeof SVGGeometryElement==='undefined'||!SVGGe
    second click. The zoom, boundaries, layers, markers and filters are unchanged; the panel reads the same filtered lists. */
 /* 18 Dec 2026 (Michelle, option A): the panel opens only after the automatic zoom has finished. A new click cancels a panel
    still waiting. The zoom itself (steps, thresholds, 280 ms animation) is unchanged. */
-function oftCountySelect(c,cx,cy){clearTimeout(window.__ccmT);oftCountyZoom(c,cx,cy)}
+function oftCountySelect(c,cx,cy){if(typeof oftCountMkCancel==='function')oftCountMkCancel();oftCountyZoom(c,cx,cy)}
 /* preview 9.66 (Michelle, 18 Dec 2026 21:43 UTC): on the county overview (to 200%) a click on a county's record-count circle zooms
    in to that county, as a click on its name or shape does, and then opens its records pop-up in the same action. On the
-   detailed map the circle opens the pop-up only, as before. The pop-up waits for the 280 ms zoom; a new click cancels it. */
-function oftCountMk(c){clearTimeout(window.__ccmT);
+   detailed map the circle opens the pop-up only, as before. A new click cancels a pop-up still waiting. */
+/* 9.67 (Michelle, 18 Dec 2026 22:19 UTC): the pop-up opens about 300 ms after the zoom-and-centre animation has finished, not
+   at a fixed time after the click (a slower device would otherwise open it mid-zoom); a safety timer opens it if no animation runs */
+function oftCountMkCancel(){clearTimeout(window.__ccmT);if(window.__ccmEnd){document.removeEventListener('oftzoomend',window.__ccmEnd);window.__ccmEnd=null}}
+function oftCountMk(c){oftCountMkCancel();
   if(!svg.classList.contains('zov')){oftCountyPop(c);return}
-  oftCountyZoom(c);window.__ccmT=setTimeout(()=>oftCountyPop(c),420)}
+  const open=()=>{oftCountMkCancel();window.__ccmT=setTimeout(()=>oftCountyPop(c),300)};
+  window.__ccmEnd=open;document.addEventListener('oftzoomend',open);
+  oftCountyZoom(c);window.__ccmT=setTimeout(open,3000)}
 function oftCountyZoom(c,cx,cy){if(typeof tipHide==='function')tipHide();
   const zv=svg.classList.contains('zov'),pct=oftZoomPct();
   if(zv){
