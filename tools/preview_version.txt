@@ -1,1 +1,1 @@
-Version 9.43 (Name Index: Surname, Given display, surname A-Z, one name weight; also carries county click panel 9.41)
+Version 9.44 (Name Index: Kent & Variants given-name letters; uncertain surnames by tentative spelling; also county panel 9.41)
