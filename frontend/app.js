@@ -1737,7 +1737,8 @@ function tfGo(k,zoom){tfCur=k||'';
       const inV=v=>{const{lat:a,lon:o}=VIEWS[v];return pts.every(p=>p[0]>=a[0]&&p[0]<=a[1]&&p[1]>=o[0]&&p[1]<=o[1])};if(view!=='all'){view='all';draw();renderList()}
       const xy=pts.map(p=>P(p[0],p[1])),xs=xy.map(q=>q[0]),ys=xy.map(q=>q[1]),{W,H}=VIEWS[view];
       const f=Math.min(.55,Math.max(.3,(ext.length?1.1:1.4)*Math.max((Math.max(...xs)-Math.min(...xs))/W,(Math.max(...ys)-Math.min(...ys))/H)));
-      Z.zoomTo((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,f)}
+      const bst=window.__ctyBoost||1;window.__ctyBoost=0;
+      Z.zoomTo((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,f/bst)}
     tfMark();tfRender();return}
   {const t=TF[tfCur];if(t&&t.ny&&!nyOn.has(t.c)){nyOn.add(t.c);buildCBtns();view='all';draw();renderList()}}if(tfCur&&zoom!==false){const ll=tfLL(tfCur);if(ll){const fits=v=>{const{lat:a,lon:o}=VIEWS[v];return ll[0]>=a[0]+.02&&ll[0]<=a[1]-.02&&ll[1]>=o[0]+.02&&ll[1]<=o[1]-.02};const nv=['core','morris'].find(fits)||'all';
     if(nv!==view){view=nv;draw();renderList()}const[x,y]=P(ll[0],ll[1]);Z.zoomToPct(x,y,TWP_ZOOM)}}
@@ -2745,6 +2746,8 @@ function oftCountyPop(c){if(typeof tipHide==='function')tipHide();const o=oftCou
    3. once the map is at AUTOZ_MAX it zooms no further by clicking (the + button still does).
    The round county-only count beside a county's name still opens the county-only pop-up (8 Dec 2026). */
 const AUTOZ_MAX=1000,AUTOZ_MIN=250;
+/* First county click zooms this much closer than the plain fit (preview 9.53, Michelle 18 Dec 2026: about 15-20%; 1.18 = 18%). 1 = the old fit. Only the county click uses it, not the Location list. */
+const OFT_CTY_ZOOM_BOOST=1.18;
 function oftZoomPct(){const v=Z.view(),b=Z.home();return b[2]/v[2]*100}
 /* a client (screen) point in map units */
 function oftMapPt(x,y){const m=svg.getScreenCTM();if(!m)return null;const q=svg.createSVGPoint();q.x=x;q.y=y;const r=q.matrixTransform(m.inverse());return[r.x,r.y]}
@@ -2766,11 +2769,11 @@ function oftCountyZoom(c,cx,cy){if(typeof tipHide==='function')tipHide();
   if(zv){
     /* step 1: the whole county. The counties the Location list zooms to go exactly that way */
     const s=document.getElementById('tfsel');
-    if(window.CMLL&&CMLL[c]&&s&&[...s.options].some(o=>o.value==='c:'+c)){s.value='c:'+c;s.dispatchEvent(new Event('change'));return}
+    if(window.CMLL&&CMLL[c]&&s&&[...s.options].some(o=>o.value==='c:'+c)){s.value='c:'+c;window.__ctyBoost=OFT_CTY_ZOOM_BOOST;s.dispatchEvent(new Event('change'));window.__ctyBoost=0;return}
     /* any other county (Hunterdon, Connecticut, Pennsylvania, the second region): its outline, fitted to the map */
     const p=oftCtyPath(c);let bb=null;try{bb=p&&p.getBBox()}catch(e){}
     if(bb&&bb.width>0){const b=Z.home(),f=Math.max(bb.width/b[2],bb.height/b[3])*1.15;
-      const want=Math.max(AUTOZ_MIN,Math.min(600,100/f));Z.zoomToPct(bb.x+bb.width/2,bb.y+bb.height/2,want);return}
+      const want=Math.max(AUTOZ_MIN,Math.min(600,100/f*OFT_CTY_ZOOM_BOOST));Z.zoomToPct(bb.x+bb.width/2,bb.y+bb.height/2,want);return}
     if(cx!=null){const m=oftMapPt(cx,cy);if(m)Z.zoomToPct(m[0],m[1],AUTOZ_MIN)}return}
   /* step 2 and on: closer, centred where the county was clicked */
   if(pct>=AUTOZ_MAX-1||cx==null)return;
