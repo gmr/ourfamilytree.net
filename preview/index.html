@@ -212,7 +212,7 @@ html.mapx .mapbox>.zrec{display:none}
 #map .rcd,.lgtag .rcd{fill:var(--res)}#map .rcdt,.lgtag .rcdt{font:800 10px Inter,system-ui,sans-serif;fill:#1c2430}
 #map .rcp,.lgtag .rcp{fill:color-mix(in srgb,var(--res) 28%,var(--m-card,#fff));stroke:var(--res);stroke-width:.8;stroke-dasharray:none}#map .rcpt,.lgtag .rcpt{font:600 10px Inter,system-ui,sans-serif;fill:var(--m-sub,#3f4a5a)}
 #pop .resh{font:700 14px var(--m-sans);margin:10px 0 4px}#pop li.resprob,#pop li.resprob b,#pop li.resprob strong{color:var(--m-muted);font-weight:400}#pop .resp{font-style:italic;font-size:.92em}#pop .resno{color:var(--m-muted);font-size:.88em}
-</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 9.83 PROPOSAL (David Kent markers W note, X and Y, Z reserved; plus three renamed marker labels: First Presbyterian Church of Rockaway, Pompton Plains Reformed Church, David Kint and Sally Kint Probate; display only, records, dates, citations, coordinates and rings unchanged; markers appear from a preview file, on the live site only after approval in the queue; not published) · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
+</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 9.84 PROPOSAL (Early Property Owners renamed Properties and Landmarks in Map Layers and the legend text; David Kent markers W note, X and Y; three renamed marker labels; Z not yet added; records, markers, rings and layer behaviour unchanged; not published) · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
 <title>Known Records for Kent/Kint</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";/* hide the page until the front-page layout script has arranged it (at most 3 s) */document.documentElement.classList.add("fp-wait");setTimeout(function(){document.documentElement.classList.remove("fp-wait")},3000);</script>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1118,7 +1118,7 @@ i.tmk{background:var(--tmk);border-color:var(--tmk);color:var(--tmk-ink)}
 /* ---- Stage 3 (Dec 2026): Property Names (A-Z) layer, on by default since 4 Dec 2026 (was off). The lettered markers always show; their
    name and date labels show only with the layer ticked (a label the reader has selected always shows). ---- */
 #map:not(.pnames) .pinlab:not(.yrlabel):not(.pinsel){display:none}
-/* Early Property Owners (18 Dec 2026): unticked, the plotted and approximate property markers and their labels are hidden; hollow (township only) and grey (no records) places stay, and so does a selected marker */
+/* Properties & Landmarks (was Early Property Owners) (18 Dec 2026): unticked, the plotted and approximate property markers and their labels are hidden; hollow (township only) and grey (no records) places stay, and so does a selected marker */
 #map:not(.pnames) g.mk.pin:not(.b-twp):not(.empty):not(.pinsel){display:none}
 
 /* ===== Front page layout (Dec 2026, design D). The layout script at the end of app.js moves the
@@ -1914,7 +1914,7 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
     <label class="ck"><input type="checkbox" id="wjs">West Jersey shading</label>
     <label class="ck"><input type="checkbox" id="ter" checked>Terrain</label>
     <label class="ck"><input type="checkbox" id="ram" checked>Ramapo Mountains, Valley and River</label>
-    <label class="ck"><input type="checkbox" id="pnames" checked>Early Property Owners</label>
+    <label class="ck"><input type="checkbox" id="pnames" checked>Properties &amp; Landmarks</label>
     <label class="ck"><input type="checkbox" id="taxl">Tax Ratables</label>
     <label class="ck"><input type="checkbox" id="resl" checked>Early residents (to 1810)</label><span class="resnote" id="resnote" hidden></span>
     <label class="ck hgck"><input type="checkbox" id="hgR" checked><i class="hgs" style="--hg:var(--hgR)" aria-hidden="true"></i>Haplogroup R</label>
@@ -1969,8 +1969,8 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
       <details class="lgg"><summary>Navigating the Map</summary>
       <p class="lgn">Select a county to zoom in to it; click inside it again to zoom in further. Hold Ctrl (&#8984; on a Mac) and scroll, pinch, or use + and &minus; to zoom; drag to move. Township lines and names appear from about 250%.</p>
       </details>
-      <details class="lgg"><summary>Early Property Owners</summary>
-      <p class="lgn">A lettered marker is one particular place named in the records, shown as soon as the detailed historical map appears when you zoom in. Tick <b>Early Property Owners</b> in Map Layers to see the markers with the names and dates beside them, one press of + further in. A name is the person (or church) the records connect with the place &mdash; owner, occupant, tenant or heir, as each record states. It does not by itself mean that person owned the land; open the marker for the records. Numbers are navy; letters are burgundy.</p>
+      <details class="lgg"><summary>Properties &amp; Landmarks</summary>
+      <p class="lgn">A lettered marker is one particular place named in the records, shown as soon as the detailed historical map appears when you zoom in. Tick <b>Properties &amp; Landmarks</b> in Map Layers to see the markers with the names and dates beside them, one press of + further in. A name is the person (or church) the records connect with the place &mdash; owner, occupant, tenant or heir, as each record states. It does not by itself mean that person owned the land; open the marker for the records. Numbers are navy; letters are burgundy.</p>
       </details>
       <details class="lgg"><summary>Property Locations and Geographic Accuracy</summary>
       <p class="lgn">A lettered marker&rsquo;s edge shows how confidently a <b>place</b> has been located. It says nothing about how reliable a <b>record</b> is. <b>Plotted</b> (solid): the record names this place. <b>Approximate</b> (dotted white inner ring): placed from a description. <b>Hollow</b>: historical township only, nothing closer. <b>Grey</b>: a known place with no records listed there at present; its label is shown in grey italics. A geographically approximate location does not necessarily mean that the historical record or genetic association is uncertain.</p>
