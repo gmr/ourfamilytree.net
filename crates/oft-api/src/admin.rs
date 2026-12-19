@@ -375,7 +375,7 @@ fn map_line(kind: &str, key: &str, e: &Value) -> String {
             format!("{c} ring on {on}")
         }
         "letter" => format!(
-            "Lettered property marker {key}: {} · {} · at {}, {} · {} · source: {}",
+            "Lettered property marker {key}: {} · {} · at {}, {} · {} · source: {}{}",
             t("t"),
             match t("b") {
                 "deed" => "place named in the record",
@@ -386,7 +386,11 @@ fn map_line(kind: &str, key: &str, e: &Value) -> String {
             e["lat"],
             e["lon"],
             t("nb"),
-            t("src")
+            t("src"),
+            match e["rids"].as_array().map_or(0, Vec::len) {
+                0 => String::new(),
+                n => format!(" · also shows {n} existing record(s); the records are not changed"),
+            }
         ),
         _ => format!(
             "Place {key}: {} at {}, {}{}",

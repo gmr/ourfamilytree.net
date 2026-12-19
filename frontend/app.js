@@ -170,7 +170,18 @@ function linksOf(r){if(!LK){LK={};if(typeof TLR!=='undefined')TLR.forEach((x,ix)
   const h='<b>'+tipEsc(x[5]||(x[6]||'n.d.'))+'</b>, '+tipEsc(x[2])+(x[11]?' ('+tipEsc(x[11])+')':'')+': '+tipEsc(nm)+(x[9]?'. '+tipEsc(x[9]):'')
     +(u&&/^https?:\/\//.test(u)?' <a href="'+u.replace(/"/g,'%22')+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':'')
     +(tw?' <span class="also">also listed under '+tipEsc(tw)+'</span>':'');
-  LKY.set(h,x[6]||0);LKID.set(h,(RID.T||[])[ix]);if((RID.T||[])[ix])LKL.set(RID.T[ix],L);(LK[L]=LK[L]||[]).push({h,q:x[0]})})}
+  LKY.set(h,x[6]||0);LKID.set(h,(RID.T||[])[ix]);if((RID.T||[])[ix])LKL.set(RID.T[ix],L);(LK[L]=LK[L]||[]).push({h,q:x[0]})});
+  /* 20 Dec 2026: a map-entry letter may carry rids (page ids of existing records) to show at its marker. A land deed (D)
+     or tax-list row has no lettered place field, so this adds no field to the record: it is shown at the marker and
+     stays in its township list as before ("also listed under"). */
+  if(typeof R!=='undefined'&&typeof D!=='undefined')R.forEach(m=>{if(!Array.isArray(m.rids))return;
+    m.rids.forEach(id=>{const di=(RID.D||[]).indexOf(id),ti=(RID.T||[]).indexOf(id);let h=null,yr=0,q='deeds';
+      if(di>=0){const d=D[di],tw=PL[d[0]]?PL[d[0]][0]:'';yr=d[1]||0;
+        h='<b>'+tipEsc(String(d[1]||'n.d.'))+'</b>, '+tipEsc(d[2])+': '+tipEsc(d[3])+(d[4]?' ('+tipEsc(d[4])+' ac)':'')+yLink(d[5])+(tw?' <span class="also">also listed under '+tipEsc(tw)+'</span>':'')}
+      else if(ti>=0){const x=TLR[ti],nm=((x[7]||'')+' '+(x[8]||'')).trim(),tw=tlrTwName(x),u=x[10];yr=x[6]||0;q=x[0];
+        h='<b>'+tipEsc(x[5]||(x[6]||'n.d.'))+'</b>, '+tipEsc(x[2])+(x[11]?' ('+tipEsc(x[11])+')':'')+': '+tipEsc(nm)+(x[9]?'. '+tipEsc(x[9]):'')
+          +(u&&/^https?:\/\//.test(u)?' <a href="'+u.replace(/"/g,'%22')+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':'')+(tw?' <span class="also">also listed under '+tipEsc(tw)+'</span>':'')}
+      if(!h)return;LKY.set(h,yr);LKID.set(h,id);LKL.set(id,m.k);(LK[m.k]=LK[m.k]||[]).push({h,q})})})}
   return LK[r.k]||[]}
 const lkOn=q=>q==='deeds'?landOn:q==='rat'?ratOn:q==='court'?courtOn:q==='bmd'?bmdOn:miscOn;
 /* the items a lettered marker shows: its own entries, then the structured records that name it */

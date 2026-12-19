@@ -17,9 +17,11 @@ pub const KINDS: [&str; 4] = ["resident", "haplogroup", "place", "letter"];
 /// A lettered property marker added as data (19 Dec 2026, marker O): the same shape as the page's lettered places (R),
 /// with no records of its own; records join it through their lettered place field. `b` is the location basis the
 /// existing markers use: deed (place named in the record), tag (approximate locality), twp (township only). `nb` is an
-/// optional plain note shown after the basis, e.g. that the exact location is undetermined.
+/// optional plain note shown after the basis, e.g. that the exact location is undetermined. `rids` (optional, 20 Dec
+/// 2026) lists page ids of existing records that are also shown at the marker; the records themselves are not changed
+/// (a land deed or tax-list row has no lettered place field).
 /// `lab` is the map label as the original markers have it (LBL): [text, dx, dy] or [text, dx, dy, "start"|"end"].
-const LETTER_KEYS: [&str; 9] = ["k", "g", "b", "lat", "lon", "t", "src", "nb", "lab"];
+const LETTER_KEYS: [&str; 10] = ["k", "g", "b", "lat", "lon", "t", "src", "nb", "lab", "rids"];
 pub const LETTER_GROUPS: [&str; 5] = ["Highlands", "Helmer", "Isaac", "Hanover", "Other"];
 
 /// How exactly a resident is placed: a lettered place (listed in its township box), a township, a county, an
@@ -235,25 +237,7 @@ fn validate_resident(key: &str, e: &Value) -> Result<(), String> {
     {
         return Err(format!("{what}: approx must be true or false"));
     }
-    let rids = o
-        .get("rids")
-        .and_then(Value::as_array)
-        .ok_or_else(|| format!("{what}: rids (record page ids) must be a list, empty if none"))?;
-    let mut seen = std::collections::BTreeSet::new();
-    for r in rids {
-        let s = r
-            .as_str()
-            .ok_or_else(|| format!("{what}: each record id must be text"))?;
-        if s.is_empty()
-            || s.len() > 40
-            || s.chars().any(|c| !(c.is_ascii_alphanumeric() || c == '-'))
-        {
-            return Err(format!("{what}: {s:?} is not a record page id"));
-        }
-        if !seen.insert(s) {
-            return Err(format!("{what}: record {s} is listed twice"));
-        }
-    }
+    check_rids(o.get("rids"), &what, true)?;
     if let Some(h) = o.get("html") {
         check_note(
             h.as_str()
@@ -312,6 +296,38 @@ fn validate_place(key: &str, e: &Value) -> Result<(), String> {
     Ok(())
 }
 
+/// Record page ids behind an entry: a list of plain ids, none twice. `required` for residents (empty if none).
+fn check_rids(v: Option<&Value>, what: &str, required: bool) -> Result<(), String> {
+    let Some(v) = v else {
+        return if required {
+            Err(format!(
+                "{what}: rids (record page ids) must be a list, empty if none"
+            ))
+        } else {
+            Ok(())
+        };
+    };
+    let rids = v
+        .as_array()
+        .ok_or_else(|| format!("{what}: rids (record page ids) must be a list, empty if none"))?;
+    let mut seen = std::collections::BTreeSet::new();
+    for r in rids {
+        let s = r
+            .as_str()
+            .ok_or_else(|| format!("{what}: each record id must be text"))?;
+        if s.is_empty()
+            || s.len() > 40
+            || s.chars().any(|c| !(c.is_ascii_alphanumeric() || c == '-'))
+        {
+            return Err(format!("{what}: {s:?} is not a record page id"));
+        }
+        if !seen.insert(s) {
+            return Err(format!("{what}: record {s} is listed twice"));
+        }
+    }
+    Ok(())
+}
+
 fn validate_letter(key: &str, e: &Value) -> Result<(), String> {
     if !LETTER.is_match(key) {
         return Err(format!(
@@ -341,7 +357,8 @@ fn validate_letter(key: &str, e: &Value) -> Result<(), String> {
     num(o.get("lon"), &format!("{what}: lon"), LON)?;
     plain(o.get("t"), &format!("{what}: t (title)"), 160, true)?;
     plain(o.get("src"), &format!("{what}: src (source)"), 400, true)?;
-    plain(o.get("nb"), &format!("{what}: nb (note)"), 300, false)?;
+    plain(o.get("nb"), &format!("{what}: nb (note)"), 700, false)?;
+    check_rids(o.get("rids"), &what, false)?;
     if let Some(l) = o.get("lab") {
         let bad =
             || format!("{what}: lab must be [label, dx, dy] or [label, dx, dy, \"start\"|\"end\"]");
@@ -465,6 +482,13 @@ mod tests {
         assert!(validate("letter", "O", &x).is_err());
         let mut x = o.clone();
         x["items"] = json!([]);
+        assert!(validate("letter", "O", &x).is_err());
+        let mut x = o.clone();
+        x["rids"] = json!(["s03112caae3cc53d8", "7ba83e30-2db8-4767-8f33-30779b4b1245"]);
+        validate("letter", "O", &x).unwrap();
+        x["rids"] = json!(["s1", "s1"]);
+        assert!(validate("letter", "O", &x).is_err());
+        x["rids"] = json!(["bad id"]);
         assert!(validate("letter", "O", &x).is_err());
         validate("place", "ponds", &json!({"n":"Ponds","lat":41.024,"lon":-74.243,"approx":true,"html":"<p><b>Ponds</b></p>"})).unwrap();
         assert!(
