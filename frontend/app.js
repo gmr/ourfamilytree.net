@@ -171,7 +171,7 @@ function linksOf(r){if(!LK){LK={};if(typeof TLR!=='undefined')TLR.forEach((x,ix)
     +(u&&/^https?:\/\//.test(u)?' <a href="'+u.replace(/"/g,'%22')+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':'')
     +(tw?' <span class="also">also listed under '+tipEsc(tw)+'</span>':'');
   LKY.set(h,x[6]||0);LKID.set(h,(RID.T||[])[ix]);if((RID.T||[])[ix])LKL.set(RID.T[ix],L);(LK[L]=LK[L]||[]).push({h,q:x[0]})});
-  /* 20 Dec 2026: a map-entry letter may carry rids (page ids of existing records) to show at its marker. A land deed (D)
+  /* 19 Dec 2026: a map-entry letter may carry rids (page ids of existing records) to show at its marker. A land deed (D)
      or tax-list row has no lettered place field, so this adds no field to the record: it is shown at the marker and
      stays in its township list as before ("also listed under"). */
   if(typeof R!=='undefined'&&typeof D!=='undefined')R.forEach(m=>{if(!Array.isArray(m.rids))return;
@@ -299,7 +299,7 @@ function renderCM(){
 /* data: served by /data.js */
 /* Display-only nudges (SVG units) so crowded lettered markers stay separate and clickable; the records' coordinates are unchanged. */
 /* 19 Dec 2026 (markers S, T, U, V, Caldwell): the four lie within about 3 km and overlapped at 300-500%. Drawn positions only, in map
-   units (about 110 m each): S 6 east and 11 south, T 12 east and 8 north, U 9 west and 3 north, V 6 east and 14 north. The stored
+   units (about 110 m each): S 6 east and 11 south, T 12 east and 8 north, U 9 west and 3 north, V 11 west and 17 north. The stored
    coordinates, the pop-ups and the records are unchanged. */
 if(typeof MKOFF!=='undefined'){if(!MKOFF.S)MKOFF.S=[6,11];if(!MKOFF.T)MKOFF.T=[12,-8];if(!MKOFF.U)MKOFF.U=[-9,-3];if(!MKOFF.V)MKOFF.V=[-11,-17]}
 /* data: served by /data.js */
