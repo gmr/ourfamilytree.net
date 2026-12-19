@@ -1,0 +1,38 @@
+{
+ "batch": "Marker W: David Kent and Mary Freeman, Freeman tract, Caldwell (50.29 ac)",
+ "note": "Handoff addendum 'OFT 03 Master Checklist Addendum David Kent Markers W X Y Z 2026-12-19' (the OFT 02 handoff file itself was not seen). Approximate placement, E: Branch B (copper) ring; records are only linked (rids), none changed. 19 Dec 19:45 UTC Michelle: label 'David Kent & Mary Freeman (Freeman Estate)', township-only style, stored point = the Caldwell Twp. point, crowding by display offset only (MKOFF.W), ring kept (her instruction overrides the handoff's no-haplogroup line). Not queued. Stager (E 3 16, 1835 Ellis quitclaim) and Massaker (1834) deeds are deliberately NOT linked.",
+ "entries": [
+  {
+   "kind": "letter",
+   "key": "W",
+   "entry": {
+    "k": "W",
+    "g": "Other",
+    "b": "twp",
+    "lat": 40.86575,
+    "lon": -74.26275,
+    "t": "David Kent and Mary Freeman, Freeman Estate (50.29 acres), Caldwell Twp.",
+    "nb": "Shown by township only: the tract's boundaries have not been captured, so no more exact location is known. Dates shown are dates of documents, not dates of residence. The will of John Freeman is dated 24 May 1783 and was proved 4 Jan 1822 (50 acres and 29 hundredths to his daughter Mary and David Kint, her husband). Later conveyances of the tract: 1827 (Stephen and Sarah Bond to James and William F. Ely, Sarah's share as one of the children of Mary Kent) and 1835, recorded 1837 (James and Susan C. Ely to Thomas Stager, quitclaim). No residence date for David Kent and Mary Freeman on this tract is documented here. The will calls the land Acquackanonk Twp. in 1783; the later deeds place it in Caldwell Twp. Not placed at the Stager or Massaker properties. Not shown to be the Revolutionary War pensioner David Kent (W.13521), and nothing here says whether he is the same man as any other David Kent on the map. The marker is drawn a short distance from its stored point so that neighbouring markers stay apart; this does not show a more exact location.",
+    "src": "Essex Co. Wills Book C, pp. 465-467 (FamilySearch DGS 913282, images 246-247); Essex Deeds V 2 431-432 (1827, image); Essex Deeds 1837, pp. [263]-264 (rec. 1837)",
+    "lab": [
+     "David Kent & Mary Freeman (Freeman Estate)",
+     14,
+     4,
+     "start"
+    ],
+    "rids": [
+     "849bdd5d-77fb-4caf-b70b-99d3c062d846",
+     "s3b7be3580b8f2ee6",
+     "sc4dcb2872aca204b"
+    ]
+   }
+  },
+  {
+   "kind": "haplogroup",
+   "key": "m:W",
+   "entry": {
+    "c": "EB"
+   }
+  }
+ ]
+}
