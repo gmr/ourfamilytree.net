@@ -4265,7 +4265,7 @@ const resList=()=>(window.OFT_RES||[]).filter(q=>q&&q.by&&q.by<RES_BEFORE);
    20:02 UTC); a view already at that level is left as it is */
 function resAutoZoom(){try{const ks=[...new Set(resList2().filter(q=>q.lv!=='out'&&q.tk).map(q=>q.tk))].map(k=>TF[k]?tfLL(k):null).filter(Boolean);if(!ks.length)return;
   const pts=ks.map(ll=>P(ll[0],ll[1])),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
-  const b=Z.home(),v=Z.view();if(!b)return;const want=Math.max(500,2*Z.detailPct());if(b[2]/v[2]*100>=want-1)return;
+  const b=Z.home(),v=Z.view();if(!b)return;const want=resNamesPct();if(b[2]/v[2]*100>=want-1)return;
   Z.zoomToPct(cx,cy,want);const mp=document.getElementById('map'),r=mp&&mp.getBoundingClientRect();if(r&&(r.bottom<60||r.top>innerHeight-60))mp.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
 {const m={resl:v=>{resLyr=v;draw();if(v)resAutoZoom()},hgR:v=>{hgOn.R=v;draw()},hgEA:v=>{hgOn.EA=v;draw()},hgEB:v=>{hgOn.EB=v;draw()},hgO:v=>{hgOn.O=v;draw()}};
  Object.keys(m).forEach(id=>{const i=document.getElementById(id);if(i)i.onchange=()=>m[id](i.checked)});
@@ -4287,7 +4287,11 @@ function resDiamond(g,x,y,hgc,hit){
    Entries: {no,n,cls:'D'|'P',lv:'mk'|'twp'|'cty'|'out',mk,tk,ck,pl,yr,rids} in window.OFT_RES (preview file only). */
 const RES_TW_ANCH={pompton:'h:pompton'};
 /* names from 500% (Michelle, 18 Dec 2026 23:08 UTC), or from twice the zoom at which the detailed map starts on this screen (phones: 550%) */
-const resNamesAt=v=>{const b=Z.home();if(!b)return false;return b[2]/v[2]*100>=Math.max(500,2*Z.detailPct())-1};
+/* 9.70 (Michelle, 19 Dec 2026 00:51 UTC, option B): computers from 500%; tablets and phones (map narrower than 900 px) later,
+   to keep the boxes off the markers; window.__resNP overrides for testing */
+const RES_NP={desk:500,tab:800,phone:900};
+const resNamesPct=()=>{if(window.__resNP)return window.__resNP;const w=(document.getElementById('map')||{}).clientWidth||1000;return w>=900?RES_NP.desk:w>=560?Math.max(RES_NP.tab,2*Z.detailPct()):Math.max(RES_NP.phone,2*Z.detailPct())};
+const resNamesAt=v=>{const b=Z.home();if(!b)return false;return b[2]/v[2]*100>=resNamesPct()-1};
 let resRecIdx=null;
 function resRecs(ids){if(!resRecIdx){resRecIdx=new Map();(typeof TFK!=='undefined'?TFK:[]).forEach(k=>{let o;try{o=tfData(k,true)}catch(e){return}TFT.forEach(([q])=>(o[q]||[]).forEach(x=>{if(x[2]&&!resRecIdx.has(x[2]))resRecIdx.set(x[2],[x[0],q,x[1]])}))})}
   return ids.map(id=>resRecIdx.get(id)).filter(Boolean).sort((a,b)=>(a[0]||9999)-(b[0]||9999))}
