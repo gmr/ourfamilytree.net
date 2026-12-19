@@ -36,10 +36,12 @@ const D_CTY={otn:'Rockland'};
    in the village of Franklin, Denville (40.873, -74.5104), not at the Hanover township point (40.868, -74.5). Display only: the stored
    dataset is unchanged, the place stays approximate (dashed ring) and no record or its place text changes. Remove this line to go back. */
 if(typeof R!=='undefined')R.forEach(r=>{if(r.k==='G'&&r.lat===40.868&&r.lon===-74.5){r.lat=40.873;r.lon=-74.5104}});
-/* 19 Dec 2026 (Michelle): three marker names. Display only: the label and the pop-up and hover heading change; the stored dataset, the linked
+/* 19 Dec 2026 (Michelle): marker names. Display only: the label and the pop-up and hover heading change; the stored dataset, the linked
    records, the historical dates in the records, the citations, the coordinates and the haplogroup assignments do not. Each line only acts while
-   the stored label is still the old one. Remove this block to go back. */
-if(typeof R!=='undefined'&&typeof LBL!=='undefined')[['Q','Rockaway church 1744\u20131795','First Presbyterian Church of Rockaway'],['R','Pompton Plains church 1739\u20131781','Pompton Plains Reformed Church'],['K','David Kint 1833','David Kint & Sally Kint Probate']].forEach(([k,o,n])=>{if(LBL[k]&&LBL[k][0]===o){LBL[k]=[n].concat(LBL[k].slice(1));const r=R.find(x=>x.k===k);if(r)r.t=n}});
+   the stored label is still the old one. The old heading, where it described the place, is kept as the marker's note. Remove this block to go back. */
+if(typeof R!=='undefined'&&typeof LBL!=='undefined')[['Q','Rockaway church 1744\u20131795','First Presbyterian Church of Rockaway'],['R','Pompton Plains church 1739\u20131781','Pompton Plains Reformed Church'],['K','David Kint 1833','David Kint/Sally (-?-), 1833 Probate'],['G','Jacob Kent 1791','Jacob Kent/Elizabeth Mitchell (1791)'],['D','Helmer Kent Sr. 1776\u20131810','Helmer Kent/Sarah Cook (1776-1810)']].forEach(([k,o,n])=>{if(LBL[k]&&LBL[k][0]===o){LBL[k]=[n].concat(LBL[k].slice(1));const r=R.find(x=>x.k===k);if(r){if(!r.nb&&r.t&&r.t!==n)r.nb=r.t+'.';r.t=n}}});
+/* the Early Resident point James Kent (1781) at Ponds: its map label, hover text and pop-up heading (the register name in the Franklin box is unchanged) */
+const RESPT_NM={PD1:'James Kent/Catherine Parleman'};
 const TRANSCR_NOTE=/\s*Michelle M\. Roy transcription(?:\s*\([^)]*\))?(?:;[^.]*)?\.?\s*$/;
 TLR.forEach(r=>{if(typeof r[11]==='string'&&TRANSCR_NOTE.test(r[11]))r[11]=r[11].replace(TRANSCR_NOTE,'').trim()});
 /* Preview 9.37 (display only, the stored records are unchanged): tax list (RATS) entries are shown like main-list
@@ -362,6 +364,11 @@ function cName(t){let s=String(t).trim(),sub='',m;
   s=s.replace(/,\s*N\.Y\.\s*$/,'').replace(/\s+CO\.?(?=\s|$)/i,'').replace(/\s+/g,' ').trim();return[s.toUpperCase(),sub]}
 const mapWord=t=>t.replace(/\bR\.(?=\s|$)/g,'River').replace(/\bMountains\b/g,'Mts.').replace(/\bMountain\b/g,'Mtn.').replace(/\b(Mtn|Mts)\b(?!\.)/g,'$1.');
 /* a second line under a label, at the label's own x (declutter moves both together, setLX) */
+/* 19 Dec 2026: a long map label is set on two lines so it stays readable and inside the map on phones. A trailing "(years)" goes on its own
+   line; otherwise a label longer than 26 characters breaks at the most even space or slash. The label text itself does not change. */
+function lblBreak(s){if(!s||s.length<=22)return null;const m=/ \((?:[^()]*)\)$/.exec(s);if(m&&m.index>0&&m.index<=30)return[s.slice(0,m.index),s.slice(m.index+1)];
+  if(s.length<=26)return null;let best=null,bm=1e9;for(let i=1;i<s.length-1;i++){const c=s[i];if(c===' '||s[i-1]==='/'){const a=s.slice(0,i).trim(),b=s.slice(i).trim();if(!a||!b)continue;const mx=Math.max(a.length,b.length);if(mx<bm){bm=mx;best=[a,b]}}}return best}
+const lblTwo=(e,s)=>{const br=lblBreak(s);if(br){e.textContent=br[0];e.dataset.nm=s;twoLine(e,br[1],'')}return e};
 function twoLine(e,sub,cls='lsub'){if(!e||!sub)return e;const t=document.createElementNS('http://www.w3.org/2000/svg','tspan');
   t.setAttribute('x',e.getAttribute('x'));t.setAttribute('dy','1.1em');if(cls)t.setAttribute('class',cls);t.textContent=sub;e.appendChild(t);return e}
 /* A lettered place's label sits on its drawn side unless, at the current zoom, it would run past the left edge of the
@@ -886,7 +893,7 @@ function draw(){tipHide();
     const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+r.t,`<p>${rBas(r)}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=mItems(r).filter(inYr),ids=its.map(i=>mId(r,i)).filter(Boolean);popShow('Place '+r.k+': '+r.t,`<p>${rBas(r)}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
     g.addEventListener('click',pop);tipHook(g,()=>tipR(r));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
-    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14-hgx:lb[1]+(lb[1]<0?-hgx:hgx)),y+lb[2],lb[0],'placelabel pinlab'+fade+(/^[STUV]$/.test(r.k)?' svlab':'')+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1])+hgx;pinSide(tl)}
+    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14-hgx:lb[1]+(lb[1]<0?-hgx:hgx)),y+lb[2],lb[0],'placelabel pinlab'+fade+(/^[STUV]$/.test(r.k)?' svlab':'')+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));lblTwo(tl,lb[0]);tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1])+hgx;pinSide(tl)}
   });
 }
 function firstNames(s){
@@ -4296,12 +4303,12 @@ const resCls=q=>q.cls==='P'?'Probable residence':q.cls==='D'?'Documented residen
    window as marker O: name and place, the location basis and ring, then each part of its note (residence evidence,
    property, source with the deed images) */
 const resPtBasis=q=>(q.approx?'Approximate locality':'Place on the map')+(resHgTxt(q)?'. '+resHgTxt(q):'');
-function resPtTip(q){const nm=q.n+' ('+(q.lab||resYr(q))+')',d=document.createElement('div');d.innerHTML=q.html||'';const li=[];
+function resPtTip(q){const nm=(RESPT_NM[q.no]||q.n)+' ('+(q.lab||resYr(q))+')',d=document.createElement('div');d.innerHTML=q.html||'';const li=[];
   d.querySelectorAll('h4').forEach(h=>{const p=[];let n=h.nextElementSibling;while(n&&n.tagName!=='H4'){if(n.tagName==='P'&&!n.classList.contains('resno'))p.push(n.textContent.trim());n=n.nextElementSibling}
     const t=(p[0]||'').replace(/\s+/g,' ');if(t)li.push(`<li><b>${tipEsc(h.textContent)}:</b> ${tipEsc(t.length>190?t.slice(0,187)+'…':t)}</li>`);
     const src=p.find(x=>/^Source:/.test(x));if(src)li.push(`<li>${tipEsc(src.replace(/\s+/g,' '))}</li>`)});
   return `<div class="th"><span class="tn" style="background:var(--pin)">&#9733;</span><span>${tipEsc(nm)}: ${tipEsc(q.pl)}</span></div><div class="tb">${tipEsc(resPtBasis(q))}</div>${li.length?'<ul>'+li.join('')+'</ul>':''}<div class="tm">Click for a window with the evidence, source citation and deed images.</div>`}
-function resPersonOpen(q){if(q.html){tipHide();popShow(q.n+(q.lab?' ('+q.lab+')':' '+resYr(q))+': '+q.pl,`<p>${resEsc(resPtBasis(q))}. <b>Early resident</b>.</p>`+q.html,popHide,'',q.rids||[]);return}const ids=q.rids||[],rs=resRecs(ids),y=String(q.yr||'').split('-').map(n=>parseInt(n,10)).filter(n=>n>0);
+function resPersonOpen(q){if(q.html){tipHide();popShow((RESPT_NM[q.no]||q.n)+(q.lab?' ('+q.lab+')':' '+resYr(q))+': '+q.pl,`<p>${resEsc(resPtBasis(q))}. <b>Early resident</b>.</p>`+q.html,popHide,'',q.rids||[]);return}const ids=q.rids||[],rs=resRecs(ids),y=String(q.yr||'').split('-').map(n=>parseInt(n,10)).filter(n=>n>0);
   const rec=x=>`<li><span class="cy">${x[0]||'n.d.'}</span>${tbg(x[1])}<span class="ct">${x[2]}</span></li>`;
   const ends=y.length?[...new Set([y[0],y[y.length-1]])].map(n=>rs.filter(x=>x[0]===n)):[];
   const endTxt=ends.length&&ends.every(e=>e.length)?`<h4 class="resh">Behind the years ${resEsc(resYr(q))}</h4><ul class="chrono">${ends.map(e=>rec(e[0])).join('')}</ul>`:'';
@@ -4427,7 +4434,7 @@ function drawResPts(){const svg=document.getElementById('map');svg.querySelector
   /* 9.72 (Michelle, 19 Dec 2026 02:14 UTC): drawn like the other approximate land markers (burgundy circle, dashed inner
      ring, same size), with the copper haplogroup ring round it where assigned, and a burgundy label like theirs */
   resList2().filter(q=>q.lv==='pt'&&q.lat!=null).forEach(q=>{const[x,y]=P(q.lat,q.lon);if(!(x>0&&x<W&&y>0&&y<H))return;
-    const hgc=hgOf('r:'+q.no),hgx=hgc?hgExt():0,R0=10.5,nm=q.n+' ('+(q.lab||resYr(q))+')';
+    const hgc=hgOf('r:'+q.no),hgx=hgc?hgExt():0,R0=10.5,nm=(RESPT_NM[q.no]||q.n)+' ('+(q.lab||resYr(q))+')';
     const g=el('g',{class:'mk pin b-tag respt',tabindex:0,role:'button','aria-label':nm+', early resident'+(q.approx?', approximate location':'')+'. Open the note.'});
     el('circle',{cx:x,cy:y,r:R0,fill:COL.tag,stroke:'var(--paper)','stroke-width':2},g);
     if(q.approx)el('circle',{class:'pring',cx:x,cy:y,r:R0-3.2},g);
@@ -4435,7 +4442,7 @@ function drawResPts(){const svg=document.getElementById('map');svg.querySelector
     el('circle',{class:'hit',cx:x,cy:y,r:Math.max(17,R0+hgx+3)},g);
     tipHook(g,()=>resPtTip(q));/* 9.74 (Michelle, 19 Dec 2026 04:22 UTC): hover box like marker O's */
     const go=()=>resPersonOpen(q);g.addEventListener('click',e=>{e.stopPropagation();go()});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
-    if(showLbl){const flip=x>W-190,tl=txt(x+(flip?-14-hgx:14+hgx),y+4,nm,'placelabel pinlab respt-l',flip?'end':'start');tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor');tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+14+hgx;try{pinSide(tl)}catch(e){}
+    if(showLbl){const flip=x>W-190,tl=txt(x+(flip?-14-hgx:14+hgx),y+4,nm,'placelabel pinlab respt-l',flip?'end':'start');lblTwo(tl,nm);tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor');tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+14+hgx;try{pinSide(tl)}catch(e){}
       tl.addEventListener('click',e=>{e.stopPropagation();go()});tl.style.cursor='pointer'}});
   try{zsSetup()}catch(e){}}
 /* preview 9.68 (Michelle, 18 Dec 2026 23:16 UTC): extra historical places from the preview file (window.OFT_PLACES), display only,
