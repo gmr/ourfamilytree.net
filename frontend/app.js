@@ -870,7 +870,7 @@ function draw(){tipHide();
     /* 10 Dec 2026 (Michelle): a place with no records at all is drawn at full strength in its own grey style, with a readable label;
        only a place hidden by the Filters is faded. The pop-up and legend say it has no records. */
     const empty=mEmpty(r),fade=show?'':(empty?' empty':' dim');
-    const hgc=(show&&!empty&&r.b!=='twp')?hgOf(key):null,hgx=hgc?hgExt():0;
+    const hgc=(show&&!empty)?hgOf(key):null,hgx=hgc?hgExt():0;
     const g=el('g',{class:'mk pin b-'+r.b+fade+(sel===key?' pinsel':''),tabindex:0,role:'button','aria-label':r.k+': '+r.t+' ('+rBas(r).toLowerCase()+')'+(empty?', no records listed here':''),'data-mk':key});
     el('circle',{cx:x,cy:y,r:sel===key?14:10.5,fill:COL[r.b],stroke:sel===key?'var(--ink)':'var(--paper)','stroke-width':sel===key?3:2},g);
     /* approximate places carry a dashed inner ring (the marker colour itself no longer shows precision) */
