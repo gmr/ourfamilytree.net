@@ -1,0 +1,38 @@
+{
+ "batch": "Marker W: David Kent and Mary Freeman, Freeman tract, Caldwell (50.29 ac)",
+ "note": "Handoff addendum 'OFT 03 Master Checklist Addendum David Kent Markers W X Y Z 2026-12-19' (the OFT 02 handoff file itself was not seen). Approximate placement, E: Branch B (copper) ring; records are only linked (rids), none changed. The coordinates are a PROPOSED placeholder for the old Caldwell Twp. area (the tract's boundaries are not captured): Michelle to confirm or correct. Not queued. Stager (E 3 16, 1835 Ellis quitclaim) and Massaker (1834) deeds are deliberately NOT linked.",
+ "entries": [
+  {
+   "kind": "letter",
+   "key": "W",
+   "entry": {
+    "k": "W",
+    "g": "Other",
+    "b": "tag",
+    "lat": 40.874,
+    "lon": -74.244,
+    "t": "David Kent and Mary Freeman, the Freeman tract (50.29 acres), Caldwell Twp.",
+    "nb": "Will of John Freeman (dated 24 May 1783, proved 4 Jan 1822) leaves 50 acres and 29 hundredths to his daughter Mary and David Kint, her husband. Later deeds name the same lot: 1827 (Stephen and Sarah Bond to James and William F. Ely, as one of the children of Mary Kent) and 1835, recorded 1837 (James and Susan C. Ely to Thomas Stager, quitclaim). Location approximate: the old Caldwell Twp. area; the tract's boundaries have not been captured. Not placed at the Stager or Massaker properties. This David Kent is not shown to be the Revolutionary War pensioner David Kent (W.13521), and nothing here says whether he is the same man as any other David Kent on the map. The marker is drawn at an approximate point and does not show a more exact location.",
+    "src": "Essex Co. Wills Book C, pp. 465-467 (FamilySearch DGS 913282, images 246-247); Essex Deeds V 2 431-432 (1827, image); Essex Deeds 1837, pp. [263]-264 (rec. 1837)",
+    "lab": [
+     "David Kent & Mary Freeman 1783–1835",
+     14,
+     4,
+     "start"
+    ],
+    "rids": [
+     "849bdd5d-77fb-4caf-b70b-99d3c062d846",
+     "s3b7be3580b8f2ee6",
+     "sc4dcb2872aca204b"
+    ]
+   }
+  },
+  {
+   "kind": "haplogroup",
+   "key": "m:W",
+   "entry": {
+    "c": "EB"
+   }
+  }
+ ]
+}
