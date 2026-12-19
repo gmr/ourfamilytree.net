@@ -80,6 +80,10 @@ const D_CTY={otn:'Rockland'};
    in the village of Franklin, Denville (40.873, -74.5104), not at the Hanover township point (40.868, -74.5). Display only: the stored
    dataset is unchanged, the place stays approximate (dashed ring) and no record or its place text changes. Remove this line to go back. */
 if(typeof R!=='undefined')R.forEach(r=>{if(r.k==='G'&&r.lat===40.868&&r.lon===-74.5){r.lat=40.873;r.lon=-74.5104}});
+/* 19 Dec 2026 (Michelle): three marker names. Display only: the label and the pop-up and hover heading change; the stored dataset, the linked
+   records, the historical dates in the records, the citations, the coordinates and the haplogroup assignments do not. Each line only acts while
+   the stored label is still the old one. Remove this block to go back. */
+if(typeof R!=='undefined'&&typeof LBL!=='undefined')[['Q','Rockaway church 1744\u20131795','First Presbyterian Church of Rockaway'],['R','Pompton Plains church 1739\u20131781','Pompton Plains Reformed Church'],['K','David Kint 1833','David Kint & Sally Kint Probate']].forEach(([k,o,n])=>{if(LBL[k]&&LBL[k][0]===o){LBL[k]=[n].concat(LBL[k].slice(1));const r=R.find(x=>x.k===k);if(r)r.t=n}});
 const TRANSCR_NOTE=/\s*Michelle M\. Roy transcription(?:\s*\([^)]*\))?(?:;[^.]*)?\.?\s*$/;
 TLR.forEach(r=>{if(typeof r[11]==='string'&&TRANSCR_NOTE.test(r[11]))r[11]=r[11].replace(TRANSCR_NOTE,'').trim()});
 /* Preview 9.37 (display only, the stored records are unchanged): tax list (RATS) entries are shown like main-list
