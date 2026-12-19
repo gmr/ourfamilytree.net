@@ -395,6 +395,7 @@ pub async fn page_datasets(c: &mut PgConnection) -> Result<Vec<(String, Value)>>
         let entries = recs::split_seed(&mut sets).map_err(proto)?;
         return Ok(recs::assemble(&sets, &entries));
     }
+    add_letters(&mut *c, &mut sets).await?;
     let entries = active_entries(c).await?;
     let mut out = recs::assemble(&sets, &entries);
     // Name rows (Name Index, Option B): written only when there are rows, so a database without them reads exactly as before.
@@ -402,7 +403,200 @@ pub async fn page_datasets(c: &mut PgConnection) -> Result<Vec<(String, Value)>>
     if !names.is_empty() {
         out.push(("NAMEROWS".into(), Value::Array(names)));
     }
+    // Map entries (Early Residents, haplogroup rings, added places): also written only when there are any.
+    out.extend(map_page_sets(c).await?);
     Ok(out)
+}
+
+/// Lettered places added as map entries (kind letter) join the page's R list after the original ones, with no items of
+/// their own (records join them through their lettered place field). The stored R dataset itself is never changed.
+async fn add_letters(c: &mut PgConnection, sets: &mut [(String, Value)]) -> Result<()> {
+    let letters = map_entries(c, Some("letter")).await?;
+    if letters.is_empty() {
+        return Ok(());
+    }
+    let mut labels = vec![];
+    if let Some((_, Value::Array(r))) = sets.iter_mut().find(|(n, _)| n == "R") {
+        for l in letters {
+            if r.iter().any(|p| p["k"] == l.entry["k"]) {
+                continue;
+            }
+            let mut e = l.entry;
+            if let Some(o) = e.as_object_mut() {
+                if let Some(lab) = o.remove("lab") {
+                    labels.push((l.key.clone(), lab));
+                }
+                o.insert("items".into(), Value::Array(vec![]));
+            }
+            r.push(e);
+        }
+    }
+    if let Some((_, Value::Object(lbl))) = sets.iter_mut().find(|(n, _)| n == "LBL") {
+        for (k, lab) in labels {
+            lbl.entry(k).or_insert(lab);
+        }
+    }
+    Ok(())
+}
+
+/// One stored map entry as the connector tools show it.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct MapEntryInfo {
+    pub id: i64,
+    pub kind: String,
+    pub key: String,
+    pub position: i32,
+    pub entry: Value,
+}
+
+/// Stored map entries in page order; one kind's only when `kind` is given.
+pub async fn map_entries(c: &mut PgConnection, kind: Option<&str>) -> Result<Vec<MapEntryInfo>> {
+    let rows: Vec<(i64, String, String, i32, String)> = sqlx::query_as(
+        "SELECT id, kind, key, position, entry::text FROM map_entry
+         WHERE ($1::text IS NULL OR kind = $1) ORDER BY position, id",
+    )
+    .bind(kind)
+    .fetch_all(c)
+    .await?;
+    rows.into_iter()
+        .map(|(id, kind, key, position, body)| {
+            Ok(MapEntryInfo {
+                id,
+                kind,
+                key,
+                position,
+                entry: serde_json::from_str(&body).map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
+            })
+        })
+        .collect()
+}
+
+/// The page's map data sets: MAPRES (residents, in order), MAPHG (marker or resident key -> code), MAPPLACES.
+/// A resident's record links keep only active records, so a removed record never shows in the layer.
+pub async fn map_page_sets(c: &mut PgConnection) -> Result<Vec<(String, Value)>> {
+    let all = map_entries(&mut *c, None).await?;
+    if all.is_empty() {
+        return Ok(vec![]);
+    }
+    let active: std::collections::HashSet<String> =
+        sqlx::query_scalar("SELECT legacy_hash FROM record WHERE status = 'active'")
+            .fetch_all(&mut *c)
+            .await?
+            .into_iter()
+            .collect();
+    let (mut res, mut hg, mut pl) = (vec![], serde_json::Map::new(), vec![]);
+    for m in all {
+        match m.kind.as_str() {
+            "resident" => {
+                let mut e = m.entry;
+                if let Some(Value::Array(r)) = e.get_mut("rids") {
+                    r.retain(|x| x.as_str().is_some_and(|s| active.contains(s)));
+                }
+                res.push(e);
+            }
+            "haplogroup" => {
+                if let Some(code) = m.entry.get("c") {
+                    hg.insert(m.key, code.clone());
+                }
+            }
+            "place" => pl.push(m.entry),
+            _ => {} // letters join R (add_letters)
+        }
+    }
+    let mut out = vec![];
+    if !res.is_empty() {
+        out.push(("MAPRES".into(), Value::Array(res)));
+    }
+    if !hg.is_empty() {
+        out.push(("MAPHG".into(), Value::Object(hg)));
+    }
+    if !pl.is_empty() {
+        out.push(("MAPPLACES".into(), Value::Array(pl)));
+    }
+    Ok(out)
+}
+
+/// Adds an entry at the end, or replaces an existing one of the same kind and key in its place. Returns the
+/// previous entry when one was replaced. Call `lock_entries` first.
+pub async fn save_map_entry(
+    c: &mut PgConnection,
+    kind: &str,
+    key: &str,
+    entry: &Value,
+    user: Option<Uuid>,
+) -> Result<Option<Value>> {
+    let old: Option<String> =
+        sqlx::query_scalar("SELECT entry::text FROM map_entry WHERE kind=$1 AND key=$2")
+            .bind(kind)
+            .bind(key)
+            .fetch_optional(&mut *c)
+            .await?;
+    if let Some(old) = old {
+        sqlx::query(
+            "UPDATE map_entry SET entry=$3::json, updated_at=now() WHERE kind=$1 AND key=$2",
+        )
+        .bind(kind)
+        .bind(key)
+        .bind(entry.to_string())
+        .execute(&mut *c)
+        .await?;
+        return Ok(Some(
+            serde_json::from_str(&old).map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
+        ));
+    }
+    sqlx::query(
+        "INSERT INTO map_entry (kind, key, position, entry, created_by)
+         VALUES ($1, $2, (SELECT coalesce(max(position) + 1, 0) FROM map_entry), $3::json, $4)",
+    )
+    .bind(kind)
+    .bind(key)
+    .bind(entry.to_string())
+    .bind(user)
+    .execute(c)
+    .await?;
+    Ok(None)
+}
+
+/// Removes one entry; returns it, or None when there was none.
+pub async fn delete_map_entry(
+    c: &mut PgConnection,
+    kind: &str,
+    key: &str,
+) -> Result<Option<Value>> {
+    let old: Option<String> =
+        sqlx::query_scalar("DELETE FROM map_entry WHERE kind=$1 AND key=$2 RETURNING entry::text")
+            .bind(kind)
+            .bind(key)
+            .fetch_optional(c)
+            .await?;
+    old.map(|o| serde_json::from_str(&o).map_err(|e| sqlx::Error::Decode(Box::new(e))))
+        .transpose()
+}
+
+async fn restore_map_entries(c: &mut PgConnection, rows: &[Value]) -> Result<()> {
+    sqlx::query("DELETE FROM map_entry")
+        .execute(&mut *c)
+        .await?;
+    for m in rows {
+        sqlx::query(
+            "INSERT INTO map_entry (id, kind, key, position, entry) VALUES ($1,$2,$3,$4,$5::json)",
+        )
+        .bind(
+            m["id"]
+                .as_i64()
+                .ok_or_else(|| proto("map entry id".into()))?,
+        )
+        .bind(m["kind"].as_str().unwrap_or_default())
+        .bind(m["key"].as_str().unwrap_or_default())
+        .bind(m["position"].as_i64().unwrap_or(0) as i32)
+        .bind(m["entry"].to_string())
+        .execute(&mut *c)
+        .await?;
+    }
+    sqlx::query("SELECT setval(pg_get_serial_sequence('map_entry','id'), greatest((SELECT coalesce(max(id),0) FROM map_entry), (SELECT last_value FROM map_entry_id_seq), 1::bigint))")
+        .execute(c)
+        .await?;
+    Ok(())
 }
 
 /// The Name Index rows of active records, in index order, each with its record's page id as `r`
@@ -517,7 +711,9 @@ pub async fn delete_name_rows(c: &mut PgConnection, ids: &[i64]) -> Result<u64> 
 
 /// The derivation rules, read from the current datasets.
 pub async fn entry_ctx(c: &mut PgConnection) -> Result<recs::Ctx> {
-    recs::Ctx::new(&datasets(c).await?).map_err(proto)
+    let mut sets = datasets(&mut *c).await?;
+    add_letters(&mut *c, &mut sets).await?;
+    recs::Ctx::new(&sets).map_err(proto)
 }
 
 fn apply_derived(r: &mut Record, d: &Derived) {
@@ -818,6 +1014,9 @@ pub async fn records_backup(c: &mut PgConnection) -> Result<Value> {
             .map(|n| serde_json::json!({"id": n.id, "record_id": n.record_id, "position": n.position, "row": n.row}))
             .collect(),
     );
+    // Map entries, likewise always listed; older backups have no MAP_ENTRIES key and leave the entries alone.
+    out["MAP_ENTRIES"] =
+        serde_json::to_value(map_entries(c, None).await?).map_err(|e| proto(e.to_string()))?;
     Ok(out)
 }
 
@@ -855,6 +1054,10 @@ async fn restore_name_rows(c: &mut PgConnection, rows: &[Value]) -> Result<()> {
 /// Research must already be cleared (restore replaces it), so no assignment is left on a removed record.
 pub async fn restore_records(c: &mut PgConnection, b: &Value) -> Result<(usize, u64)> {
     lock_entries(&mut *c).await?;
+    // Map entries first: a record may name a lettered place that is a map entry.
+    if let Some(m) = b.get("MAP_ENTRIES").and_then(Value::as_array) {
+        restore_map_entries(&mut *c, m).await?;
+    }
     if !entries_are_rows(&datasets(&mut *c).await?) {
         upgrade_entries(&mut *c).await?;
     }
