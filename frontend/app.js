@@ -298,9 +298,10 @@ function renderCM(){
 }
 /* data: served by /data.js */
 /* Display-only nudges (SVG units) so crowded lettered markers stay separate and clickable; the records' coordinates are unchanged. */
-/* 19 Dec 2026 (markers T and V, Caldwell): T and V lie about 1.9 km apart and overlapped at 300-500%. Drawn positions only: T moves 10 units east and 3 north;
-   V 11 west and 13 north; the stored coordinates, the pop-ups and the records are unchanged. */
-if(typeof MKOFF!=='undefined'){if(!MKOFF.T)MKOFF.T=[10,-3];if(!MKOFF.V)MKOFF.V=[-11,-13]}
+/* 19 Dec 2026 (markers S, T, U, V, Caldwell): the four lie within about 3 km and overlapped at 300-500%. Drawn positions only, in map
+   units (about 110 m each): S 6 east and 11 south, T 12 east and 8 north, U 9 west and 3 north, V 6 east and 14 north. The stored
+   coordinates, the pop-ups and the records are unchanged. */
+if(typeof MKOFF!=='undefined'){if(!MKOFF.S)MKOFF.S=[6,11];if(!MKOFF.T)MKOFF.T=[12,-8];if(!MKOFF.U)MKOFF.U=[-9,-3];if(!MKOFF.V)MKOFF.V=[-11,-17]}
 /* data: served by /data.js */
 /* Display-only town-label placement overrides: [dx,dy,anchor] */
 /* data: served by /data.js */
