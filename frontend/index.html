@@ -330,6 +330,7 @@ h2{font:600 18px var(--f-display);margin:0 0 8px}
    Markers are only shown or hidden; no coordinate changes, so nothing moves between tiers. */
 #map.zlo g.mk.pin:not(.rson):not(.pinsel){display:none}
 #map.zmid .pinlab:not(.pinsel){display:none}
+#map.zsv .svlab:not(.pinsel){display:none}
 /* a short fade as each tier appears; skipped for markers the filters or a research selection have dimmed, so their opacity is left alone */
 @keyframes zfade{from{opacity:0}}
 #map:not(.zlo) g.mk.pin:not(.dim):not(.rslo),#map:not(.zmid) .pinlab:not(.dim),#map:not(.zmid) .zsec{animation:zfade .18s ease}

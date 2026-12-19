@@ -342,6 +342,9 @@ function renderCM(){
 }
 /* data: served by /data.js */
 /* Display-only nudges (SVG units) so crowded lettered markers stay separate and clickable; the records' coordinates are unchanged. */
+/* 19 Dec 2026 (markers T and V, Caldwell): T and V lie about 1.9 km apart and overlapped at 300-500%. Drawn positions only: T moves 10 units east and 3 north;
+   V 11 west and 13 north; the stored coordinates, the pop-ups and the records are unchanged. */
+if(typeof MKOFF!=='undefined'){if(!MKOFF.T)MKOFF.T=[10,-3];if(!MKOFF.V)MKOFF.V=[-11,-13]}
 /* data: served by /data.js */
 /* Display-only town-label placement overrides: [dx,dy,anchor] */
 /* data: served by /data.js */
@@ -922,7 +925,7 @@ function draw(){tipHide();
     const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+r.t,`<p>${rBas(r)}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=mItems(r).filter(inYr),ids=its.map(i=>mId(r,i)).filter(Boolean);popShow('Place '+r.k+': '+r.t,`<p>${rBas(r)}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
     g.addEventListener('click',pop);tipHook(g,()=>tipR(r));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
-    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14-hgx:lb[1]+(lb[1]<0?-hgx:hgx)),y+lb[2],lb[0],'placelabel pinlab'+fade+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1])+hgx;pinSide(tl)}
+    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14-hgx:lb[1]+(lb[1]<0?-hgx:hgx)),y+lb[2],lb[0],'placelabel pinlab'+fade+(/^[STUV]$/.test(r.k)?' svlab':'')+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1])+hgx;pinSide(tl)}
   });
 }
 function firstNames(s){
@@ -1043,6 +1046,8 @@ const Z=(()=>{
       /* Preview 9.16 (Michelle, 8 Dec 2026): river labels and overview county names keep one size on screen at every zoom.
          --upx turns screen pixels into map units; --rvz does the same for labels that already scale by --zs */
       svg.style.setProperty('--upx',u.toFixed(5));svg.style.setProperty('--rvz',(u/zs).toFixed(5))}}svg.classList.toggle('zout',v[2]>base[2]*1.12);
+    /* 19 Dec 2026: the names of the four close-set Caldwell markers (S-V) show once the map is magnified enough to keep them apart (zoom % times map width in px: 270000 = 270% on a 1000 px map); the markers, hover boxes and pop-ups work at every zoom */
+    svg.classList.toggle('zsv',base[2]/v[2]*100*(svg.clientWidth||1000)<270000);
     /* township lines and names appear from about 250% (Michelle, 2 Dec 2026); county lines show at every zoom */
     {const tw=base[2]/v[2]>=2.45&&!ov;if(tw!==svg.classList.contains('ztw')){svg.classList.toggle('ztw',tw);if(typeof declutterSoon==='function')declutterSoon();clearTimeout(c30T);c30T=setTimeout(()=>{if(typeof window.C30N==='function')window.C30N()},700)}}
     if(window.BASEMAP)BASEMAP.sync(v);if(typeof window.onMapView==='function')window.onMapView(v,base);/* map layers that follow the view can never stop a zoom (preview 9.65) */try{if(typeof window.oftResView==='function')window.oftResView(v,base)}catch(e){}document.getElementById('zin').disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01;svg.classList.toggle('zoomed',!!vb);
