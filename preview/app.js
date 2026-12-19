@@ -4423,15 +4423,22 @@ window.oftResView=(v,base)=>{if(!resLyr)return;const z=Math.round(base[2]/v[2]*1
 /* preview 9.71 (Michelle, 19 Dec 2026 02:04 UTC): an early resident placed at a point (lv 'pt', approximate), e.g. James Kent
    (1781) at Ponds: the resident diamond and star (with a haplogroup ring where assigned) and the name, on the detailed map
    while Early residents is on. The person is also listed in the township's box. No record and no site data. */
-function drawResPts(){const svg=document.getElementById('map');svg.querySelectorAll('g.respt').forEach(n=>n.remove());
+function drawResPts(){const svg=document.getElementById('map');svg.querySelectorAll('g.respt,text.respt-l').forEach(n=>n.remove());
   if(!resLyr||svg.classList.contains('zov'))return;const{W,H}=VIEWS[view];
+  /* 9.72 (Michelle, 19 Dec 2026 02:14 UTC): drawn like the other approximate land markers (burgundy circle, dashed inner
+     ring, same size), with the copper haplogroup ring round it where assigned, and a burgundy label like theirs */
   resList2().filter(q=>q.lv==='pt'&&q.lat!=null).forEach(q=>{const[x,y]=P(q.lat,q.lon);if(!(x>0&&x<W&&y>0&&y<H))return;
-    const g=el('g',{class:'respt',tabindex:0,role:'button','aria-label':q.n+' ('+(q.lab||resYr(q))+'), early resident'+(q.approx?', approximate location':'')+'. Open the note.'},svg);
-    g.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1))`;
-    resDiamond(g,0,0,hgOf('r:'+q.no),14);
-    const t=el('text',{class:'rpt',x:13,y:4},g);t.textContent=q.n+' ('+(q.lab||resYr(q))+')';
-    const ti=el('title',{},g);ti.textContent=q.n+' ('+(q.lab||resYr(q))+'), '+q.pl+(q.approx?'; location approximate':'')+(resHgTxt(q)?'; '+resHgTxt(q):'')+'. Click for the evidence.';
-    const go=()=>resPersonOpen(q);g.addEventListener('click',e=>{e.stopPropagation();go()});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})})}
+    const hgc=hgOf('r:'+q.no),hgx=hgc?hgExt():0,R0=10.5,nm=q.n+' ('+(q.lab||resYr(q))+')';
+    const g=el('g',{class:'mk pin b-tag respt',tabindex:0,role:'button','aria-label':nm+', early resident'+(q.approx?', approximate location':'')+'. Open the note.'});
+    el('circle',{cx:x,cy:y,r:R0,fill:COL.tag,stroke:'var(--paper)','stroke-width':2},g);
+    if(q.approx)el('circle',{class:'pring',cx:x,cy:y,r:R0-3.2},g);
+    if(hgc)el('circle',{class:'pring hgr',cx:x,cy:y,r:R0+1+HG_GAP+hgW()/2,style:'--hg:'+hgc.v+';stroke-width:'+hgW().toFixed(2)},g);
+    el('circle',{class:'hit',cx:x,cy:y,r:Math.max(17,R0+hgx+3)},g);
+    const ti=el('title',{},g);ti.textContent=nm+', '+q.pl+(q.approx?'; location approximate':'')+(resHgTxt(q)?'; '+resHgTxt(q):'')+'. Click for the evidence.';
+    const go=()=>resPersonOpen(q);g.addEventListener('click',e=>{e.stopPropagation();go()});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+    if(showLbl){const flip=x>W-190,tl=txt(x+(flip?-14-hgx:14+hgx),y+4,nm,'placelabel pinlab respt-l',flip?'end':'start');tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor');tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+14+hgx;try{pinSide(tl)}catch(e){}
+      tl.addEventListener('click',e=>{e.stopPropagation();go()});tl.style.cursor='pointer'}});
+  try{zsSetup()}catch(e){}}
 /* preview 9.68 (Michelle, 18 Dec 2026 23:16 UTC): extra historical places from the preview file (window.OFT_PLACES), display only,
    no record and no site data. Drawn with the Ramapo Mountains, Valley and River layer, on the detailed map only. Each is an
    approximate point (dashed open ring) with its name; a click opens its note and source. {n,sub,lat,lon,approx,html} */
@@ -4442,7 +4449,7 @@ function drawXPlaces(){const svg=document.getElementById('map');svg.querySelecto
     g.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1))`;
     const sh=resLyr&&resList2().some(r=>r.lv==='pt'&&Math.abs(r.lat-q.lat)<1e-4&&Math.abs(r.lon-q.lon)<1e-4);
     el('circle',{class:'hit',cx:0,cy:0,r:14},g);if(!sh)el('circle',{class:'xr',cx:0,cy:0,r:5.5},g);
-    const t=el('text',{class:'xt',x:sh?13:9,y:sh?20:4},g);t.textContent=q.n+(q.approx?' (approx.)':'');
+    const t=el('text',{class:'xt',x:sh?17:9,y:sh?24:4},g);t.textContent=q.n;/* 9.72: no "(approx.)" in the label (Michelle); the dashed edge, hover text and pop-up say it */
     const ti=el('title',{},g);ti.textContent=q.n+(q.approx?', approximate location':'')+': click for the note and source.';
     const go=()=>{tipHide();popShow(q.n,q.html,popHide,'',[])};
     g.addEventListener('click',e=>{e.stopPropagation();go()});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})})}
