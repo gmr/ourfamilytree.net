@@ -1191,7 +1191,7 @@ function zsSetup(){const svg=document.getElementById('map');if(!svg)return;
   svg.querySelectorAll('g.mk').forEach(g=>{if(g.closest('.ovw'))return;const c=g.querySelector('circle,rect');if(!c)return;
     if(c.tagName==='rect')mark(g,+c.getAttribute('x')+c.getAttribute('width')/2,+c.getAttribute('y')+c.getAttribute('height')/2);else mark(g,+c.getAttribute('cx'),+c.getAttribute('cy'))});
   svg.querySelectorAll('circle.tdot').forEach(c=>mark(c,+c.getAttribute('cx'),+c.getAttribute('cy')));
-  svg.querySelectorAll('text').forEach(t=>{if(t.closest('g.mk')||t.closest('.ovw')||t.closest('g.xpl')||t.hasAttribute('transform'))return;
+  svg.querySelectorAll('text').forEach(t=>{if(t.closest('g.mk')||t.closest('.ovw')||t.closest('g.xpl')||t.closest('g.respt')||t.hasAttribute('transform'))return;
     if(t.dataset.px!==undefined)mark(t,+t.dataset.px,+t.dataset.py);else if(t.dataset.tx!==undefined)mark(t,+t.dataset.tx,+t.dataset.ty);
     else mark(t,+(t.dataset.lx!==undefined?t.dataset.lx:t.getAttribute('x')),+(t.dataset.ly!==undefined?t.dataset.ly:t.getAttribute('y')))});setTimeout(hitFit,60)}
 /* zoom % used when a township is chosen in Go to Location, whichever frame it opens in */
@@ -2955,7 +2955,7 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
      browser's choice of element: a county name or count under the pointer (by its drawn box) wins; on the overview, the
      county outline holding the point comes next. Markers, buttons, links and township names keep their own clicks;
      a drag, or a click another handler has already taken (research selection), is left alone. */
-  const NOCTY='g.mk,g.tm,g.xpl,text.lk,text.tfc,a,button,.pin,[data-mk]';
+  const NOCTY='g.mk,g.tm,g.xpl,g.respt,text.lk,text.tfc,a,button,.pin,[data-mk]';
   /* drawn and visible: not display:none, hidden, or inside a layer faded out at this zoom */
   const shown=t=>{for(let n=t;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity===0)return false}return true};
   function ctyAtPoint(x,y,zv){let best=null;
@@ -4302,7 +4302,7 @@ const resOrd=L=>L.slice().sort((a,b)=>(a.cls===b.cls?0:a.cls==='D'?-1:1)||(parse
 const resHgTxt=q=>{const c=window.OFT_HG&&window.OFT_HG['r:'+q.no];return c?({R:'Haplogroup R',EA:'Haplogroup E: Branch A',EB:'Haplogroup E: Branch B',O:'Haplogroup: Other'}[c]||''):''};
 const resCls=q=>q.cls==='P'?'Probable residence':q.cls==='D'?'Documented residence':'Early resident';
 /* one person: register place and years, the record(s) behind those years, then every supporting record */
-function resPersonOpen(q){const ids=q.rids||[],rs=resRecs(ids),y=String(q.yr||'').split('-').map(n=>parseInt(n,10)).filter(n=>n>0);
+function resPersonOpen(q){if(q.html){tipHide();popShow(q.n+(q.lab?' ('+q.lab+')':' '+resYr(q)),`<p><b>Early resident</b>, ${resEsc(q.pl)}.${resHgTxt(q)?' <b>'+resHgTxt(q)+'</b> (preview assignment).':''}</p>`+q.html,popHide,'',q.rids||[]);return}const ids=q.rids||[],rs=resRecs(ids),y=String(q.yr||'').split('-').map(n=>parseInt(n,10)).filter(n=>n>0);
   const rec=x=>`<li><span class="cy">${x[0]||'n.d.'}</span>${tbg(x[1])}<span class="ct">${x[2]}</span></li>`;
   const ends=y.length?[...new Set([y[0],y[y.length-1]])].map(n=>rs.filter(x=>x[0]===n)):[];
   const endTxt=ends.length&&ends.every(e=>e.length)?`<h4 class="resh">Behind the years ${resEsc(resYr(q))}</h4><ul class="chrono">${ends.map(e=>rec(e[0])).join('')}</ul>`:'';
@@ -4318,7 +4318,7 @@ function resNote(){const n=document.getElementById('resnote');if(!n)return;const
   n.hidden=!resLyr;if(!L.length){n.textContent='No residents loaded yet.';return}
   const np=on.filter(q=>q.cls==='P').length;n.textContent=(np?`${on.length-np} documented and ${np} probable early residents`:`${on.length} early residents`)+', shown by township once you zoom in past the county overview, with names from 500%.'+(out.length?` ${out.length} outside the mapped area: ${out.map(q=>q.n+', '+q.pl).join('; ')}.`:'')}
 window.__resExp=window.__resExp||new Set();
-function drawRes(v){
+function drawRes(v){try{drawXPlaces();drawResPts()}catch(e){}/* 9.71: points first, so the boxes are placed clear of them */
   const svg=document.getElementById('map');if(!svg||!resLyr)return;
   resNote();
   if(svg.classList.contains('zov')){svg.querySelectorAll('g.reslay').forEach(n=>n.remove());window.__resKey='';return}/* the detailed map only */
@@ -4372,7 +4372,7 @@ function drawRes(v){
      name, property name (names level) or earlier tag; otherwise the spot with the least overlap. Rectangles in map units. */
   const inv=svg.getScreenCTM()&&svg.getScreenCTM().inverse(),pt=svg.createSVGPoint();
   const toMap=r=>{pt.x=r.left;pt.y=r.top;const p1=pt.matrixTransform(inv);pt.x=r.right;pt.y=r.bottom;const p2=pt.matrixTransform(inv);return[p1.x,p1.y,p2.x,p2.y]};
-  const obs=[];if(inv)svg.querySelectorAll('g.mk:not(.restag):not(.rescard),text.cntylabel'+(names?',text.pinlab':'')).forEach(g=>{if(g.closest('.ovw')||g.closest('.reslay'))return;const r=g.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(g).visibility!=='hidden'&&getComputedStyle(g).display!=='none')obs.push(toMap(r))});
+  const obs=[];if(inv)svg.querySelectorAll('g.mk:not(.restag):not(.rescard),g.respt,g.xpl,text.cntylabel'+(names?',text.pinlab':'')).forEach(g=>{if(g.closest('.ovw')||g.closest('.reslay'))return;const r=g.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(g).visibility!=='hidden'&&getComputedStyle(g).display!=='none')obs.push(toMap(r))});
   /* the map's own controls (zoom buttons, records pointer) sit over the map: keep panels clear of them too */
   if(inv&&svg.parentNode)[...svg.parentNode.children].forEach(e=>{if(e===svg||e.classList.contains('basemap')||e.hidden)return;const cs=getComputedStyle(e);if(cs.position!=='absolute'||cs.display==='none')return;const r=e.getBoundingClientRect();if(r.width&&r.height)obs.push(toMap(r))});
   const clash=q=>obs.some(o=>q[0]<o[2]&&o[0]<q[2]&&q[1]<o[3]&&o[1]<q[3]);
@@ -4399,7 +4399,7 @@ function drawRes(v){
     return[(cx,cy)=>tag(cx,cy,people,title,note,place),(cx,cy)=>tag(cx,cy,people,title,note,place,1)]};
   /* people the register ties to lettered places A, B, D and G are listed in their township's panel (Michelle, 18 Dec 2026 19:49 UTC) */
   /* 2 township only: next to the township's circle (or its point when no circle is drawn) */
-  const byT={};all.filter(q=>(q.lv==='twp'||q.lv==='mk')&&q.tk).forEach(q=>{(byT[q.tk]=byT[q.tk]||[]).push(q)});
+  const byT={};all.filter(q=>(q.lv==='twp'||q.lv==='mk'||q.lv==='pt')&&q.tk).forEach(q=>{(byT[q.tk]=byT[q.tk]||[]).push(q)});
   Object.keys(byT).forEach(k=>{const circ=svg.querySelector(`g.mk.tm[data-mk="${RES_TW_ANCH[k]||'t:'+k}"] circle.c`);let x,y,r=0;
     if(circ&&circ.getClientRects().length){x=+circ.getAttribute('cx');y=+circ.getAttribute('cy');r=+circ.getAttribute('r')}else{const ll=typeof tfLL==='function'&&tfLL(k);if(!ll)return;[x,y]=P(ll[0],ll[1])}
     const nm=((TF[k]&&TF[k].n)||(typeof HIST_TW!=='undefined'&&HIST_TW[k]&&HIST_TW[k].n)||k).replace(/ \(.*\)$/,'');
@@ -4420,6 +4420,18 @@ window.oftResView=(v,base)=>{if(!resLyr)return;const z=Math.round(base[2]/v[2]*1
 {const _dr=draw;draw=function(){_dr();window.__resV=0;window.__resKey=null;const svg=document.getElementById('map');
   try{if(resLyr){const vb=svg.viewBox.baseVal;drawRes([vb.x,vb.y,vb.width,vb.height]);zsSetup();declutter()}else{svg.querySelectorAll('g.reslay').forEach(n=>n.remove());resNote()}}catch(e){}
   /* ring width follows the preview's choice */ svg.style.setProperty('--hgw',hgW().toFixed(2))}}
+/* preview 9.71 (Michelle, 19 Dec 2026 02:04 UTC): an early resident placed at a point (lv 'pt', approximate), e.g. James Kent
+   (1781) at Ponds: the resident diamond and star (with a haplogroup ring where assigned) and the name, on the detailed map
+   while Early residents is on. The person is also listed in the township's box. No record and no site data. */
+function drawResPts(){const svg=document.getElementById('map');svg.querySelectorAll('g.respt').forEach(n=>n.remove());
+  if(!resLyr||svg.classList.contains('zov'))return;const{W,H}=VIEWS[view];
+  resList2().filter(q=>q.lv==='pt'&&q.lat!=null).forEach(q=>{const[x,y]=P(q.lat,q.lon);if(!(x>0&&x<W&&y>0&&y<H))return;
+    const g=el('g',{class:'respt',tabindex:0,role:'button','aria-label':q.n+' ('+(q.lab||resYr(q))+'), early resident'+(q.approx?', approximate location':'')+'. Open the note.'},svg);
+    g.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1))`;
+    resDiamond(g,0,0,hgOf('r:'+q.no),14);
+    const t=el('text',{class:'rpt',x:13,y:4},g);t.textContent=q.n+' ('+(q.lab||resYr(q))+')';
+    const ti=el('title',{},g);ti.textContent=q.n+' ('+(q.lab||resYr(q))+'), '+q.pl+(q.approx?'; location approximate':'')+(resHgTxt(q)?'; '+resHgTxt(q):'')+'. Click for the evidence.';
+    const go=()=>resPersonOpen(q);g.addEventListener('click',e=>{e.stopPropagation();go()});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})})}
 /* preview 9.68 (Michelle, 18 Dec 2026 23:16 UTC): extra historical places from the preview file (window.OFT_PLACES), display only,
    no record and no site data. Drawn with the Ramapo Mountains, Valley and River layer, on the detailed map only. Each is an
    approximate point (dashed open ring) with its name; a click opens its note and source. {n,sub,lat,lon,approx,html} */
@@ -4428,13 +4440,14 @@ function drawXPlaces(){const svg=document.getElementById('map');svg.querySelecto
   L.forEach(q=>{const[x,y]=P(q.lat,q.lon);if(!(x>0&&x<W&&y>0&&y<H))return;
     const g=el('g',{class:'xpl',tabindex:0,role:'button','aria-label':q.n+(q.approx?' (approximate location)':'')+'. Open the note.'},svg);
     g.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1))`;
-    el('circle',{class:'hit',cx:0,cy:0,r:14},g);el('circle',{class:'xr',cx:0,cy:0,r:5.5},g);
-    const t=el('text',{class:'xt',x:9,y:4},g);t.textContent=q.n+(q.approx?' (approx.)':'');
+    const sh=resLyr&&resList2().some(r=>r.lv==='pt'&&Math.abs(r.lat-q.lat)<1e-4&&Math.abs(r.lon-q.lon)<1e-4);
+    el('circle',{class:'hit',cx:0,cy:0,r:14},g);if(!sh)el('circle',{class:'xr',cx:0,cy:0,r:5.5},g);
+    const t=el('text',{class:'xt',x:sh?13:9,y:sh?20:4},g);t.textContent=q.n+(q.approx?' (approx.)':'');
     const ti=el('title',{},g);ti.textContent=q.n+(q.approx?', approximate location':'')+': click for the note and source.';
     const go=()=>{tipHide();popShow(q.n,q.html,popHide,'',[])};
     g.addEventListener('click',e=>{e.stopPropagation();go()});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})})}
-{const _dr2=draw;draw=function(){_dr2();try{drawXPlaces()}catch(e){}}}
-{let xz=null;const f=window.oftResView;window.oftResView=(v,base)=>{if(f)f(v,base);const zv=document.getElementById('map').classList.contains('zov');if(zv!==xz){xz=zv;try{drawXPlaces()}catch(e){}}}}
+{const _dr2=draw;draw=function(){_dr2();try{drawXPlaces()}catch(e){}try{drawResPts()}catch(e){}}}
+{let xz=null;const f=window.oftResView;window.oftResView=(v,base)=>{if(f)f(v,base);const zv=document.getElementById('map').classList.contains('zov');if(zv!==xz){xz=zv;try{drawXPlaces()}catch(e){}try{drawResPts()}catch(e){}}}}
 window.oftRedraw=()=>draw();
 
 /* Zoom review (preview 9.58, 18 Dec 2026): a pointer to the records list. Choosing a county or township (a click on the map or
