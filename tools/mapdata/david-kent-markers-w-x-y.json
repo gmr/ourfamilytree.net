@@ -11,11 +11,11 @@
     "b": "twp",
     "lat": 40.86575,
     "lon": -74.26275,
-    "t": "David Kent and Mary Freeman, Freeman Estate (50.29 acres), Caldwell Twp.",
-    "nb": "Township only: the tract's boundaries are not captured. Dates are document dates; no residence on this tract is documented here. David Kent, husband of Mary Freeman, is identified as the Revolutionary War pensioner David Kent (pension file W.13521). John Freeman's will: dated 24 May 1783, proved 4 Jan 1822 (50.29 acres to Mary and David Kint). Conveyances: 1827 (Bond to Ely); 1835, rec. 1837 (Ely to Stager). UNRESOLVED: the Massaker deed to Stager, dated 15 Apr 1831, says the share came at the death of David and Mary Kent, but the pension file gives his death as Jan 1833. Not the Stager or Massaker properties. Drawn offset from its stored point; not a more exact location.",
+    "t": "David Kent and Mary Freeman (50.29 acres), Caldwell Twp.",
+    "nb": "Freeman estate tract, township only: the tract's boundaries are not captured. Dates are document dates; no residence here is documented. David Kent, husband of Mary Freeman, is identified as the Revolutionary War pensioner David Kent (pension file W.13521). John Freeman's will: dated 24 May 1783, proved 4 Jan 1822 (50.29 acres to Mary and David Kint). Conveyances: 1827 (Bond to Ely); 1835, rec. 1837 (Ely to Stager). UNRESOLVED: the Massaker deed to Stager, dated 15 Apr 1831, says the share came at the death of David and Mary Kent, but the pension file gives his death as Jan 1833. Not the Stager or Massaker properties. Drawn offset from its stored point; not a more exact location.",
     "src": "Essex Co. Wills Book C, pp. 465-467 (FamilySearch DGS 913282, images 246-247); Essex Deeds V 2 431-432 (1827, image); Essex Deeds 1837, pp. [263]-264 (rec. 1837)",
     "lab": [
-     "David Kent & Mary Freeman (Freeman Estate)",
+     "David Kent & Mary Freeman",
      14,
      4,
      "start"

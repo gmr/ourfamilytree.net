@@ -1,1 +1,1 @@
-Version 9.84 PROPOSAL (Early Property Owners renamed Properties and Landmarks in Map Layers and the legend text; David Kent markers W note, X and Y; three renamed marker labels; Z not yet added; records, markers, rings and layer behaviour unchanged; not published)
+Version 9.85 PROPOSAL (marker W label, hover and popup heading no longer say Freeman Estate; the estate stays in the details; Properties and Landmarks rename; David Kent markers W note, X and Y; three renamed marker labels; Z not yet added; not published)
