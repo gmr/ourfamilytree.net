@@ -301,7 +301,7 @@ function renderCM(){
 /* 19 Dec 2026 (markers S, T, U, V, Caldwell): the four lie within about 3 km and overlapped at 300-500%. Drawn positions only, in map
    units (about 110 m each): S 10 east and 6 south, T 12 east and 8 north, U 9 west and 3 north, V 11 west and 17 north. The stored
    coordinates, the pop-ups and the records are unchanged. */
-if(typeof MKOFF!=='undefined'){if(!MKOFF.S)MKOFF.S=[10,6];if(!MKOFF.T)MKOFF.T=[12,-8];if(!MKOFF.U)MKOFF.U=[-9,-3];if(!MKOFF.V)MKOFF.V=[-11,-17]}
+if(typeof MKOFF!=='undefined'){if(!MKOFF.S)MKOFF.S=[10,6];if(!MKOFF.T)MKOFF.T=[12,-8];if(!MKOFF.U)MKOFF.U=[-9,-3];if(!MKOFF.V)MKOFF.V=[-11,-17];if(!MKOFF.W)MKOFF.W=[16,-14]}
 /* data: served by /data.js */
 /* Display-only town-label placement overrides: [dx,dy,anchor] */
 /* data: served by /data.js */
