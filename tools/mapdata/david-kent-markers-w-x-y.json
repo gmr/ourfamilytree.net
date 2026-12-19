@@ -1,6 +1,6 @@
 {
  "batch": "Marker names (S, T, U, V, W, Y), W revised note, X and Y new (Z reserved)",
- "note": "Handoff v3 (OFT 03, 19 Dec 2026) and Michelle 19 Dec 21:31-21:33 UTC. W: David Kent, husband of Mary Freeman, identified as the pensioner W.13521; label, E: Branch B ring (live m:W), township-only kept; 1831 deed discrepancy kept. X, Y: township-only, no haplogroup, identities unresolved. Z reserved. Records only linked (rids); none changed. W and its Stager farm record bd8451c8 are NOT linked. Record corrections in v3 section 7 are NOT approved or applied. Not queued. 19 Dec 22:58 UTC: names set exactly as Michelle wrote them (S,T,U,V,W,Y here; G, D, K, Q, R and the PD1 point are display-only code overrides). S,T,U,V replace live entries: label and heading change only. Not queued.",
+ "note": "Handoff v3 (OFT 03, 19 Dec 2026) and Michelle 19 Dec 21:31-21:33 UTC. W: David Kent, husband of Mary Freeman, identified as the pensioner W.13521; label, E: Branch B ring (live m:W), township-only kept; 1831 deed discrepancy kept. X, Y: township-only, no haplogroup, identities unresolved. Z reserved. Records only linked (rids); none changed. W and its Stager farm record bd8451c8 are NOT linked. Record corrections in v3 section 7 are NOT approved or applied. Not queued. 19 Dec 22:58 UTC: names set exactly as Michelle wrote them (S,T,U,V,W,Y here; G, D, K, Q, R and the PD1 point are display-only code overrides). S,T,U,V replace live entries: label and heading change only. Not queued. 19 Dec 23:21 UTC: Z added (Jonathan Kent/Elizabeth Lewis), Michelle's six tax + three identity/kinship records; label wraps at slashes on phones. Not queued.",
  "entries": [
   {
    "kind": "letter",
@@ -168,6 +168,37 @@
     "rids": [
      "s2740f1fd704587a9",
      "s82d1ff9881624440"
+    ]
+   }
+  },
+  {
+   "kind": "letter",
+   "key": "Z",
+   "entry": {
+    "k": "Z",
+    "g": "Other",
+    "b": "twp",
+    "lat": 40.86575,
+    "lon": -74.26275,
+    "t": "Jonathan Kent/Elizabeth Lewis",
+    "nb": "Township only: Caldwell Twp., Essex Co. No land is known. Six Caldwell tax entries, 1810-1815, are linked; their attribution to this Jonathan is probable, not proven. The three other linked records (1795 Lewis suit, 1809 Lewis pension, 1811 Ohio bounty land) show identity and kinship only and do not establish Caldwell residence. The 1793 Essex records, the 1820-1822 ratables and the 1812 militia entry are not linked until identity is confirmed. Drawn offset from its stored point; not a more exact location.",
+    "src": "Essex Co. tax ratables, Caldwell Twp., 1810-1815 (site records); Ben Lewis pension, 20 Dec 1809; Essex Common Pleas Apr 1795 (Lewis v. Kent); Ohio bounty land, Delaware Co., patent 5 Apr 1810 (ark 3Q9M-CSTC-P3ST-X, image 544 of 811)",
+    "lab": [
+     "Jonathan Kent/Elizabeth Lewis",
+     14,
+     4,
+     "start"
+    ],
+    "rids": [
+     "s7a914b4dbf512273",
+     "s0bbb9c89c3821ff5",
+     "s0ed2ade7330dc579",
+     "s3e91de56710babb8",
+     "s4ebaa0b7317568bb",
+     "s09390b6503cfa42f",
+     "s1fbf081f8c0fca43",
+     "sd499020d9cf10003",
+     "s613b803f57a2dd77"
     ]
    }
   }

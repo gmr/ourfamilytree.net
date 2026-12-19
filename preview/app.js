@@ -225,9 +225,11 @@ function linksOf(r){if(!LK){LK={};if(typeof TLR!=='undefined')TLR.forEach((x,ix)
      or tax-list row has no lettered place field, so this adds no field to the record: it is shown at the marker and
      stays in its township list as before ("also listed under"). */
   if(typeof R!=='undefined'&&typeof D!=='undefined')R.forEach(m=>{if(!Array.isArray(m.rids))return;
-    m.rids.forEach(id=>{const di=(RID.D||[]).indexOf(id),ti=(RID.T||[]).indexOf(id);let h=null,yr=0,q='deeds';
+    m.rids.forEach(id=>{const di=(RID.D||[]).indexOf(id),ti=(RID.T||[]).indexOf(id),ai=(RID.A||[]).indexOf(id);let h=null,yr=0,q='deeds';
       if(di>=0){const d=D[di],tw=PL[d[0]]?PL[d[0]][0]:'';yr=d[1]||0;
         h='<b>'+tipEsc(String(d[1]||'n.d.'))+'</b>, '+tipEsc(d[2])+': '+tipEsc(d[3])+(d[4]?' ('+tipEsc(d[4])+' ac)':'')+yLink(d[5])+(tw?' <span class="also">also listed under '+tipEsc(tw)+'</span>':'')}
+      else if(ai>=0&&typeof RATS!=='undefined'&&RATS[ai]){const x=RATS[ai],tw=(typeof RTW!=='undefined'&&RTW[x[5]])?RTW[x[5]].n:'';yr=x[1]||0;q='rat';
+        h='<b>'+tipEsc(String(x[1]||'n.d.')+(x[4]?'\u2013'+x[4]:''))+'</b>, Tax ratable: '+tipEsc(x[0])+(x[3]?' '+tipEsc(x[3]):'')+(x[2]?', '+tipEsc(String(x[2]).replace(/^tax list, /,'')):'')+(tw?' <span class="also">also listed under '+tipEsc(tw)+' tax ratables</span>':'')}
       else if(ti>=0){const x=TLR[ti],nm=((x[7]||'')+' '+(x[8]||'')).trim(),tw=tlrTwName(x),u=x[10];yr=x[6]||0;q=x[0];
         h='<b>'+tipEsc(x[5]||(x[6]||'n.d.'))+'</b>, '+tipEsc(x[2])+(x[11]?' ('+tipEsc(x[11])+')':'')+': '+tipEsc(nm)+(x[9]?'. '+tipEsc(x[9]):'')
           +(u&&/^https?:\/\//.test(u)?' <a href="'+u.replace(/"/g,'%22')+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':'')+(tw?' <span class="also">also listed under '+tipEsc(tw)+'</span>':'')}
@@ -351,7 +353,7 @@ function renderCM(){
 /* 19 Dec 2026 (markers S, T, U, V, Caldwell): the four lie within about 3 km and overlapped at 300-500%. Drawn positions only, in map
    units (about 110 m each): S 10 east and 6 south, T 12 east and 8 north, U 9 west and 3 north, V 11 west and 17 north. The stored
    coordinates, the pop-ups and the records are unchanged. */
-if(typeof MKOFF!=='undefined'){if(!MKOFF.S)MKOFF.S=[10,6];if(!MKOFF.T)MKOFF.T=[12,-8];if(!MKOFF.U)MKOFF.U=[-9,-3];if(!MKOFF.V)MKOFF.V=[-11,-17];if(!MKOFF.W)MKOFF.W=[16,-14];if(!MKOFF.X)MKOFF.X=[0,-18];if(!MKOFF.Y)MKOFF.Y=[-4,-18]}
+if(typeof MKOFF!=='undefined'){if(!MKOFF.S)MKOFF.S=[10,6];if(!MKOFF.T)MKOFF.T=[12,-8];if(!MKOFF.U)MKOFF.U=[-9,-3];if(!MKOFF.V)MKOFF.V=[-11,-17];if(!MKOFF.W)MKOFF.W=[16,-14];if(!MKOFF.X)MKOFF.X=[0,-18];if(!MKOFF.Y)MKOFF.Y=[-4,-18];if(!MKOFF.Z)MKOFF.Z=[-16,-14]}
 /* data: served by /data.js */
 /* Display-only town-label placement overrides: [dx,dy,anchor] */
 /* data: served by /data.js */
@@ -410,9 +412,13 @@ const mapWord=t=>t.replace(/\bR\.(?=\s|$)/g,'River').replace(/\bMountains\b/g,'M
 /* a second line under a label, at the label's own x (declutter moves both together, setLX) */
 /* 19 Dec 2026: a long map label is set on two lines so it stays readable and inside the map on phones. A trailing "(years)" goes on its own
    line; otherwise a label longer than 26 characters breaks at the most even space or slash. The label text itself does not change. */
+function lblBreakNarrow(s){/* phone: break after each slash, join short pieces up to 18 characters, years on their own line */
+  let yrs='';const m=/ \((?:[^()]*)\)$/.exec(s);if(m&&m.index>0){yrs=s.slice(m.index+1);s=s.slice(0,m.index)}
+  const parts=s.match(/[^\/]*\/|[^\/]+$/g)||[s];const L=[];for(const p of parts){if(L.length&&(L[L.length-1]+p).length<=18)L[L.length-1]+=p;else L.push(p)}
+  if(yrs)L.push(yrs);return L.length>1?L:null}
 function lblBreak(s){if(!s||s.length<=22)return null;const m=/ \((?:[^()]*)\)$/.exec(s);if(m&&m.index>0&&m.index<=30)return[s.slice(0,m.index),s.slice(m.index+1)];
   if(s.length<=26)return null;let best=null,bm=1e9;for(let i=1;i<s.length-1;i++){const c=s[i];if(c===' '||s[i-1]==='/'){const a=s.slice(0,i).trim(),b=s.slice(i).trim();if(!a||!b)continue;const mx=Math.max(a.length,b.length);if(mx<bm){bm=mx;best=[a,b]}}}return best}
-const lblTwo=(e,s)=>{const br=lblBreak(s);if(br){e.textContent=br[0];e.dataset.nm=s;twoLine(e,br[1],'')}return e};
+const lblTwo=(e,s)=>{const nar=(document.getElementById('map').clientWidth||1000)<560&&s&&s.indexOf('/')>0;const br=nar?lblBreakNarrow(s):lblBreak(s);if(br){e.textContent=br[0];e.dataset.nm=s;br.slice(1).forEach(l=>twoLine(e,l,''))}return e};
 function twoLine(e,sub,cls='lsub'){if(!e||!sub)return e;const t=document.createElementNS('http://www.w3.org/2000/svg','tspan');
   t.setAttribute('x',e.getAttribute('x'));t.setAttribute('dy','1.1em');if(cls)t.setAttribute('class',cls);t.textContent=sub;e.appendChild(t);return e}
 /* A lettered place's label sits on its drawn side unless, at the current zoom, it would run past the left edge of the
