@@ -4315,11 +4315,20 @@ const resOrd=L=>L.slice().sort((a,b)=>(a.cls===b.cls?0:a.cls==='D'?-1:1)||(parse
 const resHgTxt=q=>{const c=window.OFT_HG&&window.OFT_HG['r:'+q.no];return c?({R:'Haplogroup R',EA:'Haplogroup E: Branch A',EB:'Haplogroup E: Branch B',O:'Haplogroup: Other'}[c]||''):''};
 const resCls=q=>q.cls==='P'?'Probable residence':q.cls==='D'?'Documented residence':'Early resident';
 /* one person: register place and years, the record(s) behind those years, then every supporting record */
-function resPersonOpen(q){if(q.html){tipHide();popShow(q.n+(q.lab?' ('+q.lab+')':' '+resYr(q)),`<p><b>Early resident</b>, ${resEsc(q.pl)}.${resHgTxt(q)?' <b>'+resHgTxt(q)+'</b> (preview assignment).':''}</p>`+q.html,popHide,'',q.rids||[]);return}const ids=q.rids||[],rs=resRecs(ids),y=String(q.yr||'').split('-').map(n=>parseInt(n,10)).filter(n=>n>0);
+/* 9.74 (Michelle, 19 Dec 2026 04:22 UTC): an approximate resident point (James Kent at Ponds) gets the same hover box and
+   window as marker O: name and place, the location basis and ring, then each part of its note (residence evidence,
+   property, source with the deed images) */
+const resPtBasis=q=>(q.approx?'Approximate locality':'Place on the map')+(resHgTxt(q)?'. '+resHgTxt(q):'');
+function resPtTip(q){const nm=q.n+' ('+(q.lab||resYr(q))+')',d=document.createElement('div');d.innerHTML=q.html||'';const li=[];
+  d.querySelectorAll('h4').forEach(h=>{const p=[];let n=h.nextElementSibling;while(n&&n.tagName!=='H4'){if(n.tagName==='P'&&!n.classList.contains('resno'))p.push(n.textContent.trim());n=n.nextElementSibling}
+    const t=(p[0]||'').replace(/\s+/g,' ');if(t)li.push(`<li><b>${tipEsc(h.textContent)}:</b> ${tipEsc(t.length>190?t.slice(0,187)+'…':t)}</li>`);
+    const src=p.find(x=>/^Source:/.test(x));if(src)li.push(`<li>${tipEsc(src.replace(/\s+/g,' '))}</li>`)});
+  return `<div class="th"><span class="tn" style="background:var(--pin)">&#9733;</span><span>${tipEsc(nm)}: ${tipEsc(q.pl)}</span></div><div class="tb">${tipEsc(resPtBasis(q))}</div>${li.length?'<ul>'+li.join('')+'</ul>':''}<div class="tm">Click for a window with the evidence, source citation and deed images.</div>`}
+function resPersonOpen(q){if(q.html){tipHide();popShow(q.n+(q.lab?' ('+q.lab+')':' '+resYr(q))+': '+q.pl,`<p>${resEsc(resPtBasis(q))}. <b>Early resident</b>.</p>`+q.html,popHide,'',q.rids||[]);return}const ids=q.rids||[],rs=resRecs(ids),y=String(q.yr||'').split('-').map(n=>parseInt(n,10)).filter(n=>n>0);
   const rec=x=>`<li><span class="cy">${x[0]||'n.d.'}</span>${tbg(x[1])}<span class="ct">${x[2]}</span></li>`;
   const ends=y.length?[...new Set([y[0],y[y.length-1]])].map(n=>rs.filter(x=>x[0]===n)):[];
   const endTxt=ends.length&&ends.every(e=>e.length)?`<h4 class="resh">Behind the years ${resEsc(resYr(q))}</h4><ul class="chrono">${ends.map(e=>rec(e[0])).join('')}</ul>`:'';
-  tipHide();popShow(q.n+' '+resYr(q)+(q.cls==='P'?' (probable)':''),`<p><b>${resCls(q)}</b>, ${resEsc(q.pl)}, ${resEsc(resYr(q))} (register ${resEsc(q.no)}).${resHgTxt(q)?' <b>'+resHgTxt(q)+'</b> (preview assignment).':''} ${q.cls==='P'?'Indirect evidence, such as a freeholder list, a poll list or a tax ratable, puts this person in the place at that time; no record states where they lived.':q.cls==='D'?'A record states where this person lived, names a house as theirs, or puts land in their occupation.':'A record on this site that cites its source puts this person in the place at that time.'}</p>`+endTxt+
+  tipHide();popShow(q.n+' '+resYr(q)+(q.cls==='P'?' (probable)':''),`<p><b>${resCls(q)}</b>, ${resEsc(q.pl)}, ${resEsc(resYr(q))} (register ${resEsc(q.no)}).${resHgTxt(q)?' <b>'+resHgTxt(q)+'</b>.':''} ${q.cls==='P'?'Indirect evidence, such as a freeholder list, a poll list or a tax ratable, puts this person in the place at that time; no record states where they lived.':q.cls==='D'?'A record states where this person lived, names a house as theirs, or puts land in their occupation.':'A record on this site that cites its source puts this person in the place at that time.'}</p>`+endTxt+
     (ids.length?`<h4 class="resh">All supporting records (${ids.length})</h4>`+(rs.length?`<ul class="chrono">${rs.map(rec).join('')}</ul>`:'')+(rs.length<ids.length?`<p class="resno">${ids.length-rs.length} more ${ids.length-rs.length===1?'is':'are'} not filed with a township on the map; “Open the full list” shows every one.</p>`:''):'<p class="resno">The register lists no single supporting record for this entry.</p>'),popHide,'',ids)}
 function resList2(){return (window.OFT_RES||[]).filter(q=>q&&(q.cls==='D'||q.cls==='P'||q.cls==='R'))}
 function resOpen2(title,people,note){const ps=resOrd(people),D=ps.filter(q=>q.cls!=='P'),Pp=ps.filter(q=>q.cls==='P'),one=!Pp.length;
@@ -4447,7 +4456,7 @@ function drawResPts(){const svg=document.getElementById('map');svg.querySelector
     if(q.approx)el('circle',{class:'pring',cx:x,cy:y,r:R0-3.2},g);
     if(hgc)el('circle',{class:'pring hgr',cx:x,cy:y,r:R0+1+HG_GAP+hgW()/2,style:'--hg:'+hgc.v+';stroke-width:'+hgW().toFixed(2)},g);
     el('circle',{class:'hit',cx:x,cy:y,r:Math.max(17,R0+hgx+3)},g);
-    const ti=el('title',{},g);ti.textContent=nm+', '+q.pl+(q.approx?'; location approximate':'')+(resHgTxt(q)?'; '+resHgTxt(q):'')+'. Click for the evidence.';
+    tipHook(g,()=>resPtTip(q));/* 9.74 (Michelle, 19 Dec 2026 04:22 UTC): hover box like marker O's */
     const go=()=>resPersonOpen(q);g.addEventListener('click',e=>{e.stopPropagation();go()});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
     if(showLbl){const flip=x>W-190,tl=txt(x+(flip?-14-hgx:14+hgx),y+4,nm,'placelabel pinlab respt-l',flip?'end':'start');tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor');tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+14+hgx;try{pinSide(tl)}catch(e){}
       tl.addEventListener('click',e=>{e.stopPropagation();go()});tl.style.cursor='pointer'}});
