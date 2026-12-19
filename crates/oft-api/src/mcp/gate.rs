@@ -32,6 +32,7 @@ pub(super) const READ_TOOLS: &[&str] = &[
     "preview",
     "export_research",
     "list_name_rows",
+    "list_map_entries",
 ];
 
 /// Tools whose arguments the proposal must carry `confirm: true` for when applied (the approver's
@@ -51,6 +52,7 @@ pub const DESTRUCTIVE: &[&str] = &[
     "restore_backup",
     "import_research",
     "remove_name_rows",
+    "remove_map_entries",
 ];
 
 const BATCH_NOTE: &str = " NOT APPLIED AT ONCE: this tool only queues the change as a proposal for the site administrator's \
@@ -638,6 +640,56 @@ impl Mcp {
                     Some(json!({"remove": q.ids})),
                 )
             }
+            "save_map_entries" => {
+                let q = q!(SaveMapEntriesReq);
+                let list = match crate::mcp::checked_map(c, &q.entries, &[]).await? {
+                    Ok(v) => v,
+                    Err(e) => bail!("{e}"),
+                };
+                let stored = oft_db::map_entries(c, None).await.map_err(internal)?;
+                let before: Vec<Value> = stored
+                    .iter()
+                    .filter(|s| list.iter().any(|(k, key, _)| *k == s.kind && *key == s.key))
+                    .map(|s| json!({"kind": s.kind, "key": s.key, "entry": s.entry}))
+                    .collect();
+                let (rep, add) = (before.len(), list.len() - before.len());
+                plan(
+                    format!("Map entries: add {add}, replace {rep}"),
+                    list.iter()
+                        .map(|(k, key, _)| ("map_entry", format!("{k}:{key}")))
+                        .collect(),
+                    (!before.is_empty()).then_some(Value::Array(before)),
+                    Some(json!({"entries": q.entries})),
+                )
+            }
+            "remove_map_entries" => {
+                let q = q!(RemoveMapEntriesReq);
+                if let Err(e) = crate::mcp::checked_map(c, &[], &q.entries).await? {
+                    bail!("{e}")
+                }
+                let stored = oft_db::map_entries(c, None).await.map_err(internal)?;
+                plan(
+                    format!(
+                        "Remove {} map entr{}",
+                        q.entries.len(),
+                        if q.entries.len() == 1 { "y" } else { "ies" }
+                    ),
+                    q.entries
+                        .iter()
+                        .map(|m| ("map_entry", format!("{}:{}", m.kind, m.key)))
+                        .collect(),
+                    Some(Value::Array(
+                        stored
+                            .iter()
+                            .filter(|s| {
+                                q.entries.iter().any(|m| m.kind == s.kind && m.key == s.key)
+                            })
+                            .map(|s| json!({"kind": s.kind, "key": s.key, "entry": s.entry}))
+                            .collect(),
+                    )),
+                    Some(json!({"remove": q.entries})),
+                )
+            }
             "import_research" => {
                 let q = q!(ImportReq);
                 plan(
@@ -694,6 +746,8 @@ impl Mcp {
             "load_name_rows" => go!(load_name_rows),
             "update_name_row" => go!(update_name_row),
             "remove_name_rows" => go!(remove_name_rows),
+            "save_map_entries" => go!(save_map_entries),
+            "remove_map_entries" => go!(remove_map_entries),
             "update_township_history" => go!(update_township_history),
             "save_profile" => go!(save_profile),
             "delete_profile" => go!(delete_profile),

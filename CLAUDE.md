@@ -93,6 +93,11 @@ just sections                # store the section names the running site shows (a
   Clerk, Board, West). After a change, compare every bolded phrase before and after (Records and Name Index) and
   run `tools/extract/names_check.mjs` (Michelle, 11 Dec 2026).
 - Name Index rows (`name_row`, Option B): changed only by `add_name_rows`, `update_name_row`, `remove_name_rows` (queued, approved on the website; `list_name_rows` reads). Rows never change a record; backups list them (`NAME_ROWS`) and a restore puts them back as they were (older backups without the key leave rows alone). Rules in `oft_domain::names`.
+- Map entries (`map_entry`, 19 Dec 2026): Early Residents, haplogroup rings, added places and added lettered markers (kind
+  `letter`, e.g. marker O) change only through `save_map_entries` / `remove_map_entries` (queued, approved on the website;
+  `list_map_entries` reads). data.js writes `MAPRES`, `MAPHG`, `MAPPLACES` only when entries exist; letters join `R` and
+  `LBL` without changing the stored R dataset. With no residents the Early residents box is hidden. Backups list them
+  (`MAP_ENTRIES`). Rules in `oft_domain::mapdata`; approved data and checks in `tools/mapdata/`.
 - Fields the page inserts as HTML (RATS entry, prose entries, R items, township histories) allow
   only `<b>` and `<i>`; links must be http(s) (`records::check_markup`, `check_url`).
 - Record-tool tests (`crates/oft-api/src/mcp_record_tests.rs`) need `DATABASE_URL`; they skip without it.

@@ -929,6 +929,8 @@ fn every_tool_is_classified_and_reads_are_read_only() {
         "load_name_rows",
         "update_name_row",
         "remove_name_rows",
+        "save_map_entries",
+        "remove_map_entries",
     ];
     for t in &tools {
         let name: &str = &t.name;
@@ -2964,5 +2966,224 @@ async fn data_js_is_rebuilt_once_for_many_visitors() {
         1,
         "60 simultaneous visitors, one rebuild"
     );
+    t.done().await;
+}
+
+/// Map entries (Early Residents, haplogroup rings, places; Michelle, 19 Dec 2026): queued, applied on approval, written to
+/// data.js, checked against the records, and covered by backups.
+#[tokio::test]
+async fn map_entries_go_through_the_queue_and_into_data_js() {
+    let Some(t) = setup().await else { return };
+    let a = t.seeded("TLR").await.legacy_hash;
+    let b = t.seeded("D").await.legacy_hash;
+    let res = |no: &str, rids: Value| {
+        json!({"kind": "resident", "key": no, "entry": {"no": no, "n": "James Kent", "pl": "Franklin Twp., Bergen Co.",
+            "cls": "R", "yr": "1781", "lv": "twp", "tk": "franklin", "rids": rids}})
+    };
+    // Refused before queuing: a record that does not exist, a ring on a resident that is not there, bad markup.
+    let out = t
+        .mcp
+        .propose(
+            "save_map_entries",
+            map(json!({"entries": [res("B9", json!(["snot-a-record"]))]})),
+            &client_parts(&t.user),
+        )
+        .await;
+    assert!(err_text(out).contains("no active record"));
+    let out = t
+        .mcp
+        .propose(
+            "save_map_entries",
+            map(json!({"entries": [{"kind": "haplogroup", "key": "r:Z9", "entry": {"c": "EB"}}]})),
+            &client_parts(&t.user),
+        )
+        .await;
+    assert!(err_text(out).contains("no resident Z9"));
+    let mut bad = res("B9", json!([]));
+    bad["entry"]["html"] = json!("<p onclick=\"x()\">a</p>");
+    let out = t
+        .mcp
+        .propose(
+            "save_map_entries",
+            map(json!({"entries": [bad]})),
+            &client_parts(&t.user),
+        )
+        .await;
+    assert!(err_text(out).contains("not allowed"));
+
+    // Queued: nothing on the page until approved.
+    let p = propose(
+        &t,
+        "save_map_entries",
+        json!({"entries": [
+            res("B9", json!([a, b])),
+            {"kind": "haplogroup", "key": "r:B9", "entry": {"c": "EB"}},
+            {"kind": "haplogroup", "key": "m:G", "entry": {"c": "R"}},
+            {"kind": "place", "key": "ponds", "entry": {"n": "Ponds", "lat": 41.024, "lon": -74.243, "approx": true,
+                "html": "<p><b>Ponds</b> (now Oakland)</p>"}}
+        ], "batch": "Map data"}),
+    )
+    .await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    assert!(!t.page().await.contains_key("MAPRES"));
+    let out = gate::run_approval(&t.mcp.st, &t.user, &[p]).await.unwrap();
+    assert_eq!(out[0].status, "applied", "{:?}", out[0]);
+    let page = t.page().await;
+    assert_eq!(page["MAPRES"][0]["no"], "B9");
+    assert_eq!(page["MAPRES"][0]["rids"], json!([a, b]));
+    assert_eq!(page["MAPHG"], json!({"r:B9": "EB", "m:G": "R"}));
+    assert_eq!(page["MAPPLACES"][0]["n"], "Ponds");
+    assert_eq!(
+        t.count(&format!("SELECT count(*) FROM audit_log WHERE entity='map_entry' AND entity_id='resident:B9' AND action='create' AND proposal_id={p}")).await,
+        1,
+        "the change is audited and tagged with its proposal"
+    );
+    let backup = crate::ops::backup(
+        &mut t.pool.acquire().await.unwrap(),
+        "manual",
+        Some(t.user.id),
+    )
+    .await
+    .unwrap();
+
+    // A resident with a ring cannot go alone; replacing keeps its place; a removed record drops out of its links.
+    let out = t
+        .mcp
+        .propose(
+            "remove_map_entries",
+            map(json!({"entries": [{"kind": "resident", "key": "B9"}]})),
+            &client_parts(&t.user),
+        )
+        .await;
+    assert!(err_text(out).contains("no resident B9"));
+    let mut changed = res("B9", json!([a, b]));
+    changed["entry"]["yr"] = json!("1781-1790");
+    ok_v(
+        t.mcp
+            .save_map_entries(
+                Parameters(serde_json::from_value(json!({"entries": [changed]})).unwrap()),
+                t.p(),
+            )
+            .await,
+    );
+    ok_v(t.mcp.delete_record(delete(&b, true), t.p()).await);
+    let page = t.page().await;
+    assert_eq!(page["MAPRES"].as_array().unwrap().len(), 1);
+    assert_eq!(page["MAPRES"][0]["yr"], "1781-1790");
+    assert_eq!(page["MAPRES"][0]["rids"], json!([a]));
+    ok_v(
+        t.mcp
+            .remove_map_entries(
+                Parameters(
+                    serde_json::from_value(json!({"entries": [
+                    {"kind": "haplogroup", "key": "r:B9"}, {"kind": "resident", "key": "B9"},
+                    {"kind": "haplogroup", "key": "m:G"}, {"kind": "place", "key": "ponds"}]}))
+                    .unwrap(),
+                ),
+                t.p(),
+            )
+            .await,
+    );
+    let page = t.page().await;
+    assert!(
+        !page.contains_key("MAPRES")
+            && !page.contains_key("MAPHG")
+            && !page.contains_key("MAPPLACES")
+    );
+
+    // The backup puts the entries back as they were.
+    ok_v(
+        t.mcp
+            .restore_backup(
+                Parameters(RestoreReq {
+                    id: backup.to_string(),
+                    confirm: true,
+                }),
+                t.p(),
+            )
+            .await,
+    );
+    let page = t.page().await;
+    assert_eq!(page["MAPRES"][0]["yr"], "1781");
+    assert_eq!(page["MAPRES"][0]["rids"], json!([a, b]));
+    assert_eq!(page["MAPHG"], json!({"r:B9": "EB", "m:G": "R"}));
+    t.done().await;
+}
+
+/// An added lettered property marker (marker O, 19 Dec 2026): joins the page's lettered places, records can be filed at
+/// it, and it cannot take an original letter or go while a record is filed there.
+#[tokio::test]
+async fn an_added_lettered_marker_joins_the_places() {
+    let Some(t) = setup().await else { return };
+    let o = json!({"kind": "letter", "key": "O", "entry": {"k": "O", "g": "Other", "b": "tag", "lat": 41.075, "lon": -74.275,
+        "t": "Rodolphus Kent 1800", "src": "Bergen mortgage, 1803", "nb": "Exact location undetermined.",
+        "lab": ["Rodolphus Kent 1800", 14, 4]}});
+    let mut taken = o.clone();
+    taken["key"] = json!("A");
+    taken["entry"]["k"] = json!("A");
+    let out = t
+        .mcp
+        .propose(
+            "save_map_entries",
+            map(json!({"entries": [taken]})),
+            &client_parts(&t.user),
+        )
+        .await;
+    assert!(err_text(out).contains("already a lettered place"));
+    let out = t
+        .mcp
+        .propose(
+            "save_map_entries",
+            map(json!({"entries": [{"kind": "haplogroup", "key": "m:O", "entry": {"c": "R"}}]})),
+            &client_parts(&t.user),
+        )
+        .await;
+    assert!(err_text(out).contains("no marker O"));
+    // A record cannot name O before the marker exists.
+    let rec = t.seeded("TLR").await.legacy_hash;
+    let (e, _) = res(t
+        .mcp
+        .update_record(update(&rec, json!({"lettered_place": "O"})), t.p())
+        .await);
+    assert!(e);
+
+    let p = propose(&t, "save_map_entries", json!({"entries": [o]})).await["proposal_id"]
+        .as_i64()
+        .unwrap();
+    assert_eq!(
+        gate::run_approval(&t.mcp.st, &t.user, &[p]).await.unwrap()[0].status,
+        "applied"
+    );
+    let page = t.page().await;
+    let r = page["R"].as_array().unwrap();
+    let last = r.last().unwrap();
+    assert_eq!(last["k"], "O");
+    assert_eq!(last["items"], json!([]));
+    assert_eq!(last["nb"], "Exact location undetermined.");
+    assert!(last.get("lab").is_none());
+    assert_eq!(page["LBL"]["O"], json!(["Rodolphus Kent 1800", 14, 4]));
+    assert!(!page.contains_key("MAPPLACES"));
+
+    ok_v(
+        t.mcp
+            .update_record(update(&rec, json!({"lettered_place": "O"})), t.p())
+            .await,
+    );
+    assert!(
+        t.record(&rec)
+            .await
+            .marker_keys
+            .contains(&"m:O".to_string())
+    );
+    let out = t
+        .mcp
+        .propose(
+            "remove_map_entries",
+            map(json!({"entries": [{"kind": "letter", "key": "O"}]})),
+            &client_parts(&t.user),
+        )
+        .await;
+    assert!(err_text(out).contains("filed at this marker"));
     t.done().await;
 }

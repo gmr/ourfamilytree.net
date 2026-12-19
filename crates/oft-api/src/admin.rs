@@ -250,6 +250,7 @@ fn tag(s: &str) -> &'static str {
 fn action(tool: &str) -> &'static str {
     match tool {
         "create_record" | "add_name_rows" | "load_name_rows" => "Add",
+        "save_map_entries" => "Add or replace",
         "update_record"
         | "set_record_listed"
         | "update_township_history"
@@ -257,7 +258,11 @@ fn action(tool: &str) -> &'static str {
         | "save_family_group"
         | "update_name_row"
         | "set_visibility" => "Update",
-        "delete_record" | "delete_profile" | "delete_family_group" | "remove_name_rows" => "Delete",
+        "delete_record"
+        | "delete_profile"
+        | "delete_family_group"
+        | "remove_name_rows"
+        | "remove_map_entries" => "Delete",
         "assign_records" | "reassign_records" => "Assign",
         "unassign_records" => "Unassign",
         "import_research" | "restore_backup" => "Replace",
@@ -326,6 +331,75 @@ fn name_line(row: &Value) -> String {
         ));
     }
     out
+}
+
+/// One map entry as a plain line for the approval page.
+fn map_line(kind: &str, key: &str, e: &Value) -> String {
+    let t = |k: &str| e[k].as_str().unwrap_or("");
+    match kind {
+        "resident" => {
+            let lv = match t("lv") {
+                "mk" => format!("at lettered place {} (in its township box)", t("mk")),
+                "twp" => format!("township only ({})", t("tk")),
+                "cty" => format!("county only ({})", t("ck")),
+                "pt" => format!("approximate point {}, {}", e["lat"], e["lon"]),
+                "out" => "outside the mapped area (layer note only)".into(),
+                o => o.to_string(),
+            };
+            let n = e["rids"].as_array().map_or(0, Vec::len);
+            format!(
+                "Early Resident {key}: {} {} · {} · {lv} · {n} supporting record(s){}",
+                t("n"),
+                t("yr"),
+                t("pl"),
+                if e.get("html").is_some() {
+                    " · with pop-up note"
+                } else {
+                    ""
+                }
+            )
+        }
+        "haplogroup" => {
+            let c = match t("c") {
+                "R" => "Haplogroup R",
+                "EA" => "Haplogroup E: Branch A",
+                "EB" => "Haplogroup E: Branch B",
+                "O" => "Haplogroup: Other",
+                o => o,
+            };
+            let on = match key.split_once(':') {
+                Some(("m", l)) => format!("marker {l}"),
+                Some(("r", n)) => format!("Early Resident {n}"),
+                _ => key.to_string(),
+            };
+            format!("{c} ring on {on}")
+        }
+        "letter" => format!(
+            "Lettered property marker {key}: {} · {} · at {}, {} · {} · source: {}",
+            t("t"),
+            match t("b") {
+                "deed" => "place named in the record",
+                "tag" => "approximate locality",
+                "twp" => "township only",
+                o => o,
+            },
+            e["lat"],
+            e["lon"],
+            t("nb"),
+            t("src")
+        ),
+        _ => format!(
+            "Place {key}: {} at {}, {}{}",
+            t("n"),
+            e["lat"],
+            e["lon"],
+            if e["approx"] == true {
+                " (approximate)"
+            } else {
+                ""
+            }
+        ),
+    }
 }
 
 fn yn(v: &Value) -> &'static str {
@@ -406,6 +480,47 @@ fn rows(p: &Proposal) -> Vec<(String, String, String, String)> {
                 ),
             )]
         }
+        "save_map_entries" => {
+            let old = |k: &str, key: &str| {
+                before.as_array().into_iter().flatten().find(|b| b["kind"] == k && b["key"] == key).map(|b| b["entry"].clone())
+            };
+            prop["entries"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|m| {
+                    let (k, key) = (m["kind"].as_str().unwrap_or(""), m["key"].as_str().unwrap_or(""));
+                    let b4 = match old(k, key) {
+                        Some(o) => val(&Value::String(map_line(k, key, &o)), "b4"),
+                        None => "<span class=empty>(none)</span>".into(),
+                    };
+                    (
+                        esc(&format!("{k} {key}")),
+                        "map entry".into(),
+                        b4,
+                        format!(
+                            "{}<details class=id><summary>Show the entry</summary><pre style='max-height:420px;overflow:auto;white-space:pre-wrap'>{}</pre></details>",
+                            val(&Value::String(map_line(k, key, &m["entry"])), "af"),
+                            esc(&serde_json::to_string_pretty(&m["entry"]).unwrap_or_default())
+                        ),
+                    )
+                })
+                .collect()
+        }
+        "remove_map_entries" => before
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|b| {
+                let (k, key) = (b["kind"].as_str().unwrap_or(""), b["key"].as_str().unwrap_or(""));
+                (
+                    esc(&format!("{k} {key}")),
+                    "map entry".into(),
+                    val(&Value::String(map_line(k, key, &b["entry"])), "b4"),
+                    "<span class=ex>Removed from the map layer. No record changes.</span>".into(),
+                )
+            })
+            .collect(),
         "set_record_listed" => vec![(
             target,
             "listed flag".into(),

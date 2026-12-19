@@ -15,7 +15,7 @@ use rmcp::{
     service::RequestContext,
     tool, tool_handler, tool_router,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
@@ -161,6 +161,138 @@ pub(crate) fn checked_name_rows(r: &oft_db::Record, rows: &[Value]) -> Result<Ve
         out.push(row);
     }
     Ok(out)
+}
+
+/// One map entry as the map tools take it.
+#[derive(Deserialize, Serialize, JsonSchema, Clone)]
+pub struct MapEntryIn {
+    /// resident, haplogroup or place.
+    kind: String,
+    /// Resident: its register number (A1, PD1). Haplogroup: the marker or resident it rings (m:G, r:PD1). Place: a
+    /// short lower-case name (ponds).
+    key: String,
+    /// The entry as the map reads it (see the tool description). Not used by remove_map_entries.
+    #[serde(default)]
+    entry: Value,
+}
+
+/// Checks map entries to save (or keys to remove) against the stored ones and the records; returns them in order.
+/// The result the batch leaves must hold together: a resident's ring needs that resident.
+pub(crate) async fn checked_map(
+    c: &mut PgConnection,
+    save: &[MapEntryIn],
+    remove: &[MapEntryIn],
+) -> Result<Result<Vec<(String, String, Value)>, String>, ErrorData> {
+    if save.is_empty() && remove.is_empty() {
+        return Ok(Err("no entries given".into()));
+    }
+    if save.len() + remove.len() > 500 {
+        return Ok(Err("at most 500 entries in one proposal".into()));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    let mut out = vec![];
+    for (i, m) in save.iter().chain(remove).enumerate() {
+        if !seen.insert((m.kind.clone(), m.key.clone())) {
+            return Ok(Err(format!(
+                "entry {}: {} {} is given twice",
+                i + 1,
+                m.kind,
+                m.key
+            )));
+        }
+    }
+    let stored = oft_db::map_entries(&mut *c, None).await.map_err(internal)?;
+    for m in remove {
+        if !stored.iter().any(|s| s.kind == m.kind && s.key == m.key) {
+            return Ok(Err(format!(
+                "there is no {} {}; nothing was changed",
+                m.kind, m.key
+            )));
+        }
+    }
+    let active: std::collections::HashSet<String> = sqlx::query_scalar(
+        "SELECT legacy_hash FROM record WHERE status = 'active' AND source_list IS NOT NULL",
+    )
+    .fetch_all(&mut *c)
+    .await
+    .map_err(internal)?
+    .into_iter()
+    .collect();
+    for (i, m) in save.iter().enumerate() {
+        if let Err(e) = oft_domain::mapdata::validate(&m.kind, &m.key, &m.entry) {
+            return Ok(Err(format!("entry {}: {e}; nothing was changed", i + 1)));
+        }
+        if let Some(r) = m.entry.get("rids").and_then(Value::as_array)
+            && let Some(x) = r
+                .iter()
+                .filter_map(Value::as_str)
+                .find(|x| !active.contains(*x))
+        {
+            return Ok(Err(format!(
+                "entry {} ({} {}): no active record {x}; nothing was changed",
+                i + 1,
+                m.kind,
+                m.key
+            )));
+        }
+        out.push((m.kind.clone(), m.key.clone(), m.entry.clone()));
+    }
+    // Letters: an added marker may not take a letter the original places use; one in use by a record may not go;
+    // a marker ring needs its marker.
+    let sets = oft_db::datasets(&mut *c).await.map_err(internal)?;
+    let original: std::collections::BTreeSet<String> = sets
+        .iter()
+        .find(|(n, _)| n == "R")
+        .and_then(|(_, v)| v.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|p| p["k"].as_str().map(str::to_string))
+        .collect();
+    for (k, key, _) in &out {
+        if k == "letter" && original.contains(key) {
+            return Ok(Err(format!(
+                "letter {key} is already a lettered place; nothing was changed"
+            )));
+        }
+    }
+    for m in remove.iter().filter(|m| m.kind == "letter") {
+        let used: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM record WHERE status='active' AND source_list='TLR' AND entry::jsonb->>14 = $1",
+        )
+        .bind(&m.key)
+        .fetch_one(&mut *c)
+        .await
+        .map_err(internal)?;
+        if used > 0 {
+            return Ok(Err(format!(
+                "letter {}: {used} record(s) are filed at this marker; move them first. Nothing was changed",
+                m.key
+            )));
+        }
+    }
+    let mut after: Vec<(String, String, Value)> = stored
+        .into_iter()
+        .filter(|s| !seen.contains(&(s.kind.clone(), s.key.clone())))
+        .map(|s| (s.kind, s.key, s.entry))
+        .collect();
+    after.extend(out.iter().cloned());
+    if let Err(e) = oft_domain::mapdata::check_whole(&after) {
+        return Ok(Err(format!("{e}; nothing was changed")));
+    }
+    for (k, key, _) in &after {
+        if k == "haplogroup"
+            && let Some(l) = key.strip_prefix("m:")
+            && !original.contains(l)
+            && !after
+                .iter()
+                .any(|(k2, key2, _)| k2 == "letter" && key2 == l)
+        {
+            return Ok(Err(format!(
+                "haplogroup {key}: there is no marker {l}; nothing was changed"
+            )));
+        }
+    }
+    Ok(Ok(out))
 }
 
 fn parse_id(s: &str, what: &str) -> Result<Uuid, String> {
@@ -400,6 +532,25 @@ pub struct UpdateNameRowReq {
 pub struct RemoveNameRowsReq {
     /// Ids of the rows to remove (from list_name_rows).
     ids: Vec<i64>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct ListMapEntriesReq {
+    /// Only this kind: resident, haplogroup or place. Omit for all.
+    kind: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct SaveMapEntriesReq {
+    /// The entries, in page order. An entry whose kind and key exist replaces that entry in its place; others are
+    /// added at the end.
+    entries: Vec<MapEntryIn>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct RemoveMapEntriesReq {
+    /// The entries to remove, by kind and key (entry not needed).
+    entries: Vec<MapEntryIn>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -1749,6 +1900,111 @@ impl Mcp {
         tx.commit().await.map_err(internal)?;
         self.st.invalidate().await;
         ok(json!({"removed": q.ids}))
+    }
+
+    #[tool(
+        description = "List the map entries: Early Residents (kind resident), haplogroup rings (kind haplogroup) and added \
+        historical places (kind place), in page order. Each: id, kind, key, position and the entry as stored.",
+        annotations(read_only_hint = true)
+    )]
+    async fn list_map_entries(&self, Parameters(q): Parameters<ListMapEntriesReq>) -> R {
+        let mut c = self.conn().await?;
+        let kind = q.kind.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        let all = oft_db::map_entries(&mut c, kind).await.map_err(internal)?;
+        ok(json!({"total": all.len(), "entries": all}))
+    }
+
+    #[tool(
+        description = "Add or replace map entries (one proposal, applied all together). Records are never changed. \
+        kind resident, key = register number, entry: no (= key), n (name), pl (place as written), yr (years), lab \
+        (label), cls \"R\", lv (how exactly placed: mk lettered place, twp township, cty county, pt approximate point, \
+        out outside the map), mk (marker letter, for mk), tk (township key, for mk and twp), ck (county key, for cty), \
+        lat and lon (for pt only), approx (true for an approximate point), rids (page ids of the active records behind \
+        it; [] if none), html (optional pop-up note: p, h4, span class, b, i, br, a href https). kind haplogroup, key \
+        m:<letter> or r:<register no>, entry {c: R, EA, EB or O}; a resident's ring needs that resident. kind place, \
+        key a short lower-case name, entry: n, lat, lon, approx, html. kind letter, key a capital letter not used by the \
+        original lettered places, entry: k (= key), g (Highlands, Helmer, Isaac, Hanover or Other), b (deed: place named \
+        in the record; tag: approximate locality; twp: township only), lat, lon, t (title), src (source), nb (optional \
+        note shown after the basis), lab (map label: [text, dx, dy] or [text, dx, dy, \"start\"|\"end\"]); records join it through their lettered place field. Plain text in names and places. Never state that \
+        two same-named men are one person, and never state kinship."
+    )]
+    async fn save_map_entries(
+        &self,
+        Parameters(q): Parameters<SaveMapEntriesReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        let mut tx = self.begin().await?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        let list = match checked_map(&mut tx, &q.entries, &[]).await? {
+            Ok(v) => v,
+            Err(e) => return fail(e),
+        };
+        let (mut added, mut replaced) = (0usize, 0usize);
+        for (kind, key, entry) in &list {
+            let old = oft_db::save_map_entry(&mut tx, kind, key, entry, Some(user.id))
+                .await
+                .map_err(internal)?;
+            if old.is_some() {
+                replaced += 1
+            } else {
+                added += 1
+            }
+            oft_db::audit(
+                &mut tx,
+                Some(user.id),
+                if old.is_some() { "update" } else { "create" },
+                "map_entry",
+                Some(&format!("{kind}:{key}")),
+                old.map(|o| json!({"kind": kind, "key": key, "entry": o}))
+                    .as_ref(),
+                Some(&json!({"kind": kind, "key": key, "entry": entry})),
+            )
+            .await
+            .map_err(internal)?;
+        }
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"added": added, "replaced": replaced}))
+    }
+
+    #[tool(
+        description = "Remove map entries by kind and key (one proposal). Only the map entries go; no record changes. \
+        Their contents stay in the audit log and in backups. A resident that still has a haplogroup ring cannot be \
+        removed without its ring.",
+        annotations(destructive_hint = true)
+    )]
+    async fn remove_map_entries(
+        &self,
+        Parameters(q): Parameters<RemoveMapEntriesReq>,
+        Extension(parts): Extension<Parts>,
+    ) -> R {
+        let user = who(&parts)?;
+        let mut tx = self.begin().await?;
+        oft_db::lock_entries(&mut tx).await.map_err(internal)?;
+        if let Err(e) = checked_map(&mut tx, &[], &q.entries).await? {
+            return fail(e);
+        }
+        for m in &q.entries {
+            let old = oft_db::delete_map_entry(&mut tx, &m.kind, &m.key)
+                .await
+                .map_err(internal)?;
+            oft_db::audit(
+                &mut tx,
+                Some(user.id),
+                "delete",
+                "map_entry",
+                Some(&format!("{}:{}", m.kind, m.key)),
+                old.map(|o| json!({"kind": m.kind, "key": m.key, "entry": o}))
+                    .as_ref(),
+                None,
+            )
+            .await
+            .map_err(internal)?;
+        }
+        tx.commit().await.map_err(internal)?;
+        self.st.invalidate().await;
+        ok(json!({"removed": q.entries.len()}))
     }
 
     #[tool(

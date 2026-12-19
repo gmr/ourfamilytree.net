@@ -4,7 +4,7 @@
 //   node essential.mjs <url> [min-records]
 // Checks: the four pages load without script errors; records list (a minimum count, every row has an id);
 // search (match, no match, cleared); record-type filters (Land off and back on); map (markers drawn,
-// zoom in, reset); pop-ups (lettered marker, township circle, keyboard Enter); Name Index "Open record".
+// zoom in, reset); pop-ups (lettered marker, township circle: zoom below 500% then pop-up, keyboard Enter); Name Index "Open record".
 import { chromium } from 'playwright';
 
 const [url, minArg] = process.argv.slice(2);
@@ -41,12 +41,18 @@ await check('Map: zoom in and reset', async () => {
   must(c === a, `reset gave ${c}, expected ${a}`); return `${a} -> ${b} -> ${c}`;
 });
 await check('Pop-up: township circle', async () => {
+  // below 500% a count circle zooms in to its township; from 500% it opens the records pop-up (Michelle, 18 Dec 2026)
   for (let i = 0; i < 2; i++) { await page.click('#zin'); await page.waitForTimeout(600); }
-  const g = page.locator('#map g.mk.tm').filter({ visible: true }).first();
-  await g.dispatchEvent('click'); await page.waitForTimeout(400);
-  must(await popOpen(), 'township pop-up did not open');
+  const pct = () => page.evaluate(() => Math.round(oftZoomPct()));
+  const mk = await page.locator('#map g.mk.tm').filter({ visible: true }).first().getAttribute('data-mk');
+  const z0 = await pct(); await page.locator(`#map g.mk.tm[data-mk="${mk}"]`).dispatchEvent('click'); await page.waitForTimeout(900);
+  const z1 = await pct();
+  must(!(await popOpen()), `township circle at ${z0}% opened a pop-up instead of zooming`);
+  must(z1 >= 500, `township circle at ${z0}% zoomed to ${z1}%, expected 500% or more`);
+  await page.locator(`#map g.mk.tm[data-mk="${mk}"]`).dispatchEvent('click'); await page.waitForTimeout(400);
+  must(await popOpen(), `township pop-up did not open at ${z1}%`);
   const items = await page.evaluate(() => document.querySelectorAll('#pop li').length);
-  must(items > 0, 'township pop-up lists no records'); await popClose(); return `${items} records listed`;
+  must(items > 0, 'township pop-up lists no records'); await popClose(); return `${z0}% -> ${z1}%, then ${items} records listed`;
 });
 await check('Pop-up: lettered marker', async () => {
   const g = page.locator('#map g.mk.pin:not(.dim)').filter({ visible: true }).first();

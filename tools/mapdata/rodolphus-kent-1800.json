@@ -1,0 +1,35 @@
+{
+ "letter": {
+  "k": "O",
+  "g": "Other",
+  "b": "tag",
+  "lat": 41.07,
+  "lon": -74.28,
+  "t": "Rodolphus Kent house and lot, Ringwood / Pompton area",
+  "src": "Bergen County Clerk, mortgage, John Old to James Lyle, 4 Feb 1803, rec. 19 Feb 1803, pp. 191–199 (recital p. 192), FamilySearch DGS 008705167, image 172",
+  "nb": "Property documented; exact location undetermined. The marker shows the general Ringwood / Pompton locality, not an identified house site.",
+  "lab": [
+   "Rodolphus Kent 1800",
+   -14,
+   4,
+   "end"
+  ]
+ },
+ "record_fields": {
+  "category": "Land",
+  "subcategory": "Land",
+  "title": "Deed",
+  "source_county": "Bergen",
+  "place": "Ringwood / Pompton area (exact place not stated)",
+  "date": "30 Apr 1800",
+  "year": 1800,
+  "given_names": "Rodolphus",
+  "surname": "Kent",
+  "details": "Rodolphus Kent to John Old, by deed poll dated 30 April 1800: a messuage and dwelling house with its appurtenances, and the lot of ground on which it stands. Known from its recital in John Old's mortgage to James Lyle of Philadelphia, merchant (dated 4 Feb 1803, recorded 19 Feb 1803). The mortgage does not say where the house stands; it is listed after part of Boards Lot in Pompton Twp. and before John Old's tracts at Ringwood. The lot was surveyed under a warrant from Andrew Bell dated 18 May 1799; the mortgage does not say who owned it then.",
+  "url": "https://www.familysearch.org/ark:/61903/3:1:3QHV-V38P-8NH6",
+  "citation": "Bergen County Clerk, mortgage, John Old to James Lyle, 4 Feb 1803, rec. 19 Feb 1803, pp. 191–199 (recital p. 192), FamilySearch DGS 008705167, images 171–175",
+  "township": "",
+  "county": "Bergen",
+  "lettered_place": "O"
+ }
+}

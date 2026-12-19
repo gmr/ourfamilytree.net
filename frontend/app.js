@@ -127,8 +127,10 @@ function tipHide(){const t=document.getElementById('tip');if(t)t.style.display='
 function tipHook(g,fn){g.addEventListener('mouseenter',e=>tipShow(fn(),e));g.addEventListener('mousemove',tipMove);g.addEventListener('mouseleave',tipHide);
   g.addEventListener('focus',()=>{if(g.matches(':focus-visible')){const b=g.getBoundingClientRect();tipShow(fn(),{clientX:b.right,clientY:b.top})}});g.addEventListener('blur',tipHide);
   g.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')tipHide()})}
-function tipR(r){if(mEmpty(r))return `<div class="th"><span class="tn" style="background:var(--muted)">${r.k}</span><span>Place ${r.k}: ${tipEsc(r.t)}</span></div><div class="tb">${BASIS[r.b]}</div><div class="tm">No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</div>`;const all_=mItems(r),its=all_.filter(inYr),hid=all_.length-its.length,n=4;
-  return `<div class="th"><span class="tn" style="background:var(--pin)">${r.k}</span><span>Place ${r.k}: ${tipEsc(r.t)}</span></div><div class="tb">${BASIS[r.b]}</div><ul>${its.slice(0,n).map(i=>`<li>${tipEsc(tipText(i))}</li>`).join('')}</ul>${its.length>n?`<div class="tm">+${its.length-n} more. Click for a window listing them all.</div>`:'<div class="tm">Click for a window listing them all.</div>'}${hid?`<div class="tm">${hid} more outside the selected years.</div>`:''}`}
+/* a lettered place's basis, plus its note when it has one (marker O, 19 Dec 2026: exact location undetermined) */
+const rBas=r=>(BASIS[r.b]||'')+(r.nb?'. '+tipEsc(String(r.nb).replace(/\.\s*$/,'')):'');
+function tipR(r){if(mEmpty(r))return `<div class="th"><span class="tn" style="background:var(--muted)">${r.k}</span><span>Place ${r.k}: ${tipEsc(r.t)}</span></div><div class="tb">${rBas(r)}</div><div class="tm">No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</div>`;const all_=mItems(r),its=all_.filter(inYr),hid=all_.length-its.length,n=4;
+  return `<div class="th"><span class="tn" style="background:var(--pin)">${r.k}</span><span>Place ${r.k}: ${tipEsc(r.t)}</span></div><div class="tb">${rBas(r)}</div><ul>${its.slice(0,n).map(i=>`<li>${tipEsc(tipText(i))}</li>`).join('')}</ul>${its.length>n?`<div class="tm">+${its.length-n} more. Click for a window listing them all.</div>`:'<div class="tm">Click for a window listing them all.</div>'}${hid?`<div class="tm">${hid} more outside the selected years.</div>`:''}`}
 function tipE(id,p,r){const n=6;
   const rs=r.slice().sort((a,b)=>a[1]-b[1]);
   return `<div class="th"><span class="tn" style="background:var(--accent)">&nbsp;</span><span>${tipEsc(p[0])}</span></div><div class="tb">Township as recorded in the deeds</div><div class="tw">Places named: ${tipEsc(TG[id].ids.map(i=>PL[i][0]).join('; '))}</div><ul>${rs.slice(0,n).map(x=>`<li>${x[1]} · ${tipEsc(tipText(x[3],110))} <span style="color:var(--muted)">(${tipEsc(x[2])}${x[4]?', '+tipEsc(x[4])+' ac':''})</span></li>`).join('')}</ul>${rs.length>n?`<div class="tm">+${rs.length-n} more. Click for the full list.</div>`:'<div class="tm">Click for a window listing them all.</div>'}`}
@@ -192,6 +194,17 @@ const RPOS={westfield:{get ll(){return [TGP.westfield[1],TGP.westfield[2]]},dx:1
 let taxLyr=false,earlyLyr=false;
 /* Early Kent Records layer: records dated up to and including this year (Michelle, 7 Dec 2026: through 1830; 10 Dec 2026: through 1831, to include Simeon Kent's 13 Jun 1831 "Kent place" quitclaim) */
 const EARLY_MAX=1831;
+/* Known Haplogroups (Dec 2026): ring width in screen px (preview tests 6, 8 and 11) is turned into map units at the
+   reference marker size (MARK_PX 1.33 screen px per unit), so the ring scales with its marker at every zoom */
+const HG_GAP=1.0,HG_COL={R:'var(--hgR)',EA:'var(--hgEA)',EB:'var(--hgEB)',O:'var(--hgO)'},hgOn={R:true,EA:true,EB:true,O:true};/* on when the map opens (Michelle, 18 Dec 2026 20:18 UTC) */
+const hgW=()=>(window.OFT_RINGPX||8)/1.33,hgExt=()=>HG_GAP+hgW();
+/* Map entries from the site's data (connector and approval queue, 19 Dec 2026): data.js declares MAPRES, MAPHG and
+   MAPPLACES only when such entries exist; the page reads them as window.OFT_RES, OFT_HG and OFT_PLACES */
+if(typeof MAPRES!=='undefined'&&!window.OFT_RES)window.OFT_RES=MAPRES;
+if(typeof MAPHG!=='undefined'&&!window.OFT_HG)window.OFT_HG=MAPHG;
+if(typeof MAPPLACES!=='undefined'&&!window.OFT_PLACES)window.OFT_PLACES=MAPPLACES;
+/* assignments come from window.OFT_HG = {markerKey: 'R'|'EA'|'EB'|'O'}; a marker with none, or whose layer is off, has no ring */
+const hgOf=key=>{const c=window.OFT_HG&&window.OFT_HG[key];return c&&hgOn[c]&&HG_COL[c]?{c,v:HG_COL[c]}:null};
 const tlrRat=k=>TLR.filter(r=>r[0]==='rat'&&r[12]===k&&((showUnd&&r[6]===0)||(r[6]>=y0&&r[6]<=y1))).map(r=>[(r[7]+' '+r[8]).trim(),r[6],tipEsc(r[2])+(r[9]?'. '+tipEsc(r[9]):''),'',0,k]);
 const taxRows=k=>ratRows().filter(r=>r[5]===k).concat(ratTwOn(k)?tlrRat(k):[]);
 /* the record ids behind a tax square (9.2: "Open the full list" shows exactly these on the Records page) */
@@ -218,11 +231,11 @@ function drawRat(W,H){if(!ratOn||!taxLyr)return;
   const nm=RTW[k].n;
   const g=el('g',{class:'mk taxsq',tabindex:0,role:'button','aria-label':`${nm}: ${rows.length} tax ${rows.length===1?'entry':'entries'}. Open the list.`});
   if(earlyLyr&&rows.some(r=>r[1]&&r[1]<=EARLY_MAX))el('rect',{class:'early',x:x-13,y:y-13,width:26,height:26,rx:7},g);
-  el('rect',{x:x-9,y:y-9,width:18,height:18,rx:4,fill:'var(--twp)',stroke:'var(--paper)','stroke-width':2},g);
+  el('rect',{x:x-9,y:y-9,width:18,height:18,rx:4,fill:'var(--tax)',stroke:'var(--mk-ring)','stroke-width':2},g);
   const go=()=>recFocusOpen(taxRids(k),nm+': tax ratables and tax lists');
   const pop=()=>{tipHide();popShow(nm+': tax ratables and tax lists',`<p>${rows.length} ${rows.length===1?'entry':'entries'}${yr?', '+yr:''}, in the years chosen in Filters. Township only; the records give no lot. Names are as written; one name may be several men.</p><ul>${ppl.map(t=>`<li>${tipEsc(t)}</li>`).join('')}</ul>`,popHide,'',taxRids(k))};
   g.addEventListener('click',pop);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
-  tipHook(g,()=>`<div class="th"><span class="tn" style="background:var(--twp)">&nbsp;</span><span>${nm}: tax ratables</span></div><div class="tb">Township only, no lot</div><ul>${ppl.map(t=>`<li>${tipEsc(t)}</li>`).join('')}</ul><div class="tm">Click for a window with all the names.</div>`);
+  tipHook(g,()=>`<div class="th"><span class="tn" style="background:var(--tax)">&nbsp;</span><span>${nm}: tax ratables</span></div><div class="tb">Township only, no lot</div><ul>${ppl.map(t=>`<li>${tipEsc(t)}</li>`).join('')}</ul><div class="tm">Click for a window with all the names.</div>`);
   if(false){lnk(txt(x+14,y+4,nm,'placelabel'),go,'Open the tax records for this township');lnk(txt(x+14,y+16,'tax ratables '+yr,'yrlabel'),go,'Open the tax records for this township')}})}
 /* Little Falls section: schematic outline, hand-placed (no surveyed boundary available). Sized to the published areas (Little Falls about 2.8 sq mi, Woodland Park about 3 sq mi), north edge follows the map's Passaic River. */
 /* data: served by /data.js */
@@ -842,16 +855,19 @@ function draw(){tipHide();
     /* 10 Dec 2026 (Michelle): a place with no records at all is drawn at full strength in its own grey style, with a readable label;
        only a place hidden by the Filters is faded. The pop-up and legend say it has no records. */
     const empty=mEmpty(r),fade=show?'':(empty?' empty':' dim');
-    const g=el('g',{class:'mk pin b-'+r.b+fade+(sel===key?' pinsel':''),tabindex:0,role:'button','aria-label':r.k+': '+r.t+' ('+(BASIS[r.b]||'').toLowerCase()+')'+(empty?', no records listed here':''),'data-mk':key});
+    const hgc=(show&&!empty&&r.b!=='twp')?hgOf(key):null,hgx=hgc?hgExt():0;
+    const g=el('g',{class:'mk pin b-'+r.b+fade+(sel===key?' pinsel':''),tabindex:0,role:'button','aria-label':r.k+': '+r.t+' ('+rBas(r).toLowerCase()+')'+(empty?', no records listed here':''),'data-mk':key});
     el('circle',{cx:x,cy:y,r:sel===key?14:10.5,fill:COL[r.b],stroke:sel===key?'var(--ink)':'var(--paper)','stroke-width':sel===key?3:2},g);
     /* approximate places carry a dashed inner ring (the marker colour itself no longer shows precision) */
     if(r.b==='tag')el('circle',{class:'pring',cx:x,cy:y,r:(sel===key?14:10.5)-3.2},g);
+    /* Known Haplogroups: a solid outer ring round the marker, clear of it, never changing the marker itself */
+    if(hgc){const hr=(sel===key?14:10.5)+1+HG_GAP+hgW()/2;el('circle',{class:'pring hgr',cx:x,cy:y,r:hr,style:'--hg:'+hgc.v+';stroke-width:'+hgW().toFixed(2)},g)}
     if(earlyLyr&&show&&mItems(r).filter(inYr).some(i=>{const y=yrsOf(i)[0];return y&&y<=EARLY_MAX}))g.insertBefore(el('circle',{class:'early',cx:x,cy:y,r:(sel===key?14:10.5)+4.5}),g.firstChild);
-    const t=el('text',{x,y:y+4,'text-anchor':'middle',class:'k'},g);t.textContent=r.k;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
-    const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=mItems(r).filter(inYr),ids=its.map(i=>mId(r,i)).filter(Boolean);popShow('Place '+r.k+': '+r.t,`<p>${BASIS[r.b]}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
+    const t=el('text',{x,y:y+4,'text-anchor':'middle',class:'k'},g);t.textContent=r.k;el('circle',{class:'hit',cx:x,cy:y,r:Math.max(17,(sel===key?14:10.5)+hgx+3)},g);
+    const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+r.t,`<p>${rBas(r)}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=mItems(r).filter(inYr),ids=its.map(i=>mId(r,i)).filter(Boolean);popShow('Place '+r.k+': '+r.t,`<p>${rBas(r)}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
     g.addEventListener('click',pop);tipHook(g,()=>tipR(r));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
-    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14:lb[1]),y+lb[2],lb[0],'placelabel pinlab'+fade+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1]);pinSide(tl)}
+    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14-hgx:lb[1]+(lb[1]<0?-hgx:hgx)),y+lb[2],lb[0],'placelabel pinlab'+fade+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1])+hgx;pinSide(tl)}
   });
 }
 function firstNames(s){
@@ -867,7 +883,7 @@ function renderList(){
     R.forEach(r=>{if(!mShow(r))return;any=true;if(first){head('Morris County records');first=false}
       const all_=mItems(r),its=all_.filter(inYr),hid=all_.length-its.length,key='m:'+r.k;
       const d=document.createElement('article');d.className='place'+(sel===key?' on':'');d.id='pl-'+key.replace(':','-');d.tabIndex=0;
-      d.innerHTML=`<h3><span class="key" style="background:var(--pin)">${r.k}</span>${r.t}</h3><div class="basis">${BASIS[r.b]}</div><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul>${hid?`<div class="hid">${hid} more outside the selected years</div>`:''}<div class="src">Source: ${r.src}</div>`;
+      d.innerHTML=`<h3><span class="key" style="background:var(--pin)">${r.k}</span>${r.t}</h3><div class="basis">${rBas(r)}</div><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul>${hid?`<div class="hid">${hid} more outside the selected years</div>`:''}<div class="src">Source: ${r.src}</div>`;
       d.addEventListener('click',()=>pick(key,false));d.addEventListener('keydown',e=>{if(e.key==='Enter')pick(key,false)});
       list.appendChild(d)})}
   if(layer!=='morris'){
@@ -913,7 +929,8 @@ document.getElementById('ter').onchange=e=>{showTer=e.target.checked;draw()};
 document.getElementById('pnames').onchange=e=>{document.getElementById('map').classList.toggle('pnames',e.target.checked);if(typeof declutterSoon==='function')declutterSoon()};
 /* on by default (4 Dec 2026); follows the box's state at load, so a browser that restores the visitor's last choice keeps it */
 document.getElementById('map').classList.toggle('pnames',document.getElementById('pnames').checked);
-/* Tax Ratables and Early Kent Records (Through 1831) layers, both off by default (consolidated corrections, Dec 2026) */
+/* Tax Ratables layer, off by default (consolidated corrections, Dec 2026). The Early Kent Records (Through 1831) layer was
+   taken off the screen on 18 Dec 2026 (no checkbox; earlyLyr stays false); its records and places are unchanged. */
 {const t=document.getElementById('taxl'),e=document.getElementById('earlyl');
  if(t){taxLyr=t.checked;t.onchange=()=>{taxLyr=t.checked;draw()}}
  if(e){earlyLyr=e.checked;e.onchange=()=>{earlyLyr=e.checked;draw()}}}
@@ -946,9 +963,16 @@ const Z=(()=>{
      k is the zoom measured against the historical map's own frame; H is a margin so a slow pinch sitting on a
      boundary cannot flicker between levels. */
   const T3=1.15,T4=2,H=.06,TOV=.8;let tier=1,ov=true;
+  /* Zoom review (preview 9.58, 18 Dec 2026): each detail level also needs the map to be drawn large enough on the screen to
+     read. PPU = screen pixels per map unit. On a desktop or tablet the levels above always arrive first, so nothing changes
+     there; on a phone (a much smaller map showing the same area) the detailed map, the place names and the wider label
+     search now wait until markers are about 19 px or more across, instead of arriving at 125% with markers 11 px across. */
+  const P2=.9,P3=.95,P4=1.6;let ppuNow=1;
+  const ppuOf=v=>{const w=svg.clientWidth||1000,h=svg.clientHeight||773;return Math.min(w/v[2],h/v[3])};
   const ke=v=>{const a=P(FRAME0.lat[0],FRAME0.lon[0]),b=P(FRAME0.lat[0],FRAME0.lon[1]);return (b[0]-a[0])/v[2]};
   function tierFor(k){if(ov)return 1;const cur=Math.max(2,tier);
-    const l3=cur>=3?T3-H:T3+H,l4=cur>=4?T4-H:T4+H;return k<l3?2:(k<l4?3:4)}
+    const l3=cur>=3?T3-H:T3+H,l4=cur>=4?T4-H:T4+H,s3=cur>=3?P3-.04:P3+.04,s4=cur>=4?P4-.06:P4+.06;
+    return (k<l3||ppuNow<s3)?2:((k<l4||ppuNow<s4)?3:4)}
   /* Markers and labels keep one size on screen once the map is magnified past MARK_PX (screen pixels per map
      unit): the map grows beneath them, so neighbouring places separate as you zoom in. Only the drawn size is
      changed (a CSS scale about each marker's own centre); no position is altered. */
@@ -957,7 +981,7 @@ const Z=(()=>{
   try{new ResizeObserver(()=>{if(base&&svg.clientWidth)render(vb||base)}).observe(svg)}catch(e){}
   function zsFor(v){const w=svg.clientWidth||1000,h=svg.clientHeight||773;const ppu=Math.min(w/v[2],h/v[3]);return Math.min(1,MARK_PX/ppu)}
   function render(v){svg.setAttribute('viewBox',v.map(n=>+n.toFixed(3)).join(' '));
-    const k=ke(v);ov=ov?k<TOV+.03:k<TOV-.03;svg.classList.toggle('zov',ov);
+    const k=ke(v);ppuNow=ppuOf(v);ov=ov?(k<TOV+.03||ppuNow<P2+.03):(k<TOV-.03||ppuNow<P2-.03);svg.classList.toggle('zov',ov);
     const zs=zsFor(v);window.ZS=zs;svg.style.setProperty('--zs',zs.toFixed(4));
     lvl.textContent=Math.round(base[2]/v[2]*100)+'%';document.getElementById('zout').disabled=v[2]>=maxW()-.5;
     {const cw=svg.clientWidth,ch=svg.clientHeight;if(cw&&ch){const u=1/Math.min(cw/v[2],ch/v[3]);svg.style.setProperty('--ok',u.toFixed(4));
@@ -965,8 +989,8 @@ const Z=(()=>{
          --upx turns screen pixels into map units; --rvz does the same for labels that already scale by --zs */
       svg.style.setProperty('--upx',u.toFixed(5));svg.style.setProperty('--rvz',(u/zs).toFixed(5))}}svg.classList.toggle('zout',v[2]>base[2]*1.12);
     /* township lines and names appear from about 250% (Michelle, 2 Dec 2026); county lines show at every zoom */
-    {const tw=base[2]/v[2]>=2.45;if(tw!==svg.classList.contains('ztw')){svg.classList.toggle('ztw',tw);if(typeof declutterSoon==='function')declutterSoon();clearTimeout(c30T);c30T=setTimeout(()=>{if(typeof window.C30N==='function')window.C30N()},700)}}
-    if(window.BASEMAP)BASEMAP.sync(v);if(typeof window.onMapView==='function')window.onMapView(v,base);document.getElementById('zin').disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01;svg.classList.toggle('zoomed',!!vb);
+    {const tw=base[2]/v[2]>=2.45&&!ov;if(tw!==svg.classList.contains('ztw')){svg.classList.toggle('ztw',tw);if(typeof declutterSoon==='function')declutterSoon();clearTimeout(c30T);c30T=setTimeout(()=>{if(typeof window.C30N==='function')window.C30N()},700)}}
+    if(window.BASEMAP)BASEMAP.sync(v);if(typeof window.onMapView==='function')window.onMapView(v,base);/* map layers that follow the view can never stop a zoom (preview 9.65) */try{if(typeof window.oftResView==='function')window.oftResView(v,base)}catch(e){}document.getElementById('zin').disabled=!!vb&&vb[2]<=base[2]/ZMAX+.01;svg.classList.toggle('zoomed',!!vb);
     const was=tier;tier=tierFor(k);svg.classList.toggle('zlo',tier===1);svg.classList.toggle('zmid',tier<3);svg.classList.toggle('zfar',tier>=4);
     /* a new tier means a different set of labels is on the map, so lay them out again */
     if(was!==tier&&typeof declutterSoon==='function'){zsLast=zs;declutterSoon()}
@@ -989,7 +1013,7 @@ const Z=(()=>{
   function show(){stopAnim();render(vb||base)}
   function tick(ts){if(!aStart)aStart=ts;const t=Math.min(1,(ts-aStart)/aDur),e=1-Math.pow(1-t,3);
     render([0,1,2,3].map(i=>aFrom[i]+(aTo[i]-aFrom[i])*e));
-    if(t<1)animId=requestAnimationFrame(tick);else{animId=null;render(aTo);/* 9.20: a finished zoom settles at once */clearTimeout(settleT);settle()}}
+    if(t<1)animId=requestAnimationFrame(tick);else{animId=null;render(aTo);/* 9.20: a finished zoom settles at once */clearTimeout(settleT);settle();}}
   function animateTo(target,dur){stopAnim();aFrom=rd();aTo=target;aStart=0;aDur=dur||220;animId=requestAnimationFrame(tick)}
   const clampW=w=>Math.max(base[2]/ZMAX,Math.min(maxW(),w));
   /* the one place a view is limited: width first, then position for that width, inside the whole map; null = the start view */
@@ -1083,14 +1107,15 @@ const Z=(()=>{
     const wide=wideUser!==null?wideUser:!cur;g.classList.toggle('wide',wide);g.classList.toggle('noside',!cur);
     wb.setAttribute('aria-pressed',wide);wb.textContent=wide?'Side by side':'Full width';wb.hidden=!cur};
   wb.onclick=()=>{wideUser=!document.querySelector('.grid').classList.contains('wide');sideSync()};
-  function focus(x,y){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=Math.min((vb||base)[2],bw/2.2);set([x-w/2,y-w*bh/bw/2,w],true,280)}
-  function zoomTo(x,y,f){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=Math.min(bw,VIEWS[view].W*f);set([x-w/2,y-w*bh/bw/2,w],true,280)}
+  function detailPct(){if(!base)return 0;return Math.ceil(Math.max((TOV+.04)/ke(base),(P2+.06)/ppuOf(base))*100)}
+  function focus(x,y){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=Math.min((vb||base)[2],bw/2.2,bw*100/detailPct());set([x-w/2,y-w*bh/bw/2,w],true,280)}
+  function zoomTo(x,y,f,minPct){autoAt=performance.now();const[bx,by,bw,bh]=base;let w=Math.min(bw,VIEWS[view].W*f);if(minPct)w=Math.min(w,bw*100/minPct);set([x-w/2,y-w*bh/bw/2,w],true,280)}
   /* zoom to a place at a given zoom % (of the starting view), the same in every frame */
   function zoomToPct(x,y,pct){autoAt=performance.now();const[bx,by,bw,bh]=base;const w=bw*100/pct;set([x-w/2,y-w*bh/bw/2,w],true,280)}
   /* show a lat/lon box (a region shortcut), as large as fits the map's shape */
   function goBox(lat,lon,dur){const a=P(lat[1],lon[0]),b=P(lat[0],lon[1]),[,,bw,bh]=base;let w=b[0]-a[0],h=b[1]-a[1];
     if(w/h<bw/bh)w=h*bw/bh;const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;autoAt=performance.now();set([cx-w/2,cy-w*bh/bw/2,w],dur!==0,dur||520)}
-  return{sync,focus,zoomTo,zoomToPct,goBox,view:()=>vb||base,home:()=>base,reset:()=>{vb=null;animateTo(base,280)}};
+  return{sync,focus,zoomTo,zoomToPct,goBox,detailPct,view:()=>vb||base,home:()=>base,reset:()=>{vb=null;animateTo(base,280)}};
 })();
 
 /* ---- Label declutter -------------------------------------------------------
@@ -1129,7 +1154,7 @@ function zsSetup(){const svg=document.getElementById('map');if(!svg)return;
   svg.querySelectorAll('g.mk').forEach(g=>{if(g.closest('.ovw'))return;const c=g.querySelector('circle,rect');if(!c)return;
     if(c.tagName==='rect')mark(g,+c.getAttribute('x')+c.getAttribute('width')/2,+c.getAttribute('y')+c.getAttribute('height')/2);else mark(g,+c.getAttribute('cx'),+c.getAttribute('cy'))});
   svg.querySelectorAll('circle.tdot').forEach(c=>mark(c,+c.getAttribute('cx'),+c.getAttribute('cy')));
-  svg.querySelectorAll('text').forEach(t=>{if(t.closest('g.mk')||t.closest('.ovw')||t.hasAttribute('transform'))return;
+  svg.querySelectorAll('text').forEach(t=>{if(t.closest('g.mk')||t.closest('.ovw')||t.closest('g.xpl')||t.closest('g.respt')||t.hasAttribute('transform'))return;
     if(t.dataset.px!==undefined)mark(t,+t.dataset.px,+t.dataset.py);else if(t.dataset.tx!==undefined)mark(t,+t.dataset.tx,+t.dataset.ty);
     else mark(t,+(t.dataset.lx!==undefined?t.dataset.lx:t.getAttribute('x')),+(t.dataset.ly!==undefined?t.dataset.ly:t.getAttribute('y')))});setTimeout(hitFit,60)}
 /* zoom % used when a township is chosen in Go to Location, whichever frame it opens in */
@@ -1727,10 +1752,15 @@ function tfGo(k,zoom){tfCur=k||'';
       const inV=v=>{const{lat:a,lon:o}=VIEWS[v];return pts.every(p=>p[0]>=a[0]&&p[0]<=a[1]&&p[1]>=o[0]&&p[1]<=o[1])};if(view!=='all'){view='all';draw();renderList()}
       const xy=pts.map(p=>P(p[0],p[1])),xs=xy.map(q=>q[0]),ys=xy.map(q=>q[1]),{W,H}=VIEWS[view];
       const f=Math.min(.55,Math.max(.3,(ext.length?1.1:1.4)*Math.max((Math.max(...xs)-Math.min(...xs))/W,(Math.max(...ys)-Math.min(...ys))/H)));
-      Z.zoomTo((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,f)}
+      const bst=window.__ctyBoost||1;window.__ctyBoost=0;
+      Z.zoomTo((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,f/bst,Z.detailPct())}
     tfMark();tfRender();return}
   {const t=TF[tfCur];if(t&&t.ny&&!nyOn.has(t.c)){nyOn.add(t.c);buildCBtns();view='all';draw();renderList()}}if(tfCur&&zoom!==false){const ll=tfLL(tfCur);if(ll){const fits=v=>{const{lat:a,lon:o}=VIEWS[v];return ll[0]>=a[0]+.02&&ll[0]<=a[1]-.02&&ll[1]>=o[0]+.02&&ll[1]<=o[1]-.02};const nv=['core','morris'].find(fits)||'all';
-    if(nv!==view){view=nv;draw();renderList()}const[x,y]=P(ll[0],ll[1]);Z.zoomToPct(x,y,TWP_ZOOM)}}
+    if(nv!==view){view=nv;draw();renderList()}const[x,y]=P(ll[0],ll[1]);Z.zoomToPct(x,y,TWP_ZOOM)}
+    /* a township or tract with no place of its own on the map (Horseneck Tract, Newtown): the county it is filed under, as a
+       county click on the overview would show it; no position is implied (preview 9.65) */
+    else{const t=TF[tfCur],p=t&&t.c&&typeof oftCtyPath==='function'&&oftCtyPath(t.c);let bb=null;try{bb=p&&p.getBBox()}catch(e){}
+      if(bb&&bb.width>0){const b=Z.home(),f=Math.max(bb.width/b[2],bb.height/b[3])*1.15;Z.zoomToPct(bb.x+bb.width/2,bb.y+bb.height/2,Math.max(AUTOZ_MIN,Z.detailPct(),Math.min(600,100/f*OFT_CTY_ZOOM_BOOST)))}}}
   if(!tfCur&&zoom!==false){const NJX={Bergen:[[40.78,-74.25],[41.13,-73.91]],Essex:[[40.70,-74.38],[40.91,-74.12]],Passaic:[[40.84,-74.50],[41.20,-74.11]],Morris:[[40.67,-74.79],[41.08,-74.27]],Union:[[40.60,-74.47],[40.77,-74.20]],Sussex:[[41.09,-74.66],[41.14,-74.54]]},pts=MUN_ORDER.filter(c=>cActive(c)||nyOn.has(c)).flatMap(c=>NJX[c]||NYEXT[c]||[]);if(view!=='all'){view='all';draw();renderList()}/* Entire map: the whole-region overview (pts kept for reference) */void pts;Z.reset()}
   tfMark();tfRender()}
 (()=>{const sel=document.getElementById('tfsel'),PSC={acquackanonk:'(then Essex Co.)',saddle:'(part; Bergen Co.)'};
@@ -1756,6 +1786,9 @@ function tfGo(k,zoom){tfCur=k||'';
   const tmPos=k=>{const t=TF[k];if(t.off)return null;if(t.tg&&TGP[t.tg[0]])return[TGP[t.tg[0]][1],TGP[t.tg[0]][2],0];if(RPOS[k])return[RPOS[k].ll[0],RPOS[k].ll[1],0];const w=t.lab&&TWPL.find(x=>x[2]===t.lab);if(w)return[w[0],w[1],17];return t.ll?[t.ll[0],t.ll[1],0]:null};
   const tmCty=k=>[TF[k].c].concat({newprov:['Union'],westfield:['Union'],springfield:['Union'],acquackanonk:['Passaic'],saddle:['Passaic']}[k]||[]).some(c=>cActive(c)||(typeof nyOn!=='undefined'&&nyOn.has(c)));
   const tmShort=k=>TF[k].n.replace(' and the Horseneck Tract','').replace(' and Morristown','').replace(' Twp.','').replace(' (Hardiston)','');
+  /* preview 9.68 (Michelle, 18 Dec 2026 23:08 UTC): a township's count circle below 500% zooms in and centres on the township, as
+   choosing it in Location does (records listed below the map); from 500% it opens the records window */
+  function tmCirc(k){if(oftZoomPct()<CIRC_POP_PCT-.5){tipHide();const s=document.getElementById('tfsel');if(s&&[...s.options].some(o=>o.value===k)){s.value=k;s.dispatchEvent(new Event('change'))}else tfGo(k);return}tmPop(k)}
   function tmPop(k){tipHide();const t=TF[k],o=tfData(k),on=TFT.filter(x=>x[2]()&&o[x[0]].length&&!(x[0]==='rat'&&taxSq(k))),tot=on.reduce((n,x)=>n+o[x[0]].length,0);
     if(taxSq(k))o.rat=[];
     popShow(t.n,`<p>${t.c} County. <b>${tot} ${tot===1?'record':'records'}</b> name this township in the years and record types chosen in Filters, in order of year. Township only: the marker is not a lot. AI-assisted transcriptions; check the original. Names are as written; one name may be several men.</p>`+
@@ -1769,8 +1802,8 @@ function tfGo(k,zoom){tfCur=k||'';
       if(earlyLyr&&early)el('circle',{class:'early',cx:x,cy:y,r:(tot>99?14:12)+4.5},g);
       el('circle',{class:'c',cx:x,cy:y,r:tot>99?14:12},g);const n=el('text',{class:'n',x,y:y+3.7,'text-anchor':'middle'},g);n.textContent=tot;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
       
-      g.addEventListener('click',()=>tmPop(k));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tmPop(k)}});
-      tipHook(g,()=>`<div class="th"><span>${tipEsc(TF[k].n)}</span></div><div class="tb">${tot} ${tot===1?'record':'records'} · township only${earlyLyr&&early?` · ${early} through ${EARLY_MAX}`:''}</div><ul style="list-style:none;padding-left:0">${on.map(z=>`<li><i class="cdot" style="background:var(--c-${z[3]})"></i>${z[1]}: ${o[z[0]].length}</li>`).join('')}</ul><div class="tm">Click for a window listing them all.</div>`);
+      g.addEventListener('click',()=>tmCirc(k));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tmCirc(k)}});
+      tipHook(g,()=>`<div class="th"><span>${tipEsc(TF[k].n)}</span></div><div class="tb">${tot} ${tot===1?'record':'records'} · township only${earlyLyr&&early?` · ${early} through ${EARLY_MAX}`:''}</div><ul style="list-style:none;padding-left:0">${on.map(z=>`<li><i class="cdot" style="background:var(--c-${z[3]})"></i>${z[1]}: ${o[z[0]].length}</li>`).join('')}</ul><div class="tm">${oftZoomPct()<CIRC_POP_PCT-.5?'Click to zoom in to it.':'Click for a window listing them all.'}</div>`);
       if(showLbl&&!q[2]&&!TF[k].ny){const left=x>W-150;const tl=lnk(txt(x+(left?-18:18),y+4,tmShort(k),'placelabel',left?'end':'start'),()=>tmPop(k),'Open the records for this township');
         /* remember the circle this name belongs to, so the declutter pass can draw a leader
            line back to it if the name has to move to stay clear of a marker */
@@ -2735,6 +2768,8 @@ function oftCountyPop(c){if(typeof tipHide==='function')tipHide();const o=oftCou
    3. once the map is at AUTOZ_MAX it zooms no further by clicking (the + button still does).
    The round county-only count beside a county's name still opens the county-only pop-up (8 Dec 2026). */
 const AUTOZ_MAX=1000,AUTOZ_MIN=250;
+/* First county click zooms this much closer than the plain fit (preview 9.53, Michelle 18 Dec 2026: about 15-20%; 1.18 = 18%). 1 = the old fit. Only the county click uses it, not the Location list. */
+const OFT_CTY_ZOOM_BOOST=1.18;
 function oftZoomPct(){const v=Z.view(),b=Z.home();return b[2]/v[2]*100}
 /* a client (screen) point in map units */
 function oftMapPt(x,y){const m=svg.getScreenCTM();if(!m)return null;const q=svg.createSVGPoint();q.x=x;q.y=y;const r=q.matrixTransform(m.inverse());return[r.x,r.y]}
@@ -2748,18 +2783,31 @@ function oftCtyHolding(m){if(!m||typeof SVGGeometryElement==='undefined'||!SVGGe
   for(const q of paths){let hit=false;try{hit=q.isPointInFill(p)}catch(e){}if(hit)return q.dataset.c||q.dataset.k}return null}
 /* 17 Dec 2026 (Michelle): a county click also opens that county's records panel (oftCountyPop) after the zoom, with no
    second click. The zoom, boundaries, layers, markers and filters are unchanged; the panel reads the same filtered lists. */
-function oftCountySelect(c,cx,cy){oftCountyZoom(c,cx,cy);oftCountyPop(c)}
+/* 18 Dec 2026 (Michelle, option A): the panel opens only after the automatic zoom has finished. A new click cancels a panel
+   still waiting. The zoom itself (steps, thresholds, 280 ms animation) is unchanged. */
+function oftCountySelect(c,cx,cy){oftCountyZoom(c,cx,cy)}
+/* preview 9.66 (Michelle, 18 Dec 2026 21:43 UTC): on the county overview (to 200%) a click on a county's record-count circle zooms
+   in to that county, as a click on its name or shape does, and then opens its records pop-up in the same action. On the
+   detailed map the circle opens the pop-up only, as before. A new click cancels a pop-up still waiting. */
+/* 9.68 (Michelle, 18 Dec 2026 23:08 UTC; replaces 9.66-9.67): a record-count circle (county or township) never opens a window
+   below 500%: it zooms in and centres on its area. From 500% a click opens the records window. On the county overview the
+   circle zooms exactly as a click on the county does; on the detailed map below 500% it zooms to 500% centred on the county. */
+var CIRC_POP_PCT=500;
+function oftCountMk(c){const pct=oftZoomPct();if(pct>=CIRC_POP_PCT-.5){oftCountyPop(c);return}if(typeof tipHide==='function')tipHide();
+  if(svg.classList.contains('zov')){oftCountyZoom(c);return}
+  const p=oftCtyPath(c);let bb=null;try{bb=p&&p.getBBox()}catch(e){}if(!bb||!(bb.width>0))return;
+  Z.zoomToPct(bb.x+bb.width/2,bb.y+bb.height/2,CIRC_POP_PCT)}
 function oftCountyZoom(c,cx,cy){if(typeof tipHide==='function')tipHide();
   const zv=svg.classList.contains('zov'),pct=oftZoomPct();
   if(zv){
     /* step 1: the whole county. The counties the Location list zooms to go exactly that way */
     const s=document.getElementById('tfsel');
-    if(window.CMLL&&CMLL[c]&&s&&[...s.options].some(o=>o.value==='c:'+c)){s.value='c:'+c;s.dispatchEvent(new Event('change'));return}
+    if(window.CMLL&&CMLL[c]&&s&&[...s.options].some(o=>o.value==='c:'+c)){s.value='c:'+c;window.__ctyBoost=OFT_CTY_ZOOM_BOOST;s.dispatchEvent(new Event('change'));window.__ctyBoost=0;return}
     /* any other county (Hunterdon, Connecticut, Pennsylvania, the second region): its outline, fitted to the map */
     const p=oftCtyPath(c);let bb=null;try{bb=p&&p.getBBox()}catch(e){}
     if(bb&&bb.width>0){const b=Z.home(),f=Math.max(bb.width/b[2],bb.height/b[3])*1.15;
-      const want=Math.max(AUTOZ_MIN,Math.min(600,100/f));Z.zoomToPct(bb.x+bb.width/2,bb.y+bb.height/2,want);return}
-    if(cx!=null){const m=oftMapPt(cx,cy);if(m)Z.zoomToPct(m[0],m[1],AUTOZ_MIN)}return}
+      const want=Math.max(AUTOZ_MIN,Z.detailPct(),Math.min(600,100/f*OFT_CTY_ZOOM_BOOST));Z.zoomToPct(bb.x+bb.width/2,bb.y+bb.height/2,want);return}
+    if(cx!=null){const m=oftMapPt(cx,cy);if(m)Z.zoomToPct(m[0],m[1],Math.max(AUTOZ_MIN,Z.detailPct()))}return}
   /* step 2 and on: closer, centred where the county was clicked */
   if(pct>=AUTOZ_MAX-1||cx==null)return;
   const m=oftMapPt(cx,cy);if(!m)return;
@@ -2824,16 +2872,29 @@ function oftCountyMarks(occ,sr,zv){const old=svg.querySelector(':scope > g.ccm')
     const ord=C.map((q,i)=>i),ls=CCM_SIDE[key];if(ls!=null&&ls<C.length){ord.splice(ls,1);ord.unshift(ls)}
     let at=null;for(const i of ord){const[x,y]=C[i];const b={left:x-H,right:x+H,top:y-H,bottom:y+H};
       if(b.left<sr.left+2||b.right>sr.right-2||b.top<sr.top+2||b.bottom>sr.bottom-2)continue;if(!clash(b,own)){at=[x,y,b,i];break}}
+    /* preview 9.58 (county overview only): on a phone Essex (the largest count) found no spot clear of every town and river name and was left off the map.
+       A second try keeps clear only of county names, other counts and the map's controls, so every county with records shows its count. */
+    if(!at&&zv){const key2=x=>!x.t||(x.t.closest&&(x.t.closest('g.ov-cty,g.c30lab,g.r2-cty')||(x.t.classList&&x.t.classList.contains('cntylabel'))));
+      const clash2=b=>busy.some(x=>{if(!key2(x))return false;const o=x.r;return b.left<o.right+2&&b.right>o.left-2&&b.top<o.bottom+2&&b.bottom>o.top-2})||ctl.some(o=>b.left<o.right+2&&b.right>o.left-2&&b.top<o.bottom+2&&b.bottom>o.top-2);
+      for(const i of ord){const[x,y]=C[i];const b={left:x-H,right:x+H,top:y-H,bottom:y+H};
+        if(b.left<sr.left+2||b.right>sr.right-2||b.top<sr.top+2||b.bottom>sr.bottom-2)continue;if(!clash2(b)){at=[x,y,b,i];break}}
+      /* still nowhere: the spot beside its name that covers the least (county names count three times as much as other names),
+         never another count or a control */
+      if(!at){let bestA=1/0;const ov=(b,o)=>Math.max(0,Math.min(b.right,o.right)-Math.max(b.left,o.left))*Math.max(0,Math.min(b.bottom,o.bottom)-Math.max(b.top,o.top));
+        for(const i of ord){const[x,y]=C[i];const b={left:x-H,right:x+H,top:y-H,bottom:y+H};
+        if(b.left<sr.left+2||b.right>sr.right-2||b.top<sr.top+2||b.bottom>sr.bottom-2)continue;
+        if(busy.some(q=>(!q.t||(q.t.closest&&q.t.closest('g.mk')))&&ov(b,q.r)>0)||ctl.some(o=>ov(b,o)>0))continue;
+        const a=busy.reduce((n,q)=>n+(q.t===own?0:ov(b,q.r)*(key2(q)?3:1)),0);if(a<bestA){bestA=a;at=[x,y,b,i]}}}}
     if(!at)return;occ.push(at[2]);busy.push({r:at[2]});
     const q=svg.createSVGPoint();q.x=at[0];q.y=at[1];const m=q.matrixTransform(inv),nm=oftCtyName(key);
-    const k=el('g',{class:'ccmk',tabindex:0,role:'button','data-cgo':key,'aria-label':`${nm}: ${n} county-only ${n===1?'record':'records'}. Open the list.`},g);
+    const k=el('g',{class:'ccmk',tabindex:0,role:'button','data-cgo':key,'aria-label':`${nm}: ${n} county-only ${n===1?'record':'records'}. Below 500% zooms in; from 500% opens the list.`},g);
     k.style.transform=`translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px) scale(var(--ok,1))`;CCM_SIDE[key]=at[3];
     /* 9.20: where it stands relative to its name (a side of the name plus a gap in screen pixels), so it can follow the name while the map zooms */
     if(!r.pt){const rel=(a,lo,hi)=>a>hi?[1,a-hi]:(a<lo?[0,a-lo]:[.5,a-(lo+hi)/2]);k._ccm={key,t:own,pr:best[key].pr,x:rel(at[0],r.left,r.right),y:rel(at[1],r.top,r.bottom)}}
     el('circle',{class:'hit',cx:0,cy:0,r:17},k);el('circle',{class:'c',cx:0,cy:0,r:R},k);
     const t=el('text',{class:'n',x:0,y:3.7,'text-anchor':'middle'},k);t.textContent=n;
-    const ti=el('title',{},k);ti.textContent=`County-only records: ${n} in ${nm} (no township named). Click for the list.`;
-    k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();oftCountyPop(key)}})});
+    const ti=el('title',{},k);ti.textContent=`County-only records: ${n} in ${nm} (no township named). Click to zoom in; from 500% a click opens the list.`;
+    k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();oftCountMk(key)}})});
   if(g.childNodes.length)svg.appendChild(g);else g.remove()}
 /* which covered county a name stands for: a present-day county of that name near the name's place (lat, lon). An 1830
    county was often larger than the present-day one (1830 Essex held Union; 1830 Queens held Nassau), so "near" is the
@@ -2850,14 +2911,14 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
   return best?best.k:null}
 (function(){svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cgo]');if(!t)return;e.stopPropagation();
   /* the second click of a double-click lands while the first is still being acted on: ignore it */
-  if(e.detail>1)return;if(t.classList.contains('ccmk'))oftCountyPop(t.dataset.cgo);else oftCountySelect(t.dataset.cgo,e.clientX,e.clientY)});
+  if(e.detail>1)return;if(t.classList.contains('ccmk')){oftCountMk(t.dataset.cgo)}else oftCountySelect(t.dataset.cgo,e.clientX,e.clientY)});
   /* Every county click is resolved here from the map's own geometry, at every zoom (Michelle, 8 Dec 2026: below 200% the
      clicks did not behave as above it on her device). The overview (to 200%) and the second region draw names and counts
      with CSS transforms, and some browsers (Safari) do not hit-test those reliably, so the click is not left to the
      browser's choice of element: a county name or count under the pointer (by its drawn box) wins; on the overview, the
      county outline holding the point comes next. Markers, buttons, links and township names keep their own clicks;
      a drag, or a click another handler has already taken (research selection), is left alone. */
-  const NOCTY='g.mk,g.tm,text.lk,text.tfc,a,button,.pin,[data-mk]';
+  const NOCTY='g.mk,g.tm,g.xpl,g.respt,text.lk,text.tfc,a,button,.pin,[data-mk]';
   /* drawn and visible: not display:none, hidden, or inside a layer faded out at this zoom */
   const shown=t=>{for(let n=t;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity===0)return false}return true};
   function ctyAtPoint(x,y,zv){let best=null;
@@ -2887,7 +2948,7 @@ function oftCtyAt(name,a,b){const N=String(name).trim().toLowerCase();if(!N)retu
     /* the detailed map: a click on the map itself, inside a county, zooms in further (autozoom, 17 Dec 2026) */
     if(!h&&!zv){const c=oftCtyHolding(oftMapPt(e.clientX,e.clientY));if(c)h={c}}
     if(!h)return;
-    e.stopPropagation();e.preventDefault();if(e.detail>1)return;if(h.mk)oftCountyPop(h.c);else oftCountySelect(h.c,e.clientX,e.clientY)},true)})();
+    e.stopPropagation();e.preventDefault();if(e.detail>1)return;if(h.mk)oftCountMk(h.c);else oftCountySelect(h.c,e.clientX,e.clientY)},true)})();
 /* the historical map's county names (MORRIS, ESSEX (now Union), ORANGE, N.Y. ...): each opens the county it names */
 function oftTagCountyLabels(){svg.querySelectorAll('text.cntylabel').forEach(t=>{if(t.dataset.cgo!==undefined||t.dataset.cgo0)return;
   const k=oftCtyAt(t.dataset.nm||t.textContent);if(!k){t.dataset.cgo0='1';return}t.dataset.cgo=k;
@@ -3689,9 +3750,9 @@ const sumLoc=()=>{const c=$('#mapsec .selareas .sa-chips');const t=(c&&c.textCon
 const lyr=layers.querySelector('.flist');
 /* Map options in three groups (Correction and Refinement Plan, Phase 3, 3 Dec 2026). The same checkboxes are moved, not
    copied, so their handlers, defaults and the layer count stay as they were */
-{const G=[['Political Boundaries',['c30l','twpl','ctyl']],['Geographic Features',['ter','ram','rds']],['Historical Features',['jl','wjs','pnames','taxl','earlyl']]];
+{const G=[['Boundaries',['c30l','twpl','ctyl']],['Geographic Features',['ter','ram','rds']],['Historical Features',['jl','wjs']],['Genealogical Records',['pnames','taxl','resl']],['Known Haplogroups',['hgR','hgEA','hgEB','hgO']]];
   const lab=id=>{const i=lyr.querySelector('#'+id);return i&&i.closest('label')};const used=new Set();
-  const groups=G.map(([t,ids])=>{const f=el('fieldset',{class:'fp-lgrp'},el('legend',{},t));ids.forEach(id=>{const l=lab(id);if(l){f.append(l);used.add(id)}});return f});
+  const groups=G.map(([t,ids])=>{const f=el('fieldset',{class:'fp-lgrp'},el('legend',{},t));ids.forEach(id=>{const l=lab(id);if(l){const nt=l.nextElementSibling;f.append(l);if(nt&&nt.classList.contains('resnote'))f.append(nt);used.add(id)}});return f});
   const rest=[...lyr.querySelectorAll('label')];
   lyr.replaceChildren(...groups);if(rest.length)groups[groups.length-1].append(...rest)}
 const sumLyr=()=>{const on=[...lyr.querySelectorAll('input[type=checkbox]')].filter(i=>i.checked);return on.length===0?'No layers':on.length===1?on[0].closest('label').textContent.trim():`${on.length} layers`};
@@ -3713,7 +3774,7 @@ col.append(el('h2',{class:'fp-colh'},'Explore the records'),el('p',{class:'fp-co
   step(1,'Location',[el('div',{class:'fp-goto'},el('p',{class:'fp-sub'},'Go to a place'),lb),el('p',{class:'fp-sub'},'Places to include'),selarea],chgLoc),
   step(2,'Record Years',styears,chgYears),
   step(3,'Record Types',sttypes,chgTypes),
-  step(4,'Map Layers',[lyr,legd],chgLyr),
+  step(4,'Map Layers',[lyr,legd,document.getElementById('undmap')],chgLyr),
   np,quick);
 layers.remove();
 mapsec.querySelector('.maphead').remove();mapsec.querySelector('.msh')?.remove();
@@ -4147,3 +4208,249 @@ function hitFit(){try{
 (function(){const k=document.querySelector('a.skip');if(!k)return;k.addEventListener('click',e=>{e.preventDefault();
   const t=['#filters','#records','#names','#reference'].map(q=>document.querySelector(q)).find(n=>n&&n.getClientRects().length);if(!t)return;
   if(!t.hasAttribute('tabindex'))t.setAttribute('tabindex','-1');t.focus();t.scrollIntoView({block:'start'})})})();
+
+/* ===== Map Layers, Markers and Legend Redesign (18 Dec 2026; private preview) =====================================
+   Early Residents and Known Haplogroups. Data arrives in two plain globals, so the real inventory can be loaded without
+   touching this code (see docs/early-residents.md):
+     window.OFT_RES = [{id,n,by,lv:'place'|'twp'|'cty',lat,lon,tk,ck,hg,src,rids}]   one entry per person and documented residence
+        by = earliest documented year (must be before 1800), tk = old-township key (lv 'twp'), ck = county label (lv 'cty'),
+        rids = record ids (UUIDs) that establish it, hg = optional haplogroup code
+     window.OFT_HG  = {markerKey: 'R'|'EA'|'EB'|'O'}    marker keys 'm:<letter>' (property) or 'r:<id>' (resident)
+   Nothing here reads or writes the database. No resident or haplogroup is assigned in code. ---------------------------- */
+let resLyr=false;
+const RES_BEFORE=1800;
+/* grouping presets, tested in the preview: thr = screen px within which individuals join one group; from = zoom % below which
+   place-level residents are only shown as groups */
+const RES_PRESETS={A:{thr:28,from:0},B:{thr:46,from:150},C:{thr:70,from:250}};
+window.OFT_RESCFG=window.OFT_RESCFG||RES_PRESETS.B;
+const resList=()=>(window.OFT_RES||[]).filter(q=>q&&q.by&&q.by<RES_BEFORE);
+/* ticking the layer zooms to where the names show, centred on the townships that have residents (Michelle, 18 Dec 2026
+   20:02 UTC); a view already at that level is left as it is */
+function resAutoZoom(){try{const ks=[...new Set(resList2().filter(q=>q.lv!=='out'&&q.tk).map(q=>q.tk))].map(k=>TF[k]?tfLL(k):null).filter(Boolean);if(!ks.length)return;
+  const pts=ks.map(ll=>P(ll[0],ll[1])),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const b=Z.home(),v=Z.view();if(!b)return;const want=resNamesPct();if(b[2]/v[2]*100>=want-1)return;
+  Z.zoomToPct(cx,cy,want);const mp=document.getElementById('map'),r=mp&&mp.getBoundingClientRect();if(r&&(r.bottom<60||r.top>innerHeight-60))mp.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
+{const m={resl:v=>{resLyr=v;draw();if(v)resAutoZoom()},hgR:v=>{hgOn.R=v;draw()},hgEA:v=>{hgOn.EA=v;draw()},hgEB:v=>{hgOn.EB=v;draw()},hgO:v=>{hgOn.O=v;draw()}};
+ Object.keys(m).forEach(id=>{const i=document.getElementById(id);if(i)i.onchange=()=>m[id](i.checked)});
+ const r=document.getElementById('resl');if(r)resLyr=r.checked}
+/* No residents loaded (19 Dec 2026): the Early residents box, its note and its legend entries are hidden, so the map never
+   offers an empty layer; they appear once entries are approved */
+function resAvail(){const r=document.getElementById('resl');if(!r)return;let has=false;try{has=resList2().length>0}catch(e){}
+  const l=r.closest('label');if(l)l.style.display=has?'':'none';document.querySelectorAll('.resleg').forEach(n=>{n.style.display=has?'':'none'});
+  if(!has){resLyr=false;const n=document.getElementById('resnote');if(n)n.hidden=true}else resLyr=r.checked}
+resAvail();addEventListener('load',()=>{const was=resLyr;resAvail();if(resLyr!==was)try{draw()}catch(e){}});
+const resEsc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function resPerson(q){const lv={place:'at a place on the map',twp:'in the township only (exact place not known)',cty:'in the county only (township not known)'}[q.lv]||'';
+  const hg=q.hg&&{R:'Haplogroup R',EA:'Haplogroup E: Branch A',EB:'Haplogroup E: Branch B',O:'Haplogroup: Other'}[q.hg];
+  return `<li><b>${resEsc(q.n)}</b>, documented before ${RES_BEFORE} (${resEsc(q.by)}), ${lv}.${q.src?` Source: ${resEsc(q.src)}.`:''}${hg?` Lineage: ${hg}.`:''}</li>`}
+function resOpen(title,people,note){const rids=[].concat(...people.map(q=>q.rids||[])).filter(Boolean);
+  tipHide();popShow(title,`<p>${people.length} ${people.length===1?'resident':'residents'} (people, not records). ${note||''}</p><ul>${people.map(resPerson).join('')}</ul>`,popHide,'',rids)}
+function resDiamond(g,x,y,hgc,hit){
+  if(hgc){const rr=10.2+HG_GAP+hgW()/2;el('circle',{class:'hgr',cx:x,cy:y,r:rr,style:'--hg:'+hgc.v+';stroke-width:'+hgW().toFixed(2)},g)}
+  el('rect',{class:'rdia',x:x-6.2,y:y-6.2,width:12.4,height:12.4,rx:1.5,transform:`rotate(45 ${x} ${y})`},g);
+  el('path',{class:'rstar',d:`M${x} ${y-4.3}L${x+1.25} ${y-1.35}L${x+4.3} ${y-1.2}L${x+1.95} ${y+.75}L${x+2.65} ${y+3.8}L${x} ${y+2.1}L${x-2.65} ${y+3.8}L${x-1.95} ${y+.75}L${x-4.3} ${y-1.2}L${x-1.25} ${y-1.35}Z`},g);
+  el('circle',{class:'hit',cx:x,cy:y,r:hit||20},g)}
+/* Early residents (to 1810) from the approved register (Michelle, 18 Dec 2026). Documented and probable residence shown
+   apart (entries without a cited source are left off in the data). One tag per township (people tied to a lettered
+   marker in it are counted there too), one per county for county-only entries, and one beside lettered markers A, B, D and G.
+   Entries: {no,n,cls:'D'|'P',lv:'mk'|'twp'|'cty'|'out',mk,tk,ck,pl,yr,rids} in window.OFT_RES (preview file only). */
+const RES_TW_ANCH={pompton:'h:pompton'};
+/* names from 500% (Michelle, 18 Dec 2026 23:08 UTC), or from twice the zoom at which the detailed map starts on this screen (phones: 550%) */
+/* 9.70 (Michelle, 19 Dec 2026 00:51 UTC, option B): computers from 500%; tablets and phones (map narrower than 900 px) later,
+   to keep the boxes off the markers; window.__resNP overrides for testing */
+const RES_NP={desk:500,tab:800,phone:900};
+const resNamesPct=()=>{if(window.__resNP)return window.__resNP;const w=(document.getElementById('map')||{}).clientWidth||1000;return w>=900?RES_NP.desk:w>=560?Math.max(RES_NP.tab,2*Z.detailPct()):Math.max(RES_NP.phone,2*Z.detailPct())};
+const resNamesAt=v=>{const b=Z.home();if(!b)return false;return b[2]/v[2]*100>=resNamesPct()-1};
+let resRecIdx=null;
+function resRecs(ids){if(!resRecIdx){resRecIdx=new Map();(typeof TFK!=='undefined'?TFK:[]).forEach(k=>{let o;try{o=tfData(k,true)}catch(e){return}TFT.forEach(([q])=>(o[q]||[]).forEach(x=>{if(x[2]&&!resRecIdx.has(x[2]))resRecIdx.set(x[2],[x[0],q,x[1]])}))})}
+  return ids.map(id=>resRecIdx.get(id)).filter(Boolean).sort((a,b)=>(a[0]||9999)-(b[0]||9999))}
+const resYr=q=>String(q.yr||'').replace('-','–');
+/* one person: register place and years, the record(s) behind those years, then every supporting record */
+/* documented first, then probable; each by its first year */
+const resOrd=L=>L.slice().sort((a,b)=>(a.cls===b.cls?0:a.cls==='D'?-1:1)||(parseInt(a.yr,10)||9999)-(parseInt(b.yr,10)||9999));
+const resHgTxt=q=>{const c=window.OFT_HG&&window.OFT_HG['r:'+q.no];return c?({R:'Haplogroup R',EA:'Haplogroup E: Branch A',EB:'Haplogroup E: Branch B',O:'Haplogroup: Other'}[c]||''):''};
+const resCls=q=>q.cls==='P'?'Probable residence':q.cls==='D'?'Documented residence':'Early resident';
+/* one person: register place and years, the record(s) behind those years, then every supporting record */
+/* 9.74 (Michelle, 19 Dec 2026 04:22 UTC): an approximate resident point (James Kent at Ponds) gets the same hover box and
+   window as marker O: name and place, the location basis and ring, then each part of its note (residence evidence,
+   property, source with the deed images) */
+const resPtBasis=q=>(q.approx?'Approximate locality':'Place on the map')+(resHgTxt(q)?'. '+resHgTxt(q):'');
+function resPtTip(q){const nm=q.n+' ('+(q.lab||resYr(q))+')',d=document.createElement('div');d.innerHTML=q.html||'';const li=[];
+  d.querySelectorAll('h4').forEach(h=>{const p=[];let n=h.nextElementSibling;while(n&&n.tagName!=='H4'){if(n.tagName==='P'&&!n.classList.contains('resno'))p.push(n.textContent.trim());n=n.nextElementSibling}
+    const t=(p[0]||'').replace(/\s+/g,' ');if(t)li.push(`<li><b>${tipEsc(h.textContent)}:</b> ${tipEsc(t.length>190?t.slice(0,187)+'…':t)}</li>`);
+    const src=p.find(x=>/^Source:/.test(x));if(src)li.push(`<li>${tipEsc(src.replace(/\s+/g,' '))}</li>`)});
+  return `<div class="th"><span class="tn" style="background:var(--pin)">&#9733;</span><span>${tipEsc(nm)}: ${tipEsc(q.pl)}</span></div><div class="tb">${tipEsc(resPtBasis(q))}</div>${li.length?'<ul>'+li.join('')+'</ul>':''}<div class="tm">Click for a window with the evidence, source citation and deed images.</div>`}
+function resPersonOpen(q){if(q.html){tipHide();popShow(q.n+(q.lab?' ('+q.lab+')':' '+resYr(q))+': '+q.pl,`<p>${resEsc(resPtBasis(q))}. <b>Early resident</b>.</p>`+q.html,popHide,'',q.rids||[]);return}const ids=q.rids||[],rs=resRecs(ids),y=String(q.yr||'').split('-').map(n=>parseInt(n,10)).filter(n=>n>0);
+  const rec=x=>`<li><span class="cy">${x[0]||'n.d.'}</span>${tbg(x[1])}<span class="ct">${x[2]}</span></li>`;
+  const ends=y.length?[...new Set([y[0],y[y.length-1]])].map(n=>rs.filter(x=>x[0]===n)):[];
+  const endTxt=ends.length&&ends.every(e=>e.length)?`<h4 class="resh">Behind the years ${resEsc(resYr(q))}</h4><ul class="chrono">${ends.map(e=>rec(e[0])).join('')}</ul>`:'';
+  tipHide();popShow(q.n+' '+resYr(q)+(q.cls==='P'?' (probable)':''),`<p><b>${resCls(q)}</b>, ${resEsc(q.pl)}, ${resEsc(resYr(q))} (register ${resEsc(q.no)}).${resHgTxt(q)?' <b>'+resHgTxt(q)+'</b>.':''} ${q.cls==='P'?'Indirect evidence, such as a freeholder list, a poll list or a tax ratable, puts this person in the place at that time; no record states where they lived.':q.cls==='D'?'A record states where this person lived, names a house as theirs, or puts land in their occupation.':'A record on this site that cites its source puts this person in the place at that time.'}</p>`+endTxt+
+    (ids.length?`<h4 class="resh">All supporting records (${ids.length})</h4>`+(rs.length?`<ul class="chrono">${rs.map(rec).join('')}</ul>`:'')+(rs.length<ids.length?`<p class="resno">${ids.length-rs.length} more ${ids.length-rs.length===1?'is':'are'} not filed with a township on the map; “Open the full list” shows every one.</p>`:''):'<p class="resno">The register lists no single supporting record for this entry.</p>'),popHide,'',ids)}
+function resList2(){return (window.OFT_RES||[]).filter(q=>q&&(q.cls==='D'||q.cls==='P'||q.cls==='R'))}
+function resOpen2(title,people,note){const ps=resOrd(people),D=ps.filter(q=>q.cls!=='P'),Pp=ps.filter(q=>q.cls==='P'),one=!Pp.length;
+  const li=q=>`<li${q.cls==='P'?' class="resprob"':''}><button type="button" class="resbtn" data-no="${resEsc(q.no)}">${q.cls==='P'?'':'<b>'}${resEsc(q.n)}${q.cls==='P'?'':'</b>'} ${resEsc(resYr(q))}</button>${q.cls==='P'?' <span class="resp">probable</span>':''}, ${resEsc(q.pl)} <span class="resno">(register ${resEsc(q.no)})</span></li>`;
+  tipHide();popShow(title,`<p>${one?`${ps.length} early ${ps.length===1?'resident':'residents'}`:`${D.length} with documented residence and ${Pp.length} with probable residence`} through 1810 (people, not records). ${note||''} Click a name for the records behind the years.</p>`+
+    (one?`<ul>${ps.map(li).join('')}</ul>`:'')+(!one&&D.length?`<h4 class="resh">Documented residence (${D.length})</h4><ul>${D.map(li).join('')}</ul>`:'')+(Pp.length?`<h4 class="resh">Probable residence (${Pp.length})</h4><ul>${Pp.map(li).join('')}</ul>`:''),popHide,'',[]);
+  document.querySelectorAll('#popb button.resbtn').forEach(b=>b.addEventListener('click',()=>{const q=people.find(x=>x.no===b.dataset.no);if(q)resPersonOpen(q)}))}
+function resNote(){const n=document.getElementById('resnote');if(!n)return;const L=resList2(),on=L.filter(q=>q.lv!=='out'),out=L.filter(q=>q.lv==='out');
+  n.hidden=!resLyr;if(!L.length){n.textContent='No residents loaded yet.';return}
+  const np=on.filter(q=>q.cls==='P').length;n.textContent=(np?`${on.length-np} documented and ${np} probable early residents`:`${on.length} early residents`)+', shown by township once you zoom in past the county overview, with names from 500%.'+(out.length?` ${out.length} outside the mapped area: ${out.map(q=>q.n+', '+q.pl).join('; ')}.`:'')}
+window.__resExp=window.__resExp||new Set();
+function drawRes(v){try{drawXPlaces();drawResPts()}catch(e){}/* 9.71: points first, so the boxes are placed clear of them */
+  const svg=document.getElementById('map');if(!svg||!resLyr)return;
+  resNote();
+  if(svg.classList.contains('zov')){svg.querySelectorAll('g.reslay').forEach(n=>n.remove());window.__resKey='';return}/* the detailed map only */
+  const all=resList2().filter(q=>q.lv!=='out');if(!all.length){svg.querySelectorAll('g.reslay').forEach(n=>n.remove());return}
+  const zs=window.ZS||1,key=Math.round(zs*1000)+':'+v.map(n=>Math.round(n)).join()+view+JSON.stringify(hgOn)+all.length+(resNamesAt(v)?'n':'t');
+  if(key===window.__resKey&&svg.querySelector('g.reslay'))return;window.__resKey=key;
+  svg.querySelectorAll('g.reslay').forEach(n=>n.remove());
+  const lay=el('g',{class:'reslay'});svg.appendChild(lay);
+  /* two levels (Michelle, 18 Dec 2026 18:59, 19:22 and 19:37 UTC): intermediate zoom = one tag per township, place or county
+     reading "Early Resident(s)" with its count; closer zoom = as many names as fit, with their years, each with the gold
+     diamond and white star (one resident class, 19:49 UTC), and "Show N more" for the rest, grouped in one panel per township, place or county so that a township-only residence never looks like a
+     point. Clicking a name opens the records behind its years. */
+  const names=resNamesAt(v);
+  const tag=(cx,cy,people,title,note,place,compact)=>{const n=people.length,p=people.filter(q=>q.cls==='P').length,d=n-p,label=n===1?'Early Resident':'Early Residents';
+    const g=el('g',{class:'mk restag',tabindex:0,role:'button','aria-label':`${title}: ${p?`${d} documented, ${p} probable`:n} early ${n===1?'resident':'residents'}. Open the list.`},lay);
+    const bg=el('rect',{class:'rtb',x:cx,y:cy-9,width:10,height:18,rx:9},g);
+    const ic=el('g',{class:'resrow resic'},g);el('rect',{class:'rdi',x:-3.6,y:-3.6,width:7.2,height:7.2,rx:1,transform:'rotate(45)'},ic);el('path',{class:'rst',d:'M0 -2.5L.72 -.78L2.5 -.7L1.12 .42L1.55 2.2L0 1.22L-1.55 2.2L-1.12 .42L-2.5 -.7L-.72 -.78Z'},ic);
+    const parts=[[ic,'ic']];if(!compact){const t0=el('text',{class:'rtl',x:0,y:cy+3.9},g);t0.textContent=label;parts.push([t0,0])}else g.classList.add('cmp');
+    const chip=(n,c)=>{const r=el('rect',{class:c,x:0,y:cy-6.5,width:10,height:13,rx:6.5},g),t=el('text',{class:c+'t',x:0,y:cy+3.6,'text-anchor':'middle'},g);t.textContent=n;parts.push([t,r])};
+    if(d)chip(d,'rcd');if(p)chip(p,'rcp');
+    let w=6;const ws=parts.map(([t,r])=>{if(r==='ic')return 10;let tw=8;try{tw=t.getComputedTextLength()}catch(e){}return r?Math.max(13,tw+8):tw});w+=ws.reduce((a,b)=>a+b,0)+3*(parts.length-1)+6;
+    let x=cx-w/2+6;parts.forEach(([t,r],i)=>{if(r==='ic')t.setAttribute('transform',`translate(${x+5} ${cy})`);else if(r){r.setAttribute('x',x);r.setAttribute('width',ws[i]);t.setAttribute('x',x+ws[i]/2)}else t.setAttribute('x',x);x+=ws[i]+3});
+    bg.setAttribute('x',cx-w/2);bg.setAttribute('width',w);
+    el('rect',{class:'hit',x:cx-w/2-4,y:cy-15,width:w+8,height:30,fill:'transparent'},g);
+    const open=()=>resOpen2(title,people,note);g.addEventListener('click',open);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
+    tipHook(g,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(title)}</span></div><div class="tb">${p?`${d} documented, ${p} probable residence`:`${n} early ${n===1?'resident':'residents'}`} through 1810${place?'. '+resEsc(place):''}</div><div class="tm">Click for the list.</div>`);return[w,18]};
+  /* the names panel: a header saying what the group is (never a place name standing for a point), then one row per person */
+  const card=(cx,cy,people,title,note,head,max,gid)=>{const all=resOrd(people),exp=window.__resExp.has(gid),lim=exp?all.length:Math.min(max||all.length,all.length),ps=all.slice(0,lim),more=all.length-lim,tog=more>0||exp&&all.length>(max||0)&&max<all.length;
+    const RH=15,hl=head?head.split(/ (?=\()/):[],HH=hl.length?14+11*(hl.length-1):0,n=ps.length+(tog?1:0),h=HH+n*RH+6;
+    const g=el('g',{class:'mk rescard'},lay);const bg=el('rect',{class:'rcb',x:cx,y:cy-h/2,width:10,height:h,rx:7},g);
+    const hts=hl.map((t,i)=>{const e=el('text',{class:'rch'+(i?' rch2':''),x:0,y:cy-h/2+12+11*i},g);e.textContent=t;return e});
+    const rows=ps.map((q,i)=>{const y=cy-h/2+HH+3+RH*i+RH/2,r=el('g',{class:'resrow'+(q.cls==='P'?' prob':''),tabindex:0,role:'button','aria-label':`${q.n}, ${resYr(q)}${q.cls==='P'?', probable residence':''}. Open the supporting records.`},g);
+      const hg=hgOf('r:'+q.no);if(hg){r.classList.add('hgr-on');el('circle',{class:'rhg',cx:0,cy:y,r:7,style:'--hg:'+hg.v},r)}el('rect',{class:'rdi',x:0,y:y-3.6,width:7.2,height:7.2,rx:1},r);el('path',{class:'rst',d:''},r);
+      const t=el('text',{class:'rnm',x:0,y:y+3.6},r);t.textContent=q.n+' ';const ty=el('tspan',{class:'rny'},t);ty.textContent=resYr(q)+(q.cls==='P'?' (probable)':'');
+      el('rect',{class:'hit',x:0,y:y-RH/2,width:10,height:RH,fill:'transparent'},r);
+      const open=()=>resPersonOpen(q);r.addEventListener('click',e=>{e.stopPropagation();open()});r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
+      tipHook(r,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(q.n)}</span></div><div class="tb">${resCls(q)}, ${resEsc(q.pl)}, ${resEsc(resYr(q))}${resHgTxt(q)?'. '+resHgTxt(q):''}</div><div class="tm">Click for the supporting records.</div>`);
+      return[r,t,y]});
+    let mt=null;if(tog){const y=cy-h/2+HH+3+RH*ps.length+RH/2,r=el('g',{class:'resmore',tabindex:0,role:'button','aria-expanded':exp?'true':'false','aria-label':exp?'Show fewer names':`Show ${more} more ${more===1?'name':'names'}`},g);
+      mt=el('text',{class:'rmore',x:0,y:y+3.6},r);mt.textContent=exp?'▴ Show fewer':`▾ Show ${more} more`;const hr=el('rect',{class:'hit',x:0,y:y-RH/2,width:10,height:RH,fill:'transparent'},r);
+      const go=()=>{if(exp)window.__resExp.delete(gid);else window.__resExp.add(gid);window.__resKey='';const s2=document.getElementById('map'),vb=s2.viewBox.baseVal;drawRes([vb.x,vb.y,vb.width,vb.height]);
+        const nx=[...s2.querySelectorAll('g.resmore')].find(e=>e.dataset.gid===gid);if(nx)try{nx.focus({preventScroll:true})}catch(e){}};
+      r.dataset.gid=gid;r.addEventListener('click',e=>{e.stopPropagation();go()});r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});rows.push([r,mt,y,1])}
+    let tw=0;hts.forEach(e=>{try{tw=Math.max(tw,e.getComputedTextLength())}catch(x){tw=Math.max(tw,60)}});rows.forEach(([,t])=>{try{tw=Math.max(tw,t.getComputedTextLength()+14)}catch(e){tw=Math.max(tw,120)}});
+    const w=tw+14,x0=cx-w/2+7;bg.setAttribute('x',cx-w/2);bg.setAttribute('width',w);hts.forEach(e=>e.setAttribute('x',x0));
+    rows.forEach(([r,t,y,isMore])=>{if(isMore){t.setAttribute('x',x0+12);const hr=r.querySelector('rect.hit');hr.setAttribute('x',cx-w/2);hr.setAttribute('width',w);return}const d=r.querySelector('rect.rdi'),ix=x0+3.6;const rg=r.querySelector('circle.rhg');if(rg)rg.setAttribute('cx',ix);d.setAttribute('x',ix-3.6);d.setAttribute('transform',`rotate(45 ${ix} ${y})`);
+      const k=2.5;r.querySelector('path.rst').setAttribute('d',`M${ix} ${y-k}L${ix+k*.29} ${y-k*.31}L${ix+k} ${y-k*.28}L${ix+k*.45} ${y+k*.17}L${ix+k*.62} ${y+k*.88}L${ix} ${y+k*.49}L${ix-k*.62} ${y+k*.88}L${ix-k*.45} ${y+k*.17}L${ix-k} ${y-k*.28}L${ix-k*.29} ${y-k*.31}Z`);
+      t.setAttribute('x',x0+12);const hr=r.querySelector('rect.hit');hr.setAttribute('x',cx-w/2);hr.setAttribute('width',w)});
+    return[w,h]};
+  /* placement: each tag or panel tries spots next to its anchor and takes the first that covers no marker, ring, county
+     name, property name (names level) or earlier tag; otherwise the spot with the least overlap. Rectangles in map units. */
+  const inv=svg.getScreenCTM()&&svg.getScreenCTM().inverse(),pt=svg.createSVGPoint();
+  const toMap=r=>{pt.x=r.left;pt.y=r.top;const p1=pt.matrixTransform(inv);pt.x=r.right;pt.y=r.bottom;const p2=pt.matrixTransform(inv);return[p1.x,p1.y,p2.x,p2.y]};
+  const obs=[];if(inv)svg.querySelectorAll('g.mk:not(.restag):not(.rescard),g.respt,g.xpl,text.cntylabel'+(names?',text.pinlab':'')).forEach(g=>{if(g.closest('.ovw')||g.closest('.reslay'))return;const r=g.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(g).visibility!=='hidden'&&getComputedStyle(g).display!=='none')obs.push(toMap(r))});
+  /* the map's own controls (zoom buttons, records pointer) sit over the map: keep panels clear of them too */
+  if(inv&&svg.parentNode)[...svg.parentNode.children].forEach(e=>{if(e===svg||e.classList.contains('basemap')||e.hidden)return;const cs=getComputedStyle(e);if(cs.position!=='absolute'||cs.display==='none')return;const r=e.getBoundingClientRect();if(r.width&&r.height)obs.push(toMap(r))});
+  const clash=q=>obs.some(o=>q[0]<o[2]&&o[0]<q[2]&&q[1]<o[3]&&o[1]<q[3]);
+  const lap=q=>obs.reduce((t,o)=>t+Math.max(0,Math.min(q[2],o[2])-Math.max(q[0],o[0]))*Math.max(0,Math.min(q[3],o[3])-Math.max(q[1],o[1])),0);
+  /* build(cx,cy) draws at that centre and returns its [width,height] before scaling */
+  /* builds: forms to try in order (fuller first); the first form with a clear spot wins, else the last form at the spot
+     with the least overlap. build(cx,cy) draws at that centre and returns its [width,height] before scaling */
+  const VR=inv?toMap(svg.getBoundingClientRect()):null,inVis=q=>!VR||(q[0]>=VR[0]&&q[1]>=VR[1]&&q[2]<=VR[2]&&q[3]<=VR[3]);
+  const put=(anchor,builds)=>{const[x,y,r]=anchor,d=zs*(r+4);
+    const forms=builds.map(build=>{const[w,h]=build(0,0);lay.removeChild(lay.lastChild);const hw=zs*(w/2+2),hh=zs*(h/2+2);
+      const C=[[0,d+zs*h/2],[d+zs*w/2,0],[-(d+zs*w/2),0],[0,-(d+zs*h/2)],[d+zs*w/2,d+zs*h/2],[-(d+zs*w/2),d+zs*h/2],[d+zs*w/2,-(d+zs*h/2)],[-(d+zs*w/2),-(d+zs*h/2)]];
+      return[build,C.concat(C.map(([a,b])=>[a+Math.sign(a)*zs*22,b+Math.sign(b)*zs*22])).map(([a,b])=>{const cx=x+a,cy=y+b;return[cx,cy,[cx-hw,cy-hh,cx+hw,cy+hh]]})]});
+    /* a clear spot inside the visible map first, then any clear spot, then the least overlap with the last (smallest) form */
+    for(const test of [c=>!clash(c[2])&&inVis(c[2]),c=>!clash(c[2])])for(const[build,cands]of forms){const ok=cands.find(test);if(ok){obs.push(ok[2]);build(ok[0],ok[1]);return}}
+    const outA=q=>{if(!VR)return 0;const w=Math.max(0,Math.min(q[2],VR[2])-Math.max(q[0],VR[0])),h=Math.max(0,Math.min(q[3],VR[3])-Math.max(q[1],VR[1]));return(q[2]-q[0])*(q[3]-q[1])-w*h};
+    const[build,cands]=forms[forms.length-1],pick=cands.map((c,i)=>[c,lap(c[2])+(builds.exp?3*outA(c[2]):0)+i*1e-6]).sort((p,q)=>p[1]-q[1])[0][0];obs.push(pick[2]);build(pick[0],pick[1])};
+  /* names level: as many names as fit clear of other features (all, then 6, 4, 3, 2, 1 with "Show N more"), always a box;
+     a group the reader expanded keeps all its names */
+  const one=(people,title,note,place,head)=>{const n=people.length,gid=title;if(names&&window.__resExp.has(gid)){const b=[(cx,cy)=>card(cx,cy,people,title,note,head,0,gid)];b.exp=1;return b}
+    const caps=names?[n].concat([6,4,3,2,1].filter(c=>c<n)):[];
+    /* 9.69 (Michelle, 18 Dec 2026 23:37 UTC): from the names level every group shows its name box (at least one name and
+       "Show N more"), never a count tag; the tags are only for below that level */
+    if(names)return caps.map(c=>(cx,cy)=>card(cx,cy,people,title,note,head,c,gid));
+    return[(cx,cy)=>tag(cx,cy,people,title,note,place),(cx,cy)=>tag(cx,cy,people,title,note,place,1)]};
+  /* people the register ties to lettered places A, B, D and G are listed in their township's panel (Michelle, 18 Dec 2026 19:49 UTC) */
+  /* 2 township only: next to the township's circle (or its point when no circle is drawn) */
+  const byT={};all.filter(q=>(q.lv==='twp'||q.lv==='mk'||q.lv==='pt')&&q.tk).forEach(q=>{(byT[q.tk]=byT[q.tk]||[]).push(q)});
+  Object.keys(byT).forEach(k=>{const circ=svg.querySelector(`g.mk.tm[data-mk="${RES_TW_ANCH[k]||'t:'+k}"] circle.c`);let x,y,r=0;
+    if(circ&&circ.getClientRects().length){x=+circ.getAttribute('cx');y=+circ.getAttribute('cy');r=+circ.getAttribute('r')}else{const ll=typeof tfLL==='function'&&tfLL(k);if(!ll)return;[x,y]=P(ll[0],ll[1])}
+    const nm=((TF[k]&&TF[k].n)||(typeof HIST_TW!=='undefined'&&HIST_TW[k]&&HIST_TW[k].n)||k).replace(/ \(.*\)$/,'');
+    put([x,y,r],one(byT[k],`${nm}: early residents`,'Grouped beside the township circle; that position is not a location. People the register ties to a lettered place in this township are listed here with the others.',nm+', township only',nm.replace(/ Twp\.$/,'')+' Twp. (Exact Location Not Specified)'))});
+  /* 3 county only: under the county's name as drawn (its point when the name is not shown) */
+  const byC={};all.filter(q=>q.lv==='cty').forEach(q=>{(byC[q.ck]=byC[q.ck]||[]).push(q)});
+  Object.keys(byC).forEach(k=>{const cn=(typeof CNTY!=='undefined')&&CNTY.find(c=>c[2]===k);if(!cn)return;let[x,y]=P(cn[0],cn[1]),hh=12;
+    const base=k.replace(/ CO\.$/,''),lt=inv&&[...svg.querySelectorAll('text.cntylabel')].find(t=>t.textContent.trim().toUpperCase().indexOf(base)===0&&!t.closest('.ovw')&&getComputedStyle(t).display!=='none'&&t.getBoundingClientRect().width);
+    if(lt){const m=toMap(lt.getBoundingClientRect());x=(m[0]+m[2])/2;y=(m[1]+m[3])/2;hh=(m[3]-m[1])/2/zs}
+    const nm=base.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+' Co.';
+    put([x,y,hh],one(byC[k],`${nm}: early residents, no township`,'The register names the county or a tract but no township, so they are grouped under the county name; that position is not a location.',nm+', no township',nm+' (Exact Location Not Specified)'))});
+  zsSetup();
+}
+window.oftResView=(v,base)=>{if(!resLyr)return;const z=Math.round(base[2]/v[2]*100);if(Math.abs(z-(window.__resZoom||100))<1&&window.__resV)return;window.__resZoom=z;window.__resV=1;
+  clearTimeout(window.__resT);window.__resT=setTimeout(()=>{try{drawRes(v)}catch(e){}if(typeof declutterSoon==='function')declutterSoon()},120)};
+/* preview 9.65 (Safari zoom check, 18 Dec 2026): the Early residents layer is drawn inside its own guard, so a problem in it
+   can never stop the redraw that a county, township or Location choice makes before it zooms */
+{const _dr=draw;draw=function(){_dr();window.__resV=0;window.__resKey=null;const svg=document.getElementById('map');
+  try{if(resLyr){const vb=svg.viewBox.baseVal;drawRes([vb.x,vb.y,vb.width,vb.height]);zsSetup();declutter()}else{svg.querySelectorAll('g.reslay').forEach(n=>n.remove());resNote()}}catch(e){}
+  /* ring width follows the preview's choice */ svg.style.setProperty('--hgw',hgW().toFixed(2))}}
+/* preview 9.71 (Michelle, 19 Dec 2026 02:04 UTC): an early resident placed at a point (lv 'pt', approximate), e.g. James Kent
+   (1781) at Ponds: the resident diamond and star (with a haplogroup ring where assigned) and the name, on the detailed map
+   while Early residents is on. The person is also listed in the township's box. No record and no site data. */
+function drawResPts(){const svg=document.getElementById('map');svg.querySelectorAll('g.respt,text.respt-l').forEach(n=>n.remove());
+  if(!resLyr||svg.classList.contains('zov'))return;const{W,H}=VIEWS[view];
+  /* 9.72 (Michelle, 19 Dec 2026 02:14 UTC): drawn like the other approximate land markers (burgundy circle, dashed inner
+     ring, same size), with the copper haplogroup ring round it where assigned, and a burgundy label like theirs */
+  resList2().filter(q=>q.lv==='pt'&&q.lat!=null).forEach(q=>{const[x,y]=P(q.lat,q.lon);if(!(x>0&&x<W&&y>0&&y<H))return;
+    const hgc=hgOf('r:'+q.no),hgx=hgc?hgExt():0,R0=10.5,nm=q.n+' ('+(q.lab||resYr(q))+')';
+    const g=el('g',{class:'mk pin b-tag respt',tabindex:0,role:'button','aria-label':nm+', early resident'+(q.approx?', approximate location':'')+'. Open the note.'});
+    el('circle',{cx:x,cy:y,r:R0,fill:COL.tag,stroke:'var(--paper)','stroke-width':2},g);
+    if(q.approx)el('circle',{class:'pring',cx:x,cy:y,r:R0-3.2},g);
+    if(hgc)el('circle',{class:'pring hgr',cx:x,cy:y,r:R0+1+HG_GAP+hgW()/2,style:'--hg:'+hgc.v+';stroke-width:'+hgW().toFixed(2)},g);
+    el('circle',{class:'hit',cx:x,cy:y,r:Math.max(17,R0+hgx+3)},g);
+    tipHook(g,()=>resPtTip(q));/* 9.74 (Michelle, 19 Dec 2026 04:22 UTC): hover box like marker O's */
+    const go=()=>resPersonOpen(q);g.addEventListener('click',e=>{e.stopPropagation();go()});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+    if(showLbl){const flip=x>W-190,tl=txt(x+(flip?-14-hgx:14+hgx),y+4,nm,'placelabel pinlab respt-l',flip?'end':'start');tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor');tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+14+hgx;try{pinSide(tl)}catch(e){}
+      tl.addEventListener('click',e=>{e.stopPropagation();go()});tl.style.cursor='pointer'}});
+  try{zsSetup()}catch(e){}}
+/* preview 9.68 (Michelle, 18 Dec 2026 23:16 UTC): extra historical places from the preview file (window.OFT_PLACES), display only,
+   no record and no site data. Drawn with the Ramapo Mountains, Valley and River layer, on the detailed map only. Each is an
+   approximate point (dashed open ring) with its name; a click opens its note and source. {n,sub,lat,lon,approx,html} */
+function drawXPlaces(){const svg=document.getElementById('map');svg.querySelectorAll('g.xpl').forEach(n=>n.remove());
+  const L=window.OFT_PLACES||[];if(!L.length||!showRam||svg.classList.contains('zov'))return;const{W,H}=VIEWS[view];
+  L.forEach(q=>{const[x,y]=P(q.lat,q.lon);if(!(x>0&&x<W&&y>0&&y<H))return;
+    const g=el('g',{class:'xpl',tabindex:0,role:'button','aria-label':q.n+(q.approx?' (approximate location)':'')+'. Open the note.'},svg);
+    g.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1))`;
+    const sh=resLyr&&resList2().some(r=>r.lv==='pt'&&Math.abs(r.lat-q.lat)<1e-4&&Math.abs(r.lon-q.lon)<1e-4);
+    el('circle',{class:'hit',cx:0,cy:0,r:14},g);if(!sh)el('circle',{class:'xr',cx:0,cy:0,r:5.5},g);
+    const t=el('text',{class:'xt',x:sh?17:9,y:sh?24:4},g);t.textContent=q.n;/* 9.72: no "(approx.)" in the label (Michelle); the dashed edge, hover text and pop-up say it */
+    const ti=el('title',{},g);ti.textContent=q.n+(q.approx?', approximate location':'')+': click for the note and source.';
+    const go=()=>{tipHide();popShow(q.n,q.html,popHide,'',[])};
+    g.addEventListener('click',e=>{e.stopPropagation();go()});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})})}
+{const _dr2=draw;draw=function(){_dr2();try{drawXPlaces()}catch(e){}try{drawResPts()}catch(e){}}}
+{let xz=null;const f=window.oftResView;window.oftResView=(v,base)=>{if(f)f(v,base);const zv=document.getElementById('map').classList.contains('zov');if(zv!==xz){xz=zv;try{drawXPlaces()}catch(e){}try{drawResPts()}catch(e){}}}}
+window.oftRedraw=()=>draw();
+
+/* Zoom review (preview 9.58, 18 Dec 2026): a pointer to the records list. Choosing a county or township (a click on the map or
+   Location) fills the records list below the map, which is out of sight on most screens. The map does not open a window (the
+   first click only zooms, as Michelle chose on 18 Dec); this button at the foot of the map names what was chosen and how many
+   records it has, and scrolls to them. It shows only while the list is off screen, and goes when the choice is cleared. */
+(function(){const b=document.getElementById('zrec'),out=document.getElementById('tfout');if(!b||!out)return;let raf=0,seen='';
+  function upd(){raf=0;const h=out.querySelector('h3'),n=[...out.querySelectorAll('p.zhint b')].find(x=>/^\d[\d,]* records?$/.test(x.textContent.trim()));
+    if(!tfCur||!h||!n){b.hidden=true;seen='';return}
+    const r=out.getBoundingClientRect(),onScreen=r.top<innerHeight-60&&r.bottom>60;
+    if(onScreen){seen=tfCur+'|'+n.textContent;b.hidden=true;return}
+    /* once the list has been looked at for this choice the pointer stays away */
+    if(seen===tfCur+'|'+n.textContent){b.hidden=true;return}
+    const t=h.textContent.trim()+': '+n.textContent.trim();b.innerHTML='';const s=document.createElement('span');s.textContent=t+' below';
+    const a=document.createElement('span');a.className='ar';a.setAttribute('aria-hidden','true');a.textContent=r.top>0?'↓':'↑';b.append(s,a);
+    b.setAttribute('aria-label','Show the list: '+t);b.hidden=false}
+  const soon=()=>{if(!raf)raf=requestAnimationFrame(upd)};
+  b.addEventListener('click',()=>{const h=out.querySelector('h3');out.scrollIntoView({block:'start'});if(h){if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');try{h.focus({preventScroll:true})}catch(e){h.focus()}}soon()});
+  addEventListener('scroll',soon,{passive:true});addEventListener('resize',soon);
+  try{new MutationObserver(soon).observe(out,{childList:true,subtree:false})}catch(e){}
+  soon()})();
