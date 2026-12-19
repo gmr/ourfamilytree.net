@@ -234,7 +234,7 @@ assert 'approve' not in ''.join(tools), 'there is no approve tool'
 # 6. Sign in on the website (development login), read the page, check the final confirmations.
 s, hh, _ = http('GET', BASE + '/admin/login')
 cookie = (hh.get('set-cookie') or hh.get('Set-Cookie')).split(';')[0]
-assert 'HttpOnly' in (hh.get('set-cookie') or hh.get('Set-Cookie')) and 'SameSite=Strict' in (hh.get('set-cookie') or hh.get('Set-Cookie'))
+assert 'HttpOnly' in (hh.get('set-cookie') or hh.get('Set-Cookie')) and 'SameSite=Lax' in (hh.get('set-cookie') or hh.get('Set-Cookie'))
 ch = {'Cookie': cookie}
 s, _, page = http('GET', BASE + '/admin/approvals', headers=ch)
 assert s == 200 and 'Smoke batch' in page and 'Smoke removal' in page, page[:300]

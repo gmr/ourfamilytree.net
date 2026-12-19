@@ -1,7 +1,7 @@
 //! The approval page (/admin/approvals): where proposed record changes are approved or rejected.
 //! Signed in with Google (the same redirect as the connector) into a browser cookie session that is
 //! separate from connector tokens. A connector token has no way to reach any of this; there is no
-//! approve tool. Every form carries a per-session CSRF token and the cookie is SameSite=Strict.
+//! approve tool. Every form carries a per-session CSRF token and the cookie is SameSite=Lax (Strict is dropped on the redirect back from Google).
 
 use axum::{
     body::Bytes,
@@ -130,7 +130,7 @@ pub async fn finish_login(
     r.headers_mut().insert(
         header::SET_COOKIE,
         HeaderValue::from_str(&format!(
-            "{COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/admin; Max-Age=28800{}",
+            "{COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/admin; Max-Age=28800{}",
             secure(st)
         ))
         .expect("ascii"),
@@ -138,17 +138,38 @@ pub async fn finish_login(
     r
 }
 
-/// The signed-in approver and the session's form token.
-async fn session(st: &AppState, h: &HeaderMap) -> Option<(oft_db::User, String)> {
-    let tok = cookie_value(h)?;
-    let mut c = st.pool.acquire().await.ok()?;
-    let (u, csrf) = queue::admin_session(&mut c, &hash(&tok))
+/// The signed-in approver and the session's form token. `Err` means the database could not be
+/// reached: that is not the same as being signed out, and must not show the sign-in page.
+async fn session(st: &AppState, h: &HeaderMap) -> Result<Option<(oft_db::User, String)>, ()> {
+    let Some(tok) = cookie_value(h) else {
+        tracing::info!("approval page: no session cookie sent, showing sign-in");
+        return Ok(None);
+    };
+    let mut c = st.pool.acquire().await.map_err(|e| {
+        tracing::warn!("approval page: session lookup could not get a connection: {e}");
+    })?;
+    let found = queue::admin_session(&mut c, &hash(&tok))
         .await
-        .ok()
-        .flatten()?;
+        .map_err(|e| tracing::warn!("approval page: session lookup failed: {e}"))?;
+    let Some((u, csrf)) = found else {
+        tracing::info!("approval page: session cookie unknown or expired, showing sign-in");
+        return Ok(None);
+    };
     // Removing an address from either list ends its power at the next click.
-    (st.approver_emails.contains(&u.email) && st.admin_emails.contains(&u.email))
-        .then_some((u, csrf))
+    Ok(
+        (st.approver_emails.contains(&u.email) && st.admin_emails.contains(&u.email))
+            .then_some((u, csrf)),
+    )
+}
+
+fn busy_page() -> Response {
+    let mut r = html(format!(
+        "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Busy</title><style>{CSS}</style>\
+         <main class=wrap style='padding-top:48px'><h1 style='color:var(--ink)'>The site is busy</h1>\
+         <p>You are still signed in. The database did not answer in time. Wait a moment, then reload this page.</p></main>"
+    ));
+    *r.status_mut() = StatusCode::SERVICE_UNAVAILABLE;
+    r
 }
 
 fn sign_in_page() -> Response {
@@ -605,8 +626,10 @@ pub async fn approvals(
     headers: HeaderMap,
     Query(q): Query<ViewQ>,
 ) -> Response {
-    let Some((user, csrf)) = session(&st, &headers).await else {
-        return sign_in_page();
+    let (user, csrf) = match session(&st, &headers).await {
+        Ok(Some(v)) => v,
+        Ok(None) => return sign_in_page(),
+        Err(()) => return busy_page(),
     };
     let mut c = match st.pool.acquire().await {
         Ok(c) => c,
@@ -784,8 +807,10 @@ fn ids_of(pairs: &[(String, String)], key: &str) -> Vec<i64> {
 }
 
 pub async fn decide(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
-    let Some((user, csrf)) = session(&st, &headers).await else {
-        return sign_in_page();
+    let (user, csrf) = match session(&st, &headers).await {
+        Ok(Some(v)) => v,
+        Ok(None) => return sign_in_page(),
+        Err(()) => return busy_page(),
     };
     let pairs = form_pairs(&body);
     let get = |k: &str| {
@@ -942,7 +967,7 @@ pub async fn logout(State(st): State<AppState>, headers: HeaderMap) -> Response 
     r.headers_mut().insert(
         header::SET_COOKIE,
         HeaderValue::from_str(&format!(
-            "{COOKIE}=; HttpOnly; SameSite=Strict; Path=/admin; Max-Age=0{}",
+            "{COOKIE}=; HttpOnly; SameSite=Lax; Path=/admin; Max-Age=0{}",
             secure(&st)
         ))
         .expect("ascii"),
