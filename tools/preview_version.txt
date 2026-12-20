@@ -1,1 +1,1 @@
-Version 10.02 (S-V and Z labels kept at high zoom; marker X popup text; one size for marker names; compact Early Residents)
+Version 10.03 (marker names kept by label placement, not suppression; X popup link labels)
