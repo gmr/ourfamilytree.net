@@ -2115,7 +2115,7 @@ const coNote=(cc,cn)=>{
   return bits.join('; ')+'.'};
 const on=q=>TFT.find(x=>x[0]===q)[2]();
 const th='<table class="twt rec5"><thead><tr><th>Date</th><th>Name / Record</th><th>Type</th><th>Brief description</th><th class="vdh">View</th></tr></thead><tbody>';
-const mkOf=r=>{if(r.mk!=null)return r.mk;const o=[];linksOf({k:''});const mg=k=>{const z=R.find(q=>q.k===k);return z&&z.mrg||k};if(LKL.has(r.id))o.push('m:'+mg(LKL.get(r.id)));if(r.pk)o.push('m:'+mg(r.pk));if(r.k&&r.k[0]==='D'&&D[+r.k.slice(1)]){const pid=D[+r.k.slice(1)][0];Object.keys(TF).forEach(k=>{if((TF[k].tg||[]).some(g=>TG[g].ids.includes(pid)))o.push('t:'+k)})}if(r.tf)o.push('t:'+r.tf);return o.join(',')};
+const mkOf=(r,raw)=>{if(r.mk!=null)return r.mk;const o=[];linksOf({k:''});const mg=k=>{if(raw)return k;const z=R.find(q=>q.k===k);return z&&z.mrg||k};if(LKL.has(r.id))o.push('m:'+mg(LKL.get(r.id)));if(r.pk)o.push('m:'+mg(r.pk));if(r.k&&r.k[0]==='D'&&D[+r.k.slice(1)]){const pid=D[+r.k.slice(1)][0];Object.keys(TF).forEach(k=>{if((TF[k].tg||[]).some(g=>TG[g].ids.includes(pid)))o.push('t:'+k)})}if(r.tf)o.push('t:'+r.tf);return o.join(',')};
 /* Expanded detail row. It carries the canonical citation, details and place in canon-* spans,
    which is where the record extractor reads them from, so the compact row above can be reworded. */
 /* 5.4: the expanded record shows each fact once. dl.dsrc keeps the source fields exactly as before
@@ -2172,7 +2172,7 @@ const dRow=(r,v)=>{const bits=[];
   bits.push(`<div class="df"><dt>Place</dt><dd class="canon-p">${r.p||'\u2014'}</dd></div>`);
   if(r.ur)bits.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
   return `<tr class="det" hidden><td colspan="5"><dl class="dets dsrc" aria-hidden="true">${bits.join('')}</dl>${dView(r,v)}</td></tr>`};
-const tr=r=>{const v=p5row(r);return `<tr class="rec${WILLS.has(r.id)?' will':''}" data-rid="${r.id}" data-mk="${mkOf(r)}">${p5ycell(v)}<td class="nm">${v.name}</td><td class="t">${tbg(r.q)}</td><td class="bd">${v.bd}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRow(r,v)};
+const tr=r=>{const v=p5row(r);return `<tr class="rec${WILLS.has(r.id)?' will':''}" data-rid="${r.id}" data-mk="${mkOf(r,1)}" data-mkd="${mkOf(r)}">${p5ycell(v)}<td class="nm">${v.name}</td><td class="t">${tbg(r.q)}</td><td class="bd">${v.bd}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRow(r,v)};
 /* County-only and no-township records. Same controls and expansion as every other row.
    canon-c holds the record exactly as the importer has always stored it, and canon-d and
    canon-p are present but empty, because these records carry no separate details or place
@@ -2770,7 +2770,7 @@ const RS=(()=>{
   /* ----- Phase 3: map highlighting, proof rings, filtered pop-up ----- */
   const NS='http://www.w3.org/2000/svg',mel=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
   function mkKeys(a){if(a.ref.mk&&a.ref.mk.length)return a.ref.mk;
-    const row=document.querySelector('#p-year tr[data-rid="'+a.recordId+'"]');if(row&&row.dataset.mk)return row.dataset.mk.split(',').filter(Boolean);
+    const row=document.querySelector('#p-year tr[data-rid="'+a.recordId+'"]');if(row&&(row.dataset.mkd||row.dataset.mk))return (row.dataset.mkd||row.dataset.mk).split(',').filter(Boolean);
     const o=[],pm=/^Place ([A-Z])$/.exec(a.ref.c||'');if(pm)o.push('m:'+pm[1]);
     const n=normP(a.ref.p);if(n)Object.keys(TF).forEach(k=>{if(normP(TF[k].n)===n&&!o.includes('t:'+k))o.push('t:'+k)});return o}
   function locsFor(key){const m=new Map();uniqRecs(profOf(key)).forEach(a=>{mkKeys(a).forEach(k=>{if(k.startsWith('e:'))return;let o=m.get(k);if(!o){o={pv:0,pb:0,recs:[]};m.set(k,o)}if(a.confidence==='Proven')o.pv++;else o.pb++;o.recs.push(a)})});return m}
