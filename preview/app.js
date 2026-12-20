@@ -1024,7 +1024,7 @@ function xPopHtml(r,its){
   `<p style="margin-top:8px">Source: ${A(U1,'Bergen Co. Deeds E 169 (transcribed volume), FamilySearch film 008577127, images 441\u2013442 of 696')}</p>`+
   `<h4 class="pph">Related Research</h4>`+
   `<p>[3] ${B('David Kent')}, husband of ${B('Mary Freeman')}, has been identified as Revolutionary War pensioner W.13521 (d. 12 January 1833). Supporting evidence includes ${B('John Freeman')}'s will, Essex County Wills Book C, pp. 465\u2013467 (DGS 913282, images 246\u2013247), naming \u201C${B('David Kint')} my son in law, my said Daughter ${B('Mary')}'s husband,\u201D and the pension declaration dated 23 June 1830, W.13521, p. 23 (\u201C${B('David')} his X mark ${B('Kent')}\u201D). No record directly equates the two identities. His identification as the grantee in the 1806 deed remains unresolved.</p>`+
-  `<p>${A('https://www.familysearch.org/ark:/61903/3:1:3QSQ-G93Q-S1MJ','FamilySearch: pension file image 1')}<br>${A('https://www.familysearch.org/ark:/61903/3:1:3QSQ-G93Q-SBBR','FamilySearch: pension file image 2')}</p>`+
+  `<p>${A('https://www.familysearch.org/ark:/61903/3:1:3QSQ-G93Q-S1MJ',"John Freeman's will, image 246")}<br>${A('https://www.familysearch.org/ark:/61903/3:1:3QSQ-G93Q-SBBR',"John Freeman's will, image 247")}</p>`+
   `<p>[4] 17 November 1807, Essex Common Pleas, ${B('David H. &amp; Elias Kent')} (${B('Kint')}), Court Records 1805\u20131808.</p>`+
   `<p>18 November 1809, ${B('John Dwayne')} v. ${B('David H. Kent')} and ${B('Elias Kent')} (debts), Justice of the Peace docket 1809\u20131810, p. 1012, from the compiler's sheet \u201CEarly Court References in Essex and Morris Counties NJ.\u201D Original images not cited.</p>`+
   `<p>[6] Partition of the real estate of ${B('John Sindlebox')}, deceased, Essex County Deeds L2, pp. 563\u2013566; judges' order dated 21 September 1819, commissioners' return dated 28 September 1820, recorded June 1821. Heirs include \u201C${B('Eleanor')}, wife of ${B('Thomas J. Riker')}\u201D and \u201C${B('Jane')}, wife of ${B('Ralph J. Riker')}.\u201D</p>`+
@@ -1414,8 +1414,6 @@ function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
   /* a county named twice in view (e.g. ESSEX and ESSEX (now Union)) keeps the name that is wholly on screen, the main one first */
   const svr=svg.getBoundingClientRect(),inS=e=>{const q=e.getBoundingClientRect();return q.left>=svr.left&&q.right<=svr.right&&q.top>=svr.top&&q.bottom<=svr.bottom};
   /* 20 Dec 2026 (Michelle): from about 400% zoom the name of marker Z is placed before the other record names, so a crowded spot no longer drops it (display only) */
-  let svNear=false;try{svNear=Z.home()[2]/Z.view()[2]*100>=900}catch(_){}
-  let zPri=false;try{zPri=Z.home()[2]/Z.view()[2]*100>=395}catch(_){}
   const items=all.filter(lVis).map(e=>({e,r:lRank(e),o:e.classList.contains('cntylabel')?(inS(e)?0:2)+(e.querySelector('tspan.lsub')?1:0):0}));
   items.sort((a,b)=>a.r-b.r||a.o-b.o);
   const placed=[],late=[];
@@ -1472,9 +1470,9 @@ function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
       if(obst.some(o=>lHit(b,o))||placed.some(p=>lHit(b,p)))continue;
       if(dx||dy){setLX(e,+e.dataset.lx+dx);e.setAttribute('y',+e.dataset.ly+dy)}
       placed.push(b);return}
-    /* Marker Z's label (from 400%) and the labels of S-V (from 900%) get a second chance after every other label is
+    /* Every marker name that the first pass could not seat gets a second chance after every other label is
        placed: a spot clear of all other labels that covers the fewest markers. No other name is displaced. */
-    if(e.classList.contains('pinlab')&&((zPri&&e.dataset.mk==='Z')||(svNear&&/^[STUV]$/.test(e.dataset.mk||'')))){late.push(e)}
+    if(e.classList.contains('pinlab')){late.push(e)}
     e.classList.add('lhide')};
   /* one label per feature: a name already shown in this view (same kind of label) is not shown again */
   /* only names on screen count, and a township name beside its count circle is never matched by name alone (two
