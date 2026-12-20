@@ -249,7 +249,7 @@ const ISAAC_E_NOTE="Isaac's wife is named Casiah or Kaziah in the deeds. Her mai
 const ISAAC_E=[
  {n:1,t:'The Passaic bank lot, 12.37 of 24.74 acres',how:'Bought of Joseph Collyer in 1817, with Christopher Sindle. The 1842 notice recites the purchase and his share at his death.',loc:'approx',ds:'estate',a:{mk:'E'},o:[-24,22],
   basis:'Approximate. Pequannock, on the bank of the Passaic.',rids:['1b61fa11-6861-43c1-95e3-57c408570753','se0d7594db61812ef']},
- {n:2,t:'8.34 acres west of Philip J. Schuyler',how:'Bought 1826; sold before 1836.',loc:'approx',ds:'sold',a:{mk:'F'},o:[-24,22],
+ {n:2,t:'8.34 acres west of Philip J. Schuyler',how:'Bought 1826; sold before 1836.',loc:'approx',ds:'sold',a:{mk:'F'},o:[-24,22],from:'F',
   basis:'Approximate. Pequannock. The middle third of a 25-acre lot: Y. A. Mandeville north, Nathaniel Crane south, Barney Debow east, Paul Debow west.',
   rids:['bc218a64-44f6-405a-8e2d-1b247abaec49','s6d0cd33278517010','4b4eb2dd-5792-432f-877f-c8dbabd8aeb8','se0d7594db61812ef','f161d960-77d1-492d-b6d9-29decffc599d']},
  {n:3,t:'45.50 acres, part of Peter Van Ness\u2019s farm',how:'Bought 1823.',loc:'shape',ds:'estate',a:{pl:'fai'},o:[14,-30],
@@ -268,28 +268,32 @@ const ISAAC_E=[
   basis:'Approximate. Caldwell.',rids:['s684b785a74f34a3c']},
  {n:8,t:'25.69 acres sold to John Vreeland Junior',how:'Sold 1830.',loc:'approx',ds:'sold',a:{pl:'eba'},o:[0,0],
   basis:'Approximate. The east bank of the Passaic.',rids:['s1128e446193cf8a0']},
- {n:9,t:'The lots on the road to Little Falls, under half an acre in all',how:'Bought and sold 1830 to 1832.',loc:'approx',ds:'sold',a:{pl:'isa'},o:[0,0],
+ {n:9,t:'The lots on the road to Little Falls, under half an acre in all',how:'The linked deeds record two purchases (1830) and two sales (1830 and 1832). They do not show that every lot he bought was sold, so what became of the lots is uncertain.',loc:'approx',ds:'unc',a:{pl:'isa'},o:[0,0],
   basis:'Approximate. Caldwell.',rids:['s848b24deea1aa63a','s3c13a33c5bb44054','sa32341493af686b7','sf260a423d8316fe3']},
  {n:10,t:'Bought of Israel Crane',how:'The deed has never been found.',loc:'none',ds:'unk',a:null,o:[0,0],
-  basis:'Not placed: it is listed here without a dot.',rids:['sc08623ab80607e11']}
+  basis:'Unlocated: it is listed here without a dot.',rids:['sc08623ab80607e11']}
 ];
+/* Former marker F (Isaac Kent 8.34 ac, Pequannock) is now lot 2 of marker E: F is not drawn or listed on the map, but its entry, coordinates, citations and place-letter records are all kept (display only). The letter F is not reused. */
+(typeof R!=='undefined'?R:[]).forEach(r=>{if(r.k==='F')r.mrg='E'});
 /* label to the west of the pin, so the lot dots 3 and 5 (Fairfield side) never sit on it */
 if(typeof LBL!=='undefined'&&LBL.E&&LBL.E[0]===ISAAC_E_LABEL)LBL.E=[ISAAC_E_LABEL,-14,3,'end'];
-const ISAAC_LOC={approx:'Approximate location',shape:'Shape established; location approximate',plotted:'Plotted',none:'Not placed'};
-const ISAAC_DS={estate:'Still his at his death',sold:'Sold in his lifetime',unk:'What became of it is not stated'};
+const ISAAC_LOC={approx:'Approximate location',shape:'Shape established; location approximate',plotted:'Plotted',none:'Unlocated'};
+const ISAAC_DS={estate:'Still his at his death',sold:'Sold in his lifetime',unc:'Disposition uncertain',unk:'Disposition unknown'};
 const isaacXY=c=>{if(!c.a)return null;let la,lo;if(c.a.mk){const m=R.find(r=>r.k===c.a.mk);if(!m)return null;la=m.lat;lo=m.lon}
   else{const q=typeof PL!=='undefined'&&PL[c.a.pl];if(!q)return null;la=q[1];lo=q[2]}
   const[x,y]=P(la,lo);return[x+c.o[0],y+c.o[1]]};
 const isaacRecs=c=>c.rids.map(id=>{const o=ridLine(id);return o?{id,h:o.h}:null}).filter(Boolean);
+function isaacFrom(k){const f=R.find(r=>r.k===k);if(!f)return'';return `<p class="ppf"><i>Carried over from the former marker ${k} (${tipEsc(f.t)}), with its records, citations and location unchanged. Source: ${tipEsc(f.src||'')}</i></p>`}
 function isaacLotHtml(c){const recs=isaacRecs(c);
   return `<div class="ppl"><p><span class="ppn ds-${c.ds}${c.loc==='shape'?' shp':''}">${c.n}</span> <b>${c.t}</b></p>`
    +`<p class="pps"><span class="ppb ds-${c.ds}">${ISAAC_DS[c.ds]}</span> <span class="ppb loc-${c.loc}">${ISAAC_LOC[c.loc]}</span></p>`
    +`<p>${tipEsc(c.how)} ${tipEsc(c.basis)}</p>`
+   +(c.from?isaacFrom(c.from):'')
    +(recs.length?`<ul>${recs.map(x=>`<li>${x.h}</li>`).join('')}</ul>`:'')+`</div>`}
 function isaacHtml(r){const grp=(h,ds)=>{const L=ISAAC_E.filter(c=>c.ds===ds);return L.length?`<h4 class="pph">${h}</h4>${L.map(isaacLotHtml).join('')}`:''};
   return `<p>${rBas(r)}.</p><p class="ppc">${tipEsc(ISAAC_E_NOTE)}</p>`
-   +`<p>One marker for the man, not one for each lot. While it is selected, his lots show as numbered dots, numbered as below. A dashed ring means the location is approximate; a square dot means the deed\u2019s courses close, so the shape is established, but the lot is not yet anchored to a place on the map. No lot is plotted yet. Burgundy: still his at his death. Navy: sold in his lifetime. Lot 10 has no dot.</p>`
-   +grp('Still his at his death','estate')+grp('Sold in his lifetime','sold')+grp('Not stated','unk')}
+   +`<p>One marker for the man, not one for each lot. While it is selected, his lots show as numbered dots, numbered as below. A dashed ring means the location is approximate; a square dot means the deed\u2019s courses close, so the shape is established, but the lot is not yet anchored to a place on the map. No lot is plotted yet. Burgundy: still his at his death. Navy: sold in his lifetime. Grey: what became of the lot is uncertain (lot 9) or unknown (lot 10). Lot 10 is unlocated and has no dot. Lot 2 is the former marker F.</p>`
+   +grp('Still his at his death','estate')+grp('Sold in his lifetime','sold')+grp('Disposition uncertain','unc')+grp('Disposition unknown','unk')}
 function isaacRids(){const s=new Set();ISAAC_E.forEach(c=>c.rids.forEach(id=>{if(ridLine(id))s.add(id)}));return[...s]}
 function isaacDots(W,H){const key='m:E';if(sel!==key)return;const e=R.find(r=>r.k==='E');if(!e||!mShow(e))return;
   ISAAC_E.forEach(c=>{if(c.loc==='none')return;const xy=isaacXY(c);if(!xy)return;const[x,y]=xy;if(x<0||x>W||y<0||y>H)return;
@@ -694,7 +698,7 @@ function buildTwpList(){
 function rows(id){return D.filter(d=>d[0]===id&&d[1]>=y0&&d[1]<=y1&&landOn&&landVis(id))}
 const yrsOf=t=>LKY.has(t)?(LKY.get(t)?[LKY.get(t)]:[]):[...t.replace(/<[^>]+>/g,' ').matchAll(/\b(1[78]\d\d)\b/g)].map(m=>+m[1]);
 const inYr=t=>{const ys=yrsOf(t);return (showUnd&&!ys.length)||ys.some(y=>y>=y0&&y<=y1)};
-function mShow(r){const dated=mItems(r).filter(i=>yrsOf(i).length);
+function mShow(r){if(r.mrg)return false;const dated=mItems(r).filter(i=>yrsOf(i).length);
   return (!grpSet.size||grpSet.has(r.g))&&(!dated.length||dated.some(inYr))&&landVis('m:'+r.k)&&(PMAP['m:'+r.k]||cActive('Morris'))&&mItems(r).length>0}
 
 /* ---- base map data (lat, lon), checked against modern geography and the 1801–1809 turnpike charters ---- */
@@ -991,7 +995,7 @@ function draw(){tipHide();
 
   /* Morris places (lettered markers) */
   if(layer!=='deeds')R.forEach(r=>{
-    let[x,y]=P(r.lat,r.lon);const mo=MKOFF[r.k];if(mo){x+=mo[0];y+=mo[1]}if(x<0||x>W||y<0||y>H)return;
+    if(r.mrg)return;let[x,y]=P(r.lat,r.lon);const mo=MKOFF[r.k];if(mo){x+=mo[0];y+=mo[1]}if(x<0||x>W||y<0||y>H)return;
     const key='m:'+r.k,show=mShow(r);
     /* 10 Dec 2026 (Michelle): a place with no records at all is drawn at full strength in its own grey style, with a readable label;
        only a place hidden by the Filters is faded. The pop-up and legend say it has no records. */
@@ -2081,7 +2085,7 @@ const coNote=(cc,cn)=>{
   return bits.join('; ')+'.'};
 const on=q=>TFT.find(x=>x[0]===q)[2]();
 const th='<table class="twt rec5"><thead><tr><th>Date</th><th>Name / Record</th><th>Type</th><th>Brief description</th><th class="vdh">View</th></tr></thead><tbody>';
-const mkOf=r=>{if(r.mk!=null)return r.mk;const o=[];linksOf({k:''});if(LKL.has(r.id))o.push('m:'+LKL.get(r.id));if(r.pk)o.push('m:'+r.pk);if(r.k&&r.k[0]==='D'&&D[+r.k.slice(1)]){const pid=D[+r.k.slice(1)][0];Object.keys(TF).forEach(k=>{if((TF[k].tg||[]).some(g=>TG[g].ids.includes(pid)))o.push('t:'+k)})}if(r.tf)o.push('t:'+r.tf);return o.join(',')};
+const mkOf=r=>{if(r.mk!=null)return r.mk;const o=[];linksOf({k:''});const mg=k=>{const z=R.find(q=>q.k===k);return z&&z.mrg||k};if(LKL.has(r.id))o.push('m:'+mg(LKL.get(r.id)));if(r.pk)o.push('m:'+mg(r.pk));if(r.k&&r.k[0]==='D'&&D[+r.k.slice(1)]){const pid=D[+r.k.slice(1)][0];Object.keys(TF).forEach(k=>{if((TF[k].tg||[]).some(g=>TG[g].ids.includes(pid)))o.push('t:'+k)})}if(r.tf)o.push('t:'+r.tf);return o.join(',')};
 /* Expanded detail row. It carries the canonical citation, details and place in canon-* spans,
    which is where the record extractor reads them from, so the compact row above can be reworded. */
 /* 5.4: the expanded record shows each fact once. dl.dsrc keeps the source fields exactly as before
@@ -2128,7 +2132,7 @@ function dView(r,v){const f=[],shown=p5n(v.name+' '+v.bd),bdn=p5n(v.bd),W=new Se
       if(nn&&dn.startsWith(nn))dn=dn.slice(nn.length).trim();
       if(dn&&dn!==bdn&&!bdn.includes(dn))add('Details',d)}
     add('Place',r.p||'\u2014','pl')}
-  {linksOf({k:''});const L=LKL.get(r.id),z=L&&R.find(q=>q.k===L);if(z)add('Map marker','Place '+L+', '+tipEsc(z.t)+'. Shown at this lettered place and at its township; it is one record.','mk')}
+  {linksOf({k:''});const L=LKL.get(r.id),z=L&&R.find(q=>q.k===L);if(z&&z.mrg==='E')add('Map marker','Place E ('+ISAAC_E_LABEL+'), lot 2 (the former Place F). Shown at that lot and at its township; it is one record.','mk');else if(z)add('Map marker','Place '+L+', '+tipEsc(z.t)+'. Shown at this lettered place and at its township; it is one record.','mk')}
   if(r.ur)f.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
   return `<dl class="dets dview">${f.join('')}</dl>`}
 const dRow=(r,v)=>{const bits=[];
