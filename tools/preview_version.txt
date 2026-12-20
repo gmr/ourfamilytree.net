@@ -1,1 +1,1 @@
-10.12 (Swine Field place name like Pine Brook; AA label one line; preview only)
+10.14 (Swine Field dot visible and clear of AA and the river; preview only)

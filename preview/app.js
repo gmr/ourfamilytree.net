@@ -422,7 +422,7 @@ function renderCM(){
 /* 19 Dec 2026 (markers S, T, U, V, Caldwell): the four lie within about 3 km and overlapped at 300-500%. Drawn positions only, in map
    units (about 110 m each): S 10 east and 6 south, T 12 east and 8 north, U 9 west and 3 north, V 11 west and 17 north. The stored
    coordinates, the pop-ups and the records are unchanged. */
-if(typeof MKOFF!=='undefined'){if(!MKOFF.S)MKOFF.S=[10,6];if(!MKOFF.T)MKOFF.T=[12,-8];if(!MKOFF.U)MKOFF.U=[-9,-3];if(!MKOFF.V)MKOFF.V=[-11,-17];if(!MKOFF.W)MKOFF.W=[16,-14];if(!MKOFF.X)MKOFF.X=[0,-18];if(!MKOFF.Y)MKOFF.Y=[-4,-18];if(!MKOFF.Z)MKOFF.Z=[-16,-14];if(!MKOFF.AA)MKOFF.AA=[8,5]}
+if(typeof MKOFF!=='undefined'){if(!MKOFF.S)MKOFF.S=[10,6];if(!MKOFF.T)MKOFF.T=[12,-8];if(!MKOFF.U)MKOFF.U=[-9,-3];if(!MKOFF.V)MKOFF.V=[-11,-17];if(!MKOFF.W)MKOFF.W=[16,-14];if(!MKOFF.X)MKOFF.X=[0,-18];if(!MKOFF.Y)MKOFF.Y=[-4,-18];if(!MKOFF.Z)MKOFF.Z=[-16,-14];if(!MKOFF.AA)MKOFF.AA=[10,4]}
 /* data: served by /data.js */
 /* Display-only town-label placement overrides: [dx,dy,anchor] */
 /* data: served by /data.js */
@@ -4478,8 +4478,8 @@ function resPersonOpen(q){if(q.html){tipHide();popShow((RESPT_NM[q.no]||q.n)+(q.
 /* Swine Field (20 Dec 2026): when the Swine Field marker AA exists, the Early Residents entries N3 (Simon Kent) and N4 (Mary [Kent]) are also listed in its pop-up. They stay in the Early Residents layer (Essex Co. box, county level) and draw no marker of their own. Display only: the stored entries, their record links and the register numbers are unchanged. */
 const SWINE_RES=['N3','N4'],swineOn=()=>R.some(r=>r.k==='AA');
 /* 20 Dec 2026 (Michelle): "Swine Field" is also shown as a geographic place name in the same style as Pine Brook and the other historical localities (a small dot and an italic name),
-   at the Swinefield Bridge hamlet point (OpenStreetMap node 8849838711, 40.8275, -74.3349). Display only; no pin or diamond, no record or stored place changes. */
-if(swineOn()){if(typeof TOWNS!=='undefined'&&!TOWNS.some(t=>t[2]==='Swine Field'))TOWNS.push([40.8275,-74.3349,'Swine Field']);if(typeof TLO!=='undefined'&&!TLO['Swine Field'])TLO['Swine Field']=[-6,4,'end']}
+   at the Swinefield locality on the Essex side of the Passaic, a little east of the Swinefield Bridge hamlet point (OpenStreetMap node 8849838711, 40.8275, -74.3349), so that the dot is not hidden by the river line. Approximate. Display only; no pin or diamond, no record or stored place changes. */
+if(swineOn()){if(typeof TOWNS!=='undefined'&&!TOWNS.some(t=>t[2]==='Swine Field'))TOWNS.push([40.8256,-74.3312,'Swine Field']);if(typeof TLO!=='undefined'&&!TLO['Swine Field'])TLO['Swine Field']=[-6,4,'end']}
 /* shown wording only (this page's copy of the entries): the place text names Swine Field as an approximate locality and points to marker AA; the stored text is unchanged */
 if(swineOn()&&window.OFT_RES)window.OFT_RES.forEach(q=>{if(q&&SWINE_RES.includes(q.no)&&q.pl&&!/approximate/.test(q.pl))q.pl='Swine Field, Essex Co. (approximate locality; see marker AA)'});
 function swineResHtml(){const L=(window.OFT_RES||[]).filter(q=>q&&SWINE_RES.includes(q.no));if(!L.length)return'';return `<h4 class="pph">Early Residents entries shown here</h4><ul>${L.map(q=>`<li><button type="button" class="resbtn" data-no="${resEsc(q.no)}"><b>${resEsc(q.n)}</b> ${resEsc(resYr(q))}</button> <span class="resno">(register ${resEsc(q.no)}; recorded at county level, Essex Co.)</span></li>`).join('')}</ul>`}
