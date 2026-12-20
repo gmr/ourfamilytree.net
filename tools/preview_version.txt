@@ -1,1 +1,1 @@
-10.09 (Swine Field: AA; N3/N4 stay in Early Residents layer and are listed in AA; preview only)
+10.10 (Swine Field: AA two-letter key checked, server accepts AA; N3/N4 text says approximate Swine Field; preview only)

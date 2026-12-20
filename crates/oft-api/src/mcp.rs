@@ -1922,7 +1922,7 @@ impl Mcp {
         lat and lon (for pt only), approx (true for an approximate point), rids (page ids of the active records behind \
         it; [] if none), html (optional pop-up note: p, h4, span class, b, i, br, a href https). kind haplogroup, key \
         m:<letter> or r:<register no>, entry {c: R, EA, EB or O}; a resident's ring needs that resident. kind place, \
-        key a short lower-case name, entry: n, lat, lon, approx, html. kind letter, key a capital letter not used by the \
+        key a short lower-case name, entry: n, lat, lon, approx, html. kind letter, key one capital letter, or two (AA, AB ...) once A to Z are used, not used by the \
         original lettered places, entry: k (= key), g (Highlands, Helmer, Isaac, Hanover or Other), b (deed: place named \
         in the record; tag: approximate locality; twp: township only), lat, lon, t (title), src (source), nb (optional \
         note shown after the basis), lab (map label: [text, dx, dy] or [text, dx, dy, \"start\"|\"end\"]); records join it through their lettered place field. Plain text in names and places. Never state that \
