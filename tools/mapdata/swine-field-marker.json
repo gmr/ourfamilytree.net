@@ -1,12 +1,12 @@
 {
- "batch": "Swine Field marker (Simon Kent/Mary [Kent]), PREVIEW ONLY",
- "note": "20 Dec 2026, Michelle: four records only (269, 270, 272, 273); the unverified 1769 record a35dde1d is NOT linked. Approximate, occupation not ownership. Provisional key AA: letters A-Z are all used. Not queued, nothing applied.",
+ "batch": "Swine Field marker F (Simon Kent/Mary [Kent]), PREVIEW ONLY",
+ "note": "20 Dec 2026, Michelle: reuse F (vacant: no active record filed at F; its former use is in the audit log, proposals 160 and 268 and the Isaac Kent lot 2 records). Four records only (269, 270, 272, 273); 1769 record a35dde1d NOT linked. Not queued. Needs the server change that lets a vacant original letter be taken again.",
  "entries": [
   {
    "kind": "letter",
-   "key": "AA",
+   "key": "F",
    "entry": {
-    "k": "AA",
+    "k": "F",
     "g": "Other",
     "b": "tag",
     "lat": 40.8272,

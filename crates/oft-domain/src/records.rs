@@ -417,6 +417,16 @@ impl Ctx {
                 Value::from(v.iter().map(|s| s.to_string()).collect::<Vec<_>>())
             });
         }
+        // Marker F (the former Isaac Kent place, a named place in Pequannock) is now Simon Kent/Mary [Kent] at Swine Field
+        // (20 Dec 2026): its stored municipality entry no longer applies once the entry for F says so. Keep in step with frontend/app.js.
+        let f_reused = get("R")?.as_array().is_some_and(|r| {
+            r.iter().any(|p| {
+                p["k"] == "F" && p["t"].as_str().is_some_and(|t| t.starts_with("Simon Kent"))
+            })
+        });
+        if f_reused {
+            pmap.remove("m:F");
+        }
         let pmap = &pmap;
         let pmap_in: Vec<String> = pmap
             .iter()

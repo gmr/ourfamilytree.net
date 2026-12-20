@@ -418,9 +418,8 @@ async fn add_letters(c: &mut PgConnection, sets: &mut [(String, Value)]) -> Resu
     let mut labels = vec![];
     if let Some((_, Value::Array(r))) = sets.iter_mut().find(|(n, _)| n == "R") {
         for l in letters {
-            if r.iter().any(|p| p["k"] == l.entry["k"]) {
-                continue;
-            }
+            // A vacant original letter taken again (mcp.rs checks it has no records) replaces that place on the page.
+            let at = r.iter().position(|p| p["k"] == l.entry["k"]);
             let mut e = l.entry;
             if let Some(o) = e.as_object_mut() {
                 if let Some(lab) = o.remove("lab") {
@@ -428,12 +427,15 @@ async fn add_letters(c: &mut PgConnection, sets: &mut [(String, Value)]) -> Resu
                 }
                 o.insert("items".into(), Value::Array(vec![]));
             }
-            r.push(e);
+            match at {
+                Some(i) => r[i] = e,
+                None => r.push(e),
+            }
         }
     }
     if let Some((_, Value::Object(lbl))) = sets.iter_mut().find(|(n, _)| n == "LBL") {
         for (k, lab) in labels {
-            lbl.entry(k).or_insert(lab);
+            lbl.insert(k, lab);
         }
     }
     Ok(())
