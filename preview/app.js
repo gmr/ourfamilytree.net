@@ -83,7 +83,7 @@ if(typeof R!=='undefined')R.forEach(r=>{if(r.k==='G'&&r.lat===40.868&&r.lon===-7
 /* 19 Dec 2026 (Michelle): marker names. Display only: the label and the pop-up and hover heading change; the stored dataset, the linked
    records, the historical dates in the records, the citations, the coordinates and the haplogroup assignments do not. Each line only acts while
    the stored label is still the old one. The old heading, where it described the place, is kept as the marker's note. Remove this block to go back. */
-if(typeof R!=='undefined'&&typeof LBL!=='undefined')[['Q','Rockaway church 1744\u20131795','First Presbyterian Church of Rockaway'],['R','Pompton Plains church 1739\u20131781','Pompton Plains Reformed Church'],['K','David Kint 1833','David Kint/Sally (-?-), 1833 Probate'],['G','Jacob Kent 1791','Jacob Kent/Elizabeth Mitchell (1791)'],['D','Helmer Kent Sr. 1776\u20131810','Helmer Kent/Sarah Cook (1776\u20131810)'],['E','Isaac Kent 1817\u20131840','Isaac Kent/Casiah [Kent]']].forEach(([k,o,n])=>{if(LBL[k]&&LBL[k][0]===o){LBL[k]=[n].concat(LBL[k].slice(1));const r=R.find(x=>x.k===k);if(r){if(!r.nb&&r.t&&r.t!==n)r.nb=r.t+'.';r.tn=n}}});
+if(typeof R!=='undefined'&&typeof LBL!=='undefined')[['Q','Rockaway church 1744\u20131795','First Presbyterian Church of Rockaway'],['R','Pompton Plains church 1739\u20131781','Pompton Plains Reformed Church'],['K','David Kint 1833','David Kint/Sally (-?-), 1833 Probate'],['G','Jacob Kent 1791','Jacob Kent/Elizabeth Mitchell (1791)'],['D','Helmer Kent Sr. 1776\u20131810','Helmer Kent/Sarah Cook (1776\u20131810)'],['E','Isaac Kent 1817\u20131840','Isaac Kent/Casiah Sindle']].forEach(([k,o,n])=>{if(LBL[k]&&LBL[k][0]===o){LBL[k]=[n].concat(LBL[k].slice(1));const r=R.find(x=>x.k===k);if(r){if(!r.nb&&r.t&&r.t!==n)r.nb=r.t+'.';r.tn=n}}});
 /* the Early Resident point James Kent (1781) at Ponds: its map label, hover text and pop-up heading (the register name in the Franklin box is unchanged) */
 const RESPT_NM={PD1:'James Kent/Catherine Parleman'};
 const TRANSCR_NOTE=/\s*Michelle M\. Roy transcription(?:\s*\([^)]*\))?(?:;[^.]*)?\.?\s*$/;
@@ -237,14 +237,14 @@ function linksOf(r){if(!LK){LK={};if(typeof TLR!=='undefined')TLR.forEach((x,ix)
   if(typeof R!=='undefined'&&typeof D!=='undefined')R.forEach(m=>{if(!Array.isArray(m.rids))return;
     m.rids.forEach(id=>{const o=ridLine(id);if(!o)return;LKY.set(o.h,o.yr);LKID.set(o.h,id);LKL.set(id,m.k);(LK[m.k]=LK[m.k]||[]).push({h:o.h,q:o.q})})})}
   return LK[r.k]||[]}
-/* Isaac Kent/Casiah [Kent] (marker E), private preview 20 Dec 2026. DISPLAY ONLY: the lot list below is Michelle's specification of
+/* Isaac Kent/Casiah Sindle (marker E), private preview 20 Dec 2026. DISPLAY ONLY: the lot list below is Michelle's specification of
    20 Dec 2026; no record is changed and none is added. One principal marker (E); its lots are drawn as numbered dots only while E
    is selected. Every dot is a placement basis from the deeds' own words, not a surveyed point: none is geographically anchored yet.
    loc: 'approx' (placed by description), 'shape' (the deed's courses close, so the shape is established, but the location is still
    approximate), 'plotted' (shape AND geographic anchor; no lot qualifies yet), 'none' (no dot).
    ds: 'estate' (still his at his death), 'sold' (sold in his lifetime), 'unk' (not stated).
    a: the existing place the dot is drawn beside (a lettered marker or a PL place); o: a small drawing offset in pixels so the numbers stay apart. */
-const ISAAC_E_LABEL='Isaac Kent/Casiah [Kent]';
+const ISAAC_E_LABEL='Isaac Kent/Casiah Sindle';
 const ISAAC_E_NOTE='His wife is named in four deeds as Casiah, and once as Kaziah. None gives her a surname of her own. A Sindle maiden name comes from a draft family article and is not yet in any record.';
 const ISAAC_E=[
  {n:1,t:'The Passaic bank lot, 12.37 of 24.74 acres',how:'Bought of Joseph Collyer in 1817, with Christopher Sindle. The 1842 notice recites the purchase and his share at his death.',loc:'approx',ds:'estate',a:{mk:'E'},o:[-24,22],
