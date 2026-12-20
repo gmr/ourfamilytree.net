@@ -1796,6 +1796,28 @@ svg#map .ovw .ov-cn.ov-other{font-size:calc(13px * var(--upx,1))}
 svg#map .ovw.ov-sm .ov-cn{font-size:calc(13px * var(--upx,1))}
 svg#map .ovw .ov-cn.ov-later{font-size:calc(13px * var(--upx,1));letter-spacing:.1em}
 svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));letter-spacing:0}
+/* Isaac Kent/Casiah [Kent] property dots (marker E), private preview 20 Dec 2026 */
+:root{--ppe:#902D43;--pps:#253C58;--ppu:#6b7280}
+#map g.ppd{cursor:pointer}#map g.ppd .ppr{fill:none;stroke-width:2;stroke-dasharray:4 3}
+#map g.ppd.loc-plotted .ppr{stroke-dasharray:none}
+#map g.ppd .ppb2{stroke:var(--mk-ring);stroke-width:2}
+#map g.ppd.ds-estate .ppb2,#map g.ppd.ds-estate .ppr{fill:var(--ppe);stroke:var(--mk-ring)}#map g.ppd.ds-estate .ppr{fill:none;stroke:var(--ppe)}
+#map g.ppd.ds-sold .ppb2{fill:var(--pps)}#map g.ppd.ds-sold .ppr{stroke:var(--pps)}
+#map g.ppd.ds-unk .ppb2{fill:var(--ppu)}#map g.ppd.ds-unk .ppr{stroke:var(--ppu)}
+#map g.ppd text.ppt{font:700 11px var(--f-mono);fill:#fff;stroke:none;pointer-events:none}
+#map g.ppd .hit{fill:transparent}#map g.ppd:focus-visible .ppr,#map g.ppd:hover .ppr{stroke-width:3.2}
+:root[data-theme="dark"] .ppd .ppr{filter:none}
+#pop .pph{font:700 14px var(--m-sans);margin:14px 0 4px;color:var(--ink)}#pop .ppc{font-style:italic;border-left:3px solid var(--pin-lab);padding:2px 0 2px 10px}
+#pop .ppl{margin:8px 0 12px}#pop .ppl p{margin:2px 0}#pop .pps{display:flex;flex-wrap:wrap;gap:6px}
+.ppn{display:inline-block;min-width:22px;height:22px;line-height:22px;border-radius:50%;text-align:center;font:700 12px var(--f-mono);color:#fff;vertical-align:1px;box-sizing:border-box}
+.ppn.shp{border-radius:4px}.ppn.ds-estate{background:var(--ppe)}.ppn.ds-sold{background:var(--pps)}.ppn.ds-unk{background:var(--ppu)}
+.ppb{display:inline-block;font:600 12px var(--m-sans);padding:1px 8px;border-radius:10px;border:1px solid currentColor}
+.ppb.ds-estate{color:var(--ppe)}.ppb.ds-sold{color:var(--pps)}.ppb.ds-unk{color:var(--ppu)}.ppb[class*="loc-"]{color:var(--ink);border-style:dashed}.ppb.loc-none{border-style:dotted}
+:root[data-theme="dark"]{--ppe:#E8A3AD;--pps:#9fb8d6;--ppu:#b9c3cf}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ppe:#E8A3AD;--pps:#9fb8d6;--ppu:#b9c3cf}}
+:root[data-theme="dark"] .ppn,:root[data-theme="dark"] #map g.ppd text.ppt{color:#111;fill:#111}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ppn,:root:not([data-theme="light"]) #map g.ppd text.ppt{color:#111;fill:#111}}
+#pop button.ppx{font:600 14px var(--m-sans);min-height:40px;padding:6px 14px;border:1px solid var(--pin-lab);border-radius:8px;background:var(--paper);color:var(--pin-lab);cursor:pointer}#pop button.ppx:hover{background:var(--accent-soft)}
 </style>
 
 <a class="skip" href="#main">Skip to main content</a>
