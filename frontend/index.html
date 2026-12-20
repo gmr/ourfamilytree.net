@@ -1096,6 +1096,8 @@ i.tmk{background:var(--tmk);border-color:var(--tmk);color:var(--tmk-ink)}
 #map g.mk.pin.empty>circle:not(.early):not(.pring):not(.hit){fill:var(--paper);stroke:var(--pin-empty);stroke-width:2}
 #map g.mk.pin.empty text.k{fill:var(--pin-empty)}
 #map g.mk.pin.empty circle.pring{stroke:var(--pin-empty)}
+/* 20 Dec 2026 (Michelle): every marker name label is one size and weight; the Swine Field label was 10px mono */
+#map .yrlabel.pinlab{font-size:11.5px;font-weight:600;font-family:inherit;letter-spacing:0}
 #map .pinlab.empty{fill:var(--pin-empty);font-style:italic}
 .lgsub i.dot.pin-empty{background:var(--paper);box-shadow:inset 0 0 0 2px var(--pin-empty)}
 
@@ -1796,6 +1798,28 @@ svg#map .ovw .ov-cn.ov-other{font-size:calc(13px * var(--upx,1))}
 svg#map .ovw.ov-sm .ov-cn{font-size:calc(13px * var(--upx,1))}
 svg#map .ovw .ov-cn.ov-later{font-size:calc(13px * var(--upx,1));letter-spacing:.1em}
 svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));letter-spacing:0}
+/* Isaac Kent/Casiah [Kent] property dots (marker E), private preview 20 Dec 2026 */
+:root{--ppe:#902D43;--pps:#253C58;--ppu:#6b7280}
+#map g.ppd{cursor:pointer}#map g.ppd .ppr{fill:none;stroke-width:2;stroke-dasharray:4 3}
+#map g.ppd.loc-plotted .ppr{stroke-dasharray:none}
+#map g.ppd .ppb2{stroke:var(--mk-ring);stroke-width:2}
+#map g.ppd.ds-estate .ppb2,#map g.ppd.ds-estate .ppr{fill:var(--ppe);stroke:var(--mk-ring)}#map g.ppd.ds-estate .ppr{fill:none;stroke:var(--ppe)}
+#map g.ppd.ds-sold .ppb2{fill:var(--pps)}#map g.ppd.ds-sold .ppr{stroke:var(--pps)}
+#map g.ppd.ds-unk .ppb2,#map g.ppd.ds-unc .ppb2{fill:var(--ppu)}#map g.ppd.ds-unk .ppr,#map g.ppd.ds-unc .ppr{stroke:var(--ppu)}
+#map g.ppd text.ppt{font:700 11px var(--f-mono);fill:#fff;stroke:none;pointer-events:none}
+#map g.ppd .hit{fill:transparent}#map g.ppd:focus-visible .ppr,#map g.ppd:hover .ppr{stroke-width:3.2}
+:root[data-theme="dark"] .ppd .ppr{filter:none}
+#pop .pph{font:700 14px var(--m-sans);margin:14px 0 4px;color:var(--ink)}#pop .ppc{font-style:italic;border-left:3px solid var(--pin-lab);padding:2px 0 2px 10px}
+#pop .ppl{margin:8px 0 12px}#pop .ppl p{margin:2px 0}#pop .pps{display:flex;flex-wrap:wrap;gap:6px}
+.ppn{display:inline-block;min-width:22px;height:22px;line-height:22px;border-radius:50%;text-align:center;font:700 12px var(--f-mono);color:#fff;vertical-align:1px;box-sizing:border-box}
+.ppn.shp{border-radius:4px}.ppn.ds-estate{background:var(--ppe)}.ppn.ds-sold{background:var(--pps)}.ppn.ds-unk,.ppn.ds-unc{background:var(--ppu)}
+.ppb{display:inline-block;font:600 12px var(--m-sans);padding:1px 8px;border-radius:10px;border:1px solid currentColor}
+.ppb.ds-estate{color:var(--ppe)}.ppb.ds-sold{color:var(--pps)}.ppb.ds-unk,.ppb.ds-unc{color:var(--ppu)}.ppb[class*="loc-"]{color:var(--ink);border-style:dashed}.ppb.loc-none{border-style:dotted}
+:root[data-theme="dark"]{--ppe:#E8A3AD;--pps:#9fb8d6;--ppu:#b9c3cf}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ppe:#E8A3AD;--pps:#9fb8d6;--ppu:#b9c3cf}}
+:root[data-theme="dark"] .ppn,:root[data-theme="dark"] #map g.ppd text.ppt{color:#111;fill:#111}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ppn,:root:not([data-theme="light"]) #map g.ppd text.ppt{color:#111;fill:#111}}
+#pop button.ppx{font:600 14px var(--m-sans);min-height:40px;padding:6px 14px;border:1px solid var(--pin-lab);border-radius:8px;background:var(--paper);color:var(--pin-lab);cursor:pointer}#pop button.ppx:hover{background:var(--accent-soft)}
 </style>
 
 <a class="skip" href="#main">Skip to main content</a>
@@ -1934,6 +1958,8 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
       <span class="lgrow resleg"><i class="lgk lgtag" aria-hidden="true"><svg viewBox="0 0 38 20" width="38" height="20"><rect x="1" y="1" width="36" height="18" rx="9" class="rtb"/><g transform="translate(10 10)"><rect x="-3.6" y="-3.6" width="7.2" height="7.2" rx="1" transform="rotate(45)" class="rdi"/><path class="rst" d="M0 -2.5L.72 -.78L2.5 -.7L1.12 .42L1.55 2.2L0 1.22L-1.55 2.2L-1.12 .42L-2.5 -.7L-.72 -.78Z"/></g><rect x="18" y="3.5" width="17" height="13" rx="6.5" class="rcd"/><text x="26.5" y="13.4" text-anchor="middle" class="rcdt">8</text></svg></i><span><b>Early residents (to 1810)</b> &mdash; a tag beside each township counts its early residents; from 500% their names and years show, with &ldquo;Show more&rdquo; for the rest. Click a name for the records behind the years.</span></span>
       <span class="lgrow"><i class="dot pin-twp"></i><span><b>Historical township only</b> &mdash; nothing closer than the township</span></span>
       <span class="lgrow"><i class="dot pin-empty"></i><span><b>Known place without associated records</b></span></span>
+      <span class="lgrow ppleg"><i class="lgk" aria-hidden="true"><svg viewBox="-14 -14 28 28" width="24" height="24"><circle r="13" fill="none" stroke="var(--ppe)" stroke-width="2" stroke-dasharray="4 3"/><circle r="8.5" fill="var(--ppe)" stroke="var(--mk-ring)" stroke-width="2"/><text y="3.6" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">1</text></svg></i><span><b>Numbered lot</b> &mdash; one lot of a selected property owner (marker E, so far). Dashed ring: location approximate. Burgundy: still his at his death; navy: sold in his lifetime; grey: disposition uncertain or unknown</span></span>
+      <span class="lgrow ppleg"><i class="lgk" aria-hidden="true"><svg viewBox="-14 -14 28 28" width="24" height="24"><circle r="13" fill="none" stroke="var(--pps)" stroke-width="2" stroke-dasharray="4 3"/><rect x="-8" y="-8" width="16" height="16" rx="3" fill="var(--pps)" stroke="var(--mk-ring)" stroke-width="2"/><text y="3.6" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">3</text></svg></i><span><b>Numbered lot, square</b> &mdash; the deed&rsquo;s courses close, so the shape is established, but the location is still approximate</span></span>
       <span id="swleg" class="lgrow"><i class="lgk" aria-hidden="true"><svg viewBox="-12 -12 24 24" width="22" height="22"><rect x="-5" y="-5" width="10" height="10" transform="rotate(45)" fill="var(--paper)" stroke="var(--accent)" stroke-width="2"/></svg></i><span><b>Swine Field</b> (court case)</span></span>
       </details>
       <details class="lgg"><summary>Known Haplogroups</summary>

@@ -39,7 +39,7 @@ if(typeof R!=='undefined')R.forEach(r=>{if(r.k==='G'&&r.lat===40.868&&r.lon===-7
 /* 19 Dec 2026 (Michelle): marker names. Display only: the label and the pop-up and hover heading change; the stored dataset, the linked
    records, the historical dates in the records, the citations, the coordinates and the haplogroup assignments do not. Each line only acts while
    the stored label is still the old one. The old heading, where it described the place, is kept as the marker's note. Remove this block to go back. */
-if(typeof R!=='undefined'&&typeof LBL!=='undefined')[['Q','Rockaway church 1744\u20131795','First Presbyterian Church of Rockaway'],['R','Pompton Plains church 1739\u20131781','Pompton Plains Reformed Church'],['K','David Kint 1833','David Kint/Sally (-?-), 1833 Probate'],['G','Jacob Kent 1791','Jacob Kent/Elizabeth Mitchell (1791)'],['D','Helmer Kent Sr. 1776\u20131810','Helmer Kent/Sarah Cook (1776\u20131810)']].forEach(([k,o,n])=>{if(LBL[k]&&LBL[k][0]===o){LBL[k]=[n].concat(LBL[k].slice(1));const r=R.find(x=>x.k===k);if(r){if(!r.nb&&r.t&&r.t!==n)r.nb=r.t+'.';r.tn=n}}});
+if(typeof R!=='undefined'&&typeof LBL!=='undefined')[['Q','Rockaway church 1744\u20131795','First Presbyterian Church of Rockaway'],['R','Pompton Plains church 1739\u20131781','Pompton Plains Reformed Church'],['K','David Kint 1833','David Kint/Sally (-?-), 1833 Probate'],['G','Jacob Kent 1791','Jacob Kent/Elizabeth Mitchell (1791)'],['D','Helmer Kent Sr. 1776\u20131810','Helmer Kent/Sarah Cook (1776\u20131810)'],['E','Isaac Kent 1817\u20131840','Isaac Kent/Casiah Sindle']].forEach(([k,o,n])=>{if(LBL[k]&&LBL[k][0]===o){LBL[k]=[n].concat(LBL[k].slice(1));const r=R.find(x=>x.k===k);if(r){if(!r.nb&&r.t&&r.t!==n)r.nb=r.t+'.';r.tn=n}}});
 /* the Early Resident point James Kent (1781) at Ponds: its map label, hover text and pop-up heading (the register name in the Franklin box is unchanged) */
 const RESPT_NM={PD1:'James Kent/Catherine Parleman'};
 const TRANSCR_NOTE=/\s*Michelle M\. Roy transcription(?:\s*\([^)]*\))?(?:;[^.]*)?\.?\s*$/;
@@ -171,6 +171,16 @@ const itemsOf=r=>r.items.filter(i=>(ratOn||!isRatItem(i))&&(courtOn||!isCourt(i)
    use the record's own date. LKID: the record id, for the pop-up. */
 const LKY=new Map(),LKID=new Map(),LKL=new Map();let LK=null;
 const tlrTwName=r=>{const k=Object.keys(TF).find(k=>{const t=TF[k];return (r[12]&&k===r[12])||(t.rat||[]).includes(r[12])||(t.tn&&!r[12]&&t.tn.test(r[4]))});return k?TF[k].n:(r[4]||'')};
+/* the line a record shows at a map marker, by page id (shared by map-entry rids and the Isaac Kent lot list) */
+function ridLine(id){const di=(RID.D||[]).indexOf(id),ti=(RID.T||[]).indexOf(id),ai=(RID.A||[]).indexOf(id);let h=null,yr=0,q='deeds';
+      if(di>=0){const d=D[di],tw=PL[d[0]]?PL[d[0]][0]:'';yr=d[1]||0;
+        h='<b>'+tipEsc(String(d[1]||'n.d.'))+'</b>, '+tipEsc(d[2])+': '+tipEsc(d[3])+(d[4]?' ('+tipEsc(d[4])+' ac)':'')+yLink(d[5])+(tw?' <span class="also">also listed under '+tipEsc(tw)+'</span>':'')}
+      else if(ai>=0&&typeof RATS!=='undefined'&&RATS[ai]){const x=RATS[ai],tw=(typeof RTW!=='undefined'&&RTW[x[5]])?RTW[x[5]].n:'';yr=x[1]||0;q='rat';
+        h='<b>'+tipEsc(String(x[1]||'n.d.')+(x[4]?'\u2013'+x[4]:''))+'</b>, Tax ratable: '+tipEsc(x[0])+(x[3]?' '+tipEsc(x[3]):'')+(x[2]?', '+tipEsc(String(x[2]).replace(/^tax list, /,'')):'')+(tw?' <span class="also">also listed under '+tipEsc(tw)+' tax ratables</span>':'')}
+      else if(ti>=0){const x=TLR[ti],nm=((x[7]||'')+' '+(x[8]||'')).trim(),tw=tlrTwName(x),u=x[10];yr=x[6]||0;q=x[0];
+        h='<b>'+tipEsc(x[5]||(x[6]||'n.d.'))+'</b>, '+tipEsc(x[2])+(x[11]?' ('+tipEsc(x[11])+')':'')+': '+tipEsc(nm)+(x[9]?'. '+tipEsc(x[9]):'')
+          +(u&&/^https?:\/\//.test(u)?' <a href="'+u.replace(/"/g,'%22')+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':'')+(tw?' <span class="also">also listed under '+tipEsc(tw)+'</span>':'')}
+      return h?{h,yr,q}:null}
 function linksOf(r){if(!LK){LK={};if(typeof TLR!=='undefined')TLR.forEach((x,ix)=>{const L=x[14];if(typeof L!=='string'||!L)return;
   const nm=((x[7]||'')+' '+(x[8]||'')).trim(),tw=tlrTwName(x),u=x[10];
   const h='<b>'+tipEsc(x[5]||(x[6]||'n.d.'))+'</b>, '+tipEsc(x[2])+(x[11]?' ('+tipEsc(x[11])+')':'')+': '+tipEsc(nm)+(x[9]?'. '+tipEsc(x[9]):'')
@@ -181,16 +191,75 @@ function linksOf(r){if(!LK){LK={};if(typeof TLR!=='undefined')TLR.forEach((x,ix)
      or tax-list row has no lettered place field, so this adds no field to the record: it is shown at the marker and
      stays in its township list as before ("also listed under"). */
   if(typeof R!=='undefined'&&typeof D!=='undefined')R.forEach(m=>{if(!Array.isArray(m.rids))return;
-    m.rids.forEach(id=>{const di=(RID.D||[]).indexOf(id),ti=(RID.T||[]).indexOf(id),ai=(RID.A||[]).indexOf(id);let h=null,yr=0,q='deeds';
-      if(di>=0){const d=D[di],tw=PL[d[0]]?PL[d[0]][0]:'';yr=d[1]||0;
-        h='<b>'+tipEsc(String(d[1]||'n.d.'))+'</b>, '+tipEsc(d[2])+': '+tipEsc(d[3])+(d[4]?' ('+tipEsc(d[4])+' ac)':'')+yLink(d[5])+(tw?' <span class="also">also listed under '+tipEsc(tw)+'</span>':'')}
-      else if(ai>=0&&typeof RATS!=='undefined'&&RATS[ai]){const x=RATS[ai],tw=(typeof RTW!=='undefined'&&RTW[x[5]])?RTW[x[5]].n:'';yr=x[1]||0;q='rat';
-        h='<b>'+tipEsc(String(x[1]||'n.d.')+(x[4]?'\u2013'+x[4]:''))+'</b>, Tax ratable: '+tipEsc(x[0])+(x[3]?' '+tipEsc(x[3]):'')+(x[2]?', '+tipEsc(String(x[2]).replace(/^tax list, /,'')):'')+(tw?' <span class="also">also listed under '+tipEsc(tw)+' tax ratables</span>':'')}
-      else if(ti>=0){const x=TLR[ti],nm=((x[7]||'')+' '+(x[8]||'')).trim(),tw=tlrTwName(x),u=x[10];yr=x[6]||0;q=x[0];
-        h='<b>'+tipEsc(x[5]||(x[6]||'n.d.'))+'</b>, '+tipEsc(x[2])+(x[11]?' ('+tipEsc(x[11])+')':'')+': '+tipEsc(nm)+(x[9]?'. '+tipEsc(x[9]):'')
-          +(u&&/^https?:\/\//.test(u)?' <a href="'+u.replace(/"/g,'%22')+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':'')+(tw?' <span class="also">also listed under '+tipEsc(tw)+'</span>':'')}
-      if(!h)return;LKY.set(h,yr);LKID.set(h,id);LKL.set(id,m.k);(LK[m.k]=LK[m.k]||[]).push({h,q})})})}
+    m.rids.forEach(id=>{const o=ridLine(id);if(!o)return;LKY.set(o.h,o.yr);LKID.set(o.h,id);LKL.set(id,m.k);(LK[m.k]=LK[m.k]||[]).push({h:o.h,q:o.q})})})}
   return LK[r.k]||[]}
+/* Isaac Kent/Casiah Sindle (marker E), private preview 20 Dec 2026. DISPLAY ONLY: the lot list below is Michelle's specification of
+   20 Dec 2026; no record is changed and none is added. One principal marker (E); its lots are drawn as numbered dots only while E
+   is selected. Every dot is a placement basis from the deeds' own words, not a surveyed point: none is geographically anchored yet.
+   loc: 'approx' (placed by description), 'shape' (the deed's courses close, so the shape is established, but the location is still
+   approximate), 'plotted' (shape AND geographic anchor; no lot qualifies yet), 'none' (no dot).
+   ds: 'estate' (still his at his death), 'sold' (sold in his lifetime), 'unk' (not stated).
+   a: the existing place the dot is drawn beside (a lettered marker or a PL place); o: a small drawing offset in pixels so the numbers stay apart. */
+const ISAAC_E_LABEL='Isaac Kent/Casiah Sindle';
+const ISAAC_E_NOTE="Isaac's wife is named Casiah or Kaziah in the deeds. Her maiden surname, Sindle, is based on family research and has not yet been verified in an original record.";
+const ISAAC_E=[
+ {n:1,t:'The Passaic bank lot, 12.37 of 24.74 acres',how:'Bought of Joseph Collyer in 1817, with Christopher Sindle. The 1842 notice recites the purchase and his share at his death.',loc:'approx',ds:'estate',a:{mk:'E'},o:[-24,22],
+  basis:'Approximate. Pequannock, on the bank of the Passaic.',rids:['1b61fa11-6861-43c1-95e3-57c408570753','se0d7594db61812ef']},
+ {n:2,t:'8.34 acres west of Philip J. Schuyler',how:'Bought 1826; sold before 1836.',loc:'approx',ds:'sold',a:{mk:'F'},o:[-24,22],from:'F',
+  basis:'Approximate. Pequannock. The middle third of a 25-acre lot: Y. A. Mandeville north, Nathaniel Crane south, Barney Debow east, Paul Debow west.',
+  rids:['bc218a64-44f6-405a-8e2d-1b247abaec49','s6d0cd33278517010','4b4eb2dd-5792-432f-877f-c8dbabd8aeb8','se0d7594db61812ef','f161d960-77d1-492d-b6d9-29decffc599d']},
+ {n:3,t:'45.50 acres, part of Peter Van Ness\u2019s farm',how:'Bought 1823.',loc:'shape',ds:'estate',a:{pl:'fai'},o:[14,-30],
+  basis:'Shape established, location approximate. Five courses from a corner of Peter Sandford\u2019s land, 22 links from a chestnut tree; John Van Ness\u2019s line east, a public road west. The courses are described, but the lot is not yet anchored to a modern place.',
+  rids:['s0d2848680f45cd1a','se0d7594db61812ef']},
+ {n:4,t:'The \u201cgreat piece\u201d, 16.47 acres',how:'Bought of Pearce 1830.',loc:'approx',ds:'estate',a:{pl:'fai'},o:[-26,24],
+  basis:'Approximate. Located but not yet drawn: the meadows on the south bank of the Passaic between Pine Brook and Fairfield church, bounded by the great ditch and Green Brook. Lot 14 inside it, 3.28 acres, has courses that close.',
+  rids:['se0d7594db61812ef']},
+ {n:5,t:'2 acres bought of Peter Sandford, set off as lot 6',how:'Bought 16 June 1828.',loc:'shape',ds:'estate',a:{pl:'fai'},o:[36,-22],
+  basis:'Shape established, location approximate. Four courses, a parallelogram 5.50 by 3.68 chains on the west side of a public road; corners on lot 3. The lot is not yet anchored to a modern place.',
+  rids:['se0d7594db61812ef']},
+ {n:6,t:'14 acres sold to William M. Miller',how:'Sold 1828.',loc:'approx',ds:'sold',a:{pl:'cal'},o:[-22,-8],
+  basis:'Approximate. Caldwell, placed by Miller\u2019s own holdings.',
+  rids:['s4b463a7ad9a56890','s48a2247aef2bdb24','sc08623ab80607e11','sf2c89174ab96ee10']},
+ {n:7,t:'2 acres sold to James C. Fallowfield',how:'Sold 1816.',loc:'approx',ds:'sold',a:{pl:'cal'},o:[22,12],
+  basis:'Approximate. Caldwell.',rids:['s684b785a74f34a3c']},
+ {n:8,t:'25.69 acres sold to John Vreeland Junior',how:'Sold 1830.',loc:'approx',ds:'sold',a:{pl:'eba'},o:[0,0],
+  basis:'Approximate. The east bank of the Passaic.',rids:['s1128e446193cf8a0']},
+ {n:9,t:'The lots on the road to Little Falls, under half an acre in all',how:'The linked deeds record two purchases (1830) and two sales (1830 and 1832). They do not show that every lot he bought was sold, so what became of the lots is uncertain.',loc:'approx',ds:'unc',a:{pl:'isa'},o:[0,0],
+  basis:'Approximate. Caldwell.',rids:['s848b24deea1aa63a','s3c13a33c5bb44054','sa32341493af686b7','sf260a423d8316fe3']},
+ {n:10,t:'Bought of Israel Crane',how:'The deed has never been found.',loc:'none',ds:'unk',a:null,o:[0,0],
+  basis:'Unlocated: it is listed here without a dot.',rids:['sc08623ab80607e11']}
+];
+/* Former marker F (Isaac Kent 8.34 ac, Pequannock) is now lot 2 of marker E: F is not drawn or listed on the map, but its entry, coordinates, citations and place-letter records are all kept (display only). The letter F is not reused. */
+(typeof R!=='undefined'?R:[]).forEach(r=>{if(r.k==='F')r.mrg='E'});
+/* label to the west of the pin, so the lot dots 3 and 5 (Fairfield side) never sit on it */
+if(typeof LBL!=='undefined'&&LBL.E&&LBL.E[0]===ISAAC_E_LABEL)LBL.E=[ISAAC_E_LABEL,-19,3,'end'];
+const ISAAC_LOC={approx:'Approximate location',shape:'Shape established; location approximate',plotted:'Plotted',none:'Unlocated'};
+const ISAAC_DS={estate:'Still his at his death',sold:'Sold in his lifetime',unc:'Disposition uncertain',unk:'Disposition unknown'};
+const isaacXY=c=>{if(!c.a)return null;let la,lo;if(c.a.mk){const m=R.find(r=>r.k===c.a.mk);if(!m)return null;la=m.lat;lo=m.lon}
+  else{const q=typeof PL!=='undefined'&&PL[c.a.pl];if(!q)return null;la=q[1];lo=q[2]}
+  const[x,y]=P(la,lo);return[x+c.o[0],y+c.o[1]]};
+const isaacRecs=c=>c.rids.map(id=>{const o=ridLine(id);return o?{id,h:o.h}:null}).filter(Boolean);
+function isaacFrom(k){const f=R.find(r=>r.k===k);if(!f)return'';return `<p class="ppf"><i>Carried over from the former marker ${k} (${tipEsc(f.t)}), with its records, citations and location unchanged. Source: ${tipEsc(f.src||'')}</i></p>`}
+function isaacLotHtml(c){const recs=isaacRecs(c);
+  return `<div class="ppl"><p><span class="ppn ds-${c.ds}${c.loc==='shape'?' shp':''}">${c.n}</span> <b>${c.t}</b></p>`
+   +`<p class="pps"><span class="ppb ds-${c.ds}">${ISAAC_DS[c.ds]}</span> <span class="ppb loc-${c.loc}">${ISAAC_LOC[c.loc]}</span></p>`
+   +`<p>${tipEsc(c.how)} ${tipEsc(c.basis)}</p>`
+   +(c.from?isaacFrom(c.from):'')
+   +(recs.length?`<ul>${recs.map(x=>`<li>${x.h}</li>`).join('')}</ul>`:'')+`</div>`}
+function isaacHtml(r){const grp=(h,ds)=>{const L=ISAAC_E.filter(c=>c.ds===ds);return L.length?`<h4 class="pph">${h}</h4>${L.map(isaacLotHtml).join('')}`:''};
+  return `<p>${rBas(r)}.</p><p class="ppc">${tipEsc(ISAAC_E_NOTE)}</p>`
+   +`<p>One marker for the man, not one for each lot. While it is selected, his lots show as numbered dots, numbered as below. A dashed ring means the location is approximate; a square dot means the deed\u2019s courses close, so the shape is established, but the lot is not yet anchored to a place on the map. No lot is plotted yet. Burgundy: still his at his death. Navy: sold in his lifetime. Grey: what became of the lot is uncertain (lot 9) or unknown (lot 10). Lot 10 is unlocated and has no dot. Lot 2 is the former marker F.</p>`
+   +grp('Still his at his death','estate')+grp('Sold in his lifetime','sold')+grp('Disposition uncertain','unc')+grp('Disposition unknown','unk')}
+function isaacRids(){const s=new Set();ISAAC_E.forEach(c=>c.rids.forEach(id=>{if(ridLine(id))s.add(id)}));return[...s]}
+function isaacDots(W,H){const key='m:E';if(sel!==key)return;const e=R.find(r=>r.k==='E');if(!e||!mShow(e))return;
+  ISAAC_E.forEach(c=>{if(c.loc==='none')return;const xy=isaacXY(c);if(!xy)return;const[x,y]=xy;if(x<0||x>W||y<0||y>H)return;
+    const g=el('g',{class:'mk ppd ds-'+c.ds+' loc-'+c.loc,tabindex:0,role:'button','aria-label':'Lot '+c.n+' of Isaac Kent: '+c.t+'. '+ISAAC_LOC[c.loc]+'. '+ISAAC_DS[c.ds]+'.','data-lot':c.n});
+    el('circle',{class:'ppr',cx:x,cy:y,r:13},g);
+    c.loc==='shape'?el('rect',{class:'ppb2',x:x-8,y:y-8,width:16,height:16,rx:3},g):el('circle',{class:'ppb2',cx:x,cy:y,r:8.5},g);
+    const t=el('text',{x,y:y+3.6,'text-anchor':'middle',class:'ppt'},g);t.textContent=c.n;el('circle',{class:'hit',cx:x,cy:y,r:17},g);
+    const pop=()=>{tipHide();popShow('Isaac Kent lot '+c.n,isaacLotHtml(c),popHide,'',isaacRecs(c).map(z=>z.id))};
+    g.addEventListener('click',pop);g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pop()}});
+    tipHook(g,()=>`<div class="th"><span class="tn ppn ds-${c.ds}${c.loc==='shape'?' shp':''}">${c.n}</span><span>${c.t}</span></div><div class="tb">${ISAAC_DS[c.ds]}. ${ISAAC_LOC[c.loc]}.</div><div class="tm">Click for the lot and its records.</div>`)})}
 const lkOn=q=>q==='deeds'?landOn:q==='rat'?ratOn:q==='court'?courtOn:q==='bmd'?bmdOn:miscOn;
 /* the items a lettered marker shows: its own entries, then the structured records that name it */
 const mItems=r=>itemsOf(r).concat(linksOf(r).filter(l=>lkOn(l.q)).map(l=>l.h));
@@ -585,7 +654,7 @@ function buildTwpList(){
 function rows(id){return D.filter(d=>d[0]===id&&d[1]>=y0&&d[1]<=y1&&landOn&&landVis(id))}
 const yrsOf=t=>LKY.has(t)?(LKY.get(t)?[LKY.get(t)]:[]):[...t.replace(/<[^>]+>/g,' ').matchAll(/\b(1[78]\d\d)\b/g)].map(m=>+m[1]);
 const inYr=t=>{const ys=yrsOf(t);return (showUnd&&!ys.length)||ys.some(y=>y>=y0&&y<=y1)};
-function mShow(r){const dated=mItems(r).filter(i=>yrsOf(i).length);
+function mShow(r){if(r.mrg)return false;const dated=mItems(r).filter(i=>yrsOf(i).length);
   return (!grpSet.size||grpSet.has(r.g))&&(!dated.length||dated.some(inYr))&&landVis('m:'+r.k)&&(PMAP['m:'+r.k]||cActive('Morris'))&&mItems(r).length>0}
 
 /* ---- base map data (lat, lon), checked against modern geography and the 1801–1809 turnpike charters ---- */
@@ -882,7 +951,7 @@ function draw(){tipHide();
 
   /* Morris places (lettered markers) */
   if(layer!=='deeds')R.forEach(r=>{
-    let[x,y]=P(r.lat,r.lon);const mo=MKOFF[r.k];if(mo){x+=mo[0];y+=mo[1]}if(x<0||x>W||y<0||y>H)return;
+    if(r.mrg)return;let[x,y]=P(r.lat,r.lon);const mo=MKOFF[r.k];if(mo){x+=mo[0];y+=mo[1]}if(x<0||x>W||y<0||y>H)return;
     const key='m:'+r.k,show=mShow(r);
     /* 10 Dec 2026 (Michelle): a place with no records at all is drawn at full strength in its own grey style, with a readable label;
        only a place hidden by the Filters is faded. The pop-up and legend say it has no records. */
@@ -896,12 +965,26 @@ function draw(){tipHide();
     if(hgc){const hr=(sel===key?14:10.5)+1+HG_GAP+hgW()/2;el('circle',{class:'pring hgr',cx:x,cy:y,r:hr,style:'--hg:'+hgc.v+';stroke-width:'+hgW().toFixed(2)},g)}
     if(earlyLyr&&show&&mItems(r).filter(inYr).some(i=>{const y=yrsOf(i)[0];return y&&y<=EARLY_MAX}))g.insertBefore(el('circle',{class:'early',cx:x,cy:y,r:(sel===key?14:10.5)+4.5}),g.firstChild);
     const t=el('text',{x,y:y+4,'text-anchor':'middle',class:'k'},g);t.textContent=r.k;el('circle',{class:'hit',cx:x,cy:y,r:Math.max(17,(sel===key?14:10.5)+hgx+3)},g);
-    const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+(r.tn||r.t),`<p>${rBas(r)}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=mItems(r).filter(inYr),ids=its.map(i=>mId(r,i)).filter(Boolean);popShow('Place '+r.k+': '+(r.tn||r.t),`<p>${rBas(r)}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
+    const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+(r.tn||r.t),`<p>${rBas(r)}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=mItems(r).filter(inYr),ids=its.map(i=>mId(r,i)).filter(Boolean);if(r.k==='E'){sel=key;draw();renderList();popShow('Place E: '+(r.tn||r.t),isaacHtml(r)+`<h4 class="pph">Other entries at this marker</h4><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p><p><button type="button" class="ppx" id="pphide">Hide the property dots</button></p>`,popHide,'',ids.concat(isaacRids().filter(x=>!ids.includes(x))));const hb=document.getElementById('pphide');if(hb)hb.onclick=()=>{sel=null;draw();renderList();popHide()};return}if(r.k==='X'){popShow('Place X: '+(r.tn||r.t),xPopHtml(r,its),popHide,'',ids);return}popShow('Place '+r.k+': '+(r.tn||r.t),`<p>${rBas(r)}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
     g.addEventListener('click',pop);tipHook(g,()=>tipR(r));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
-    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14-hgx:lb[1]+(lb[1]<0?-hgx:hgx)),y+lb[2],lb[0],'placelabel pinlab'+fade+(/^[STUV]$/.test(r.k)?' svlab':'')+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));lblTwo(tl,lb[0]);tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1])+hgx;pinSide(tl)}
+    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14-hgx:lb[1]+(lb[1]<0?-hgx:hgx)),y+lb[2],lb[0],'placelabel pinlab'+fade+(/^[STUV]$/.test(r.k)?' svlab':'')+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));lblTwo(tl,lb[0]);tl.dataset.mk=r.k;tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1])+hgx;pinSide(tl)}
   });
+  isaacDots(W,H);
 }
+/* 20 Dec 2026 (Michelle, 06:14 UTC): marker X popup text, display only. The stored map entry and its record are untouched. */
+function xPopHtml(r,its){
+  const B=n=>`<b class="pn">${n}</b>`,A=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  const U1='https://www.familysearch.org/ark:/61903/3:1:3Q9M-C376-T9M5-N?i=441&amp;cat=479019';
+  return `<p>Township only: Saddle River Twp., Bergen Co. Deed of 17 September 1806, ${B('Elias and Elizabeth Kent')} (both of Caldwell, Essex Co.) to ${B('David Kent')}, $40, 1.8 acres, acknowledged 27 December 1806; bounded by ${B('John Riker')}'s and ${B('Isaac Riker')}'s land, which are not located on the map. The grantee is described as of Caldwell. His identity and whether he is the same man as any other ${B('David Kent')} on the map remain unresolved. No haplogroup is assigned. Drawn offset from its stored point; not a more exact location. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul>`+
+  `<p style="margin-top:8px">Source: ${A(U1,'Bergen Co. Deeds E 169 (transcribed volume), FamilySearch film 008577127, images 441\u2013442 of 696')}</p>`+
+  `<h4 class="pph">Related Research</h4>`+
+  `<p>[3] ${B('David Kent')}, husband of ${B('Mary Freeman')}, has been identified as Revolutionary War pensioner W.13521 (d. 12 January 1833). Supporting evidence includes ${B('John Freeman')}'s will, Essex County Wills Book C, pp. 465\u2013467 (DGS 913282, images 246\u2013247), naming \u201C${B('David Kint')} my son in law, my said Daughter ${B('Mary')}'s husband,\u201D and the pension declaration dated 23 June 1830, W.13521, p. 23 (\u201C${B('David')} his X mark ${B('Kent')}\u201D). No record directly equates the two identities. His identification as the grantee in the 1806 deed remains unresolved.</p>`+
+  `<p>${A('https://www.familysearch.org/ark:/61903/3:1:3QSQ-G93Q-S1MJ',"John Freeman's will, image 246")}<br>${A('https://www.familysearch.org/ark:/61903/3:1:3QSQ-G93Q-SBBR',"John Freeman's will, image 247")}</p>`+
+  `<p>[4] 17 November 1807, Essex Common Pleas, ${B('David H. &amp; Elias Kent')} (${B('Kint')}), Court Records 1805\u20131808.</p>`+
+  `<p>18 November 1809, ${B('John Dwayne')} v. ${B('David H. Kent')} and ${B('Elias Kent')} (debts), Justice of the Peace docket 1809\u20131810, p. 1012, from the compiler's sheet \u201CEarly Court References in Essex and Morris Counties NJ.\u201D Original images not cited.</p>`+
+  `<p>[6] Partition of the real estate of ${B('John Sindlebox')}, deceased, Essex County Deeds L2, pp. 563\u2013566; judges' order dated 21 September 1819, commissioners' return dated 28 September 1820, recorded June 1821. Heirs include \u201C${B('Eleanor')}, wife of ${B('Thomas J. Riker')}\u201D and \u201C${B('Jane')}, wife of ${B('Ralph J. Riker')}.\u201D</p>`+
+  `<p>${A('https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSGD-P363-6?i=287&amp;cat=215486','FamilySearch: Essex Deeds L2 image')}</p>`}
 function firstNames(s){
   const kentSide=s.split('→').map(x=>x.trim()).filter(x=>/K(e|i)nt/.test(x));
   return kentSide.map(x=>{const m=x.match(/([A-Z][a-z]+(?: [A-Z]\.)?(?: & [A-Z][a-z]+)?) K(?:e|i)nt/);if(!m)return'';const p=m[1].split(' & ');return /[A-Z][a-z]+ $/.test(x.slice(0,m.index))&&p[1]?p[1]:p[0]}).filter(Boolean);
@@ -1286,9 +1369,10 @@ function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
      const a=ctr(e);if(!e.classList.contains('nyt')||own.get(lName(e)).some(t=>{const b=ctr(t);return Math.hypot(a[0]-b[0],a[1]-b[1])<160}))e.classList.add('lhide')})}
   /* a county named twice in view (e.g. ESSEX and ESSEX (now Union)) keeps the name that is wholly on screen, the main one first */
   const svr=svg.getBoundingClientRect(),inS=e=>{const q=e.getBoundingClientRect();return q.left>=svr.left&&q.right<=svr.right&&q.top>=svr.top&&q.bottom<=svr.bottom};
+  /* 20 Dec 2026 (Michelle): from about 400% zoom the name of marker Z is placed before the other record names, so a crowded spot no longer drops it (display only) */
   const items=all.filter(lVis).map(e=>({e,r:lRank(e),o:e.classList.contains('cntylabel')?(inS(e)?0:2)+(e.querySelector('tspan.lsub')?1:0):0}));
   items.sort((a,b)=>a.r-b.r||a.o-b.o);
-  const placed=[];
+  const placed=[],late=[];
   const place1=({e,r})=>{
     /* A label the reader has just picked, or that a research selection has ringed, is
        always kept exactly where it is, whatever else is there. */
@@ -1342,6 +1426,9 @@ function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
       if(obst.some(o=>lHit(b,o))||placed.some(p=>lHit(b,p)))continue;
       if(dx||dy){setLX(e,+e.dataset.lx+dx);e.setAttribute('y',+e.dataset.ly+dy)}
       placed.push(b);return}
+    /* Every marker name that the first pass could not seat gets a second chance after every other label is
+       placed: a spot clear of all other labels that covers the fewest markers. No other name is displaced. */
+    if(e.classList.contains('pinlab')){late.push(e)}
     e.classList.add('lhide')};
   /* one label per feature: a name already shown in this view (same kind of label) is not shown again */
   /* only names on screen count, and a township name beside its count circle is never matched by name alone (two
@@ -1351,6 +1438,19 @@ function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
   items.forEach(it=>{const f=onS(it.e)&&fam(it.e,it.r),k=f&&f+lName(it.e);
     if(k&&seen.has(k)&&!it.e.classList.contains('pinsel')){it.e.classList.add('lhide');return}
     place1(it);if(k&&!it.e.classList.contains('lhide'))seen.add(k)});
+  /* Second chance for a marker name the first pass could not seat: the nearest spot (up to about 180 map units away, with a
+     thin leader line when it is more than a little away) that overlaps no other label, no marker, and
+     no property dot. If there is none the name stays hidden: a name never covers another placemarker. */
+  const L_FAR=[];[66,90,120,150,180].forEach(d=>[[1,0],[-1,0],[0,-1],[0,1],[.8,-.6],[-.8,-.6],[.8,.6],[-.8,.6]].forEach(v=>L_FAR.push([Math.round(v[0]*d),Math.round(v[1]*d)])));
+  const L_LATE=L_REC.concat(L_FAR).sort((a,b)=>Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]));
+  const obst2=obst.slice();
+  if(late.length)svg.querySelectorAll('g.respt,g.xpl,g.ppd').forEach(g=>{if(g.closest('.ovw'))return;const b=lBox(g,0,0);if(b)obst2.push(b)});
+  late.forEach(e=>{let best=null;e.classList.remove('lhide');
+    for(const[dx,dy]of L_LATE){const b=lBox(e,dx,dy);if(!b||placed.some(p=>lHit(b,p))||obst2.some(o=>lHit(b,o)))continue;best=[dx,dy,b];break}
+    if(!best){e.classList.add('lhide');return}
+    if(best[0])setLX(e,+e.dataset.lx+best[0]);if(best[1])e.setAttribute('y',+e.dataset.ly+best[1]);
+    if(Math.hypot(best[0],best[1])>=L_LEAD){if(e.dataset.tx===undefined&&e.dataset.px!==undefined){e.dataset.tx=e.dataset.px;e.dataset.ty=e.dataset.py}lead(e,best[2])}
+    placed.push(best[2])});
   /* other map notes give way to markers */
   svg.querySelectorAll('text.tersub,text.terbig,text.jlabel,text.jside,text.roadlabel,text.ridgelabel').forEach(e=>{if(e.closest('.ovw'))return;
     e.classList.remove('lhide');if(!lVis(e))return;const b=lBox(e,0,0);if(b&&obst.some(o=>lHit(b,o)))e.classList.add('lhide')})}
@@ -1971,7 +2071,7 @@ const coNote=(cc,cn)=>{
   return bits.join('; ')+'.'};
 const on=q=>TFT.find(x=>x[0]===q)[2]();
 const th='<table class="twt rec5"><thead><tr><th>Date</th><th>Name / Record</th><th>Type</th><th>Brief description</th><th class="vdh">View</th></tr></thead><tbody>';
-const mkOf=r=>{if(r.mk!=null)return r.mk;const o=[];linksOf({k:''});if(LKL.has(r.id))o.push('m:'+LKL.get(r.id));if(r.pk)o.push('m:'+r.pk);if(r.k&&r.k[0]==='D'&&D[+r.k.slice(1)]){const pid=D[+r.k.slice(1)][0];Object.keys(TF).forEach(k=>{if((TF[k].tg||[]).some(g=>TG[g].ids.includes(pid)))o.push('t:'+k)})}if(r.tf)o.push('t:'+r.tf);return o.join(',')};
+const mkOf=(r,raw)=>{if(r.mk!=null)return r.mk;const o=[];linksOf({k:''});const mg=k=>{if(raw)return k;const z=R.find(q=>q.k===k);return z&&z.mrg||k};if(LKL.has(r.id))o.push('m:'+mg(LKL.get(r.id)));if(r.pk)o.push('m:'+mg(r.pk));if(r.k&&r.k[0]==='D'&&D[+r.k.slice(1)]){const pid=D[+r.k.slice(1)][0];Object.keys(TF).forEach(k=>{if((TF[k].tg||[]).some(g=>TG[g].ids.includes(pid)))o.push('t:'+k)})}if(r.tf)o.push('t:'+r.tf);return o.join(',')};
 /* Expanded detail row. It carries the canonical citation, details and place in canon-* spans,
    which is where the record extractor reads them from, so the compact row above can be reworded. */
 /* 5.4: the expanded record shows each fact once. dl.dsrc keeps the source fields exactly as before
@@ -2018,7 +2118,7 @@ function dView(r,v){const f=[],shown=p5n(v.name+' '+v.bd),bdn=p5n(v.bd),W=new Se
       if(nn&&dn.startsWith(nn))dn=dn.slice(nn.length).trim();
       if(dn&&dn!==bdn&&!bdn.includes(dn))add('Details',d)}
     add('Place',r.p||'\u2014','pl')}
-  {linksOf({k:''});const L=LKL.get(r.id),z=L&&R.find(q=>q.k===L);if(z)add('Map marker','Place '+L+', '+tipEsc(z.t)+'. Shown at this lettered place and at its township; it is one record.','mk')}
+  {linksOf({k:''});const L=LKL.get(r.id),z=L&&R.find(q=>q.k===L);if(z&&z.mrg==='E')add('Map marker','Place E ('+ISAAC_E_LABEL+'), lot 2 (the former Place F). Shown at that lot and at its township; it is one record.','mk');else if(z)add('Map marker','Place '+L+', '+tipEsc(z.t)+'. Shown at this lettered place and at its township; it is one record.','mk')}
   if(r.ur)f.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
   return `<dl class="dets dview">${f.join('')}</dl>`}
 const dRow=(r,v)=>{const bits=[];
@@ -2028,7 +2128,7 @@ const dRow=(r,v)=>{const bits=[];
   bits.push(`<div class="df"><dt>Place</dt><dd class="canon-p">${r.p||'\u2014'}</dd></div>`);
   if(r.ur)bits.push(`<div class="df"><dt>Document</dt><dd><a href="${r.ur}" target="_blank" rel="noopener">${/library\/books/.test(r.ur)?'View the book':'View the image'}</a></dd></div>`);
   return `<tr class="det" hidden><td colspan="5"><dl class="dets dsrc" aria-hidden="true">${bits.join('')}</dl>${dView(r,v)}</td></tr>`};
-const tr=r=>{const v=p5row(r);return `<tr class="rec${WILLS.has(r.id)?' will':''}" data-rid="${r.id}" data-mk="${mkOf(r)}">${p5ycell(v)}<td class="nm">${v.name}</td><td class="t">${tbg(r.q)}</td><td class="bd">${v.bd}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRow(r,v)};
+const tr=r=>{const v=p5row(r);return `<tr class="rec${WILLS.has(r.id)?' will':''}" data-rid="${r.id}" data-mk="${mkOf(r,1)}" data-mkd="${mkOf(r)}">${p5ycell(v)}<td class="nm">${v.name}</td><td class="t">${tbg(r.q)}</td><td class="bd">${v.bd}</td><td class="vd"><button type="button" class="vdb" aria-expanded="false">Details</button></td></tr>`+dRow(r,v)};
 /* County-only and no-township records. Same controls and expansion as every other row.
    canon-c holds the record exactly as the importer has always stored it, and canon-d and
    canon-p are present but empty, because these records carry no separate details or place
@@ -2626,7 +2726,7 @@ const RS=(()=>{
   /* ----- Phase 3: map highlighting, proof rings, filtered pop-up ----- */
   const NS='http://www.w3.org/2000/svg',mel=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
   function mkKeys(a){if(a.ref.mk&&a.ref.mk.length)return a.ref.mk;
-    const row=document.querySelector('#p-year tr[data-rid="'+a.recordId+'"]');if(row&&row.dataset.mk)return row.dataset.mk.split(',').filter(Boolean);
+    const row=document.querySelector('#p-year tr[data-rid="'+a.recordId+'"]');if(row&&(row.dataset.mkd||row.dataset.mk))return (row.dataset.mkd||row.dataset.mk).split(',').filter(Boolean);
     const o=[],pm=/^Place ([A-Z])$/.exec(a.ref.c||'');if(pm)o.push('m:'+pm[1]);
     const n=normP(a.ref.p);if(n)Object.keys(TF).forEach(k=>{if(normP(TF[k].n)===n&&!o.includes('t:'+k))o.push('t:'+k)});return o}
   function locsFor(key){const m=new Map();uniqRecs(profOf(key)).forEach(a=>{mkKeys(a).forEach(k=>{if(k.startsWith('e:'))return;let o=m.get(k);if(!o){o={pv:0,pb:0,recs:[]};m.set(k,o)}if(a.confidence==='Proven')o.pv++;else o.pb++;o.recs.push(a)})});return m}
@@ -4329,7 +4429,8 @@ function resOpen2(title,people,note){const ps=resOrd(people),D=ps.filter(q=>q.cl
 function resNote(){const n=document.getElementById('resnote');if(!n)return;const L=resList2(),on=L.filter(q=>q.lv!=='out'),out=L.filter(q=>q.lv==='out');
   n.hidden=!resLyr;if(!L.length){n.textContent='No residents loaded yet.';return}
   const np=on.filter(q=>q.cls==='P').length;n.textContent=(np?`${on.length-np} documented and ${np} probable early residents`:`${on.length} early residents`)+', shown by township once you zoom in past the county overview, with names from 500%.'+(out.length?` ${out.length} outside the mapped area: ${out.map(q=>q.n+', '+q.pl).join('; ')}.`:'')}
-window.__resExp=window.__resExp||new Set();
+window.__resExp=window.__resExp||new Set();/* 20 Dec 2026 (Michelle): every name shows by default; __resCol holds the groups the reader collapsed with "Show Less" */
+window.__resOpen=window.__resOpen||new Set();/* 20 Dec 2026 (Michelle, 05:43 UTC): compact by default; __resOpen holds the groups the reader expanded with "Show More" */
 function drawRes(v){try{drawXPlaces();drawResPts()}catch(e){}/* 9.71: points first, so the boxes are placed clear of them */
   const svg=document.getElementById('map');if(!svg||!resLyr)return;
   resNote();
@@ -4358,7 +4459,7 @@ function drawRes(v){try{drawXPlaces();drawResPts()}catch(e){}/* 9.71: points fir
     const open=()=>resOpen2(title,people,note);g.addEventListener('click',open);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
     tipHook(g,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(title)}</span></div><div class="tb">${p?`${d} documented, ${p} probable residence`:`${n} early ${n===1?'resident':'residents'}`} through 1810${place?'. '+resEsc(place):''}</div><div class="tm">Click for the list.</div>`);return[w,18]};
   /* the names panel: a header saying what the group is (never a place name standing for a point), then one row per person */
-  const card=(cx,cy,people,title,note,head,max,gid)=>{const all=resOrd(people),exp=window.__resExp.has(gid),lim=exp?all.length:Math.min(max||all.length,all.length),ps=all.slice(0,lim),more=all.length-lim,tog=more>0||exp&&all.length>(max||0)&&max<all.length;
+  const card=(cx,cy,people,title,note,head,max,gid)=>{const all=resOrd(people),exp=window.__resOpen.has(gid),lim=exp?all.length:Math.min(max||all.length,all.length),ps=all.slice(0,lim),more=all.length-lim,tog=more>0||(exp&&all.length>1);
     const RH=15,hl=head?head.split(/ (?=\()/):[],HH=hl.length?14+11*(hl.length-1):0,n=ps.length+(tog?1:0),h=HH+n*RH+6;
     const g=el('g',{class:'mk rescard'},lay);const bg=el('rect',{class:'rcb',x:cx,y:cy-h/2,width:10,height:h,rx:7},g);
     const hts=hl.map((t,i)=>{const e=el('text',{class:'rch'+(i?' rch2':''),x:0,y:cy-h/2+12+11*i},g);e.textContent=t;return e});
@@ -4369,9 +4470,9 @@ function drawRes(v){try{drawXPlaces();drawResPts()}catch(e){}/* 9.71: points fir
       const open=()=>resPersonOpen(q);r.addEventListener('click',e=>{e.stopPropagation();open()});r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
       tipHook(r,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(q.n)}</span></div><div class="tb">${resCls(q)}, ${resEsc(q.pl)}, ${resEsc(resYr(q))}${resHgTxt(q)?'. '+resHgTxt(q):''}</div><div class="tm">Click for the supporting records.</div>`);
       return[r,t,y]});
-    let mt=null;if(tog){const y=cy-h/2+HH+3+RH*ps.length+RH/2,r=el('g',{class:'resmore',tabindex:0,role:'button','aria-expanded':exp?'true':'false','aria-label':exp?'Show fewer names':`Show ${more} more ${more===1?'name':'names'}`},g);
-      mt=el('text',{class:'rmore',x:0,y:y+3.6},r);mt.textContent=exp?'▴ Show fewer':`▾ Show ${more} more`;const hr=el('rect',{class:'hit',x:0,y:y-RH/2,width:10,height:RH,fill:'transparent'},r);
-      const go=()=>{if(exp)window.__resExp.delete(gid);else window.__resExp.add(gid);window.__resKey='';const s2=document.getElementById('map'),vb=s2.viewBox.baseVal;drawRes([vb.x,vb.y,vb.width,vb.height]);
+    let mt=null;if(tog){const y=cy-h/2+HH+3+RH*ps.length+RH/2,r=el('g',{class:'resmore',tabindex:0,role:'button','aria-expanded':exp?'true':'false','aria-label':exp?'Show Less: collapse the list of names':`Show More: ${more} more ${more===1?'name':'names'}`},g);
+      mt=el('text',{class:'rmore',x:0,y:y+3.6},r);mt.textContent=exp?'▴ Show Less':'▾ Show More';const hr=el('rect',{class:'hit',x:0,y:y-RH/2,width:10,height:RH,fill:'transparent'},r);
+      const go=()=>{if(exp)window.__resOpen.delete(gid);else window.__resOpen.add(gid);window.__resKey='';const s2=document.getElementById('map'),vb=s2.viewBox.baseVal;drawRes([vb.x,vb.y,vb.width,vb.height]);
         const nx=[...s2.querySelectorAll('g.resmore')].find(e=>e.dataset.gid===gid);if(nx)try{nx.focus({preventScroll:true})}catch(e){}};
       r.dataset.gid=gid;r.addEventListener('click',e=>{e.stopPropagation();go()});r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});rows.push([r,mt,y,1])}
     let tw=0;hts.forEach(e=>{try{tw=Math.max(tw,e.getComputedTextLength())}catch(x){tw=Math.max(tw,60)}});rows.forEach(([,t])=>{try{tw=Math.max(tw,t.getComputedTextLength()+14)}catch(e){tw=Math.max(tw,120)}});
@@ -4403,8 +4504,8 @@ function drawRes(v){try{drawXPlaces();drawResPts()}catch(e){}/* 9.71: points fir
     const[build,cands]=forms[forms.length-1],pick=cands.map((c,i)=>[c,lap(c[2])+(builds.exp?3*outA(c[2]):0)+i*1e-6]).sort((p,q)=>p[1]-q[1])[0][0];obs.push(pick[2]);build(pick[0],pick[1])};
   /* names level: as many names as fit clear of other features (all, then 6, 4, 3, 2, 1 with "Show N more"), always a box;
      a group the reader expanded keeps all its names */
-  const one=(people,title,note,place,head)=>{const n=people.length,gid=title;if(names&&window.__resExp.has(gid)){const b=[(cx,cy)=>card(cx,cy,people,title,note,head,0,gid)];b.exp=1;return b}
-    const caps=names?[n].concat([6,4,3,2,1].filter(c=>c<n)):[];
+  const one=(people,title,note,place,head)=>{const n=people.length,gid=title;if(names&&window.__resOpen.has(gid)){const b=[(cx,cy)=>card(cx,cy,people,title,note,head,0,gid)];b.exp=1;return b}
+    const caps=names?[1]:[];/* collapsed = the title and the first resident only (Michelle, 20 Dec 2026) */
     /* 9.69 (Michelle, 18 Dec 2026 23:37 UTC): from the names level every group shows its name box (at least one name and
        "Show N more"), never a count tag; the tags are only for below that level */
     if(names)return caps.map(c=>(cx,cy)=>card(cx,cy,people,title,note,head,c,gid));
