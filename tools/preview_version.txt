@@ -1,1 +1,1 @@
-Version 10.00 (Early Residents compact by default; Show More / Show Less; Z label priority from 400%)
+Version 10.01 (marker name labels one size; Early Residents compact by default; Z label priority from 400%)
