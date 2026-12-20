@@ -1,1 +1,1 @@
-10.10 (Swine Field: AA two-letter key checked, server accepts AA; N3/N4 text says approximate Swine Field; preview only)
+10.11 (Swine Field: AA label on two lines, kept visible from 250%; preview only)

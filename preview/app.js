@@ -481,11 +481,11 @@ const mapWord=t=>t.replace(/\bR\.(?=\s|$)/g,'River').replace(/\bMountains\b/g,'M
 /* a second line under a label, at the label's own x (declutter moves both together, setLX) */
 /* 19 Dec 2026: a long map label is set on two lines so it stays readable and inside the map on phones. A trailing "(years)" goes on its own
    line; otherwise a label longer than 26 characters breaks at the most even space or slash. The label text itself does not change. */
-function lblBreakNarrow(s){/* phone: break after each slash, join short pieces up to 18 characters, years on their own line */
+function lblBreakNarrow(s){if(s&&s.indexOf('\n')>0)return s.split('\n').reduce((a,l)=>a.concat(lblBreakNarrow(l)||[l]),[]);/* phone: break after each slash, join short pieces up to 18 characters, years on their own line */
   let yrs='';const m=/ \((?:[^()]*)\)$/.exec(s);if(m&&m.index>0){yrs=s.slice(m.index+1);s=s.slice(0,m.index)}
   const parts=s.match(/[^\/]*\/|[^\/]+$/g)||[s];const L=[];for(const p of parts){if(L.length&&(L[L.length-1]+p).length<=18)L[L.length-1]+=p;else L.push(p)}
   if(yrs)L.push(yrs);return L.length>1?L:null}
-function lblBreak(s){if(!s||s.length<=22)return null;const m=/ \((?:[^()]*)\)$/.exec(s);if(m&&m.index>0&&m.index<=30)return[s.slice(0,m.index),s.slice(m.index+1)];
+function lblBreak(s){if(s&&s.indexOf('\n')>0)return s.split('\n');if(!s||s.length<=22)return null;const m=/ \((?:[^()]*)\)$/.exec(s);if(m&&m.index>0&&m.index<=30)return[s.slice(0,m.index),s.slice(m.index+1)];
   if(s.length<=26)return null;let best=null,bm=1e9;for(let i=1;i<s.length-1;i++){const c=s[i];if(c===' '||s[i-1]==='/'){const a=s.slice(0,i).trim(),b=s.slice(i).trim();if(!a||!b)continue;const mx=Math.max(a.length,b.length);if(mx<bm){bm=mx;best=[a,b]}}}return best}
 const lblTwo=(e,s)=>{const nar=(document.getElementById('map').clientWidth||1000)<560&&s&&s.indexOf('/')>0;const br=nar?lblBreakNarrow(s):lblBreak(s);if(br){e.textContent=br[0];e.dataset.nm=s;br.slice(1).forEach(l=>twoLine(e,l,''))}return e};
 function twoLine(e,sub,cls='lsub'){if(!e||!sub)return e;const t=document.createElementNS('http://www.w3.org/2000/svg','tspan');
@@ -1415,13 +1415,24 @@ function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
   const svr=svg.getBoundingClientRect(),inS=e=>{const q=e.getBoundingClientRect();return q.left>=svr.left&&q.right<=svr.right&&q.top>=svr.top&&q.bottom<=svr.bottom};
   /* 20 Dec 2026 (Michelle): from about 400% zoom the name of marker Z is placed before the other record names, so a crowded spot no longer drops it (display only) */
   const items=all.filter(lVis).map(e=>({e,r:lRank(e),o:e.classList.contains('cntylabel')?(inS(e)?0:2)+(e.querySelector('tspan.lsub')?1:0):0}));
-  items.sort((a,b)=>a.r-b.r||a.o-b.o);
+  /* 20 Dec 2026 (Michelle): from 250% the full name of marker AA (Swine Field) is placed before the other marker names, and kept where it is, so a crowded western Roseland no longer drops it (display only) */
+  const aaF=oftZoomPct()>=250,aaP=x=>aaF&&x.e.dataset.mk==='AA'?-1:0;
+  items.forEach(x=>{if(aaP(x))x.r=-1});items.sort((a,b)=>a.r-b.r||a.o-b.o);
   const placed=[],late=[];
   const place1=({e,r})=>{
     /* A label the reader has just picked, or that a research selection has ringed, is
        always kept exactly where it is, whatever else is there. */
     if(e.classList.contains('pinsel')||e.classList.contains('rson')){
-      const b=lBox(e,0,0);if(b)placed.push(b);return}
+      e.classList.remove('lhide');const b=lBox(e,0,0);if(b)placed.push(b);return}
+    /* marker AA's name (from 250%): the nearest spot clear of markers and labels; if there is none it stays at its own marker, never hidden */
+    if(aaF&&e.dataset.mk==='AA'){e.classList.remove('lhide');const mapR=svg.getBoundingClientRect();
+      const sides=[['end',e.dataset.x0,e.dataset.y0],['start',e.dataset.xs,+e.dataset.y0+6]];const ok=b=>b&&!obst.some(o=>lHit(b,o))&&!placed.some(p=>lHit(b,p));
+      const edge=()=>{const q=e.getBoundingClientRect();return q.left>=mapR.left&&q.right<=mapR.right&&q.top>=mapR.top&&q.bottom<=mapR.bottom};
+      const FAR=[];[66,90,120,150,180].forEach(d=>[[1,0],[-1,0],[0,-1],[0,1],[.8,-.6],[-.8,-.6],[.8,.6],[-.8,.6]].forEach(v=>FAR.push([Math.round(v[0]*d),Math.round(v[1]*d)])));
+      const TRY=[];sides.forEach(sd=>[[0,0]].concat(L_REC,L_CAND,FAR).forEach(c=>TRY.push([sd,c])));TRY.sort((a,b)=>Math.hypot(a[1][0],a[1][1])-Math.hypot(b[1][0],b[1][1]));
+      for(const[[an,x0,y0],[dx,dy]]of TRY){e.setAttribute('text-anchor',an);setLX(e,+x0+dx);e.setAttribute('y',+y0+dy);const b=lBox(e,0,0);
+        if(ok(b)&&edge()){e.dataset.lx=e.getAttribute('x');e.dataset.ly=e.getAttribute('y');if(Math.hypot(dx,dy)>=L_LEAD){if(e.dataset.tx===undefined&&e.dataset.px!==undefined){e.dataset.tx=e.dataset.px;e.dataset.ty=e.dataset.py}lead(e,b)}placed.push(b);return}}
+      pinSide(e);const b=lBox(e,0,0);if(b)placed.push(b);return}
     /* Township names are never hidden and never move sideways, so each stays beside its
        own count circle; they may shift a line up or down to clear a marker. */
     /* county names always show: the nearest clear spot, else the nearest that covers no marker */
