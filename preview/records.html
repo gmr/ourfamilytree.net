@@ -212,7 +212,7 @@ html.mapx .mapbox>.zrec{display:none}
 #map .rcd,.lgtag .rcd{fill:var(--res)}#map .rcdt,.lgtag .rcdt{font:800 10px Inter,system-ui,sans-serif;fill:#1c2430}
 #map .rcp,.lgtag .rcp{fill:color-mix(in srgb,var(--res) 28%,var(--m-card,#fff));stroke:var(--res);stroke-width:.8;stroke-dasharray:none}#map .rcpt,.lgtag .rcpt{font:600 10px Inter,system-ui,sans-serif;fill:var(--m-sub,#3f4a5a)}
 #pop .resh{font:700 14px var(--m-sans);margin:10px 0 4px}#pop li.resprob,#pop li.resprob b,#pop li.resprob strong{color:var(--m-muted);font-weight:400}#pop .resp{font-style:italic;font-size:.92em}#pop .resno{color:var(--m-muted);font-size:.88em}
-</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 10.00 (Early Residents compact by default; Show More / Show Less; Z label priority from 400%) · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
+</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Version 10.01 (marker name labels one size; Early Residents compact by default; Z label priority from 400%) · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
 <title>Known Records for Kent/Kint</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";/* hide the page until the front-page layout script has arranged it (at most 3 s) */document.documentElement.classList.add("fp-wait");setTimeout(function(){document.documentElement.classList.remove("fp-wait")},3000);</script>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1096,6 +1096,8 @@ i.tmk{background:var(--tmk);border-color:var(--tmk);color:var(--tmk-ink)}
 #map g.mk.pin.empty>circle:not(.early):not(.pring):not(.hit){fill:var(--paper);stroke:var(--pin-empty);stroke-width:2}
 #map g.mk.pin.empty text.k{fill:var(--pin-empty)}
 #map g.mk.pin.empty circle.pring{stroke:var(--pin-empty)}
+/* 20 Dec 2026 (Michelle): every marker name label is one size and weight; the Swine Field label was 10px mono */
+#map .yrlabel.pinlab{font-size:11.5px;font-weight:600;font-family:inherit;letter-spacing:0}
 #map .pinlab.empty{fill:var(--pin-empty);font-style:italic}
 .lgsub i.dot.pin-empty{background:var(--paper);box-shadow:inset 0 0 0 2px var(--pin-empty)}
 
