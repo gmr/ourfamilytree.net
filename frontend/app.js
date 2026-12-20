@@ -201,7 +201,7 @@ function linksOf(r){if(!LK){LK={};if(typeof TLR!=='undefined')TLR.forEach((x,ix)
    ds: 'estate' (still his at his death), 'sold' (sold in his lifetime), 'unk' (not stated).
    a: the existing place the dot is drawn beside (a lettered marker or a PL place); o: a small drawing offset in pixels so the numbers stay apart. */
 const ISAAC_E_LABEL='Isaac Kent/Casiah Sindle';
-const ISAAC_E_NOTE='His wife is named in four deeds as Casiah, and once as Kaziah. None gives her a surname of her own. A Sindle maiden name comes from a draft family article and is not yet in any record.';
+const ISAAC_E_NOTE="Isaac's wife is named Casiah or Kaziah in the deeds. Her maiden surname, Sindle, is based on family research and has not yet been verified in an original record.";
 const ISAAC_E=[
  {n:1,t:'The Passaic bank lot, 12.37 of 24.74 acres',how:'Bought of Joseph Collyer in 1817, with Christopher Sindle. The 1842 notice recites the purchase and his share at his death.',loc:'approx',ds:'estate',a:{mk:'E'},o:[-24,22],
   basis:'Approximate. Pequannock, on the bank of the Passaic.',rids:['1b61fa11-6861-43c1-95e3-57c408570753','se0d7594db61812ef']},
