@@ -1482,11 +1482,19 @@ function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
   items.forEach(it=>{const f=onS(it.e)&&fam(it.e,it.r),k=f&&f+lName(it.e);
     if(k&&seen.has(k)&&!it.e.classList.contains('pinsel')){it.e.classList.add('lhide');return}
     place1(it);if(k&&!it.e.classList.contains('lhide'))seen.add(k)});
-  const L_FAR=[];[66,90,120,150].forEach(d=>[[1,0],[-1,0],[0,-1],[0,1],[.8,-.6],[-.8,-.6],[.8,.6],[-.8,.6]].forEach(v=>L_FAR.push([Math.round(v[0]*d),Math.round(v[1]*d)])));
-  const L_LATE=L_REC.concat(L_FAR);
-  late.forEach(e=>{let best=null,bn=1e9;e.classList.remove('lhide');
-    for(const[dx,dy]of L_LATE){const b=lBox(e,dx,dy);if(!b||placed.some(p=>lHit(b,p)))continue;const n=obst.filter(o=>lHit(b,o)).length;if(n<bn){bn=n;best=[dx,dy,b]}}
-    if(!best)e.classList.add('lhide');if(best){if(best[0])setLX(e,+e.dataset.lx+best[0]);if(best[1])e.setAttribute('y',+e.dataset.ly+best[1]);if(Math.hypot(best[0],best[1])>=L_LEAD){if(e.dataset.tx===undefined&&e.dataset.px!==undefined){e.dataset.tx=e.dataset.px;e.dataset.ty=e.dataset.py}lead(e,best[2])}placed.push(best[2])}});
+  /* Second chance for a marker name the first pass could not seat: the nearest spot (up to about 180 map units away, with a
+     thin leader line when it is more than a little away) that overlaps no other label, no marker, and
+     no property dot. If there is none the name stays hidden: a name never covers another placemarker. */
+  const L_FAR=[];[66,90,120,150,180].forEach(d=>[[1,0],[-1,0],[0,-1],[0,1],[.8,-.6],[-.8,-.6],[.8,.6],[-.8,.6]].forEach(v=>L_FAR.push([Math.round(v[0]*d),Math.round(v[1]*d)])));
+  const L_LATE=L_REC.concat(L_FAR).sort((a,b)=>Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]));
+  const obst2=obst.slice();
+  if(late.length)svg.querySelectorAll('g.respt,g.xpl,g.ppd').forEach(g=>{if(g.closest('.ovw'))return;const b=lBox(g,0,0);if(b)obst2.push(b)});
+  late.forEach(e=>{let best=null;e.classList.remove('lhide');
+    for(const[dx,dy]of L_LATE){const b=lBox(e,dx,dy);if(!b||placed.some(p=>lHit(b,p))||obst2.some(o=>lHit(b,o)))continue;best=[dx,dy,b];break}
+    if(!best){e.classList.add('lhide');return}
+    if(best[0])setLX(e,+e.dataset.lx+best[0]);if(best[1])e.setAttribute('y',+e.dataset.ly+best[1]);
+    if(Math.hypot(best[0],best[1])>=L_LEAD){if(e.dataset.tx===undefined&&e.dataset.px!==undefined){e.dataset.tx=e.dataset.px;e.dataset.ty=e.dataset.py}lead(e,best[2])}
+    placed.push(best[2])});
   /* other map notes give way to markers */
   svg.querySelectorAll('text.tersub,text.terbig,text.jlabel,text.jside,text.roadlabel,text.ridgelabel').forEach(e=>{if(e.closest('.ovw'))return;
     e.classList.remove('lhide');if(!lVis(e))return;const b=lBox(e,0,0);if(b&&obst.some(o=>lHit(b,o)))e.classList.add('lhide')})}
