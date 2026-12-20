@@ -9,13 +9,13 @@
     "k": "AA",
     "g": "Other",
     "b": "tag",
-    "lat": 40.834,
-    "lon": -74.3235,
-    "t": "Simon Kent/Mary [Kent] (Swine Field, 1766–1770)",
-    "nb": "Occupation, not ownership. Simon Kent is named as occupant of land at Swine Field (1766); Mary the wife of Simion Kent is served as tenant in possession (9 Mar 1767); on 15 Nov 1770 the claimant writes that Simon expects to stay on the place until spring. No title or parcel is identified and continuous residence is not shown. Location approximate only: Swinefield, now in Roseland, northwest of Eisenhower Parkway (Livingston: The Story of a Community, p. 19). Three records are placed here by case number. Kept separate from marker U. Drawn offset from its stored point; not a more exact location.",
+    "lat": 40.8272,
+    "lon": -74.3305,
+    "t": "Simon Kent/Mary [Kent] (1766–1770)",
+    "nb": "Occupation, not ownership. Simon Kent is named as occupant of land at Swine Field (1766); Mary the wife of Simion Kent is served as tenant in possession (9 Mar 1767); on 15 Nov 1770 the claimant writes that Simon expects to stay on the place until spring. No title or parcel is identified and continuous residence is not shown. Location approximate only: Swinefield, now in Roseland, northwest of Eisenhower Parkway (Livingston: The Story of a Community, p. 19), on the Essex side of the Passaic River near the Swinefield Bridge. Three records are placed here by case number. Kept separate from marker U. Drawn offset from its stored point; not a more exact location.",
     "src": "NJ State Archives, Supreme Court case files, No. 29971 (Parker v. Kent), Michelle's scans, no online URL; Livingston: The Story of a Community, p. 19",
     "lab": [
-     "Simon Kent/Mary [Kent] 1766–1770",
+     "Simon Kent/Mary [Kent] (1766–1770)",
      -14,
      4,
      "end"
@@ -25,43 +25,6 @@
      "s23edb82c0ebacc56",
      "sadbbced5ccc9a1bf",
      "s6dfaced34b19f893"
-    ]
-   }
-  },
-  {
-   "kind": "resident",
-   "key": "N3",
-   "entry": {
-    "n": "Simon Kent",
-    "lv": "pt",
-    "no": "N3",
-    "pl": "Swine Field (approximate), Roseland area, Essex Co.",
-    "yr": "1766-1767",
-    "cls": "R",
-    "lat": 40.834,
-    "lon": -74.3235,
-    "approx": true,
-    "rids": [
-     "s3583dee9bb96fa7f",
-     "s23edb82c0ebacc56"
-    ]
-   }
-  },
-  {
-   "kind": "resident",
-   "key": "N4",
-   "entry": {
-    "n": "Mary [Kent]",
-    "lv": "pt",
-    "no": "N4",
-    "pl": "Swine Field (approximate), Roseland area, Essex Co.",
-    "yr": "1767",
-    "cls": "R",
-    "lat": 40.834,
-    "lon": -74.3235,
-    "approx": true,
-    "rids": [
-     "s23edb82c0ebacc56"
     ]
    }
   }
