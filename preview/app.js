@@ -1012,7 +1012,7 @@ function draw(){tipHide();
     const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+(r.tn||r.t),`<p>${rBas(r)}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=mItems(r).filter(inYr),ids=its.map(i=>mId(r,i)).filter(Boolean);if(r.k==='E'){sel=key;draw();renderList();popShow('Place E: '+(r.tn||r.t),isaacHtml(r)+`<h4 class="pph">Other entries at this marker</h4><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p><p><button type="button" class="ppx" id="pphide">Hide the property dots</button></p>`,popHide,'',ids.concat(isaacRids().filter(x=>!ids.includes(x))));const hb=document.getElementById('pphide');if(hb)hb.onclick=()=>{sel=null;draw();renderList();popHide()};return}popShow('Place '+r.k+': '+(r.tn||r.t),`<p>${rBas(r)}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
     g.addEventListener('click',pop);tipHook(g,()=>tipR(r));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
-    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14-hgx:lb[1]+(lb[1]<0?-hgx:hgx)),y+lb[2],lb[0],'placelabel pinlab'+fade+(/^[STUV]$/.test(r.k)?' svlab':'')+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));lblTwo(tl,lb[0]);tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1])+hgx;pinSide(tl)}
+    const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14-hgx:lb[1]+(lb[1]<0?-hgx:hgx)),y+lb[2],lb[0],'placelabel pinlab'+fade+(/^[STUV]$/.test(r.k)?' svlab':'')+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));lblTwo(tl,lb[0]);tl.dataset.mk=r.k;tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1])+hgx;pinSide(tl)}
   });
   isaacDots(W,H);
 }
@@ -1400,7 +1400,9 @@ function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
      const a=ctr(e);if(!e.classList.contains('nyt')||own.get(lName(e)).some(t=>{const b=ctr(t);return Math.hypot(a[0]-b[0],a[1]-b[1])<160}))e.classList.add('lhide')})}
   /* a county named twice in view (e.g. ESSEX and ESSEX (now Union)) keeps the name that is wholly on screen, the main one first */
   const svr=svg.getBoundingClientRect(),inS=e=>{const q=e.getBoundingClientRect();return q.left>=svr.left&&q.right<=svr.right&&q.top>=svr.top&&q.bottom<=svr.bottom};
-  const items=all.filter(lVis).map(e=>({e,r:lRank(e),o:e.classList.contains('cntylabel')?(inS(e)?0:2)+(e.querySelector('tspan.lsub')?1:0):0}));
+  /* 20 Dec 2026 (Michelle): from about 400% zoom the name of marker Z is placed before the other record names, so a crowded spot no longer drops it (display only) */
+  let zPri=false;try{zPri=Z.home()[2]/Z.view()[2]*100>=395}catch(_){}
+  const items=all.filter(lVis).map(e=>({e,r:lRank(e),o:e.classList.contains('cntylabel')?(inS(e)?0:2)+(e.querySelector('tspan.lsub')?1:0):(zPri&&e.dataset.mk==='Z'&&e.classList.contains('pinlab')?-1:0)}));
   items.sort((a,b)=>a.r-b.r||a.o-b.o);
   const placed=[];
   const place1=({e,r})=>{
@@ -1450,12 +1452,18 @@ function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
     /* place names get the wide nearest-first search too, so a crowded one drifts a little
        rather than dropping off the map */
     /* a name set along its river is never moved off the river (turned about its drawn point): it stays or yields */
-    const cands=e.classList.contains('rivrot')?[[0,0]]:(r===2||(r===3&&far))?L_REC:L_CAND;
+    const cands=e.classList.contains('rivrot')?[[0,0]]:(r===2||(r===3&&far)||(zPri&&e.dataset.mk==='Z'))?L_REC:L_CAND;
     for(const[dx,dy]of cands){
       const b=lBox(e,dx,dy);if(!b)continue;
       if(obst.some(o=>lHit(b,o))||placed.some(p=>lHit(b,p)))continue;
       if(dx||dy){setLX(e,+e.dataset.lx+dx);e.setAttribute('y',+e.dataset.ly+dy)}
       placed.push(b);return}
+    /* Marker Z's label (priority from 400%): when every clear spot is taken it takes the spot that covers the fewest
+       markers, so the name is never lost; the marker itself is not moved */
+    if(zPri&&e.dataset.mk==='Z'){let best=null,bn=1e9;
+      for(const[dx,dy]of L_REC){const b=lBox(e,dx,dy);if(!b)continue;const n=obst.filter(o=>lHit(b,o)).length;
+        if(n<bn){bn=n;best=[dx,dy,b]}}
+      if(best){if(best[0])setLX(e,+e.dataset.lx+best[0]);if(best[1])e.setAttribute('y',+e.dataset.ly+best[1]);placed.push(best[2]);return}}
     e.classList.add('lhide')};
   /* one label per feature: a name already shown in this view (same kind of label) is not shown again */
   /* only names on screen count, and a township name beside its count circle is never matched by name alone (two
@@ -4519,7 +4527,7 @@ function drawRes(v){try{drawXPlaces();drawResPts()}catch(e){}/* 9.71: points fir
   /* names level: as many names as fit clear of other features (all, then 6, 4, 3, 2, 1 with "Show N more"), always a box;
      a group the reader expanded keeps all its names */
   const one=(people,title,note,place,head)=>{const n=people.length,gid=title;if(names&&!window.__resCol.has(gid)){const b=[(cx,cy)=>card(cx,cy,people,title,note,head,0,gid)];b.exp=1;return b}
-    const top=Math.max(1,Math.min(3,n-1)),caps=names?[top].concat([2,1].filter(c=>c<top)):[];
+    const caps=names?[1]:[];/* collapsed = the title and the first resident only (Michelle, 20 Dec 2026) */
     /* 9.69 (Michelle, 18 Dec 2026 23:37 UTC): from the names level every group shows its name box (at least one name and
        "Show N more"), never a count tag; the tags are only for below that level */
     if(names)return caps.map(c=>(cx,cy)=>card(cx,cy,people,title,note,head,c,gid));
