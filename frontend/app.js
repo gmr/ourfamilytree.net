@@ -232,7 +232,7 @@ const ISAAC_E=[
 /* Former marker F (Isaac Kent 8.34 ac, Pequannock) is now lot 2 of marker E: F is not drawn or listed on the map, but its entry, coordinates, citations and place-letter records are all kept (display only). The letter F is not reused. */
 (typeof R!=='undefined'?R:[]).forEach(r=>{if(r.k==='F')r.mrg='E'});
 /* label to the west of the pin, so the lot dots 3 and 5 (Fairfield side) never sit on it */
-if(typeof LBL!=='undefined'&&LBL.E&&LBL.E[0]===ISAAC_E_LABEL)LBL.E=[ISAAC_E_LABEL,-14,3,'end'];
+if(typeof LBL!=='undefined'&&LBL.E&&LBL.E[0]===ISAAC_E_LABEL)LBL.E=[ISAAC_E_LABEL,-19,3,'end'];
 const ISAAC_LOC={approx:'Approximate location',shape:'Shape established; location approximate',plotted:'Plotted',none:'Unlocated'};
 const ISAAC_DS={estate:'Still his at his death',sold:'Sold in his lifetime',unc:'Disposition uncertain',unk:'Disposition unknown'};
 const isaacXY=c=>{if(!c.a)return null;let la,lo;if(c.a.mk){const m=R.find(r=>r.k===c.a.mk);if(!m)return null;la=m.lat;lo=m.lon}
