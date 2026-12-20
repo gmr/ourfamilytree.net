@@ -1,1 +1,1 @@
-10.08 (Swine Field: one marker AA, N3/N4 shown in it, diamond removed, placed at Swinefield Bridge; preview only)
+10.09 (Swine Field: AA; N3/N4 stay in Early Residents layer and are listed in AA; preview only)
