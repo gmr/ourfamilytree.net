@@ -4443,7 +4443,8 @@ function resOpen2(title,people,note){const ps=resOrd(people),D=ps.filter(q=>q.cl
 function resNote(){const n=document.getElementById('resnote');if(!n)return;const L=resList2(),on=L.filter(q=>q.lv!=='out'),out=L.filter(q=>q.lv==='out');
   n.hidden=!resLyr;if(!L.length){n.textContent='No residents loaded yet.';return}
   const np=on.filter(q=>q.cls==='P').length;n.textContent=(np?`${on.length-np} documented and ${np} probable early residents`:`${on.length} early residents`)+', shown by township once you zoom in past the county overview, with names from 500%.'+(out.length?` ${out.length} outside the mapped area: ${out.map(q=>q.n+', '+q.pl).join('; ')}.`:'')}
-window.__resExp=window.__resExp||new Set();
+window.__resExp=window.__resExp||new Set();/* 20 Dec 2026 (Michelle): every name shows by default; __resCol holds the groups the reader collapsed with "Show Less" */
+window.__resCol=window.__resCol||new Set();
 function drawRes(v){try{drawXPlaces();drawResPts()}catch(e){}/* 9.71: points first, so the boxes are placed clear of them */
   const svg=document.getElementById('map');if(!svg||!resLyr)return;
   resNote();
@@ -4472,7 +4473,7 @@ function drawRes(v){try{drawXPlaces();drawResPts()}catch(e){}/* 9.71: points fir
     const open=()=>resOpen2(title,people,note);g.addEventListener('click',open);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
     tipHook(g,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(title)}</span></div><div class="tb">${p?`${d} documented, ${p} probable residence`:`${n} early ${n===1?'resident':'residents'}`} through 1810${place?'. '+resEsc(place):''}</div><div class="tm">Click for the list.</div>`);return[w,18]};
   /* the names panel: a header saying what the group is (never a place name standing for a point), then one row per person */
-  const card=(cx,cy,people,title,note,head,max,gid)=>{const all=resOrd(people),exp=window.__resExp.has(gid),lim=exp?all.length:Math.min(max||all.length,all.length),ps=all.slice(0,lim),more=all.length-lim,tog=more>0||exp&&all.length>(max||0)&&max<all.length;
+  const card=(cx,cy,people,title,note,head,max,gid)=>{const all=resOrd(people),exp=!window.__resCol.has(gid),lim=exp?all.length:Math.min(max||all.length,all.length),ps=all.slice(0,lim),more=all.length-lim,tog=more>0||(exp&&all.length>1);
     const RH=15,hl=head?head.split(/ (?=\()/):[],HH=hl.length?14+11*(hl.length-1):0,n=ps.length+(tog?1:0),h=HH+n*RH+6;
     const g=el('g',{class:'mk rescard'},lay);const bg=el('rect',{class:'rcb',x:cx,y:cy-h/2,width:10,height:h,rx:7},g);
     const hts=hl.map((t,i)=>{const e=el('text',{class:'rch'+(i?' rch2':''),x:0,y:cy-h/2+12+11*i},g);e.textContent=t;return e});
@@ -4483,9 +4484,9 @@ function drawRes(v){try{drawXPlaces();drawResPts()}catch(e){}/* 9.71: points fir
       const open=()=>resPersonOpen(q);r.addEventListener('click',e=>{e.stopPropagation();open()});r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
       tipHook(r,()=>`<div class="th"><span class="tn" style="background:var(--res)">&nbsp;</span><span>${resEsc(q.n)}</span></div><div class="tb">${resCls(q)}, ${resEsc(q.pl)}, ${resEsc(resYr(q))}${resHgTxt(q)?'. '+resHgTxt(q):''}</div><div class="tm">Click for the supporting records.</div>`);
       return[r,t,y]});
-    let mt=null;if(tog){const y=cy-h/2+HH+3+RH*ps.length+RH/2,r=el('g',{class:'resmore',tabindex:0,role:'button','aria-expanded':exp?'true':'false','aria-label':exp?'Show fewer names':`Show ${more} more ${more===1?'name':'names'}`},g);
-      mt=el('text',{class:'rmore',x:0,y:y+3.6},r);mt.textContent=exp?'▴ Show fewer':`▾ Show ${more} more`;const hr=el('rect',{class:'hit',x:0,y:y-RH/2,width:10,height:RH,fill:'transparent'},r);
-      const go=()=>{if(exp)window.__resExp.delete(gid);else window.__resExp.add(gid);window.__resKey='';const s2=document.getElementById('map'),vb=s2.viewBox.baseVal;drawRes([vb.x,vb.y,vb.width,vb.height]);
+    let mt=null;if(tog){const y=cy-h/2+HH+3+RH*ps.length+RH/2,r=el('g',{class:'resmore',tabindex:0,role:'button','aria-expanded':exp?'true':'false','aria-label':exp?'Show Less: collapse the list of names':`Show More: ${more} more ${more===1?'name':'names'}`},g);
+      mt=el('text',{class:'rmore',x:0,y:y+3.6},r);mt.textContent=exp?'▴ Show Less':'▾ Show More';const hr=el('rect',{class:'hit',x:0,y:y-RH/2,width:10,height:RH,fill:'transparent'},r);
+      const go=()=>{if(exp)window.__resCol.add(gid);else window.__resCol.delete(gid);window.__resKey='';const s2=document.getElementById('map'),vb=s2.viewBox.baseVal;drawRes([vb.x,vb.y,vb.width,vb.height]);
         const nx=[...s2.querySelectorAll('g.resmore')].find(e=>e.dataset.gid===gid);if(nx)try{nx.focus({preventScroll:true})}catch(e){}};
       r.dataset.gid=gid;r.addEventListener('click',e=>{e.stopPropagation();go()});r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});rows.push([r,mt,y,1])}
     let tw=0;hts.forEach(e=>{try{tw=Math.max(tw,e.getComputedTextLength())}catch(x){tw=Math.max(tw,60)}});rows.forEach(([,t])=>{try{tw=Math.max(tw,t.getComputedTextLength()+14)}catch(e){tw=Math.max(tw,120)}});
@@ -4517,8 +4518,8 @@ function drawRes(v){try{drawXPlaces();drawResPts()}catch(e){}/* 9.71: points fir
     const[build,cands]=forms[forms.length-1],pick=cands.map((c,i)=>[c,lap(c[2])+(builds.exp?3*outA(c[2]):0)+i*1e-6]).sort((p,q)=>p[1]-q[1])[0][0];obs.push(pick[2]);build(pick[0],pick[1])};
   /* names level: as many names as fit clear of other features (all, then 6, 4, 3, 2, 1 with "Show N more"), always a box;
      a group the reader expanded keeps all its names */
-  const one=(people,title,note,place,head)=>{const n=people.length,gid=title;if(names&&window.__resExp.has(gid)){const b=[(cx,cy)=>card(cx,cy,people,title,note,head,0,gid)];b.exp=1;return b}
-    const caps=names?[n].concat([6,4,3,2,1].filter(c=>c<n)):[];
+  const one=(people,title,note,place,head)=>{const n=people.length,gid=title;if(names&&!window.__resCol.has(gid)){const b=[(cx,cy)=>card(cx,cy,people,title,note,head,0,gid)];b.exp=1;return b}
+    const top=Math.max(1,Math.min(3,n-1)),caps=names?[top].concat([2,1].filter(c=>c<top)):[];
     /* 9.69 (Michelle, 18 Dec 2026 23:37 UTC): from the names level every group shows its name box (at least one name and
        "Show N more"), never a count tag; the tags are only for below that level */
     if(names)return caps.map(c=>(cx,cy)=>card(cx,cy,people,title,note,head,c,gid));
