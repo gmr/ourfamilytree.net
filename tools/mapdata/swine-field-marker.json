@@ -27,6 +27,43 @@
      "s6dfaced34b19f893"
     ]
    }
+  },
+  {
+   "kind": "resident",
+   "key": "N3",
+   "entry": {
+    "n": "Simon Kent",
+    "lv": "pt",
+    "no": "N3",
+    "pl": "Swine Field (approximate), Roseland area, Essex Co.",
+    "yr": "1766-1767",
+    "cls": "R",
+    "lat": 40.834,
+    "lon": -74.3235,
+    "approx": true,
+    "rids": [
+     "s3583dee9bb96fa7f",
+     "s23edb82c0ebacc56"
+    ]
+   }
+  },
+  {
+   "kind": "resident",
+   "key": "N4",
+   "entry": {
+    "n": "Mary [Kent]",
+    "lv": "pt",
+    "no": "N4",
+    "pl": "Swine Field (approximate), Roseland area, Essex Co.",
+    "yr": "1767",
+    "cls": "R",
+    "lat": 40.834,
+    "lon": -74.3235,
+    "approx": true,
+    "rids": [
+     "s23edb82c0ebacc56"
+    ]
+   }
   }
  ]
 }
