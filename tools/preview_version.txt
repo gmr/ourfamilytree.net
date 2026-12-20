@@ -1,1 +1,1 @@
-Version 10.01 (marker name labels one size; Early Residents compact by default; Z label priority from 400%)
+Version 10.02 (S-V and Z labels kept at high zoom; marker X popup text; one size for marker names; compact Early Residents)
