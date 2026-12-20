@@ -1416,13 +1416,13 @@ function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
   /* 20 Dec 2026 (Michelle): from about 400% zoom the name of marker Z is placed before the other record names, so a crowded spot no longer drops it (display only) */
   const items=all.filter(lVis).map(e=>({e,r:lRank(e),o:e.classList.contains('cntylabel')?(inS(e)?0:2)+(e.querySelector('tspan.lsub')?1:0):0}));
   /* 20 Dec 2026 (Michelle): from 250% the full name of marker AA (Swine Field) is placed before the other marker names, and kept where it is, so a crowded western Roseland no longer drops it (display only) */
-  const aaF=oftZoomPct()>=250,aaP=x=>aaF&&x.e.dataset.mk==='AA'?-1:0;
-  items.forEach(x=>{if(aaP(x))x.r=-1});items.sort((a,b)=>a.r-b.r||a.o-b.o);
+  const aaF=oftZoomPct()>=250,isSF=e=>e.classList.contains('ctx')&&e.textContent==='Swine Field',aaP=x=>aaF&&(x.e.dataset.mk==='AA'||isSF(x.e))?-1:0;
+  items.forEach(x=>{if(aaP(x))x.r=isSF(x.e)?-2:-1});items.sort((a,b)=>a.r-b.r||a.o-b.o);
   const placed=[],late=[];
   const place1=({e,r})=>{
     /* A label the reader has just picked, or that a research selection has ringed, is
        always kept exactly where it is, whatever else is there. */
-    if(e.classList.contains('pinsel')||e.classList.contains('rson')){
+    if(e.classList.contains('pinsel')||e.classList.contains('rson')||(aaF&&isSF(e))){
       e.classList.remove('lhide');const b=lBox(e,0,0);if(b)placed.push(b);return}
     /* marker AA's name (from 250%): the nearest spot clear of markers and labels; if there is none it stays at its own marker, never hidden */
     if(aaF&&e.dataset.mk==='AA'){e.classList.remove('lhide');const mapR=svg.getBoundingClientRect();
@@ -4477,6 +4477,9 @@ function resPersonOpen(q){if(q.html){tipHide();popShow((RESPT_NM[q.no]||q.n)+(q.
     (ids.length?`<h4 class="resh">All supporting records (${ids.length})</h4>`+(rs.length?`<ul class="chrono">${rs.map(rec).join('')}</ul>`:'')+(rs.length<ids.length?`<p class="resno">${ids.length-rs.length} more ${ids.length-rs.length===1?'is':'are'} not filed with a township on the map; “Open the full list” shows every one.</p>`:''):'<p class="resno">The register lists no single supporting record for this entry.</p>'),popHide,'',ids)}
 /* Swine Field (20 Dec 2026): when the Swine Field marker AA exists, the Early Residents entries N3 (Simon Kent) and N4 (Mary [Kent]) are also listed in its pop-up. They stay in the Early Residents layer (Essex Co. box, county level) and draw no marker of their own. Display only: the stored entries, their record links and the register numbers are unchanged. */
 const SWINE_RES=['N3','N4'],swineOn=()=>R.some(r=>r.k==='AA');
+/* 20 Dec 2026 (Michelle): "Swine Field" is also shown as a geographic place name in the same style as Pine Brook and the other historical localities (a small dot and an italic name),
+   at the Swinefield Bridge hamlet point (OpenStreetMap node 8849838711, 40.8275, -74.3349). Display only; no pin or diamond, no record or stored place changes. */
+if(swineOn()){if(typeof TOWNS!=='undefined'&&!TOWNS.some(t=>t[2]==='Swine Field'))TOWNS.push([40.8275,-74.3349,'Swine Field']);if(typeof TLO!=='undefined'&&!TLO['Swine Field'])TLO['Swine Field']=[-6,4,'end']}
 /* shown wording only (this page's copy of the entries): the place text names Swine Field as an approximate locality and points to marker AA; the stored text is unchanged */
 if(swineOn()&&window.OFT_RES)window.OFT_RES.forEach(q=>{if(q&&SWINE_RES.includes(q.no)&&q.pl&&!/approximate/.test(q.pl))q.pl='Swine Field, Essex Co. (approximate locality; see marker AA)'});
 function swineResHtml(){const L=(window.OFT_RES||[]).filter(q=>q&&SWINE_RES.includes(q.no));if(!L.length)return'';return `<h4 class="pph">Early Residents entries shown here</h4><ul>${L.map(q=>`<li><button type="button" class="resbtn" data-no="${resEsc(q.no)}"><b>${resEsc(q.n)}</b> ${resEsc(resYr(q))}</button> <span class="resno">(register ${resEsc(q.no)}; recorded at county level, Essex Co.)</span></li>`).join('')}</ul>`}
