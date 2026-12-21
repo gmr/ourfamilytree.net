@@ -24,6 +24,8 @@ const ST_ABBR={NY:'N.Y.',PA:'Pa.',CT:'Conn.'},XON=new Set();
    R: Pompton Plains Reformed Church, Pequannock Twp. Keep in step with EXTRA_PMAP in records.rs. */
 const EXTRA_PMAP={'m:D':['n','rockaway-twp'],'m:K':['t','hanover','morristown','denville','rockaway-twp','randolph','chatham-twp','chatham-borough'],'m:R':['n','pequannock']};
 Object.entries(EXTRA_PMAP).forEach(([k,v])=>{if(!PMAP[k])PMAP[k]=v});
+/* 20 Dec 2026: marker F is now Simon Kent/Mary [Kent] at Swine Field, no longer a named place in Pequannock; the stored entry for m:F is not used. Keep in step with records.rs. */
+if(R.some(r=>r.k==='F'&&/^Simon Kent/.test(r.t||'')))delete PMAP['m:F'];
 /* Deeds at a place outside the drawn municipalities (New York): listed with their county's
    county-level records. Keep in step with D_CTY in records.rs. */
 const D_CTY={otn:'Rockland'};
@@ -205,7 +207,7 @@ const ISAAC_E_NOTE="Isaac's wife is named Casiah or Kaziah in the deeds. Her mai
 const ISAAC_E=[
  {n:1,t:'The Passaic bank lot, 12.37 of 24.74 acres',how:'Bought of Joseph Collyer in 1817, with Christopher Sindle. The 1842 notice recites the purchase and his share at his death.',loc:'approx',ds:'estate',a:{mk:'E'},o:[-24,22],
   basis:'Approximate. Pequannock, on the bank of the Passaic.',rids:['1b61fa11-6861-43c1-95e3-57c408570753','se0d7594db61812ef']},
- {n:2,t:'8.34 acres west of Philip J. Schuyler',how:'Bought 1826; sold before 1836.',loc:'approx',ds:'sold',a:{mk:'F'},o:[-24,22],from:'F',
+ {n:2,t:'8.34 acres west of Philip J. Schuyler',how:'Bought 1826; sold before 1836.',loc:'approx',ds:'sold',a:{ll:[40.952,-74.3]},o:[-24,22],from:'F',
   basis:'Approximate. Pequannock. The middle third of a 25-acre lot: Y. A. Mandeville north, Nathaniel Crane south, Barney Debow east, Paul Debow west.',
   rids:['bc218a64-44f6-405a-8e2d-1b247abaec49','s6d0cd33278517010','4b4eb2dd-5792-432f-877f-c8dbabd8aeb8','se0d7594db61812ef','f161d960-77d1-492d-b6d9-29decffc599d']},
  {n:3,t:'45.50 acres, part of Peter Van Ness\u2019s farm',how:'Bought 1823.',loc:'shape',ds:'estate',a:{pl:'fai'},o:[14,-30],
@@ -230,16 +232,18 @@ const ISAAC_E=[
   basis:'Unlocated: it is listed here without a dot.',rids:['sc08623ab80607e11']}
 ];
 /* Former marker F (Isaac Kent 8.34 ac, Pequannock) is now lot 2 of marker E: F is not drawn or listed on the map, but its entry, coordinates, citations and place-letter records are all kept (display only). The letter F is not reused. */
-(typeof R!=='undefined'?R:[]).forEach(r=>{if(r.k==='F')r.mrg='E'});
+(typeof R!=='undefined'?R:[]).forEach(r=>{if(r.k==='F'&&!/^Simon Kent/.test(r.t||''))r.mrg='E'});
 /* label to the west of the pin, so the lot dots 3 and 5 (Fairfield side) never sit on it */
 if(typeof LBL!=='undefined'&&LBL.E&&LBL.E[0]===ISAAC_E_LABEL)LBL.E=[ISAAC_E_LABEL,-19,3,'end'];
 const ISAAC_LOC={approx:'Approximate location',shape:'Shape established; location approximate',plotted:'Plotted',none:'Unlocated'};
 const ISAAC_DS={estate:'Still his at his death',sold:'Sold in his lifetime',unc:'Disposition uncertain',unk:'Disposition unknown'};
-const isaacXY=c=>{if(!c.a)return null;let la,lo;if(c.a.mk){const m=R.find(r=>r.k===c.a.mk);if(!m)return null;la=m.lat;lo=m.lon}
+const isaacXY=c=>{if(!c.a)return null;let la,lo;if(c.a.ll){la=c.a.ll[0];lo=c.a.ll[1]}else if(c.a.mk){const m=R.find(r=>r.k===c.a.mk);if(!m)return null;la=m.lat;lo=m.lon}
   else{const q=typeof PL!=='undefined'&&PL[c.a.pl];if(!q)return null;la=q[1];lo=q[2]}
   const[x,y]=P(la,lo);return[x+c.o[0],y+c.o[1]]};
 const isaacRecs=c=>c.rids.map(id=>{const o=ridLine(id);return o?{id,h:o.h}:null}).filter(Boolean);
-function isaacFrom(k){const f=R.find(r=>r.k===k);if(!f)return'';return `<p class="ppf"><i>Carried over from the former marker ${k} (${tipEsc(f.t)}), with its records, citations and location unchanged. Source: ${tipEsc(f.src||'')}</i></p>`}
+/* the former marker F, kept here so that lot 2 does not depend on what the letter F is used for now (20 Dec 2026: F is reused for Swine Field; the audit log keeps F's earlier use) */
+const F_OLD={t:'Isaac Kent 8.34 ac, west of Philip J. Schuyler, Pequannock',src:'Morris_deed_1836_Colfax_to_Doremus…; Deeds_for_David_Kent… row 174'};
+function isaacFrom(k){const f=k==='F'?F_OLD:R.find(r=>r.k===k);if(!f)return'';return `<p class="ppf"><i>Carried over from the former marker ${k} (${tipEsc(f.t)}), with its records, citations and location unchanged. Source: ${tipEsc(f.src||'')}</i></p>`}
 function isaacLotHtml(c){const recs=isaacRecs(c);
   return `<div class="ppl"><p><span class="ppn ds-${c.ds}${c.loc==='shape'?' shp':''}">${c.n}</span> <b>${c.t}</b></p>`
    +`<p class="pps"><span class="ppb ds-${c.ds}">${ISAAC_DS[c.ds]}</span> <span class="ppb loc-${c.loc}">${ISAAC_LOC[c.loc]}</span></p>`
@@ -378,7 +382,7 @@ function renderCM(){
 /* 19 Dec 2026 (markers S, T, U, V, Caldwell): the four lie within about 3 km and overlapped at 300-500%. Drawn positions only, in map
    units (about 110 m each): S 10 east and 6 south, T 12 east and 8 north, U 9 west and 3 north, V 11 west and 17 north. The stored
    coordinates, the pop-ups and the records are unchanged. */
-if(typeof MKOFF!=='undefined'){if(!MKOFF.S)MKOFF.S=[10,6];if(!MKOFF.T)MKOFF.T=[12,-8];if(!MKOFF.U)MKOFF.U=[-9,-3];if(!MKOFF.V)MKOFF.V=[-11,-17];if(!MKOFF.W)MKOFF.W=[16,-14];if(!MKOFF.X)MKOFF.X=[0,-18];if(!MKOFF.Y)MKOFF.Y=[-4,-18];if(!MKOFF.Z)MKOFF.Z=[-16,-14]}
+if(typeof MKOFF!=='undefined'){if(!MKOFF.S)MKOFF.S=[10,6];if(!MKOFF.T)MKOFF.T=[12,-8];if(!MKOFF.U)MKOFF.U=[-9,-3];if(!MKOFF.V)MKOFF.V=[-11,-17];if(!MKOFF.W)MKOFF.W=[16,-14];if(!MKOFF.X)MKOFF.X=[0,-18];if(!MKOFF.Y)MKOFF.Y=[-4,-18];if(!MKOFF.Z)MKOFF.Z=[-16,-14];if(!MKOFF.F)MKOFF.F=[10,4]}
 /* data: served by /data.js */
 /* Display-only town-label placement overrides: [dx,dy,anchor] */
 /* data: served by /data.js */
@@ -437,11 +441,11 @@ const mapWord=t=>t.replace(/\bR\.(?=\s|$)/g,'River').replace(/\bMountains\b/g,'M
 /* a second line under a label, at the label's own x (declutter moves both together, setLX) */
 /* 19 Dec 2026: a long map label is set on two lines so it stays readable and inside the map on phones. A trailing "(years)" goes on its own
    line; otherwise a label longer than 26 characters breaks at the most even space or slash. The label text itself does not change. */
-function lblBreakNarrow(s){/* phone: break after each slash, join short pieces up to 18 characters, years on their own line */
+function lblBreakNarrow(s){if(s&&s.indexOf('\n')>0)return s.split('\n').reduce((a,l)=>a.concat(lblBreakNarrow(l)||[l]),[]);/* phone: break after each slash, join short pieces up to 18 characters, years on their own line */
   let yrs='';const m=/ \((?:[^()]*)\)$/.exec(s);if(m&&m.index>0){yrs=s.slice(m.index+1);s=s.slice(0,m.index)}
   const parts=s.match(/[^\/]*\/|[^\/]+$/g)||[s];const L=[];for(const p of parts){if(L.length&&(L[L.length-1]+p).length<=18)L[L.length-1]+=p;else L.push(p)}
   if(yrs)L.push(yrs);return L.length>1?L:null}
-function lblBreak(s){if(!s||s.length<=22)return null;const m=/ \((?:[^()]*)\)$/.exec(s);if(m&&m.index>0&&m.index<=30)return[s.slice(0,m.index),s.slice(m.index+1)];
+function lblBreak(s){if(s&&s.indexOf('\n')>0)return s.split('\n');if(!s||s.length<=22)return null;const m=/ \((?:[^()]*)\)$/.exec(s);if(m&&m.index>0&&m.index<=30)return[s.slice(0,m.index),s.slice(m.index+1)];
   if(s.length<=26)return null;let best=null,bm=1e9;for(let i=1;i<s.length-1;i++){const c=s[i];if(c===' '||s[i-1]==='/'){const a=s.slice(0,i).trim(),b=s.slice(i).trim();if(!a||!b)continue;const mx=Math.max(a.length,b.length);if(mx<bm){bm=mx;best=[a,b]}}}return best}
 const lblTwo=(e,s)=>{const nar=(document.getElementById('map').clientWidth||1000)<560&&s&&s.indexOf('/')>0;const br=nar?lblBreakNarrow(s):lblBreak(s);if(br){e.textContent=br[0];e.dataset.nm=s;br.slice(1).forEach(l=>twoLine(e,l,''))}return e};
 function twoLine(e,sub,cls='lsub'){if(!e||!sub)return e;const t=document.createElementNS('http://www.w3.org/2000/svg','tspan');
@@ -920,7 +924,7 @@ function draw(){tipHide();
 
   txt(8,H-10,'Approximate positions, not to survey. N ↑','maplabel');
   /* Swine Field */
-  if(courtOn&&inb(40.824,-74.306)){const[x,y]=P(40.824,-74.306);const sg=el('g',{class:'mk',tabindex:0,role:'button','aria-label':'Swine Field court case'});el('rect',{x:x-6,y:y-6,width:12,height:12,transform:`rotate(45 ${x} ${y})`,fill:'var(--paper)',stroke:'var(--accent)','stroke-width':2},sg);const sp=()=>popShow('Swine Field (court case, not a deed)',`${/approximate/.test(SWINE)?'':'<p>Approximate position.</p>'}<ul><li>${SWINE}</li></ul>`,()=>{showTab('court');document.getElementById('records').scrollIntoView({behavior:'smooth',block:'start'})},'Open the Court tab');sg.addEventListener('click',sp);sg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sp()}});
+  if(courtOn&&!swineOn()&&inb(40.824,-74.306)){const[x,y]=P(40.824,-74.306);const sg=el('g',{class:'mk',tabindex:0,role:'button','aria-label':'Swine Field court case'});el('rect',{x:x-6,y:y-6,width:12,height:12,transform:`rotate(45 ${x} ${y})`,fill:'var(--paper)',stroke:'var(--accent)','stroke-width':2},sg);const sp=()=>popShow('Swine Field (court case, not a deed)',`${/approximate/.test(SWINE)?'':'<p>Approximate position.</p>'}<ul><li>${SWINE}</li></ul>`,()=>{showTab('court');document.getElementById('records').scrollIntoView({behavior:'smooth',block:'start'})},'Open the Court tab');sg.addEventListener('click',sp);sg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sp()}});
    if(showLbl){const rt=!core&&x>W-130;const swl=txt(x+(rt?-10:10),y+16,core?'Swine Field: Simon Kent, tenant 1766–70':'Swine Field 1766–70','yrlabel pinlab',rt?'end':'start');swl.dataset.px=x;swl.dataset.py=y}}
 
   /* deed townships (one marker per township as recorded; no counts) */
@@ -965,7 +969,7 @@ function draw(){tipHide();
     if(hgc){const hr=(sel===key?14:10.5)+1+HG_GAP+hgW()/2;el('circle',{class:'pring hgr',cx:x,cy:y,r:hr,style:'--hg:'+hgc.v+';stroke-width:'+hgW().toFixed(2)},g)}
     if(earlyLyr&&show&&mItems(r).filter(inYr).some(i=>{const y=yrsOf(i)[0];return y&&y<=EARLY_MAX}))g.insertBefore(el('circle',{class:'early',cx:x,cy:y,r:(sel===key?14:10.5)+4.5}),g.firstChild);
     const t=el('text',{x,y:y+4,'text-anchor':'middle',class:'k'},g);t.textContent=r.k;el('circle',{class:'hit',cx:x,cy:y,r:Math.max(17,(sel===key?14:10.5)+hgx+3)},g);
-    const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+(r.tn||r.t),`<p>${rBas(r)}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=mItems(r).filter(inYr),ids=its.map(i=>mId(r,i)).filter(Boolean);if(r.k==='E'){sel=key;draw();renderList();popShow('Place E: '+(r.tn||r.t),isaacHtml(r)+`<h4 class="pph">Other entries at this marker</h4><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p><p><button type="button" class="ppx" id="pphide">Hide the property dots</button></p>`,popHide,'',ids.concat(isaacRids().filter(x=>!ids.includes(x))));const hb=document.getElementById('pphide');if(hb)hb.onclick=()=>{sel=null;draw();renderList();popHide()};return}if(r.k==='X'){popShow('Place X: '+(r.tn||r.t),xPopHtml(r,its),popHide,'',ids);return}popShow('Place '+r.k+': '+(r.tn||r.t),`<p>${rBas(r)}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids)};
+    const goR=()=>{pick(key,true);setTimeout(()=>{const n=document.querySelector('.place.on');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'})},80)};const pop=()=>{tipHide();if(empty){popShow('Place '+r.k+': '+(r.tn||r.t),`<p>${rBas(r)}. No records are listed at this place at present. The marker and label show where the place is; they do not mean records are attached.</p><p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',[]);return}const its=mItems(r).filter(inYr),ids=its.map(i=>mId(r,i)).filter(Boolean);if(r.k==='E'){sel=key;draw();renderList();popShow('Place E: '+(r.tn||r.t),isaacHtml(r)+`<h4 class="pph">Other entries at this marker</h4><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul><p style="margin-top:8px">Source: ${r.src}</p><p><button type="button" class="ppx" id="pphide">Hide the property dots</button></p>`,popHide,'',ids.concat(isaacRids().filter(x=>!ids.includes(x))));const hb=document.getElementById('pphide');if(hb)hb.onclick=()=>{sel=null;draw();renderList();popHide()};return}if(r.k==='X'){popShow('Place X: '+(r.tn||r.t),xPopHtml(r,its),popHide,'',ids);return}popShow('Place '+r.k+': '+(r.tn||r.t),`<p>${rBas(r)}. ${its.length} ${its.length===1?'record':'records'} in the years and record types chosen in Filters.</p><ul>${its.map(i=>`<li>${i}</li>`).join('')}</ul>${r.k==='F'&&swineOn()?swineResHtml():''}<p style="margin-top:8px">Source: ${r.src}</p>`,popHide,'',ids);if(r.k==='F'&&swineOn())swineResHook()};
     g.addEventListener('click',pop);tipHook(g,()=>tipR(r));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop()}});
     const lb=LBL[r.k];if(showLbl&&lb){const flip=x>W-190&&(lb[3]||'start')==='start';const tl=txt(x+(flip?-14-hgx:lb[1]+(lb[1]<0?-hgx:hgx)),y+lb[2],lb[0],'placelabel pinlab'+fade+(/^[STUV]$/.test(r.k)?' svlab':'')+(sel===key?' pinsel':''),flip?'end':(lb[3]||'start'));lblTwo(tl,lb[0]);tl.dataset.mk=r.k;tl.dataset.px=x;tl.dataset.py=y;tl.dataset.an0=tl.getAttribute('text-anchor')||'start';tl.dataset.x0=tl.getAttribute('x');tl.dataset.y0=tl.getAttribute('y');tl.dataset.xs=x+Math.abs(lb[1])+hgx;pinSide(tl)}
@@ -1371,13 +1375,24 @@ function declutter(){window.__lzs=window.ZS||1;try{tmNudge()}catch(e){}
   const svr=svg.getBoundingClientRect(),inS=e=>{const q=e.getBoundingClientRect();return q.left>=svr.left&&q.right<=svr.right&&q.top>=svr.top&&q.bottom<=svr.bottom};
   /* 20 Dec 2026 (Michelle): from about 400% zoom the name of marker Z is placed before the other record names, so a crowded spot no longer drops it (display only) */
   const items=all.filter(lVis).map(e=>({e,r:lRank(e),o:e.classList.contains('cntylabel')?(inS(e)?0:2)+(e.querySelector('tspan.lsub')?1:0):0}));
-  items.sort((a,b)=>a.r-b.r||a.o-b.o);
+  /* 20 Dec 2026 (Michelle): from 250% the full name of marker F (Swine Field) is placed before the other marker names, and kept where it is, so a crowded western Roseland no longer drops it (display only) */
+  const aaF=oftZoomPct()>=250,isSF=e=>e.classList.contains('ctx')&&e.textContent==='Swine Field',aaP=x=>aaF&&(x.e.dataset.mk==='F'&&swineOn()||isSF(x.e))?-1:0;
+  items.forEach(x=>{if(aaP(x))x.r=isSF(x.e)?-2:-1});items.sort((a,b)=>a.r-b.r||a.o-b.o);
   const placed=[],late=[];
   const place1=({e,r})=>{
     /* A label the reader has just picked, or that a research selection has ringed, is
        always kept exactly where it is, whatever else is there. */
-    if(e.classList.contains('pinsel')||e.classList.contains('rson')){
-      const b=lBox(e,0,0);if(b)placed.push(b);return}
+    if(e.classList.contains('pinsel')||e.classList.contains('rson')||(aaF&&isSF(e))){
+      e.classList.remove('lhide');const b=lBox(e,0,0);if(b)placed.push(b);return}
+    /* marker F's name (from 250%): the nearest spot clear of markers and labels; if there is none it stays at its own marker, never hidden */
+    if(aaF&&e.dataset.mk==='F'&&swineOn()){e.classList.remove('lhide');const mapR=svg.getBoundingClientRect();
+      const sides=[['end',e.dataset.x0,e.dataset.y0],['start',e.dataset.xs,+e.dataset.y0+6]];const ok=b=>b&&!obst.some(o=>lHit(b,o))&&!placed.some(p=>lHit(b,p));
+      const edge=()=>{const q=e.getBoundingClientRect();return q.left>=mapR.left&&q.right<=mapR.right&&q.top>=mapR.top&&q.bottom<=mapR.bottom};
+      const FAR=[];[66,90,120,150,180].forEach(d=>[[1,0],[-1,0],[0,-1],[0,1],[.8,-.6],[-.8,-.6],[.8,.6],[-.8,.6]].forEach(v=>FAR.push([Math.round(v[0]*d),Math.round(v[1]*d)])));
+      const TRY=[];sides.forEach(sd=>[[0,0]].concat(L_REC,L_CAND,FAR).forEach(c=>TRY.push([sd,c])));TRY.sort((a,b)=>Math.hypot(a[1][0],a[1][1])-Math.hypot(b[1][0],b[1][1]));
+      for(const[[an,x0,y0],[dx,dy]]of TRY){e.setAttribute('text-anchor',an);setLX(e,+x0+dx);e.setAttribute('y',+y0+dy);const b=lBox(e,0,0);
+        if(ok(b)&&edge()){e.dataset.lx=e.getAttribute('x');e.dataset.ly=e.getAttribute('y');if(Math.hypot(dx,dy)>=L_LEAD){if(e.dataset.tx===undefined&&e.dataset.px!==undefined){e.dataset.tx=e.dataset.px;e.dataset.ty=e.dataset.py}lead(e,b)}placed.push(b);return}}
+      pinSide(e);const b=lBox(e,0,0);if(b)placed.push(b);return}
     /* Township names are never hidden and never move sideways, so each stays beside its
        own count circle; they may shift a line up or down to clear a marker. */
     /* county names always show: the nearest clear spot, else the nearest that covers no marker */
@@ -4420,6 +4435,17 @@ function resPersonOpen(q){if(q.html){tipHide();popShow((RESPT_NM[q.no]||q.n)+(q.
   const endTxt=ends.length&&ends.every(e=>e.length)?`<h4 class="resh">Behind the years ${resEsc(resYr(q))}</h4><ul class="chrono">${ends.map(e=>rec(e[0])).join('')}</ul>`:'';
   tipHide();popShow(q.n+' '+resYr(q)+(q.cls==='P'?' (probable)':''),`<p><b>${resCls(q)}</b>, ${resEsc(q.pl)}, ${resEsc(resYr(q))} (register ${resEsc(q.no)}).${resHgTxt(q)?' <b>'+resHgTxt(q)+'</b>.':''} ${q.cls==='P'?'Indirect evidence, such as a freeholder list, a poll list or a tax ratable, puts this person in the place at that time; no record states where they lived.':q.cls==='D'?'A record states where this person lived, names a house as theirs, or puts land in their occupation.':'A record on this site that cites its source puts this person in the place at that time.'}</p>`+endTxt+
     (ids.length?`<h4 class="resh">All supporting records (${ids.length})</h4>`+(rs.length?`<ul class="chrono">${rs.map(rec).join('')}</ul>`:'')+(rs.length<ids.length?`<p class="resno">${ids.length-rs.length} more ${ids.length-rs.length===1?'is':'are'} not filed with a township on the map; “Open the full list” shows every one.</p>`:''):'<p class="resno">The register lists no single supporting record for this entry.</p>'),popHide,'',ids)}
+/* Swine Field (20 Dec 2026): when the Swine Field marker F exists, the Early Residents entries N3 (Simon Kent) and N4 (Mary [Kent]) are also listed in its pop-up. They stay in the Early Residents layer (Essex Co. box, county level) and draw no marker of their own. Display only: the stored entries, their record links and the register numbers are unchanged. */
+const SWINE_RES=['N3','N4'];
+/* marker F is Simon Kent/Mary [Kent] (Swine Field) once the entry for F says so; before that F is the former Isaac Kent place, shown only at lot 2 of marker E */
+function swineOn(){return R.some(r=>r.k==='F'&&/^Simon Kent/.test(r.t||''))}
+/* 20 Dec 2026 (Michelle): "Swine Field" is also shown as a geographic place name in the same style as Pine Brook and the other historical localities (a small dot and an italic name),
+   at the Swinefield locality on the Essex side of the Passaic, a little east of the Swinefield Bridge hamlet point (OpenStreetMap node 8849838711, 40.8275, -74.3349), so that the dot is not hidden by the river line. Approximate. Display only; no pin or diamond, no record or stored place changes. */
+if(swineOn()){if(typeof TOWNS!=='undefined'&&!TOWNS.some(t=>t[2]==='Swine Field'))TOWNS.push([40.8256,-74.3312,'Swine Field']);if(typeof TLO!=='undefined'&&!TLO['Swine Field'])TLO['Swine Field']=[-6,4,'end']}
+/* shown wording only (this page's copy of the entries): the place text names Swine Field as an approximate locality and points to marker F; the stored text is unchanged */
+if(swineOn()&&window.OFT_RES)window.OFT_RES.forEach(q=>{if(q&&SWINE_RES.includes(q.no)&&q.pl&&!/approximate/.test(q.pl))q.pl='Swine Field, Essex Co. (approximate locality; see marker F)'});
+function swineResHtml(){const L=(window.OFT_RES||[]).filter(q=>q&&SWINE_RES.includes(q.no));if(!L.length)return'';return `<h4 class="pph">Early Residents entries shown here</h4><ul>${L.map(q=>`<li><button type="button" class="resbtn" data-no="${resEsc(q.no)}"><b>${resEsc(q.n)}</b> ${resEsc(resYr(q))}</button> <span class="resno">(register ${resEsc(q.no)}; recorded at county level, Essex Co.)</span></li>`).join('')}</ul>`}
+function swineResHook(){document.querySelectorAll('#popb button.resbtn').forEach(b=>b.addEventListener('click',()=>{const q=(window.OFT_RES||[]).find(x=>x.no===b.dataset.no);if(q)resPersonOpen(q)}))}
 function resList2(){return (window.OFT_RES||[]).filter(q=>q&&(q.cls==='D'||q.cls==='P'||q.cls==='R'))}
 function resOpen2(title,people,note){const ps=resOrd(people),D=ps.filter(q=>q.cls!=='P'),Pp=ps.filter(q=>q.cls==='P'),one=!Pp.length;
   const li=q=>`<li${q.cls==='P'?' class="resprob"':''}><button type="button" class="resbtn" data-no="${resEsc(q.no)}">${q.cls==='P'?'':'<b>'}${resEsc(q.n)}${q.cls==='P'?'':'</b>'} ${resEsc(resYr(q))}</button>${q.cls==='P'?' <span class="resp">probable</span>':''}, ${resEsc(q.pl)} <span class="resno">(register ${resEsc(q.no)})</span></li>`;

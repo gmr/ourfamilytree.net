@@ -1,0 +1,49 @@
+{
+ "batch": "Swine Field marker F (Simon Kent/Mary [Kent]), PREVIEW ONLY",
+ "note": "20 Dec 2026, Michelle: reuse F (vacant: no active record filed at F; its former use is in the audit log, proposals 160 and 268 and the Isaac Kent lot 2 records). Four records only (269, 270, 272, 273); 1769 record a35dde1d NOT linked. Not queued. Needs the server change that lets a vacant original letter be taken again.",
+ "entries": [
+  {
+   "kind": "letter",
+   "key": "F",
+   "entry": {
+    "k": "F",
+    "g": "Other",
+    "b": "tag",
+    "lat": 40.8272,
+    "lon": -74.3305,
+    "t": "Simon Kent/Mary Kent (1766–1770)",
+    "nb": "Occupation, not ownership. Simon Kent is named as occupant of land at Swine Field (1766); Mary the wife of Simion Kent is served as tenant in possession (9 Mar 1767); on 15 Nov 1770 the claimant writes that Simon expects to stay on the place until spring. No title or parcel is identified and continuous residence is not shown. Location approximate only: Swinefield, now in Roseland, northwest of Eisenhower Parkway (Livingston: The Story of a Community, p. 19), on the Essex side of the Passaic River near the Swinefield Bridge. Three records are placed here by case number. Kept separate from marker U. Drawn offset from its stored point; not a more exact location.",
+    "src": "NJ State Archives, Supreme Court case files, No. 29971 (Parker v. Kent), Michelle's scans, no online URL; Livingston: The Story of a Community, p. 19",
+    "lab": [
+     "Simon Kent/Mary Kent (1766–1770)",
+     -14,
+     4,
+     "end"
+    ],
+    "rids": [
+     "s3583dee9bb96fa7f",
+     "s23edb82c0ebacc56",
+     "sadbbced5ccc9a1bf",
+     "s6dfaced34b19f893"
+    ]
+   }
+  },
+  {
+   "kind": "resident",
+   "key": "N4",
+   "entry": {
+    "n": "Mary Kent",
+    "ck": "ESSEX CO.",
+    "lv": "cty",
+    "no": "N4",
+    "pl": "Swine Field, Essex Co.",
+    "yr": "1767",
+    "cls": "R",
+    "rids": [
+     "s23edb82c0ebacc56"
+    ],
+    "html": "<p>Shown as Mary Kent, her married surname. The 9 Mar 1767 service names her as \"Mary the Wife of Simion Kent, Tennant in possession.\" Her maiden name is not stated in the records and is not known.</p>"
+   }
+  }
+ ]
+}

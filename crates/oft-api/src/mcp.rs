@@ -248,11 +248,24 @@ pub(crate) async fn checked_map(
         .flatten()
         .filter_map(|p| p["k"].as_str().map(str::to_string))
         .collect();
+    // An original letter may be taken again only when it is vacant: no active record is filed at it (lettered place
+    // field of a TLR entry, or an item of the written list R at that place). The stored R dataset is not changed; the
+    // new entry replaces the original place's fields on the page, and the audit log keeps the earlier use.
     for (k, key, _) in &out {
         if k == "letter" && original.contains(key) {
-            return Ok(Err(format!(
-                "letter {key} is already a lettered place; nothing was changed"
-            )));
+            let used: i64 = sqlx::query_scalar(
+                "SELECT count(*) FROM record WHERE status='active' AND ((source_list='TLR' AND entry::jsonb->>14 = $1) \
+                 OR (source_list='R' AND source_group = $1))",
+            )
+            .bind(key)
+            .fetch_one(&mut *c)
+            .await
+            .map_err(internal)?;
+            if used > 0 {
+                return Ok(Err(format!(
+                    "letter {key} is an original lettered place with {used} record(s) still filed at it; move them first. Nothing was changed"
+                )));
+            }
         }
     }
     for m in remove.iter().filter(|m| m.kind == "letter") {
@@ -1922,7 +1935,7 @@ impl Mcp {
         lat and lon (for pt only), approx (true for an approximate point), rids (page ids of the active records behind \
         it; [] if none), html (optional pop-up note: p, h4, span class, b, i, br, a href https). kind haplogroup, key \
         m:<letter> or r:<register no>, entry {c: R, EA, EB or O}; a resident's ring needs that resident. kind place, \
-        key a short lower-case name, entry: n, lat, lon, approx, html. kind letter, key a capital letter not used by the \
+        key a short lower-case name, entry: n, lat, lon, approx, html. kind letter, key one capital letter, or two (AA, AB ...) once A to Z are used, not used by the \
         original lettered places, entry: k (= key), g (Highlands, Helmer, Isaac, Hanover or Other), b (deed: place named \
         in the record; tag: approximate locality; twp: township only), lat, lon, t (title), src (source), nb (optional \
         note shown after the basis), lab (map label: [text, dx, dy] or [text, dx, dy, \"start\"|\"end\"]); records join it through their lettered place field. Plain text in names and places. Never state that \

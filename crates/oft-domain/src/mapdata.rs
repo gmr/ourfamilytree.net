@@ -47,7 +47,7 @@ static PLACEKEY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z][a-z0-9_]
 /// A county as the map names it, e.g. "ESSEX CO.".
 static COUNTYKEY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z][A-Za-z .'-]{0,39}$").unwrap());
-static LETTER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Z]$").unwrap());
+static LETTER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Z]{1,2}$").unwrap());
 static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>?").unwrap());
 static ATTR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"^\s+([a-z]+)="([^"<>]*)""#).unwrap());
 
@@ -204,7 +204,7 @@ fn validate_resident(key: &str, e: &Value) -> Result<(), String> {
     if let Some(v) = o.get("mk") {
         match v.as_str() {
             Some(s) if LETTER.is_match(s) => {}
-            _ => return Err(format!("{what}: mk must be one capital letter")),
+            _ => return Err(format!("{what}: mk must be one or two capital letters")),
         }
     }
     let need = |k: &str| {
@@ -331,7 +331,7 @@ fn check_rids(v: Option<&Value>, what: &str, required: bool) -> Result<(), Strin
 fn validate_letter(key: &str, e: &Value) -> Result<(), String> {
     if !LETTER.is_match(key) {
         return Err(format!(
-            "letter {key:?}: the key must be one capital letter"
+            "letter {key:?}: the key must be one or two capital letters (A to Z, then AA, AB ...)"
         ));
     }
     let o = e.as_object().ok_or("a lettered place must be an object")?;
@@ -468,7 +468,7 @@ mod tests {
     fn haplogroups_and_places() {
         validate("haplogroup", "m:G", &json!({"c":"R"})).unwrap();
         validate("haplogroup", "r:PD1", &json!({"c":"EB"})).unwrap();
-        assert!(validate("haplogroup", "m:GG", &json!({"c":"R"})).is_err());
+        assert!(validate("haplogroup", "m:GGG", &json!({"c":"R"})).is_err());
         assert!(validate("haplogroup", "r:PD1", &json!({"c":"X"})).is_err());
         assert!(validate("haplogroup", "x:PD1", &json!({"c":"R"})).is_err());
         let o = json!({"k":"O","g":"Other","b":"tag","lat":41.075,"lon":-74.275,"t":"Rodolphus Kent 1800","src":"Bergen mortgage 1803","nb":"Exact location undetermined.","lab":["Rodolphus Kent 1800",14,4]});
@@ -476,7 +476,11 @@ mod tests {
         let mut x = o.clone();
         x["lab"] = json!(["<b>x</b>", 14, 4]);
         assert!(validate("letter", "O", &x).is_err());
-        assert!(validate("letter", "OO", &o).is_err());
+        assert!(validate("letter", "OOO", &o).is_err());
+        let mut aa = o.clone();
+        aa["k"] = json!("AA");
+        validate("letter", "AA", &aa).unwrap();
+        validate("haplogroup", "m:AA", &json!({"c":"R"})).unwrap();
         let mut x = o.clone();
         x["b"] = json!("exact");
         assert!(validate("letter", "O", &x).is_err());

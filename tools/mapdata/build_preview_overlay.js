@@ -6,5 +6,6 @@ let o='/* PREVIEW ONLY (never on the live site): the proposed map entries from t
 for(const e of A.entries){
   if(e.kind==='letter'){const x={...e.entry},lab=x.lab;delete x.lab;
     o+='{const x='+JSON.stringify(x)+';const i=R.findIndex(r=>r.k===x.k);if(i<0){x.items=[];R.push(x)}else Object.assign(R[i],x)}\nLBL['+JSON.stringify(e.key)+']='+JSON.stringify(lab)+';\n'}
+  else if(e.kind==='resident')o+='{const x='+JSON.stringify(e.entry)+';const A=window.OFT_RES||(window.OFT_RES=(typeof MAPRES!=="undefined"?MAPRES:[]));const i=A.findIndex(r=>r.no===x.no);if(i<0)A.push(x);else A[i]=x}\n';
   else if(e.kind==='haplogroup')o+='MAPHG['+JSON.stringify(e.key)+']='+JSON.stringify(e.entry.c)+';\n'}
 fs.writeFileSync(__dirname+'/../preview_data.js',o);
