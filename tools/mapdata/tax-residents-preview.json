@@ -4,9 +4,9 @@
   "n": "Benajah Kent",
   "lv": "twp",
   "tk": "newark",
-  "pl": "Newark Twp., Essex Co.",
+  "pl": "Newark Twp., Essex Co. Tax record only: probable residence. No source citation is on its record yet.",
   "yr": "1782",
-  "cls": "P",
+  "cls": "R",
   "rids": [
    "s5153eeb6d7ca2bfa"
   ]
@@ -16,9 +16,9 @@
   "n": "Levi Kent",
   "lv": "twp",
   "tk": "newark",
-  "pl": "Newark Twp., Essex Co. (written Levi; TX3 is written Levy: spelling variant, identity not determined)",
+  "pl": "Newark Twp., Essex Co. (written Levi; TX3 is written Levy: spelling variant, identity not determined) Tax record only: probable residence.",
   "yr": "1810",
-  "cls": "P",
+  "cls": "R",
   "rids": [
    "sbdce34a33983415d"
   ]
@@ -28,9 +28,9 @@
   "n": "Levy Kent",
   "lv": "twp",
   "tk": "newark",
-  "pl": "Newark Twp., Essex Co. (written Levy; TX2 is written Levi: spelling variant, identity not determined)",
+  "pl": "Newark Twp., Essex Co. (written Levy; TX2 is written Levi: spelling variant, identity not determined) Tax record only: probable residence.",
   "yr": "1810",
-  "cls": "P",
+  "cls": "R",
   "rids": [
    "8267ddc5-9cbc-48dc-9810-8d7d867705b3",
    "s21d285842a88ccc6"
@@ -41,9 +41,9 @@
   "n": "Simeon Kent",
   "lv": "twp",
   "tk": "hanover",
-  "pl": "Hanover Twp., Morris Co.",
+  "pl": "Hanover Twp., Morris Co. Tax record only: probable residence.",
   "yr": "1791",
-  "cls": "P",
+  "cls": "R",
   "rids": [
    "7e5fc00b-92bd-472f-8505-51da949df243",
    "sf347b4c9949017d3"
@@ -54,9 +54,9 @@
   "n": "William Kent",
   "lv": "twp",
   "tk": "hanover",
-  "pl": "Hanover Twp., Morris Co.",
+  "pl": "Hanover Twp., Morris Co. Tax record only: probable residence. No source citation is on its record yet.",
   "yr": "1785",
-  "cls": "P",
+  "cls": "R",
   "rids": [
    "sd564e25fd54c49fb"
   ]
@@ -66,9 +66,9 @@
   "n": "Widow Charles Kint",
   "lv": "twp",
   "tk": "pequannock",
-  "pl": "Pequannock Twp., Morris Co.",
+  "pl": "Pequannock Twp., Morris Co. Tax record only: probable residence. No source citation is on its record yet. Written \"Widow Charles Kint\": the record does not say whether Charles is her name or her late husband's.",
   "yr": "1807",
-  "cls": "P",
+  "cls": "R",
   "rids": [
    "s0c6dab70ace9ecae"
   ]
@@ -78,9 +78,9 @@
   "n": "Jonathan Kint",
   "lv": "twp",
   "tk": "pequannock",
-  "pl": "Pequannock Twp., Morris Co.",
+  "pl": "Pequannock Twp., Morris Co. Tax record only: probable residence.",
   "yr": "1795-1796",
-  "cls": "P",
+  "cls": "R",
   "rids": [
    "s3b0731c791a20ba9",
    "a3c523ae-c5eb-4dfe-a2f0-c3c20a468f2d",
@@ -92,9 +92,9 @@
   "n": "Moses Kint",
   "lv": "twp",
   "tk": "pequannock",
-  "pl": "Pequannock Twp., Morris Co.",
+  "pl": "Pequannock Twp., Morris Co. Tax record only: probable residence. No source citation is on its record yet.",
   "yr": "1810",
-  "cls": "P",
+  "cls": "R",
   "rids": [
    "scccb2c2e6303bd92"
   ]
@@ -104,9 +104,9 @@
   "n": "William Kent",
   "lv": "twp",
   "tk": "springfield",
-  "pl": "Springfield Twp., Essex Co.",
+  "pl": "Springfield Twp., Essex Co. Tax record only: probable residence. No source citation is on its record yet. Compiler's note: \"Can't find in digital book\".",
   "yr": "1795",
-  "cls": "P",
+  "cls": "R",
   "rids": [
    "s24275f60c092caae"
   ]
@@ -115,9 +115,9 @@
   "no": "TX10",
   "n": "Hendrick Kent",
   "lv": "cty",
-  "pl": "Horseneck Tract, Essex Co. (county level)",
+  "pl": "Horseneck Tract, Essex Co. (county level) Tax record only: probable residence. No source citation is on its record yet.",
   "yr": "1782",
-  "cls": "P",
+  "cls": "R",
   "rids": [
    "s0c4c7225eec59593"
   ],
