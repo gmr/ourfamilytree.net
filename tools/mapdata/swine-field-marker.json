@@ -27,6 +27,23 @@
      "s6dfaced34b19f893"
     ]
    }
+  },
+  {
+   "kind": "resident",
+   "key": "N4",
+   "entry": {
+    "n": "Mary Kent",
+    "ck": "ESSEX CO.",
+    "lv": "cty",
+    "no": "N4",
+    "pl": "Swine Field, Essex Co.",
+    "yr": "1767",
+    "cls": "R",
+    "rids": [
+     "s23edb82c0ebacc56"
+    ],
+    "html": "<p>Shown as Mary Kent, her married surname. The 9 Mar 1767 service names her as \"Mary the Wife of Simion Kent, Tennant in possession.\" Her maiden name is not stated in the records and is not known.</p>"
+   }
   }
  ]
 }
