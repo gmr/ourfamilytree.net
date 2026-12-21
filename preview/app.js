@@ -395,7 +395,7 @@ let cenOn=true,milOn=true;
    once, when they were stored (oft-domain records::normalize_tlr). */
 const tlVis=r=>((showUnd&&r[6]===0)||(r[6]>=y0&&r[6]<=y1))&&(r[12]?ratTwOn(r[12]):cActive(r[13]));
 const tlTag=r=>r[4]?'township only':'county only';
-const tlRow=r=>`<tr><td class="y">${tipEsc(r[5])}</td><td>${tipEsc(r[7]+' '+r[8])}</td><td>${tipEsc([r[4],r[3]].filter(Boolean).join(', '))} <span class="kd tl">${tlTag(r)}</span></td><td>${endDot(tipEsc(r[2])+(r[9]?'. '+tipEsc(r[9]):''))}</td><td class="b">${tipEsc(r[11])||(r[10]?'':'—')}${r[10]?(r[11]?' &middot; ':'')+'<a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}</td></tr>`;
+const tlRow=r=>`<tr><td class="y">${tipEsc(r[5])}</td><td>${tipEsc(r[7]+' '+r[8])}</td><td>${tipEsc([r[4],r[3]].filter(Boolean).join(', '))} <span class="kd tl">${tlTag(r)}</span></td><td>${tipEsc(r[2])}${r[9]?'. '+tipEsc(r[9]):''}</td><td class="b">${tipEsc(r[11])||(r[10]?'':'—')}${r[10]?(r[11]?' &middot; ':'')+'<a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}</td></tr>`;
 const tlTable=rs=>`<div class="tlw"><table class="ht tl"><thead><tr><th>Date</th><th>Name as written</th><th>Place</th><th>Record and note</th><th>Source</th></tr></thead><tbody>${rs.map(tlRow).join('')}</tbody></table></div>`;
 const tlRows=(cat,grp)=>TLR.filter(r=>r[0]===cat&&(!grp||r[1]===grp)&&tlVis(r)).sort((a,b)=>(a[6]||9999)-(b[6]||9999));
 /* data: served by /data.js */
@@ -2022,7 +2022,7 @@ function tfGo(k,zoom){tfCur=k||'';
        source has no structured name (the unplaced prose entries), nm is left empty and the
        original entry is shown as written; no name is inferred from it. */
     TLR.forEach((r,ix)=>{if(r[13]!==c||tfHas(r)||!tfYr(r[6]))return;(o[r[0]]||o.misc).push([r[6],`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}${r[4]?' ('+tipEsc(r[4])+')':''}: ${endDot(tipEsc(r[2])+(r[9]?'. '+tipEsc(r[9]):''))} <span class="im">${tipEsc(r[11])}</span>${r[10]?' <a href="'+r[10]+'" target="_blank" rel="noopener">'+(/library\/books/.test(r[10])?'book':'image')+'</a>':''}`,sids().T[ix],
-      {nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),ds:tipEsc(r[9]||r[2]||''),dt:tipEsc(r[5]||''),ct:tipEsc(r[11]||''),ur:r[10]||'',pl:tipEsc(r[4]||'')}])});
+      {nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),ds:endDot(tipEsc(r[9]||r[2]||'')),dt:tipEsc(r[5]||''),ct:tipEsc(r[11]||''),ur:r[10]||'',pl:tipEsc(r[4]||'')}])});
     RATS.forEach((r,ix)=>{if(((c==='Essex'&&r[5]==='essexnos')||ratCty(r[5])===c)&&((showUnd&&r[1]===0)||(r[1]<=y1&&(r[4]||r[1])>=y0))){const tw=r[5]==='essexnos'?'':ratTwN(r[5]);o.rat.push([r[1],`<b>${r[1]||'n.d.'}</b> ${tipEsc(r[0])}${tw?' ('+tipEsc(tw)+')':''}: ${r[2]}${yLink(r[7])}`,sids().A[ix],
       {nm:tipEsc(r[0]),ti:'',ds:r[2]||'',dt:String(r[1]||'n.d.'),ct:r[6]?tipEsc(r[6]):'',ur:r[7]||'',pl:tipEsc(tw)}])}});
     D.forEach((x,ix)=>{if(D_CTY[x[0]]!==c||PMAP[x[0]]||!tfYr(x[1]))return;const p=PL[x[0]]||[];
@@ -2094,7 +2094,10 @@ const ratTwN=rk=>{const k=TFK.find(q=>(TF[q].rat||[]).includes(rk));return k?TF[
 const ratCty=rk=>{if(!rk||rk==='essexnos')return '';const k=TFK.find(q=>(TF[q].rat||[]).includes(rk));return k&&!tfReach(k)?(TF[k].c||''):''};
 /* a function declaration, so the deed tables drawn before this line runs can use it too */
 /* final period of a displayed record description (display only): added once, after any acreage and before the image link; never doubled */
-function endDot(h){h=String(h==null?'':h);const t=h.replace(/<[^>]*>/g,'').replace(/&nbsp;|&#160;/g,' ').replace(/&amp;/g,'&').trim();if(!t||/[.!?\u2026:;,][\u201d"\u2019')\]]*$/.test(t))return h;return h.replace(/\s+$/,'')+'.'}
+function endDot(h){h=String(h==null?'':h);const t=h.replace(/<[^>]*>/g,'').replace(/&nbsp;|&#160;/g,' ').replace(/&amp;/g,'&').trim();
+  /* only a sentence-like description: four or more words with a lower-case word, or a deed line with an arrow; never a lone name, a number or a short label */
+  if(!t||!(t.indexOf('\u2192')>=0||(t.split(/\s+/).length>=4&&/(^|\s)[a-z][a-z\u2019']+/.test(t))))return h;
+  if(/[.!?\u2026:;,][\u201d\"\u2019')\]]*$/.test(t))return h;return h.replace(/\s+$/,'')+'.'}
 function yLink(u){return u?' <a href="'+u+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':''}
 /* A record with no name field shows a neutral label for its kind, never an identifier.
    Deed books and FamilySearch arks stay in Citation and Details. */
@@ -2279,7 +2282,7 @@ function noPlaceRows(){const out=[];
   TLR.forEach((r,ix)=>{if(r[12]||r[13]||r[4]||r[14])return;const id=sids().T[ix];if(!id||REC_HOLD.has(id))return;
     const q=TFLAB[r[0]]?r[0]:'misc';if(!on(q)||!tfYr(r[6]))return;
     out.push({id,n:r[6]||0,y:r[6]||'n.d.',q,c:`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${endDot(tipEsc(r[2])+(r[9]?'. '+tipEsc(r[9]):''))} <span class="im">${tipEsc(r[11])}</span>${yLink(r[10])}`,
-      d:'',p:'',co:'np',cty:'',nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),en:RECLAB[q]||RECLAB.misc,ds:(RNOTE.has(id)?'<span class="rnote">Research note, not a historical source record.</span> ':'')+tipEsc(r[9]||r[2]||''),ur:r[10]||'',pl:'',ct:tipEsc(r[11]||''),dt:tipEsc(r[5]||'')})});
+      d:'',p:'',co:'np',cty:'',nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),en:RECLAB[q]||RECLAB.misc,ds:(RNOTE.has(id)?'<span class="rnote">Research note, not a historical source record.</span> ':'')+endDot(tipEsc(r[9]||r[2]||'')),ur:r[10]||'',pl:'',ct:tipEsc(r[11]||''),dt:tipEsc(r[5]||'')})});
   return out}
 /* Other places (Michelle, 16 Dec 2026; preview): records whose recorded place lies outside the counties this page lists
    (another state or country), or that name a place but no county the page knows. They are grouped by the place as written,
@@ -2291,7 +2294,7 @@ function otherRows(){const out=[];
     const q=TFLAB[r[0]]?r[0]:'misc';if(!on(q)||!tfYr(r[6]))return;
     const pl=String(r[4]||'').trim();
     out.push({id,n:r[6]||0,y:r[6]||'n.d.',q,c:`<b>${tipEsc(r[5])}</b> ${tipEsc(r[7]+' '+r[8])}: ${endDot(tipEsc(r[2])+(r[9]?'. '+tipEsc(r[9]):''))} <span class="im">${tipEsc(r[11])}</span>${yLink(r[10])}`,
-      d:'',p:'',co:'op',cty:'',opk:opKey(r)||'Place as written',nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),en:RECLAB[q]||RECLAB.misc,ds:tipEsc(r[9]||r[2]||''),ur:r[10]||'',pl:tipEsc(pl),ct:tipEsc(r[11]||''),dt:tipEsc(r[5]||'')})});
+      d:'',p:'',co:'op',cty:'',opk:opKey(r)||'Place as written',nm:tipEsc((r[7]+' '+r[8]).trim()),ti:tipEsc(r[2]),en:RECLAB[q]||RECLAB.misc,ds:endDot(tipEsc(r[9]||r[2]||'')),ur:r[10]||'',pl:tipEsc(pl),ct:tipEsc(r[11]||''),dt:tipEsc(r[5]||'')})});
   return out}
 function allRecordRows(){
   const seen=new Set(),out=[];
