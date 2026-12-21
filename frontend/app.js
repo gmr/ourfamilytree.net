@@ -7,6 +7,10 @@
    crates/oft-domain/src/records.rs). They are added to the county list here, in the website code; the stored
    data is not changed. Every location starts ticked (XON here; the New York
    ones use nyOn like the other New York counties). */
+/* Legacy bold (Michelle, 21 Dec 2026), on screen only: the stored Morris place entries carry a few bold dates, acreages, lot numbers and
+   a word that are not names. Bold stays only on what opens an entry (its heading or principal date); the others are shown in regular
+   type. The stored records are not changed: this edits the page's own copy of the data after it loads, the words stay exactly as stored. */
+try{R.forEach(r=>{r.items=r.items.map(t=>{return String(t).replace(/<b>([^<]*)<\/b>/g,(m,x,i)=>i===0?m:x)})})}catch(e){}
 /* which research region the map opens on: Northern NJ & NY unless the address asks for the second region */
 try{if(new URLSearchParams(location.search).get('region')==='susq')document.body.dataset.region='susq'}catch(e){}
 const EXTRA_COUNTIES={NJ:['Hudson','Hunterdon','Mercer','Middlesex','Monmouth','Somerset','Warren','Salem','Cape May','Cumberland'],NY:['Dutchess','Sullivan','Ulster','Steuben',

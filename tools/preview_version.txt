@@ -1,1 +1,1 @@
-10.24 (cautious final period; ends in names/dates checked; names in citations, places and marker fields no longer bold; display only; preview only)
+10.25 (legacy bold shown regular on screen; cautious final period; names in citations not bold; display only; preview only)
