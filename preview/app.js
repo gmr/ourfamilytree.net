@@ -2094,10 +2094,20 @@ const ratTwN=rk=>{const k=TFK.find(q=>(TF[q].rat||[]).includes(rk));return k?TF[
 const ratCty=rk=>{if(!rk||rk==='essexnos')return '';const k=TFK.find(q=>(TF[q].rat||[]).includes(rk));return k&&!tfReach(k)?(TF[k].c||''):''};
 /* a function declaration, so the deed tables drawn before this line runs can use it too */
 /* final period of a displayed record description (display only): added once, after any acreage and before the image link; never doubled */
-function endDot(h){h=String(h==null?'':h);const t=h.replace(/<[^>]*>/g,'').replace(/&nbsp;|&#160;/g,' ').replace(/&amp;/g,'&').trim();
-  /* only a sentence-like description: four or more words with a lower-case word, or a deed line with an arrow; never a lone name, a number or a short label */
-  if(!t||!(t.indexOf('\u2192')>=0||(t.split(/\s+/).length>=4&&/(^|\s)[a-z][a-z\u2019']+/.test(t))))return h;
-  if(/[.!?\u2026:;,][\u201d\"\u2019')\]]*$/.test(t))return h;return h.replace(/\s+$/,'')+'.'}
+/* Display only. Adds the closing period of a displayed record description, after any acreage and before the image link, and only
+   when that can be done with confidence. The stored text is never changed; where the end of the text is uncertain (an open or
+   closing quotation, a bracketed note, an unbalanced bracket, an abbreviation or initial without its period, a lone name, a number
+   or a short label) the original is kept exactly as stored. Never alters punctuation inside a quotation. */
+function endDot(h){h=String(h==null?'':h);const t=h.replace(/<[^>]*>/g,'').replace(/&nbsp;|&#160;/g,' ').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim();
+  if(!t)return h;
+  if(!(t.indexOf('\u2192')>=0||(t.split(/\s+/).length>=4&&/(^|\s)[a-z][a-z\u2019']+/.test(t))))return h;
+  if(/[.!?\u2026:;,][\u201d"\u2019')\]]*$/.test(t))return h;
+  if(/[\]\u201d"\u2019']$/.test(t))return h;
+  const cnt=(re)=>(t.match(re)||[]).length;
+  if(cnt(/"/g)%2||cnt(/\u201c/g)!==cnt(/\u201d/g)||cnt(/\(/g)!==cnt(/\)/g)||cnt(/\[/g)!==cnt(/\]/g))return h;
+  const w=t.replace(/[)\]]+$/,'').split(/\s+/).pop().replace(/[^A-Za-z]/g,'');
+  if(/^(?:jr|sr|esq|co|twp|twps|st|mr|mrs|dr|wm|thos|jno|jas|chas|geo|benj|saml|jos|hon|rev|capt|col|gen|lt|sgt|no|nos|vs|v|etc|viz|ca|inc|ltd|mt|ft|bro|bros|hr|hrs|mo|yr|yrs)$/i.test(w)||/^[A-Z]$/.test(w))return h;
+  return h.replace(/\s+$/,'')+'.'}
 function yLink(u){return u?' <a href="'+u+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':''}
 /* A record with no name field shows a neutral label for its kind, never an identifier.
    Deed books and FamilySearch arks stay in Citation and Details. */
