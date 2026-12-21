@@ -1,6 +1,6 @@
 [
  {
-  "no": "N14",
+  "no": "TX1",
   "n": "Benajah Kent",
   "lv": "twp",
   "tk": "newark",
@@ -12,11 +12,11 @@
   ]
  },
  {
-  "no": "N15",
+  "no": "TX2",
   "n": "Levi Kent",
   "lv": "twp",
   "tk": "newark",
-  "pl": "Newark Twp., Essex Co. (written Levi; N16 is written Levy: spelling variant, identity not determined)",
+  "pl": "Newark Twp., Essex Co. (written Levi; TX3 is written Levy: spelling variant, identity not determined)",
   "yr": "1810",
   "cls": "P",
   "rids": [
@@ -24,11 +24,11 @@
   ]
  },
  {
-  "no": "N16",
+  "no": "TX3",
   "n": "Levy Kent",
   "lv": "twp",
   "tk": "newark",
-  "pl": "Newark Twp., Essex Co. (written Levy; N15 is written Levi: spelling variant, identity not determined)",
+  "pl": "Newark Twp., Essex Co. (written Levy; TX2 is written Levi: spelling variant, identity not determined)",
   "yr": "1810",
   "cls": "P",
   "rids": [
@@ -37,7 +37,7 @@
   ]
  },
  {
-  "no": "M10",
+  "no": "TX4",
   "n": "Simeon Kent",
   "lv": "twp",
   "tk": "hanover",
@@ -50,7 +50,7 @@
   ]
  },
  {
-  "no": "M11",
+  "no": "TX5",
   "n": "William Kent",
   "lv": "twp",
   "tk": "hanover",
@@ -62,7 +62,7 @@
   ]
  },
  {
-  "no": "P17",
+  "no": "TX6",
   "n": "Widow Charles Kint",
   "lv": "twp",
   "tk": "pequannock",
@@ -74,7 +74,7 @@
   ]
  },
  {
-  "no": "P18",
+  "no": "TX7",
   "n": "Jonathan Kint",
   "lv": "twp",
   "tk": "pequannock",
@@ -88,7 +88,7 @@
   ]
  },
  {
-  "no": "P19",
+  "no": "TX8",
   "n": "Moses Kint",
   "lv": "twp",
   "tk": "pequannock",
@@ -100,7 +100,7 @@
   ]
  },
  {
-  "no": "S1",
+  "no": "TX9",
   "n": "William Kent",
   "lv": "twp",
   "tk": "springfield",
@@ -112,7 +112,7 @@
   ]
  },
  {
-  "no": "H1",
+  "no": "TX10",
   "n": "Hendrick Kent",
   "lv": "cty",
   "pl": "Horseneck Tract, Essex Co. (county level)",
