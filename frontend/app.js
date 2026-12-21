@@ -2060,9 +2060,13 @@ function endDot(h){h=String(h==null?'':h);const t=h.replace(/<[^>]*>/g,'').repla
   if(/[.!?\u2026:;,][\u201d"\u2019')\]]*$/.test(t))return h;
   if(/[\]\u201d"\u2019']$/.test(t))return h;
   const cnt=(re)=>(t.match(re)||[]).length;
+  /* figure lists (tax, acreage and value fields) and a final amount are numerical fields: kept as stored */
+  {const tk=t.split(/\s+/),dg=tk.filter(x=>/\d/.test(x)).length;if(t.indexOf(';')>=0&&dg/tk.length>=.35)return h;
+   if(/(?:[\u00a3$]\s?\d[\d.,:]*|\d+[sd]|\d+\u00a2)$/.test(t.replace(/[)\]]+$/,'')))return h}
   if(cnt(/"/g)%2||cnt(/\u201c/g)!==cnt(/\u201d/g)||cnt(/\(/g)!==cnt(/\)/g)||cnt(/\[/g)!==cnt(/\]/g))return h;
+  if(/[&\u2192\/\u2014\u2013-]$/.test(t.replace(/[)\]]+$/,'')))return h;
   const w=t.replace(/[)\]]+$/,'').split(/\s+/).pop().replace(/[^A-Za-z]/g,'');
-  if(/^(?:jr|sr|esq|co|twp|twps|st|mr|mrs|dr|wm|thos|jno|jas|chas|geo|benj|saml|jos|hon|rev|capt|col|gen|lt|sgt|no|nos|vs|v|etc|viz|ca|inc|ltd|mt|ft|bro|bros|hr|hrs|mo|yr|yrs)$/i.test(w)||/^[A-Z]$/.test(w))return h;
+  if(/^(?:jr|sr|esq|co|twp|twps|st|mr|mrs|dr|wm|thos|jno|jas|chas|geo|benj|saml|jos|hon|rev|capt|col|gen|lt|sgt|no|nos|vs|v|etc|viz|ca|inc|ltd|mt|ft|bro|bros|hr|hrs|mo|yr|yrs|jun|junr|jnr|sen|senr|snr|al|ux|vir|decd|jan|feb|mar|apr|may|jul|aug|sep|sept|oct|nov|dec)$/i.test(w)||/^[A-Z]$/.test(w))return h;
   return h.replace(/\s+$/,'')+'.'}
 function yLink(u){return u?' <a href="'+u+'" target="_blank" rel="noopener">'+(/library\/books/.test(u)?'book':'image')+'</a>':''}
 /* A record with no name field shows a neutral label for its kind, never an identifier.
@@ -4293,7 +4297,8 @@ const PN=(()=>{const SUR='(?:Kent|Kint|Kindt|Kendt)';
       if(!hit){sp.push([a,b]);return}const k=a+hit[0],e=k+hit[1].length,pre=s.slice(a,k).replace(/\s*(?:&|and|,)?\s*$/,'');
       if(pre.length)sp.push([a,a+pre.length]);sp.push([k,e]);const post=s.slice(e,b).replace(/^\s*(?:&|and|,)?\s*/,'');if(post.length)sp.push([b-post.length,b])});
     return sp.filter(([a,b])=>b>a&&s.slice(a,b).trim().length>1&&!REFSET.has(s.slice(a,b).trim()))}
-  const SKIP='b,strong,script,style,a,button,input,select,textarea,summary .tc,.tbg,.pn,svg,code';
+  /* citations, places and map-marker fields stay in regular type (Michelle, 21 Dec 2026): names inside them are not bolded */
+  const SKIP='b,strong,script,style,a,button,input,select,textarea,summary .tc,.tbg,.pn,svg,code,.im,.df.cite dd,.df.pl dd,.df.mk dd,.canon-c,.canon-p';
   function run(root){if(!root||!root.ownerDocument)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
       const p=n.parentElement;if(!p||!/[A-Z]/.test(n.nodeValue))return NodeFilter.FILTER_REJECT;return p.closest(SKIP)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
     const todo=[];for(let n=w.nextNode();n;n=w.nextNode())todo.push(n);

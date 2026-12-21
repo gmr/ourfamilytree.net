@@ -1,1 +1,1 @@
-10.23 (final period on editorial descriptions, cautious: stored punctuation kept; quotes, abbreviations, brackets, names, numbers, tables untouched; display only; preview only)
+10.24 (cautious final period; ends in names/dates checked; names in citations, places and marker fields no longer bold; display only; preview only)
