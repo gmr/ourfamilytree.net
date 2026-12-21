@@ -1,0 +1,126 @@
+[
+ {
+  "no": "N14",
+  "n": "Benajah Kent",
+  "lv": "twp",
+  "tk": "newark",
+  "pl": "Newark Twp., Essex Co.",
+  "yr": "1782",
+  "cls": "P",
+  "rids": [
+   "s5153eeb6d7ca2bfa"
+  ]
+ },
+ {
+  "no": "N15",
+  "n": "Levi Kent",
+  "lv": "twp",
+  "tk": "newark",
+  "pl": "Newark Twp., Essex Co. (written Levi; N16 is written Levy: spelling variant, identity not determined)",
+  "yr": "1810",
+  "cls": "P",
+  "rids": [
+   "sbdce34a33983415d"
+  ]
+ },
+ {
+  "no": "N16",
+  "n": "Levy Kent",
+  "lv": "twp",
+  "tk": "newark",
+  "pl": "Newark Twp., Essex Co. (written Levy; N15 is written Levi: spelling variant, identity not determined)",
+  "yr": "1810",
+  "cls": "P",
+  "rids": [
+   "8267ddc5-9cbc-48dc-9810-8d7d867705b3",
+   "s21d285842a88ccc6"
+  ]
+ },
+ {
+  "no": "M10",
+  "n": "Simeon Kent",
+  "lv": "twp",
+  "tk": "hanover",
+  "pl": "Hanover Twp., Morris Co.",
+  "yr": "1791",
+  "cls": "P",
+  "rids": [
+   "7e5fc00b-92bd-472f-8505-51da949df243",
+   "sf347b4c9949017d3"
+  ]
+ },
+ {
+  "no": "M11",
+  "n": "William Kent",
+  "lv": "twp",
+  "tk": "hanover",
+  "pl": "Hanover Twp., Morris Co.",
+  "yr": "1785",
+  "cls": "P",
+  "rids": [
+   "sd564e25fd54c49fb"
+  ]
+ },
+ {
+  "no": "P17",
+  "n": "Widow Charles Kint",
+  "lv": "twp",
+  "tk": "pequannock",
+  "pl": "Pequannock Twp., Morris Co.",
+  "yr": "1807",
+  "cls": "P",
+  "rids": [
+   "s0c6dab70ace9ecae"
+  ]
+ },
+ {
+  "no": "P18",
+  "n": "Jonathan Kint",
+  "lv": "twp",
+  "tk": "pequannock",
+  "pl": "Pequannock Twp., Morris Co.",
+  "yr": "1795-1796",
+  "cls": "P",
+  "rids": [
+   "s3b0731c791a20ba9",
+   "a3c523ae-c5eb-4dfe-a2f0-c3c20a468f2d",
+   "s1332c3b34b0fff63"
+  ]
+ },
+ {
+  "no": "P19",
+  "n": "Moses Kint",
+  "lv": "twp",
+  "tk": "pequannock",
+  "pl": "Pequannock Twp., Morris Co.",
+  "yr": "1810",
+  "cls": "P",
+  "rids": [
+   "scccb2c2e6303bd92"
+  ]
+ },
+ {
+  "no": "S1",
+  "n": "William Kent",
+  "lv": "twp",
+  "tk": "springfield",
+  "pl": "Springfield Twp., Essex Co.",
+  "yr": "1795",
+  "cls": "P",
+  "rids": [
+   "s24275f60c092caae"
+  ]
+ },
+ {
+  "no": "H1",
+  "n": "Hendrick Kent",
+  "lv": "cty",
+  "pl": "Horseneck Tract, Essex Co. (county level)",
+  "yr": "1782",
+  "cls": "P",
+  "rids": [
+   "s0c4c7225eec59593"
+  ],
+  "ck": "ESSEX CO."
+ }
+]
