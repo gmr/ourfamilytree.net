@@ -1,1 +1,1 @@
-10.18 (final period on displayed record descriptions: after acreage, before the image link; display only; preview only)
+10.21 (final period on displayed record descriptions: after acreage, before the image link; display only; preview only)
