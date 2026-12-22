@@ -22,6 +22,19 @@ a, b = (json.load(open(p)) for p in sys.argv[1:3])
 A = {r['id']: r for r in a['records']}
 B = {r['id']: r for r in b['records']}
 TEXT = ('y', 't', 'c', 'd', 'p', 'year')
+PERIOD_FIELDS = ('c', 'd')
+
+def period_only(x, y):
+    """Approved display rule (Michelle, 21-22 Dec 2026): the page may add ONE closing period to a record's description.
+    True only if removing exactly one '.' from the new text gives the old text, and that '.' follows a word or a closing
+    bracket and is followed by a space or the end (so no text, link or other punctuation changes)."""
+    if not isinstance(x, str) or not isinstance(y, str) or len(y) != len(x) + 1:
+        return False
+    for j, ch in enumerate(y):
+        if ch == '.' and y[:j] + y[j + 1:] == x:
+            if j > 0 and y[j - 1] not in ' .' and (j == len(y) - 1 or y[j + 1] == ' '):
+                return True
+    return False
 missing, extra = sorted(A.keys() - B.keys()), sorted(B.keys() - A.keys())
 _ap = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'snapshot_added.txt')
 ADDED = {l.split()[0] for l in open(_ap) if l.strip() and not l.startswith('#')} if os.path.exists(_ap) else set()
@@ -51,6 +64,8 @@ explained = {}
 changed = []
 for k, f, x, y in diff:
     n = approved(f, x, y)
+    if not n and f in PERIOD_FIELDS and period_only(x, y):
+        n = 'closing period added to a description (display only)'
     if n:
         explained[n] = explained.get(n, 0) + 1
     else:
