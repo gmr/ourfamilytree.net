@@ -14,6 +14,20 @@ import os
 import sys
 
 FIELDS = ('y', 't', 'c', 'd', 'p', 'mk', 'year')
+PERIOD_FIELDS = ('c', 'd')
+
+def period_only(x, y):
+    """Approved display rule (Michelle, 21-22 Dec 2026): the page may add ONE closing period to a record's description.
+    True only if removing exactly one '.' from the new text gives the old text, and that '.' follows a word or a closing
+    bracket and is followed by a space or the end (so no text, link or other punctuation changes)."""
+    if not isinstance(x, str) or not isinstance(y, str) or len(y) != len(x) + 1:
+        return False
+    for j, ch in enumerate(y):
+        if ch == '.' and y[:j] + y[j + 1:] == x:
+            if j > 0 and y[j - 1] not in ' .' and (j == len(y) - 1 or y[j + 1] == ' '):
+                return True
+    return False
+periods = 0
 
 a, b = (json.load(open(p)) for p in sys.argv[1:3])
 A = {r['id']: r for r in a['records']}
@@ -30,6 +44,9 @@ for k in sorted(A.keys() & B.keys()):
     for f in FIELDS:
         if k in CHANGED and f in FILING:
             continue
+        if f in PERIOD_FIELDS and A[k].get(f) != B[k].get(f) and period_only(A[k].get(f), B[k].get(f)):
+            periods += 1
+            continue
         if A[k].get(f) != B[k].get(f):
             diff.append((k, f, A[k].get(f), B[k].get(f)))
     if k not in CHANGED and sorted(A[k]['sections']) != sorted(B[k]['sections']):
@@ -39,7 +56,7 @@ for k, f, x, y in diff[:10]:
 print(f"rows {a['rowCount']} / {b['rowCount']}; records {len(A)} / {len(B)}; "
       f"missing {len(A.keys() - B.keys())}; extra {len(extra)} ({len(extra) - len(unexpected)} approved); "
       f"changed fields {len(diff)}; "
-      f"page errors {len(b['errors'])}")
+      f"page errors {len(b['errors'])}; approved closing-period display changes {periods}")
 for k in sorted(unexpected)[:60]:
     print(f"  unexpected extra record {k}")
 ok = (not (A.keys() - B.keys()) and not unexpected and not diff and not b['errors']
