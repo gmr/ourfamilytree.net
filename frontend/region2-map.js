@@ -81,25 +81,27 @@ const REGION2=(function(){
   const T2={t:'Upper Susquehanna & Southern Finger Lakes',s:'Select a county to see its records.'};
   let cur=null;
   /* which region the middle of the view is in: the buttons, the title and the web address follow it */
-  function mark(r){if(r===cur)return;cur=r;const two=r==='susq';
-    if(two)document.body.dataset.region='susq';else delete document.body.dataset.region;
+  const T3={t:'Virginia (Hampshire)',s:'Counties as they were on the boundary date chosen (1830 or 1810). Records for this region will be added after review.'};
+  function mark(r){if(r===cur)return;cur=r;const two=r==='susq',three=r==='hamp';
+    if(two)document.body.dataset.region='susq';else if(three)document.body.dataset.region='hamp';else delete document.body.dataset.region;
     sw.querySelectorAll('button[data-r]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===r)));
     LB.forEach(([k,e])=>e.classList.toggle('on',k===r));
-    if(ttl)ttl.textContent=two?T2.t:T1.t;if(sub)sub.textContent=two?T2.s:T1.s;
-    try{const q=new URLSearchParams(location.search);if(two)q.set('region','susq');else q.delete('region');const s=q.toString();
+    if(ttl)ttl.textContent=three?T3.t:two?T2.t:T1.t;if(sub)sub.textContent=three?T3.s:two?T2.s:T1.s;
+    try{const q=new URLSearchParams(location.search);if(two)q.set('region','susq');else if(three)q.set('region','hamp');else q.delete('region');const s=q.toString();
       history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}}
   /* one zoom scale for both regions (Phase 2, 3 Dec 2026): the switches use the zoom % shown beside the map, as in the
      first region. River and lake names from 95%; town names with the town lines from 250% (ztw, app.js) */
   window.onMapView=(v,base)=>{const[lat,lon]=unproj(v[0]+v[2]/2,v[1]+v[3]/2),pct=base?base[2]/v[2]:1;
     svg.classList.toggle('r2-near',pct>=.95);svg.classList.toggle('r2-wide',pct<.44);
-    mark(lat>F.lat[0]+.15&&lon<F.lon[1]+.15?'susq':'nj')};
+    mark(typeof REGION3!=='undefined'&&REGION3&&REGION3.at(lat,lon)?'hamp':lat>F.lat[0]+.15&&lon<F.lon[1]+.15?'susq':'nj')};
   function go(r,anim){if(typeof Z==='undefined'||!Z)return;
     if(r==='susq'){if(typeof tfCur!=='undefined'&&tfCur){const c=document.getElementById('tfclose');if(c)c.click()}Z.goBox(F.lat,F.lon,anim?520:0)}
+    else if(r==='hamp'){if(typeof tfCur!=='undefined'&&tfCur){const c=document.getElementById('tfclose');if(c)c.click()}Z.goBox(REGION3.F.lat,REGION3.F.lon,anim?520:0)}
     else if(anim)Z.reset();else Z.goBox(OVBOX.lat,OVBOX.lon,0)}
   sw.addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(b)go(b.dataset.r,true)});
   /* the record counts appear once the Records page has been built */
   let tries=0;(function wait(){const c=counts();if(Object.keys(c).length||tries++>40){draw();return}setTimeout(wait,250)})();
   draw();
-  if(document.body.dataset.region==='susq'){delete document.body.dataset.region;requestAnimationFrame(()=>go('susq',false))}else mark('nj');
+  if(document.body.dataset.region==='susq'||document.body.dataset.region==='hamp'){const r0=document.body.dataset.region;delete document.body.dataset.region;requestAnimationFrame(()=>go(r0,false))}else mark('nj');
   return{go,draw};
 })();

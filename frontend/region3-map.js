@@ -1,0 +1,55 @@
+/* ---- The third research region: Virginia (Hampshire) (plan approved by Michelle, 27 Dec 2026; private preview) ----
+   Drawn into the same continuous map (#map) as the other two regions, in the same projection (P in app.js), south-west of
+   Northern New Jersey. Its geometry: R3L in region3-lines.js (county lines and county polygons at 1 July 1810 and 1 July
+   1830 from the Newberry Atlas of Historical County Boundaries; only counties that existed on the chosen date are drawn)
+   and R3G in region3.js (present-day courses of the rivers, USGS NHD). The land, the water and the present-day state lines
+   come from the base map. Boundary date: two buttons beside the region buttons, 1830 by default; the date is kept in the
+   address as ?bd=1810. This is a boundary date only: it does not filter records. No records, markers, Early Residents or
+   haplogroup rings exist for this region yet (they come only through the OurFamilyTree connector, after Michelle's review).
+   The region's buttons and the map's own controls work as for the other two regions (region2-map.js picks the region). */
+const REGION3=(function(){
+  if(typeof R3L==='undefined'||typeof R3G==='undefined')return null;
+  const svg=document.getElementById('map'),sw=document.getElementById('rgsw');
+  if(!svg||!sw)return null;
+  const e2=(t,a,p)=>el(t,a,p||svg);
+  const F=R3G.f;
+  const pth=pts=>'M'+pts.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L');
+  let date='1830';
+  if(typeof R3BD0==='string'&&R3L.dates[R3BD0])date=R3BD0;
+  /* names of the counties as they were on the date: the old state of a county is Virginia (today's West Virginia counties were
+     Virginia's), so only counties whose name is shared across a state line carry the state */
+  function label(c){const nm=c.n.toUpperCase();
+    if(c.n==='Frederick'||c.n==='Washington'||c.n==='Cumberland'||c.n==='Bedford'||c.n==='Westmoreland'||c.n==='Northumberland'||c.n==='Lancaster')
+      return nm+(c.s==='MD'?', MD.':c.s==='PA'?', PA.':', VA.');
+    return nm}
+  function lab(x,y,cls,text,parent,rot){const g=e2('g',{class:cls},parent);
+    g.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1))`+(rot?` rotate(${rot.toFixed(1)}deg)`:'');
+    const t=e2('text',{x:0,y:0,'text-anchor':'middle'},g);t.textContent=text;return g}
+  function draw(){if(!P)return;const old=svg.querySelector(':scope > g.r3');if(old)old.remove();
+    const g=e2('g',{class:'r3'}),cs=R3L.c[date]||[];
+    /* the region's own counties as land; the base map draws everything else */
+    const land=e2('g',{class:'r3-land'},g);
+    cs.forEach(c=>{if(c.o&&c.r.length){const p=e2('path',{d:c.r.map(r=>pth(r)+'Z').join(''),class:'r3-c'},land);
+      const t=e2('title',{},p);t.textContent=label(c).replace(/,.*$/,'')+' County, '+date+' (Newberry Atlas)'}});
+    /* county lines on the chosen date: the edges two counties share, in the same dashed brown as the other regions' 1830 lines */
+    const h=e2('g',{class:'r2-1830'},g);
+    if(typeof showC30==='undefined'||showC30)(R3L.cl[date]||[]).forEach(p=>e2('path',{d:pth(p),class:'r2-cl'},h));
+    R3G.rv.forEach(r=>r.p.forEach(p=>e2('path',{d:pth(p),class:'r2-riv r2-w'+r.w},g)));
+    const nm=e2('g',{class:'r2-names'},g);
+    R3G.rv.forEach(r=>{if(!r.la||r.w<2)return;const[x,y]=P(r.la[0],r.la[1]),a=P(r.la[2],r.la[3]),b=P(r.la[4],r.la[5]);
+      let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;lab(x,y,'r2-lab r2-rivl',r.n,nm,ang)});
+    /* county names (same style as the 1830 names of the first region); the neighbours' names are shown too */
+    const cn=e2('g',{class:'r3-names'},g);
+    cs.forEach(c=>{const[x,y]=P(c.l[0],c.l[1]);const q=lab(x,y,'c30lab'+(c.o?'':' r3-nb'),label(c),cn);
+      const ti=e2('title',{},q);ti.textContent=label(c).replace(/,.*$/,'')+' County on '+date+': this boundary from '+c.from.slice(0,10)+'. '+c.chg.replace(/\s+/g,' ').slice(0,300)+' '+c.cit});
+    const ov=svg.querySelector(':scope > g.ovw');svg.insertBefore(g,ov?ov.nextSibling:svg.firstChild)}
+  {const _d=window.draw;window.draw=function(){_d.apply(this,arguments);draw()}}
+  /* ---- the boundary date buttons (shown only with the Virginia region) ---- */
+  const bd=document.getElementById('bdsw');
+  function pressed(){if(bd)bd.querySelectorAll('button[data-d]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d===date)))}
+  if(bd)bd.addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b||b.dataset.d===date)return;date=b.dataset.d;pressed();draw();
+    try{const q=new URLSearchParams(location.search);if(date==='1830')q.delete('bd');else q.set('bd',date);const s=q.toString();
+      history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}});
+  pressed();draw();
+  return{F,draw,date:()=>date,at:(lat,lon)=>lat<40.15&&lon<-76.9};
+})();

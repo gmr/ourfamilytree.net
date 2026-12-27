@@ -20,7 +20,7 @@ pub const INDEX_HTML: &str = include_str!("../../../frontend/index.html");
 /// (frontend/basemap.js, `const BASEG`), the township lines
 /// about 1830 for Passaic, Bergen, Union and Sussex (frontend/townships.js, `const TWX`), the terrain
 /// from published data (frontend/terrain.js, `const TERG`), the second region's
-/// base map (frontend/region2.js, `const R2G`) and its lines about 1830 (frontend/region2-lines.js, `const R2L`), app.js, then the second region's map (frontend/region2-map.js).
+/// base map (frontend/region2.js, `const R2G`) and its lines about 1830 (frontend/region2-lines.js, `const R2L`), the third region's rivers and county lines 1810/1830 (frontend/region3.js, region3-lines.js), app.js, then the third and second regions' maps (frontend/region3-map.js, region2-map.js).
 pub const APP_JS: &str = concat!(
     include_str!("../../../frontend/overview.js"),
     include_str!("../../../frontend/basemap.js"),
@@ -29,8 +29,11 @@ pub const APP_JS: &str = concat!(
     include_str!("../../../frontend/region2.js"),
     include_str!("../../../frontend/region2-lines.js"),
     include_str!("../../../frontend/counties1830.js"),
+    include_str!("../../../frontend/region3.js"),
+    include_str!("../../../frontend/region3-lines.js"),
     include_str!("../../../frontend/app.js"),
     include_str!("../../../frontend/basemap-map.js"),
+    include_str!("../../../frontend/region3-map.js"),
     include_str!("../../../frontend/region2-map.js")
 );
 const SCRIPTS: &str = "<script src=\"data.js\"></script>\n<script src=\"app.js\"></script>";

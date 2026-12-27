@@ -12,7 +12,9 @@
    type. The stored records are not changed: this edits the page's own copy of the data after it loads, the words stay exactly as stored. */
 try{R.forEach(r=>{r.items=r.items.map(t=>{return String(t).replace(/<b>([^<]*)<\/b>/g,(m,x,i)=>i===0?m:x)})})}catch(e){}
 /* which research region the map opens on: Northern NJ & NY unless the address asks for the second region */
-try{if(new URLSearchParams(location.search).get('region')==='susq')document.body.dataset.region='susq'}catch(e){}
+let R3BD0=null;/* the third region's boundary date from the address (?bd=1810), read before the address is rewritten */
+try{R3BD0=new URLSearchParams(location.search).get('bd')}catch(e){}
+try{const rg=new URLSearchParams(location.search).get('region');if(rg==='susq'||rg==='hamp')document.body.dataset.region=rg}catch(e){}
 const EXTRA_COUNTIES={NJ:['Hudson','Hunterdon','Mercer','Middlesex','Monmouth','Somerset','Warren','Salem','Cape May','Cumberland'],NY:['Dutchess','Sullivan','Ulster','Steuben',
   /* the Upper Susquehanna & Southern Finger Lakes region (region2-map.js); Tioga is a county in both states, so its keys carry the state */
   'Broome','Tioga (NY)','Tompkins','Chemung','Schuyler','Cortland','Cayuga','Seneca','Chenango'],
@@ -416,7 +418,7 @@ function unproj(x,y){const lon=x/MERC_S*360+MERC_LON0,my=y/MERC_S+MERC_Y0;return
 /* The map opens on the whole region (OVBOX, lat/lon) as an overview; the detailed historical map is drawn in the
    same projection and fades in once the view is narrower than about 1.25 times the historical map's frame. */
 /* the whole map (both research regions and the land between them), lat/lon; the map can be moved anywhere inside it */
-const WORLDLL={lat:[40.05,43.75],lon:[-78.05,-72.55]};
+const WORLDLL={lat:[37.75,43.75],lon:[-81.65,-72.55]};
 const OVBOX={lat:[40.35,41.62],lon:[-75.20,-73.10]},OVBOX_S={lat:[40.50,41.36],lon:[-74.90,-73.62]};
 /* phones get a closer overview (the collection's counties), so names stay readable */
 const ovSmall=()=>window.innerWidth<600;
@@ -3355,7 +3357,7 @@ const SHELL=(function(){
     const off=TYPES.filter(([id])=>!document.getElementById(id).checked).map(([,k])=>k);if(off.length)q.set('hide',off.join(','));
     if(page==='records'&&ordMode!=='all')q.set('browse',ordMode==='year'?'area':'type');
     /* the map's second region (region2-map.js), so a link opens the region it was copied from */
-    if(document.body.dataset.region==='susq')q.set('region','susq');
+    if(document.body.dataset.region==='susq')q.set('region','susq');else if(document.body.dataset.region==='hamp'){q.set('region','hamp');try{if(REGION3&&REGION3.date()!=='1830')q.set('bd',REGION3.date())}catch(e){}}
     const s=q.toString();return s?'?'+s:''}
   function url(p,hash){return PATH_OF[p]+stateQuery()+(hash||'')}
   const H=(m,st,u)=>{try{history[m](st,'',u)}catch(e){}};

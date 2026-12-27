@@ -11,12 +11,14 @@ import shapefile
 from shapely.geometry import shape,box,MultiLineString
 from shapely.ops import unary_union,linemerge
 cbdir,out=sys.argv[1:3]
-ST={'09':'CT','10':'DE','24':'MD','25':'MA','34':'NJ','36':'NY','42':'PA','44':'RI','50':'VT'}
-CLIP=box(-79.4,39.4,-71.0,44.6)
+ST={'09':'CT','10':'DE','11':'DC','24':'MD','25':'MA','34':'NJ','36':'NY','39':'OH','42':'PA','44':'RI','50':'VT','51':'VA','54':'WV'}
+# the third region, Virginia (Hampshire), lies south-west of the others (27 Dec 2026)
+CLIP=box(-81.7,37.6,-71.0,44.6)
 # the historical map's frame (FRAMEMAX): inside it, present-day county lines are shown only in the overview or with the
 # County boundaries layer; outside it they are always shown, as in the second region's map
 FRAME=box(-74.745,40.49,-73.40,41.52)
 NEAR=box(-77.7,40.3,-73.1,43.5)
+NEAR3=box(-81.0,37.8,-76.6,40.4)
 r=shapefile.Reader(os.path.join(cbdir,'cb_2020_us_county_500k'))
 fl=[f[0] for f in r.fields[1:]]
 cs=[];U={}
@@ -31,7 +33,7 @@ for sr in r.iterShapeRecords():
     g=g.intersection(CLIP)
     U.setdefault(s,[]).append(g)
     # finer where people look closely (the two research regions and the land between them)
-    near=g.intersects(NEAR)
+    near=g.intersects(NEAR) or g.intersects(NEAR3)
     g2=g.simplify(0.0015 if near else 0.004,preserve_topology=True)
     rr=[]
     for pp in polys(g2):
