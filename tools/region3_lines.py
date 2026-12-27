@@ -1,0 +1,47 @@
+# Builds frontend/region3-lines.js (const R3L): county lines of the third research region, Virginia (Hampshire), at two
+# dates, about 1810 and about 1830 (1 July of each year). Michelle's decision of 27 Dec 2026: both dates, 1830 the default.
+# Source (the only one for these lines; nothing is estimated): Newberry Library, Atlas of Historical County Boundaries
+# (John H. Long, ed.; 2010 datasets), downloaded by Michelle / this thread on 27 Dec 2026:
+#   VA https://publications.newberry.org/ahcb/downloads/gis/VA_AtlasHCB.zip  (Virginia counties; west of the Alleghenies too)
+#   WV https://publications.newberry.org/ahcb/downloads/gis/WV_AtlasHCB.zip  (counties of what is now West Virginia, from 1863 on and their Virginia-era polygons)
+#   MD https://publications.newberry.org/ahcb/downloads/gis/MD_AtlasHCB.zip
+#   PA https://publications.newberry.org/ahcb/downloads/gis/PA_AtlasHCB.zip
+# Each county polygon carries START_DATE / END_DATE (to the day), the change and a citation to the act; all are kept.
+# Compiled by the Atlas on USGS 1:500,000 base maps: lines are accurate to that scale only.
+# Run: python3 tools/region3_lines.py <dir holding the unzipped VA_AtlasHCB, WV_AtlasHCB, MD_AtlasHCB, PA_AtlasHCB> frontend/region3-lines.js
+import json,sys,os
+import shapefile
+from shapely.geometry import shape,box
+root,out=sys.argv[1:3]
+DATES={'1810':'1810-07-01','1830':'1830-07-01'}
+BOX=box(-81.6,37.6,-76.2,40.9)   # drawn area: Hampshire and its neighbours, plus a margin
+SRC=[('VA','VA_AtlasHCB/VA_Historical_Counties/VA_Historical_Counties',lambda a:a['STATE'] in('VA','WV')),
+     ('WV','WV_AtlasHCB/WV_Historical_Counties/WV_Historical_Counties',lambda a:True),
+     ('MD','MD_AtlasHCB/MD_Historical_Counties/MD_Historical_Counties',lambda a:True),
+     ('PA','PA_AtlasHCB/PA_Historical_Counties/PA_Historical_Counties',lambda a:True)]
+res={k:[] for k in DATES};dup={}
+for st,p,keep in SRC:
+    r=shapefile.Reader(os.path.join(root,p));fl=[f[0] for f in r.fields[1:]]
+    for sr in r.iterShapeRecords():
+        a=dict(zip(fl,sr.record))
+        if not keep(a):continue
+        s,e=str(a['START_DATE']),str(a['END_DATE'])
+        g=shape(sr.shape.__geo_interface__)
+        if not g.intersects(BOX):continue
+        for k,d in DATES.items():
+            if s<=d<=e:
+                g2=g.intersection(BOX).simplify(0.0015,preserve_topology=True)
+                ps=[g2] if g2.geom_type=='Polygon' else [x for x in getattr(g2,'geoms',[]) if x.geom_type=='Polygon']
+                rr=[[[round(y,4),round(x,4)] for x,y in pp.exterior.coords] for pp in ps if pp.area>2e-6]
+                if not rr:continue
+                nm=a['NAME'].title().replace('(W.Va.)','').strip()
+                # the Virginia file holds the Virginia-era polygons of the counties of today's West Virginia; the West Virginia
+                # file repeats some of them: the Virginia file's is kept, and a county only the West Virginia file has is added
+                if st=='WV' and any(c['n']==nm and c['src']=='VA' for c in res[k]):
+                    dup.setdefault(k,[]).append(nm);continue
+                res[k].append({'src':st,'n':nm,'s':'WV' if ('W.Va.' in a['NAME'] or st=='WV') else st,'id':a['ID'],'v':a['VERSION'],'from':s,'to':e,'chg':a['CHANGE'],'cit':a['CITATION'],'r':rr})
+for k in res:
+    # a county polygon appears once per date; the Atlas has no overlaps (check)
+    ids=[c['id'] for c in res[k]];assert len(ids)==len(set(ids)),(k,[i for i in ids if ids.count(i)>1])
+open(out,'w').write('const R3L='+json.dumps({'dates':DATES,'c':res},separators=(',',':'),ensure_ascii=False)+';\n')
+for k in res:print(k,len(res[k]),'dups skipped',dup.get(k),sorted(c['n']+'/'+c['s'] for c in res[k]))

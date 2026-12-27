@@ -61,3 +61,8 @@ Sources disagree: Jessup, Pa. (1806 in Godcharles, 1846 in Blackman and Stocker;
 Tioga page gives the Owego-Tioga name swap as 1813 on one entry and 1831 on another (drawn with today's names).
 Names shown are 1830 names: Jersey (now Orange), Newark (now Newark Valley), Lawsville (now Liberty, Pa.), Spring Hill (now
 Tuscarora, Pa.).
+
+## Third region: Virginia (Hampshire) (27 Dec 2026, private preview only, not published)
+Stage 1: `tools/region3_lines.py` builds `frontend/region3-lines.js` (`R3L`): county polygons at 1 July 1810 and 1 July 1830
+from the Newberry Atlas (VA, WV, MD, PA files; see /mnt/project-files/source-data/README.md), each with its start and end
+date, the change and the act cited. Not yet wired into the map.
