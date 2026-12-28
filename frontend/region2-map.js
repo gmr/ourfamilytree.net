@@ -99,12 +99,12 @@ const REGION2=(function(){
     if(window.R3DECL)window.R3DECL();
     mark(typeof REGION3!=='undefined'&&REGION3&&REGION3.at(lat,lon)?'hamp':lat>F.lat[0]+.15&&lon<F.lon[1]+.15?'susq':'nj')};
   function go(r,anim){if(typeof Z==='undefined'||!Z)return;
-    if(r==='susq'){if(typeof tfCur!=='undefined'&&tfCur){const c=document.getElementById('tfclose');if(c)c.click()}Z.goBox(F.lat,F.lon,anim?520:0)}
+    if(r==='susq'){if(typeof tfCur!=='undefined'&&tfCur){const c=document.getElementById('tfclose');if(c)c.click()}{const c=[(F.lat[0]+F.lat[1])/2,(F.lon[0]+F.lon[1])/2];Z.goPct(c[0],c[1],100,anim?520:0)}}
     else if(r==='hamp'){if(typeof tfCur!=='undefined'&&tfCur){const c=document.getElementById('tfclose');if(c)c.click()}Z.goPct(REGION3.C[0],REGION3.C[1],100,anim?520:0)}
     else if(anim)Z.reset();else Z.goBox(OVBOX.lat,OVBOX.lon,0)}
   sw.addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(b)go(b.dataset.r,true)});
   /* Reset returns to the region being viewed (not always the first region); the boundary year and layers are not touched */
-  window.regionReset=ms=>{if(cur==='susq'){Z.goBox(F.lat,F.lon,ms);return true}if(cur==='hamp'){Z.goPct(REGION3.C[0],REGION3.C[1],100,ms);return true}return false};
+  window.regionReset=ms=>{if(cur==='susq'){const c=[(F.lat[0]+F.lat[1])/2,(F.lon[0]+F.lon[1])/2];Z.goPct(c[0],c[1],100,ms);return true}if(cur==='hamp'){Z.goPct(REGION3.C[0],REGION3.C[1],100,ms);return true}return false};
   /* the record counts appear once the Records page has been built */
   let tries=0;(function wait(){const c=counts();if(Object.keys(c).length||tries++>40){draw();return}setTimeout(wait,250)})();
   draw();

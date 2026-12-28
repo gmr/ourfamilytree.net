@@ -53,6 +53,8 @@ HIST={'Mikes Run':'A 1792 grant calls a Mikes Run near Headsville "Coosicks Run"
  'Staggs Run':'On Neville\'s 1793 plat Staggs Run is "Parkers Mill Run" (Morrison 1979, plat note 3, p.176).',
  'Mill Creek':'Joins the creek at Burlington; known locally as Mill Run. The 1803 grant calls it "Goods Mill Run" (Morrison 1979, note 45, p.179). On Neville\'s 1793 plat it is "Ed. Corns Run" (plat note 3, p.176).',
  'Wild Meadow Run':'On Neville\'s 1793 plat it is "Hamptons Run" (Morrison 1979, plat note 3, p.176).',
+ 'Hazel Run':'Reported origin of the name (secondary, not independently verified): the run is said to be named for Power Hazle, who held Lot 8 (1749) west of the creek, and the list spells it Hazle\'s Run. Source: Kerns, "Patterson Creek Valley - Residents list" (compiled by MMR of postings by Wilmer Kerns and of Morrison); secondary evidence, not independently verified.',
+ 'Johnson Run':'Reported origin of the name (secondary, not independently verified): said to be named for Abram Johnson (Lot 5, 1748), whose mill may have given Reeses Mill its name; the list calls it Johnsons Run. Source: Kerns, "Patterson Creek Valley - Residents list" (compiled by MMR of postings by Wilmer Kerns and of Morrison); secondary evidence, not independently verified.',
  'Beaver Run':'Hampshire Survey Book A 485, 5 Jan 1792 (James Watts): "Beaver Run, Pattersons Creek"; also named in Morrison 1979.',
  'Cabin Run':'Hampshire Survey Book A 475, 17 Aug 1791 (Col. Andrew Woodrow): "Cabbin Run Pattersons Creek"; also named in Morrison 1979.'}
 for _n in ('Elliber Run','Plum Run','Rocky Run','Painter Run','Cave Run','Rosser Run','Harness Run','Elklick Run','Thorn Run','Turners Run'):
