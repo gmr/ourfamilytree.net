@@ -67,11 +67,15 @@ for s,r,la,lo in rows:
     fid=int(r['feature_id'])
     if fid in RIDGES and fid not in seen:
         seen.add(fid);rg.append({'n':RIDGES[fid],'c':r['feature_class'],'p':[round(la,4),round(lo,4)],'id':fid})
-GAPS_MAJOR={1462588,1464799,1470040,1472736,1473406,1474809,1475392,1475667,1482024,1483121,1483239,1485441,1488444,1551658,1552108,586904}
+# Michelle's review of 28 Dec 2026: these ten are shown from 100%: Ashby, Chester, Manassas, Rockfish, Snickers, Swift Run,
+# Thornton, Brocks, plus Vestal's Gap (GNIS Keys Gap, Loudoun, 1468984) and Browns Gap (Rockingham, 1463928), the two wagon-road gaps
+# she added. Every other gap (Powell, Dry, Edinburg, Wolf, Kline, both Mill Gaps, Rocky Gap ...) shows from 250% only, pending verification.
+GAPS_MAJOR={1462588,1464799,1470040,1473406,1474809,1475392,1475667,1482024,1468984,1463928}
+GAP_NAMES={1468984:"Vestal's Gap (Keys Gap)"}
 gp=[];seen=set()
 for s,r,la,lo in rows:
     if r['feature_class']=='Gap' and r['feature_name'] and r['feature_id'] not in seen:
-        seen.add(r['feature_id']);gp.append({'n':r['feature_name'],'p':[round(la,4),round(lo,4)],'id':int(r['feature_id']),'m':1 if int(r['feature_id']) in GAPS_MAJOR else 0})
+        seen.add(r['feature_id']);gp.append({'n':GAP_NAMES.get(int(r['feature_id']),r['feature_name']),'k':r['county_name'],'s':{'Virginia':'Va.','West Virginia':'W.Va.','Maryland':'Md.'}.get(r['state_name'],''),'p':[round(la,4),round(lo,4)],'id':int(r['feature_id']),'m':1 if int(r['feature_id']) in GAPS_MAJOR else 0})
 # ---- watersheds
 FRAME=box(-80.55,38.05,-77.2,39.95)
 ws=[]

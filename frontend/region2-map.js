@@ -85,6 +85,8 @@ const REGION2=(function(){
   function mark(r){if(r===cur)return;cur=r;const two=r==='susq',three=r==='hamp';
     if(two)document.body.dataset.region='susq';else if(three)document.body.dataset.region='hamp';else delete document.body.dataset.region;
     sw.querySelectorAll('button[data-r]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===r)));
+    if(window.R3WORDS)window.R3WORDS();
+    document.querySelectorAll('fieldset.fp-lgrp').forEach(f=>{f.hidden=three&&![...f.querySelectorAll('label.ck')].some(l=>!l.classList.contains('nj-only'))});
     LB.forEach(([k,e])=>e.classList.toggle('on',k===r));
     if(ttl)ttl.textContent=three?T3.t:two?T2.t:T1.t;if(sub)sub.textContent=three?T3.s:two?T2.s:T1.s;
     try{const q=new URLSearchParams(location.search);if(two)q.set('region','susq');else if(three)q.set('region','hamp');else q.delete('region');const s=q.toString();
@@ -93,12 +95,15 @@ const REGION2=(function(){
      first region. River and lake names from 95%; town names with the town lines from 250% (ztw, app.js) */
   window.onMapView=(v,base)=>{const[lat,lon]=unproj(v[0]+v[2]/2,v[1]+v[3]/2),pct=base?base[2]/v[2]:1;
     svg.classList.toggle('r2-near',pct>=.95);svg.classList.toggle('r2-wide',pct<.44);
+    if(window.R3DECL)window.R3DECL();
     mark(typeof REGION3!=='undefined'&&REGION3&&REGION3.at(lat,lon)?'hamp':lat>F.lat[0]+.15&&lon<F.lon[1]+.15?'susq':'nj')};
   function go(r,anim){if(typeof Z==='undefined'||!Z)return;
     if(r==='susq'){if(typeof tfCur!=='undefined'&&tfCur){const c=document.getElementById('tfclose');if(c)c.click()}Z.goBox(F.lat,F.lon,anim?520:0)}
     else if(r==='hamp'){if(typeof tfCur!=='undefined'&&tfCur){const c=document.getElementById('tfclose');if(c)c.click()}Z.goBox(REGION3.F.lat,REGION3.F.lon,anim?520:0)}
     else if(anim)Z.reset();else Z.goBox(OVBOX.lat,OVBOX.lon,0)}
   sw.addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(b)go(b.dataset.r,true)});
+  /* Reset returns to the region being viewed (not always the first region); the boundary year and layers are not touched */
+  window.regionReset=ms=>{if(cur==='susq'){Z.goBox(F.lat,F.lon,ms);return true}if(cur==='hamp'){Z.goBox(REGION3.F.lat,REGION3.F.lon,ms);return true}return false};
   /* the record counts appear once the Records page has been built */
   let tries=0;(function wait(){const c=counts();if(Object.keys(c).length||tries++>40){draw();return}setTimeout(wait,250)})();
   draw();

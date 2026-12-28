@@ -1224,7 +1224,7 @@ const Z=(()=>{
     if(nx)at(nx/cur,...mid(),true,240)}
   document.getElementById('zin').onclick=()=>zstep(true);
   document.getElementById('zout').onclick=()=>zstep(false);
-  document.getElementById('zreset').onclick=()=>{vb=null;animateTo(base,280)};
+  document.getElementById('zreset').onclick=()=>{if(window.regionReset&&window.regionReset(280))return;vb=null;animateTo(base,280)};
   document.getElementById('pl').onclick=()=>nudge(-.25,0);document.getElementById('pr').onclick=()=>nudge(.25,0);
   document.getElementById('pu').onclick=()=>nudge(0,-.25);document.getElementById('pd').onclick=()=>nudge(0,.25);
   svg.tabIndex=0;svg.addEventListener('keydown',e=>{const m={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];if(m){e.preventDefault();nudge(...m)}else if(e.key==='+'||e.key==='='){zstep(true)}else if(e.key==='-'){zstep(false)}});
@@ -3925,7 +3925,7 @@ const sumLoc=()=>{const c=$('#mapsec .selareas .sa-chips');const t=(c&&c.textCon
 const lyr=layers.querySelector('.flist');
 /* Map options in three groups (Correction and Refinement Plan, Phase 3, 3 Dec 2026). The same checkboxes are moved, not
    copied, so their handlers, defaults and the layer count stay as they were */
-{const G=[['Boundaries',['c30l','twpl','ctyl']],['Geographic Features',['ter','ram','rds']],['Historical Features',['jl','wjs']],['Genealogical Records',['pnames','taxl','resl']],['Known Haplogroups',['hgR','hgEA','hgEB','hgO']]];
+{const G=[['Boundaries',['c30l','twpl','ctyl']],['Geographic Features',['ter','wsl','ram','rds']],['Historical Features',['jl','wjs']],['Genealogical Records',['pnames','taxl','resl']],['Known Haplogroups',['hgR','hgEA','hgEB','hgO']]];
   const lab=id=>{const i=lyr.querySelector('#'+id);return i&&i.closest('label')};const used=new Set();
   const groups=G.map(([t,ids])=>{const f=el('fieldset',{class:'fp-lgrp'},el('legend',{},t));ids.forEach(id=>{const l=lab(id);if(l){const nt=l.nextElementSibling;f.append(l);if(nt&&nt.classList.contains('resnote'))f.append(nt);used.add(id)}});return f});
   const rest=[...lyr.querySelectorAll('label')];

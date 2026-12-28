@@ -1,1 +1,1 @@
-Virginia (Hampshire) preview V2 (landforms: shaded relief, ridges, gaps, watersheds; county lines 1810/1830; no settlements/roads/records yet; preview only)
+Virginia (Hampshire) preview V3 (ten gaps at 100%, label collision handling, Reset keeps region, Virginia-only controls; county lines 1810/1830; no settlements/roads/records yet; preview only)

@@ -250,6 +250,7 @@ svg#map .r3 .r2-rivl text,svg#map .r3 .r2-lakel text{font:italic 500 12px var(--
 #map .r3 .r3-c{fill:var(--ov-land);stroke:none;pointer-events:none}
 #map .r3 .r3-nb text{opacity:.7}
 #map .r3 .r3-names{display:inline}
+body[data-region="hamp"] label.nj-only,body:not([data-region="hamp"]) label.va-only,fieldset.fp-lgrp[hidden]{display:none!important}
 .bdsw{display:none;align-items:center;gap:8px;flex-wrap:wrap}
 body[data-region="hamp"] .bdsw{display:inline-flex}
 .bdsw button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;font:600 15px var(--f-sans);color:var(--ink);background:var(--paper);border:1.5px solid var(--sel-bg,var(--accent));border-radius:8px;cursor:pointer}
@@ -261,6 +262,7 @@ body[data-region="hamp"] .bdsw{display:inline-flex}
 
 /* Virginia (Hampshire) landforms: named ridges, gaps, watersheds (R3T) */
 #map .r3 .r3-rg text{font:italic 600 12px var(--f-serif);letter-spacing:.14em;fill:var(--sub-ink);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;stroke-linejoin:round;text-transform:uppercase;pointer-events:none}
+#map .r3 .r3-hid{display:none!important}
 #map .r3 .r3-rg:not(.r3-maj){display:none}
 #map.r2-near .r3 .r3-rg{display:inline}
 #map .r3 .r3-relief{opacity:.55;pointer-events:none}
@@ -274,7 +276,7 @@ body[data-region="hamp"] .bdsw{display:inline-flex}
 #map .r3 .r3-wsl text{font:italic 600 11px var(--f-sans);letter-spacing:.12em;fill:var(--ov-river);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;text-transform:uppercase;pointer-events:none;opacity:.85}
 #map .r3 .r3-wsl{display:none}
 #map.r2-near .r3 .r3-wsl{display:inline}
-</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Virginia (Hampshire) preview V2 (landforms: shaded relief, ridges, gaps, watersheds; county lines 1810/1830; no settlements/roads/records yet; preview only) · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
+</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Virginia (Hampshire) preview V3 (ten gaps at 100%, label collision handling, Reset keeps region, Virginia-only controls; county lines 1810/1830; no settlements/roads/records yet; preview only) · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
 <title>Known Records for Kent/Kint</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";/* hide the page until the front-page layout script has arranged it (at most 3 s) */document.documentElement.classList.add("fp-wait");setTimeout(function(){document.documentElement.classList.remove("fp-wait")},3000);</script>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1992,15 +1994,15 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
     <h3 class="msh">Map settings</h3>
   <details class="legd mset" id="morefilters"><summary>Map Layers</summary><div class="flist">
 <div class="frow">
-    <label class="ck"><input type="checkbox" id="twpl" checked>Historical township boundaries (from 250% zoom)</label>
+    <label class="ck nj-only"><input type="checkbox" id="twpl" checked>Historical township boundaries (from 250% zoom)</label>
     <label class="ck"><input type="checkbox" id="ctyl">Present-day county boundaries</label>
-    <label class="ck"><input type="checkbox" id="c30l" checked>Historical county boundaries (1830)</label>
-    <label class="ck"><input type="checkbox" id="rds">Roads</label>
-    <label class="ck"><input type="checkbox" id="jl">East/West Jersey division lines</label>
-    <label class="ck"><input type="checkbox" id="wjs">West Jersey shading</label>
+    <label class="ck"><input type="checkbox" id="c30l" checked>Historical county boundaries (<span class="bdyr">1830</span>)</label>
+    <label class="ck nj-only"><input type="checkbox" id="rds">Roads</label>
+    <label class="ck nj-only"><input type="checkbox" id="jl">East/West Jersey division lines</label>
+    <label class="ck nj-only"><input type="checkbox" id="wjs">West Jersey shading</label>
     <label class="ck"><input type="checkbox" id="ter" checked>Terrain</label>
-    <label class="ck"><input type="checkbox" id="wsl">Watersheds (Virginia region)</label>
-    <label class="ck"><input type="checkbox" id="ram" checked>Ramapo Mountains, Valley and River</label>
+    <label class="ck va-only"><input type="checkbox" id="wsl">Watersheds</label>
+    <label class="ck nj-only"><input type="checkbox" id="ram" checked>Ramapo Mountains, Valley and River</label>
     <label class="ck"><input type="checkbox" id="pnames" checked>Properties &amp; Landmarks</label>
     <label class="ck"><input type="checkbox" id="taxl">Tax Ratables</label>
     <label class="ck"><input type="checkbox" id="resl" checked>Early residents (to 1810)</label><span class="resnote" id="resnote" hidden></span>

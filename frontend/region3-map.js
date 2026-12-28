@@ -53,18 +53,34 @@ const REGION3=(function(){
     if(typeof R3T!=='undefined'){
       if(typeof showWS!=='undefined'&&showWS){const w=e2('g',{},g);R3T.ws.forEach(x=>{x.r.forEach(r=>e2('path',{d:pth(r)+'Z',class:'r3-ws'},w));
         const[a,b]=P(x.l[0],x.l[1]);const q=lab(a,b,'r3-wsl',x.n+' watershed',w);const t=e2('title',{},q);t.textContent=x.n+' (USGS watershed subbasin, HUC8 '+x.h+'), present-day'})}
-      if(typeof showTer==='undefined'||showTer){const t=e2('g',{},g),by={};R3T.gp.forEach(x=>by[x.id]=x);
+      if(typeof showTer==='undefined'||showTer){const t=e2('g',{},g),by={},DUP={};R3T.gp.forEach(x=>{DUP[x.n]=(DUP[x.n]||0)+1});R3T.gp.forEach(x=>by[x.id]=x);
         R3T.rg.forEach(x=>{const[a,b]=P(x.p[0],x.p[1]);const q=lab(a,b,'r3-rg'+(x.c==='Summit'||x.c==='Cliff'?' r3-pk':'')+(MAJOR.has(x.id)?' r3-maj':''),x.n,t);const ti=e2('title',{},q);ti.textContent=x.n+' (USGS GNIS feature '+x.id+')'});
         /* the Blue Ridge: GNIS gives its primary point far to the south, so the name stands on the line between two of its gaps (Manassas Gap and Thornton Gap), not on a traced crest */
         if(by[1470040]&&by[1475667]){const[a,b]=P((by[1470040].p[0]+by[1475667].p[0])/2,(by[1470040].p[1]+by[1475667].p[1])/2);const q=lab(a,b,'r3-rg r3-maj','Blue Ridge',t);const ti=e2('title',{},q);ti.textContent='Blue Ridge (placed between Manassas Gap and Thornton Gap, which lie on its crest)'}
-        R3T.gp.forEach(x=>{const[a,b]=P(x.p[0],x.p[1]);const q=e2('g',{class:'r3-gap'+(x.m?' m':'')},t);q.style.transform=`translate(${a.toFixed(1)}px,${b.toFixed(1)}px) scale(var(--ok,1))`;
-          e2('circle',{r:3.4},q);const tx=e2('text',{x:7,y:4},q);tx.textContent=x.n;const ti=e2('title',{},q);ti.textContent=x.n+' (USGS GNIS gap '+x.id+')'})}}
+        R3T.gp.forEach(x=>{const[a,b]=P(x.p[0],x.p[1]);const q=e2('g',{class:'r3-gap'+(x.m?' m':''),'data-p':x.m?1:3},t);q.style.transform=`translate(${a.toFixed(1)}px,${b.toFixed(1)}px) scale(var(--ok,1))`;
+          e2('circle',{r:3.4},q);const tx=e2('text',{x:7,y:4},q);tx.textContent=x.n+(DUP[x.n]>1&&x.k?' ('+x.k+' Co., '+x.s+')':'');const ti=e2('title',{},q);ti.textContent=x.n+(x.k?', '+x.k+' County, '+x.s:'')+' (USGS GNIS gap '+x.id+')'})}}
     const ov=svg.querySelector(':scope > g.ovw');svg.insertBefore(g,ov?ov.nextSibling:svg.firstChild)}
-  {const _d=window.draw;window.draw=function(){_d.apply(this,arguments);draw()}}
+  {const _d=window.draw;window.draw=function(){_d.apply(this,arguments);draw();queue()}}
+  /* ---- label collisions: names are placed in priority order (county and river names first, then the major ridges, the
+     ten major gaps, the other ridges, the other gaps, the watersheds); a name that would cover one already placed is
+     hidden at this zoom only and returns when zoomed in. Nothing is removed from the data. ---- */
+  let dq=0;
+  function declutter(){dq=0;const g=svg.querySelector('g.r3');if(!g||document.body.dataset.region!=='hamp')return;
+    const L=[...g.querySelectorAll('.r3-rg,.r3-gap,.r3-wsl')];L.forEach(e=>e.classList.remove('r3-hid'));
+    const R=e=>{const r=e.getBoundingClientRect();return r.width?{l:r.left-2,r:r.right+2,t:r.top-1,b:r.bottom+1}:null};
+    const pr=e=>e.classList.contains('r3-wsl')?4:e.classList.contains('r3-gap')?(e.classList.contains('m')?1:3):e.classList.contains('r3-maj')?0:2;
+    const placed=[];g.querySelectorAll('text').forEach(t=>{if(t.closest('.r3-rg,.r3-gap,.r3-wsl'))return;const r=R(t);if(r)placed.push(r)});
+    const c=L.map(e=>({e,p:pr(e),r:R(e)})).filter(x=>x.r).sort((a,b)=>a.p-b.p);
+    c.forEach(x=>{const r=x.r;if(placed.some(o=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t))x.e.classList.add('r3-hid');else placed.push(r)})}
+  function queue(){if(!dq)dq=setTimeout(declutter,60)}
+  window.R3DECL=queue;
   /* ---- the boundary date buttons (shown only with the Virginia region) ---- */
   const bd=document.getElementById('bdsw');
-  function pressed(){if(bd)bd.querySelectorAll('button[data-d]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d===date)))}
-  if(bd)bd.addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b||b.dataset.d===date)return;date=b.dataset.d;pressed();draw();
+  /* the sidebar wording follows the chosen boundary date */
+  function words(){const y=document.body.dataset.region==='hamp'?date:'1830';document.querySelectorAll('.bdyr').forEach(e=>{e.textContent=y})}
+  window.R3WORDS=words;
+  function pressed(){words();if(bd)bd.querySelectorAll('button[data-d]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d===date)))}
+  if(bd)bd.addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b||b.dataset.d===date)return;date=b.dataset.d;pressed();draw();queue();
     try{const q=new URLSearchParams(location.search);if(date==='1830')q.delete('bd');else q.set('bd',date);const s=q.toString();
       history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}});
   pressed();draw();
