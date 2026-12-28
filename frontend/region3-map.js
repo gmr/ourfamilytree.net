@@ -147,15 +147,23 @@ const REGION3=(function(){
     /* priority: Patterson Creek, New Creek and the Patterson Creek area's ridges first, then big rivers, the major ridges, the ten major gaps, other ridges, other gaps, small streams, watersheds */
     const AREA=new Set(['1544625','1551667','1552293','1550088']);
     const pr=e=>{const c=e.classList;return c.contains('r3-pc')?(c.contains('r3-w2')?-2:-1.8):c.contains('r3-area')?-1.5:c.contains('r2-rivl')?(c.contains('r3-w3')||c.contains('r3-w2')?.2:c.contains('r3-mnl')?3.6:2.4):c.contains('r3-wsl')?4:c.contains('r3-gap')?(c.contains('m')?1:c.contains('m2')?-.5:3):c.contains('r3-maj')?0:2};
-    const placed=[];C.forEach(t=>{const r=R(t);if(r)r.forEach(x=>{x.o=t.textContent;placed.push(x)})});
+    let placed=[];C.forEach(t=>{const r=R(t);if(r)r.forEach(x=>{x.o=t.textContent;x.cty=t;placed.push(x)})});
     const c=L.map(e=>({e,p:pr(e),r:R(e)})).filter(x=>x.r).sort((a,b)=>a.p-b.p);
     /* a name that would cover another is first tried a little to the side, above or below (important names only), then hidden */
     const OFF=[[0,-16],[0,16],[-26,0],[26,0],[0,-34],[0,34],[-44,-16],[44,16],[-44,16],[44,-16]];
-    c.forEach(x=>{let ok=!hit(x.r,placed),r=x.r;
-      if(!ok&&x.p<=1.8&&x.e.dataset.x!==undefined){for(const[dx,dy]of OFF){const q=x.r.map(o=>({l:o.l+dx,r:o.r+dx,t:o.t+dy,b:o.b+dy}));
-          const bb=q.every(o=>o.l>=box.left&&o.r<=box.right&&o.t>=box.top&&o.b<=box.bottom);if(bb&&!hit(q,placed)){TR(x.e,dx,dy);r=q;ok=true;break}}}
+    const ha=x=>x.e.classList.contains('r3-area');
+    c.forEach(x=>{let ok=!hit(x.r,ha(x)?placed.filter(o=>!o.cty):placed),r=x.r;
+      if(!ok&&x.p<=1.8&&x.e.dataset.x!==undefined){const ar=x.e.classList.contains('r3-area')?(rr=>[40,-40,80,-80,120,-120,160,-160].map(t=>[t*Math.cos(rr),t*Math.sin(rr)]))((parseFloat(x.e.dataset.r)||0)*Math.PI/180):[];for(const[dx,dy]of ar.concat(OFF)){const q=x.r.map(o=>({l:o.l+dx,r:o.r+dx,t:o.t+dy,b:o.b+dy}));
+          const bb=q.every(o=>o.l>=box.left&&o.r<=box.right&&o.t>=box.top&&o.b<=box.bottom);if(bb&&!hit(q,ha(x)?placed.filter(o=>!o.cty):placed)){TR(x.e,dx,dy);r=q;ok=true;break}}}
       if(ok)r.forEach(o=>{o.o=x.e.textContent.slice(0,20);placed.push(o)});
-      else{x.e.classList.add('r3-hid');if(window.R3DBG){const b=placed.find(o=>x.r.some(r=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t));x.e.dataset.blk=b&&b.o}}})}
+      else{x.e.classList.add('r3-hid');if(window.R3DBG){const b=placed.find(o=>x.r.some(r=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t));x.e.dataset.blk=b&&b.o}}})
+    /* a county name that an area ridge name now covers moves a little aside, or is hidden */
+    C.forEach(t=>{if(t.classList.contains('r3-hid'))return;const r0=R(t);if(!r0)return;const own=placed.filter(o=>o.cty===t),oth=placed.filter(o=>!o.cty&&o.o!==undefined);
+      if(!hit(r0,oth))return;let done=false;
+      for(const[dx,dy]of OFF.concat([[0,-60],[0,60],[-70,0],[70,0],[-70,-50],[70,-50],[-70,50],[70,50],[0,-100],[0,100],[-110,0],[110,0],[-90,-90],[90,90],[-90,90],[90,-90]])){const q=r0.map(o=>({l:o.l+dx,r:o.r+dx,t:o.t+dy,b:o.b+dy}));
+        if(q.every(o=>o.l>=box.left&&o.r<=box.right&&o.t>=box.top&&o.b<=box.bottom)&&!hit(q,placed.filter(o=>o.cty!==t))){TR(t,dx,dy);const nq=q.map(o=>Object.assign(o,{cty:t,o:t.textContent}));placed=placed.filter(o=>o.cty!==t).concat(nq);done=true;break}}
+      if(!done)t.classList.add('r3-hid')});
+  }
   function queue(){if(!dq)dq=setTimeout(declutter,60);clearTimeout(dq2);dq2=setTimeout(declutter,500)}
   window.R3DECL=queue;
   /* ---- the boundary date buttons (shown only with the Virginia region) ---- */
