@@ -1746,6 +1746,8 @@ html.fp #idxlist ul.irl button.go{align-self:center;font:600 13px var(--m-sans);
 
 /* 9.3 Expanded Map View (Michelle, 7 Dec 2026): same view, drawn larger; the control panel floats and can be hidden */
 .rgsw .mapxbtn{margin-left:auto;border-color:var(--rule);font-weight:600}
+/* phones: the region, boundary-date and Expand Map controls wrap onto rows instead of forcing the page wider than the screen (28 Dec 2026) */
+@media (max-width:720px){.rgsw{flex-wrap:wrap}.rgsw>button{flex:1 1 auto;min-width:0}.rgsw .bdsw{flex:1 0 100%}.rgsw .bdsw>button{flex:1 1 auto}.rgsw .mapxbtn{margin-left:0;flex:1 0 100%}}
 html.mapx,html.mapx body{overflow:hidden}
 html.mapx body::before{content:"";position:fixed;inset:0;background:var(--paper);z-index:790}
 html.mapx body .mapbox,html.mapx.fp body .mapbox{position:fixed!important;inset:0;margin:auto;z-index:800;width:min(100vw,calc(100vh * var(--mx-ar,1.25)));height:min(100vh,calc(100vw / var(--mx-ar,1.25)));border-radius:0!important}

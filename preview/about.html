@@ -284,7 +284,7 @@ body[data-region="hamp"] #r3info:not([hidden]){display:block}
 #map .r3 .r3-wsl text{font:italic 600 11px var(--f-sans);letter-spacing:.12em;fill:var(--ov-river);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;text-transform:uppercase;pointer-events:none;opacity:.85}
 #map .r3 .r3-wsl{display:none}
 #map.r2-near .r3 .r3-wsl{display:inline}
-</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Virginia (Hampshire) preview V5 (county created / boundary shown effective, from the Atlas notes; geometry unchanged; no settlements/roads/records yet; preview only) · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
+</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Virginia (Hampshire) preview V6 (phone layout fix: controls row no longer widens the page; county created / boundary shown effective; geometry unchanged; no settlements/roads/records yet; preview only) · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
 <title>Known Records for Kent/Kint</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";/* hide the page until the front-page layout script has arranged it (at most 3 s) */document.documentElement.classList.add("fp-wait");setTimeout(function(){document.documentElement.classList.remove("fp-wait")},3000);</script>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1746,6 +1746,8 @@ html.fp #idxlist ul.irl button.go{align-self:center;font:600 13px var(--m-sans);
 
 /* 9.3 Expanded Map View (Michelle, 7 Dec 2026): same view, drawn larger; the control panel floats and can be hidden */
 .rgsw .mapxbtn{margin-left:auto;border-color:var(--rule);font-weight:600}
+/* phones: the region, boundary-date and Expand Map controls wrap onto rows instead of forcing the page wider than the screen (28 Dec 2026) */
+@media (max-width:720px){.rgsw{flex-wrap:wrap}.rgsw>button{flex:1 1 auto;min-width:0}.rgsw .bdsw{flex:1 0 100%}.rgsw .bdsw>button{flex:1 1 auto}.rgsw .mapxbtn{margin-left:0;flex:1 0 100%}}
 html.mapx,html.mapx body{overflow:hidden}
 html.mapx body::before{content:"";position:fixed;inset:0;background:var(--paper);z-index:790}
 html.mapx body .mapbox,html.mapx.fp body .mapbox{position:fixed!important;inset:0;margin:auto;z-index:800;width:min(100vw,calc(100vh * var(--mx-ar,1.25)));height:min(100vh,calc(100vw / var(--mx-ar,1.25)));border-radius:0!important}

@@ -1,1 +1,1 @@
-Virginia (Hampshire) preview V5 (county created / boundary shown effective, from the Atlas notes; geometry unchanged; no settlements/roads/records yet; preview only)
+Virginia (Hampshire) preview V6 (phone layout fix: controls row no longer widens the page; county created / boundary shown effective; geometry unchanged; no settlements/roads/records yet; preview only)
