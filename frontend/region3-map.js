@@ -98,7 +98,9 @@ const REGION3=(function(){
   const bd=document.getElementById('bdsw');
   /* the sidebar wording follows the chosen boundary date */
   function words(){const y=document.body.dataset.region==='hamp'?date:'1830';document.querySelectorAll('.bdyr').forEach(e=>{e.textContent=y})}
-  window.R3WORDS=words;
+  /* the boundary-date buttons sit with the map options, under Historical county boundaries (the Boundaries group) */
+  function place(){const l=document.getElementById('c30l'),lb=l&&l.closest('label'),d=document.getElementById('bdsw');if(lb&&d&&d.previousElementSibling!==lb&&lb.parentNode)lb.after(d)}
+  window.R3WORDS=function(){words();place()};[0,400,1500,4000].forEach(t=>setTimeout(place,t));
   function pressed(){words();if(bd)bd.querySelectorAll('button[data-d]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d===date)))}
   if(bd)bd.addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b||b.dataset.d===date)return;date=b.dataset.d;pressed();draw();queue();
     try{const q=new URLSearchParams(location.search);if(date==='1830')q.delete('bd');else q.set('bd',date);const s=q.toString();

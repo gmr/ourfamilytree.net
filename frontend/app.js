@@ -3927,7 +3927,7 @@ const lyr=layers.querySelector('.flist');
    copied, so their handlers, defaults and the layer count stay as they were */
 {const G=[['Boundaries',['c30l','twpl','ctyl']],['Geographic Features',['ter','wsl','ram','rds']],['Historical Features',['jl','wjs']],['Genealogical Records',['pnames','taxl','resl']],['Known Haplogroups',['hgR','hgEA','hgEB','hgO']]];
   const lab=id=>{const i=lyr.querySelector('#'+id);return i&&i.closest('label')};const used=new Set();
-  const groups=G.map(([t,ids])=>{const f=el('fieldset',{class:'fp-lgrp'},el('legend',{},t));ids.forEach(id=>{const l=lab(id);if(l){const nt=l.nextElementSibling;f.append(l);if(nt&&nt.classList.contains('resnote'))f.append(nt);used.add(id)}});return f});
+  const groups=G.map(([t,ids])=>{const f=el('fieldset',{class:'fp-lgrp'},el('legend',{},t));ids.forEach(id=>{const l=lab(id);if(l){const nt=l.nextElementSibling;f.append(l);if(nt&&nt.classList.contains('resnote'))f.append(nt);used.add(id);if(id==='c30l'){const bdw=lyr.querySelector('#bdsw');if(bdw)f.append(bdw)}}});return f});
   const rest=[...lyr.querySelectorAll('label')];
   lyr.replaceChildren(...groups);if(rest.length)groups[groups.length-1].append(...rest)}
 const sumLyr=()=>{const on=[...lyr.querySelectorAll('input[type=checkbox]')].filter(i=>i.checked);return on.length===0?'No layers':on.length===1?on[0].closest('label').textContent.trim():`${on.length} layers`};

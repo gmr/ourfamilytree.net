@@ -1,1 +1,1 @@
-Virginia (Hampshire) preview V6 (phone layout fix: controls row no longer widens the page; county created / boundary shown effective; geometry unchanged; no settlements/roads/records yet; preview only)
+Virginia (Hampshire) preview V7 (same region row on all three maps; boundary-date buttons inside Map Layers > Boundaries; no sideways scroll; geometry unchanged; no settlements/roads/records yet; preview only)
