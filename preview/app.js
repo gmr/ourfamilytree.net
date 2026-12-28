@@ -4894,7 +4894,7 @@ const REGION3=(function(){
         R3T.gp.forEach(x=>{const[a,b]=P(x.p[0],x.p[1]);const q=e2('g',{class:'r3-gap'+(x.m===1?' m':x.m===2?' m2':''),'data-p':x.m===1?1:x.m===2?2:3},t);q.style.transform=`translate(${a.toFixed(1)}px,${b.toFixed(1)}px) scale(var(--ok,1))`;
           e2('circle',{r:3.4},q);const tx=e2('text',{x:7,y:4},q);tx.textContent=x.n+(DUP[x.n]>1&&x.k?' ('+x.k+' Co., '+x.s+')':'');const ti=e2('title',{},q);ti.textContent=x.n+(x.k?', '+x.k+' County, '+x.s:'')+' (USGS GNIS gap '+x.id+')';if(HN[x.id])clickable(q,x.n+' ('+x.k+' Co., '+x.s+')',x.id,x.n,HN[x.id])})}}
     const ov=svg.querySelector(':scope > g.ovw');svg.insertBefore(g,ov?ov.nextSibling:svg.firstChild)}
-  {const _d=window.draw;window.draw=function(){_d.apply(this,arguments);draw();queue()}}
+  {const _d=window.draw;window.draw=function(){_d.apply(this,arguments);draw();words();queue()}}
   /* ---- label collisions: names are placed in priority order (county and river names first, then the major ridges, the
      ten major gaps, the other ridges, the other gaps, the watersheds); a name that would cover one already placed is
      hidden at this zoom only and returns when zoomed in. Nothing is removed from the data. ---- */
@@ -4926,15 +4926,16 @@ const REGION3=(function(){
     const hit=(a,b)=>a.some(r=>b.some(o=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t));
     /* priority: Patterson Creek, New Creek and the Patterson Creek area's ridges first, then big rivers, the major ridges, the ten major gaps, other ridges, other gaps, small streams, watersheds */
     const AREA=new Set(['1544625','1551667','1552293','1550088']);
-    const pr=e=>{const c=e.classList;if(c.contains('r2-rivl')&&/^(north|south) branch potomac/i.test(e.textContent.trim()))return-1.7;return c.contains('r3-pc')?(c.contains('r3-w2')?-2:-1.8):c.contains('r3-area')?-1.5:c.contains('r2-rivl')?(c.contains('r3-w3')||c.contains('r3-w2')?.2:c.contains('r3-mnl')?3.6:2.4):c.contains('r3-wsl')?4:c.contains('r3-gap')?(c.contains('m')?1:c.contains('m2')?-.5:3):c.contains('r3-maj')?0:2};
-    let placed=[];C.forEach(t=>{const r=R(t);if(r)r.forEach(x=>{x.o=t.textContent;placed.push(x)})});
+    const pr=e=>{const c=e.classList;if(c.contains('r2-rivl')&&/^(north|south) branch potomac/i.test(e.textContent.trim()))return-2.6;return c.contains('r3-pc')?(c.contains('r3-w2')?-2:-1.8):c.contains('r3-area')?-1.5:c.contains('r2-rivl')?(c.contains('r3-w3')||c.contains('r3-w2')?.2:c.contains('r3-mnl')?3.6:2.4):c.contains('r3-wsl')?4:c.contains('r3-gap')?(c.contains('m')?1:c.contains('m2')?-.5:3):c.contains('r3-maj')?0:2};
+    const PROT=/^(hampshire|hardy)/i;let placed=[];C.forEach(t=>{if(PROT.test(t.textContent.trim()))return;const r=R(t);if(r)r.forEach(x=>{x.o=t.textContent;placed.push(x)})});
     const inb=e=>{const q=e.getBoundingClientRect();return q.left>=box.left+2&&q.right<=box.right-2&&q.top>=box.top+2&&q.bottom<=box.bottom-2};
-    const c=L.map(e=>({e,p:pr(e),r:R(e)})).filter(x=>x.r).filter(x=>{if(x.e.dataset.r&&inb(x.e)||!x.e.dataset.r&&inb(x.e))return true;if(x.p<=1.8&&x.e.dataset.x!==undefined)return true;x.e.classList.add('r3-hid');return false}).sort((a,b)=>a.p-b.p);
+    const c=L.concat(C.filter(t=>PROT.test(t.textContent.trim()))).map(e=>({e,p:C.includes(e)?-1.9:pr(e),r:R(e)})).filter(x=>x.r).filter(x=>{if(x.e.dataset.r&&inb(x.e)||!x.e.dataset.r&&inb(x.e))return true;if(x.p<=1.8&&x.e.dataset.x!==undefined)return true;x.e.classList.add('r3-hid');return false}).sort((a,b)=>a.p-b.p);
     /* a name that would cover another is first tried a little to the side, above or below (important names only), then hidden */
     const OFF=[[0,-16],[0,16],[-26,0],[26,0],[0,-34],[0,34],[-44,-16],[44,16],[-44,16],[44,-16]];
     const ha=x=>x.e.classList.contains('r3-area');
     c.forEach(x=>{let ok=!hit(x.r,ha(x)?placed.filter(o=>!o.cty):placed),r=x.r;
-      if(!ok&&x.p<=1.8&&x.e.dataset.x!==undefined){const big=x.p===-1.7,ar=big?(rr=>[0,25,-25,50,-50,75,-75,100,-100,140,-140].flatMap(q=>[0,30,-30,60,-60,90,-90,120,-120,160,-160].map(t=>[t*Math.cos(rr)-q*Math.sin(rr),t*Math.sin(rr)+q*Math.cos(rr)])))((parseFloat(x.e.dataset.r)||0)*Math.PI/180):x.e.classList.contains('r3-area')?(rr=>[30,-30,60,-60,90,-90].map(t=>[t*Math.cos(rr),t*Math.sin(rr)]).concat([20,-20,40,-40].flatMap(q=>[0,30,-30,60,-60,90,-90].map(t=>[t*Math.cos(rr)-q*Math.sin(rr),t*Math.sin(rr)+q*Math.cos(rr)]))))((parseFloat(x.e.dataset.r)||0)*Math.PI/180):[];for(const[dx,dy]of ar.concat(OFF)){const q=x.r.map(o=>({l:o.l+dx,r:o.r+dx,t:o.t+dy,b:o.b+dy}));
+      if(!ok&&x.p<=1.8&&x.e.dataset.x!==undefined){const big=x.p<=-2,ar=big?(rr=>[0,25,-25,50,-50,75,-75,100,-100,140,-140].flatMap(q=>[0,30,-30,60,-60,90,-90,120,-120,160,-160]
+.map(t=>[t*Math.cos(rr)-q*Math.sin(rr),t*Math.sin(rr)+q*Math.cos(rr)])).filter(o=>Math.hypot(o[0],o[1])<=70))((parseFloat(x.e.dataset.r)||0)*Math.PI/180):x.e.classList.contains('r3-area')?(rr=>[30,-30,60,-60,90,-90].map(t=>[t*Math.cos(rr),t*Math.sin(rr)]).concat([20,-20,40,-40].flatMap(q=>[0,30,-30,60,-60,90,-90].map(t=>[t*Math.cos(rr)-q*Math.sin(rr),t*Math.sin(rr)+q*Math.cos(rr)]))))((parseFloat(x.e.dataset.r)||0)*Math.PI/180):[];const cw=C.includes(x.e)?(()=>{const o=[];for(let a=-110;a<=110;a+=22)for(let b=-110;b<=110;b+=22)if(a||b)o.push([a,b]);return o.sort((m,n)=>Math.hypot(m[0],m[1])-Math.hypot(n[0],n[1]))})():[];for(const[dx,dy]of ar.concat(OFF,cw)){const q=x.r.map(o=>({l:o.l+dx,r:o.r+dx,t:o.t+dy,b:o.b+dy}));
           const bb=q.every(o=>o.l>=box.left&&o.r<=box.right&&o.t>=box.top&&o.b<=box.bottom);if(bb&&!hit(q,ha(x)?placed.filter(o=>!o.cty):placed)){TR(x.e,dx,dy);r=q;ok=true;break}}}
       if(ok)r.forEach(o=>{o.o=x.e.textContent.slice(0,20);placed.push(o)});
       else{x.e.classList.add('r3-hid');if(window.R3DBG){const b=placed.find(o=>x.r.some(r=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t));x.e.dataset.blk=b&&b.o}}})
@@ -4946,7 +4947,7 @@ const REGION3=(function(){
   /* ---- the boundary date buttons (shown only with the Virginia region) ---- */
   const bd=document.getElementById('bdsw');
   /* the sidebar wording follows the chosen boundary date */
-  function words(){const y=document.body.dataset.region==='hamp'?date:'1830';document.querySelectorAll('.bdyr').forEach(e=>{e.textContent=y});const m=document.getElementById('map');if(m&&document.body.dataset.region==='hamp')m.setAttribute('aria-label','Map of the Virginia (Hampshire) region: counties as they stood on 1 July '+y+', with present-day rivers, mountain ridges and gaps')}
+  function words(){const y=document.body.dataset.region==='hamp'?date:'1830';const on=typeof showC30==='undefined'||showC30;document.body.dataset.bd=on?'on':'off';document.querySelectorAll('.bdyr').forEach(e=>{e.textContent=y});const v=document.getElementById('bdnowv');if(v)v.textContent=on?y:'Off';const m=document.getElementById('map');if(m&&document.body.dataset.region==='hamp')m.setAttribute('aria-label',on?'Map of the Virginia (Hampshire) region: counties as they stood on 1 July '+y+', with present-day rivers, mountain ridges and gaps':'Map of the Virginia (Hampshire) region: historical county boundaries are turned off; present-day rivers, mountain ridges and gaps')}
   /* the boundary-date buttons sit with the map options, under Historical county boundaries (the Boundaries group) */
   function place(){const l=document.getElementById('c30l'),lb=l&&l.closest('label'),d=document.getElementById('bdsw');if(lb&&d&&d.previousElementSibling!==lb&&lb.parentNode)lb.after(d)}
   window.R3WORDS=function(){words();place()};[0,400,1500,4000].forEach(t=>setTimeout(place,t));

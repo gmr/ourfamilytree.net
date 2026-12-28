@@ -1,1 +1,1 @@
-Virginia (Hampshire) preview V15 (research-batch candidate: phone label guarantees, button layout, date in zoom bar, shorter text with sources section, map description, county card as phone sheet; preview only)
+Virginia (Hampshire) preview V16 (river names stay on their river; boundaries-off state; narrow date label; preview only)
