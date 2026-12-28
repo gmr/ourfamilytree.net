@@ -262,6 +262,13 @@ body[data-region="hamp"] .bdsw{display:inline-flex}
 
 /* Virginia (Hampshire) landforms: named ridges, gaps, watersheds (R3T) */
 #map .r3 .r3-rg text{font:italic 600 12px var(--f-serif);letter-spacing:.14em;fill:var(--sub-ink);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;stroke-linejoin:round;text-transform:uppercase;pointer-events:none}
+#map .r3 .c30lab,#map .r3 .c30lab text{pointer-events:all!important;cursor:pointer}
+#map .r3 .c30lab:focus-visible text{fill:var(--accent);text-decoration:underline}
+#r3info{display:none;margin:8px 0;padding:12px 14px;border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:8px;background:var(--paper);color:var(--ink);font:400 14.5px/1.5 var(--f-sans);max-width:75ch}
+body[data-region="hamp"] #r3info:not([hidden]){display:block}
+#r3info p{margin:6px 0 0}#r3info .r3i-src{font-size:13px;color:var(--sub-ink)}
+#r3info button{margin-top:10px;min-height:44px;padding:0 16px;font:600 14px var(--f-sans);color:var(--ink);background:var(--paper);border:1.5px solid var(--accent);border-radius:8px;cursor:pointer}
+#r3info button:hover{background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
 #map .r3 .r3-hid{display:none!important}
 #map .r3 text.zs{transform:none!important}
 #map .r3 .r3-rg:not(.r3-maj){display:none}
@@ -277,7 +284,7 @@ body[data-region="hamp"] .bdsw{display:inline-flex}
 #map .r3 .r3-wsl text{font:italic 600 11px var(--f-sans);letter-spacing:.12em;fill:var(--ov-river);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;text-transform:uppercase;pointer-events:none;opacity:.85}
 #map .r3 .r3-wsl{display:none}
 #map.r2-near .r3 .r3-wsl{display:inline}
-</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Virginia (Hampshire) preview V4 (V3 refinements: gap-label overlaps, label size at high zoom, checkbox year spacing, Virginia early-residents text; no settlements/roads/records yet; preview only) · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
+</style></head><body><div role="note" style="position:relative;z-index:9999;background:#7a1f2b;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center;letter-spacing:.02em;border-bottom:4px solid #f2c94c"><span style="font-size:20px;letter-spacing:.14em">PREVIEW</span> · Virginia (Hampshire) preview V5 (county created / boundary shown effective, from the Atlas notes; geometry unchanged; no settlements/roads/records yet; preview only) · Not the live website. Records are read from ourfamilytree.net; nothing here can change them.</div>
 <title>Known Records for Kent/Kint</title>
 <script>/* Light unless the visitor chose Dark or System earlier (remembered in this browser) */var t="light";try{t=localStorage.getItem("oft-theme")||"light"}catch(e){}if(t!=="system")document.documentElement.dataset.theme=t==="dark"?"dark":"light";/* hide the page until the front-page layout script has arranged it (at most 3 s) */document.documentElement.classList.add("fp-wait");setTimeout(function(){document.documentElement.classList.remove("fp-wait")},3000);</script>
 <meta name="claude:viewport-fit-sides" content="cover">

@@ -27,6 +27,18 @@ CORE={('Hampshire','WV'),('Hardy','WV'),('Morgan','WV'),('Berkeley','WV'),('Jeff
       ('Frederick','VA'),('Shenandoah','VA'),('Rockingham','VA'),('Allegany','MD'),('Washington','MD'),('Frederick','MD')}
 PRIORITY={('Randolph','WV'),('Pendleton','WV')}
 res={k:[] for k in DATES};dup={}
+# Creation of each county (Michelle, 28 Dec 2026, "County created" kept apart from "Boundary shown effective"): the Atlas version of the
+# county that starts first; its CHANGE note must say "created", and then its date, note and act are kept as the Atlas gives them.
+# Where the first version does not say "created" nothing is filled in (cr stays empty): no guessing.
+first={}
+for st,p,keep in SRC:
+    r=shapefile.Reader(os.path.join(root,p));fl=[f[0] for f in r.fields[1:]]
+    for rec in r.records():
+        a=dict(zip(fl,rec))
+        if not keep(a):continue
+        d=str(a['START_DATE'])
+        if a['ID'] not in first or d<first[a['ID']]['d']:first[a['ID']]={'d':d,'ch':' '.join(str(a['CHANGE']).split()),'cit':str(a['CITATION'])}
+CR={i:v for i,v in first.items() if 'created' in v['ch'].lower()}
 for st,p,keep in SRC:
     r=shapefile.Reader(os.path.join(root,p));fl=[f[0] for f in r.fields[1:]]
     for sr in r.iterShapeRecords():
@@ -48,7 +60,7 @@ for st,p,keep in SRC:
                     dup.setdefault(k,[]).append(nm);continue
                 big=max(ps,key=lambda x:x.area);pt=polylabel(big,0.002)
                 sk=('WV' if ('W.Va.' in a['NAME'] or st=='WV') else st)
-                res[k].append({'o':1 if (nm,sk) in CORE else 0,'pri':1 if (nm,sk) in PRIORITY else 0,'l':[round(pt.y,4),round(pt.x,4)],'src':st,'n':nm,'s':'WV' if ('W.Va.' in a['NAME'] or st=='WV') else st,'id':a['ID'],'v':a['VERSION'],'from':s,'to':e,'chg':a['CHANGE'],'cit':a['CITATION'],'r':rr})
+                res[k].append({'o':1 if (nm,sk) in CORE else 0,'pri':1 if (nm,sk) in PRIORITY else 0,'l':[round(pt.y,4),round(pt.x,4)],'src':st,'n':nm,'s':'WV' if ('W.Va.' in a['NAME'] or st=='WV') else st,'id':a['ID'],'cr':CR.get(a['ID'],{}),'v':a['VERSION'],'from':s,'to':e,'chg':a['CHANGE'],'cit':a['CITATION'],'r':rr})
 for k in res:
     # a county polygon appears once per date; the Atlas has no overlaps (check)
     ids=[c['id'] for c in res[k]];assert len(ids)==len(set(ids)),(k,[i for i in ids if ids.count(i)>1])

@@ -1,1 +1,1 @@
-Virginia (Hampshire) preview V4 (V3 refinements: gap-label overlaps, label size at high zoom, checkbox year spacing, Virginia early-residents text; no settlements/roads/records yet; preview only)
+Virginia (Hampshire) preview V5 (county created / boundary shown effective, from the Atlas notes; geometry unchanged; no settlements/roads/records yet; preview only)

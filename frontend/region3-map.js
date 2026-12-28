@@ -27,6 +27,23 @@ const REGION3=(function(){
   function lab(x,y,cls,text,parent,rot){const g=e2('g',{class:cls},parent);
     g.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(var(--ok,1))`+(rot?` rotate(${rot.toFixed(1)}deg)`:'');
     const t=e2('text',{x:0,y:0,'text-anchor':'middle'},g);t.textContent=text;return g}
+  /* County details, two dates kept apart (Michelle, 28 Dec 2026): "County created" (the Atlas's first version of the county, only
+     when its note says "created"; nothing is filled in otherwise) and "Boundary shown effective" (the Atlas version in force on the
+     chosen date). The geometry is not touched. */
+  const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const fd=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||'');return m?(+m[3])+' '+MON[+m[2]-1]+' '+m[1]:'date not given'};
+  const cname=c=>label(c).replace(/,.*$/,'')+' County'+(c.n==='Frederick'||c.n==='Washington'||c.n==='Cumberland'||c.n==='Bedford'||c.n==='Westmoreland'||c.n==='Northumberland'||c.n==='Lancaster'?' ('+(c.s==='MD'?'Md.':c.s==='PA'?'Pa.':'Va.')+')':'');
+  const created=c=>c.cr&&c.cr.d?fd(c.cr.d)+'. '+c.cr.ch+' '+c.cr.cit:'not stated in the Atlas notes';
+  const effective=c=>fd(c.from)+' (the boundary in force on '+(date==='1810'?'1 July 1810':'1 July 1830')+'). '+c.chg.replace(/\s+/g,' ')+' '+c.cit;
+  const card=document.createElement('div');card.id='r3info';card.hidden=true;card.setAttribute('role','region');card.setAttribute('aria-label','County details');
+  if(sw)sw.parentNode.insertBefore(card,sw.nextSibling);
+  let shown=null;
+  function showInfo(c){shown=c.id;card.textContent='';
+    const h=document.createElement('b');h.textContent=cname(c);card.append(h);
+    [['County created',created(c)],['Boundary shown effective',effective(c)]].forEach(([k,v])=>{const p=document.createElement('p');const l=document.createElement('b');l.textContent=k+': ';p.append(l,document.createTextNode(v));card.append(p)});
+    const n=document.createElement('p');n.className='r3i-src';n.textContent='Source: Newberry Library, Atlas of Historical County Boundaries (lines accurate to 1:500,000). Notes are the Atlas\u2019s own wording.';card.append(n);
+    const x=document.createElement('button');x.type='button';x.textContent='Close';x.addEventListener('click',()=>{card.hidden=true;shown=null});card.append(x);card.hidden=false}
+  window.R3INFO=name=>{const c=(R3L.c[date]||[]).find(q=>q.n===name&&q.o);if(c)showInfo(c)};
   function draw(){if(!P)return;const old=svg.querySelector(':scope > g.r3');if(old)old.remove();
     const g=e2('g',{class:'r3'}),cs=R3L.c[date]||[];
     /* the region's own counties as land; the base map draws everything else */
@@ -47,7 +64,10 @@ const REGION3=(function(){
     /* county names (same style as the 1830 names of the first region); the neighbours' names are shown too */
     const cn=e2('g',{class:'r3-names'},g);
     cs.forEach(c=>{const[x,y]=P(c.l[0],c.l[1]);const q=lab(x,y,'c30lab'+(c.o?'':' r3-nb'),label(c),cn);
-      const ti=e2('title',{},q);ti.textContent=label(c).replace(/,.*$/,'')+' County on '+date+': this boundary from '+c.from.slice(0,10)+'. '+c.chg.replace(/\s+/g,' ').slice(0,300)+' '+c.cit});
+      const ti=e2('title',{},q);ti.textContent=cname(c)+'. County created: '+created(c)+' Boundary shown effective: '+effective(c);
+      q.setAttribute('tabindex','0');q.setAttribute('role','button');q.setAttribute('aria-label',cname(c)+', details');
+      q.addEventListener('click',()=>showInfo(c));q.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showInfo(c)}})});
+    if(shown){const c=cs.find(x=>x.id===shown);if(c)showInfo(c);else{card.hidden=true;shown=null}}
     /* landforms (R3T, tools/region3_terrain.py): the shaded relief, ridge names and gaps with the Terrain layer,
        watersheds with their own layer (Map Layers > Watersheds) */
     if(typeof R3T!=='undefined'){

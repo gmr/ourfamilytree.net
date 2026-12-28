@@ -262,6 +262,13 @@ body[data-region="hamp"] .bdsw{display:inline-flex}
 
 /* Virginia (Hampshire) landforms: named ridges, gaps, watersheds (R3T) */
 #map .r3 .r3-rg text{font:italic 600 12px var(--f-serif);letter-spacing:.14em;fill:var(--sub-ink);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;stroke-linejoin:round;text-transform:uppercase;pointer-events:none}
+#map .r3 .c30lab,#map .r3 .c30lab text{pointer-events:all!important;cursor:pointer}
+#map .r3 .c30lab:focus-visible text{fill:var(--accent);text-decoration:underline}
+#r3info{display:none;margin:8px 0;padding:12px 14px;border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:8px;background:var(--paper);color:var(--ink);font:400 14.5px/1.5 var(--f-sans);max-width:75ch}
+body[data-region="hamp"] #r3info:not([hidden]){display:block}
+#r3info p{margin:6px 0 0}#r3info .r3i-src{font-size:13px;color:var(--sub-ink)}
+#r3info button{margin-top:10px;min-height:44px;padding:0 16px;font:600 14px var(--f-sans);color:var(--ink);background:var(--paper);border:1.5px solid var(--accent);border-radius:8px;cursor:pointer}
+#r3info button:hover{background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
 #map .r3 .r3-hid{display:none!important}
 #map .r3 text.zs{transform:none!important}
 #map .r3 .r3-rg:not(.r3-maj){display:none}
