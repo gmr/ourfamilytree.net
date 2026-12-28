@@ -54,11 +54,12 @@ const REGION3=(function(){
     'Patterson Cr.':{t:'Patterson Creek',h:['"Pattisons or Patersons" on early maps of the upper Potomac based on a 1736 survey ('+MOR+')','"Batesons Creek" in the 1747 Moravian diaries ('+MOR+')','"Pattersons Creek" and "Patterson\u2019s Creek" in George Washington\u2019s letters of about 1755 ('+MOR+')','"Pattersons Creek" in '+SB+' A 475 (17 Aug 1791) and A 485 (5 Jan 1792)','"Patterson Creek Manor": surveyed by James Genn, 8 April 1747 ('+MOR+')'],n:'Morrison reports that the name Patterson does not appear in Hampshire County records, except as a place name, until about 1790.'},
     'New Cr.':{t:'New Creek',h:['"New Creek" in '+SB+' A 145 (21 Oct 1788, Ignatius Wheeler) and B 185 (20 Nov 1794, Moles Thomas)','"Black Horse Run New Creek" in '+SB+' A 138 (26 Sep 1788, Thomas Whittaker)'],n:''},
     1551667:{h:['"Knobley Mnt." in '+SB+' A 287 (22 Sep 1790, Samuel Thompson) and "Knobley Mt." in B 552 (18 Apr 1800)','"Knobby Mountain" in '+SB+' B 33 (6 Jan 1794, Nicholas Sowers)'],n:''},
-    1550088:{t:'Allegheny Front',h:['"Alleghany Mt." in '+SB+' B 563 (25 Jun 1800, Thomas Shores), for the Allegheny mountain generally. "Allegheny Front" is modern terminology.'],n:''},
-    1544625:{h:['Named in Morrison\u2019s account of the early grants ('+MOR+'); the spelling used in the records was not checked'],n:''},
-    1552293:{h:['Named in Morrison\u2019s account of the early grants ('+MOR+'); the spelling used in the records was not checked'],n:''},
-    1539711:{h:['Named in Morrison\u2019s account ('+MOR+'); the spelling used in the records was not checked'],n:''},
-    1717913:{h:['Named in Morrison\u2019s account ('+MOR+'); the spelling used in the records was not checked'],n:''},
+    1550088:{t:'Allegheny Front',h:['"Alleghany Mt." in '+SB+' B 563 (25 Jun 1800, Thomas Shores), for the Allegheny mountain generally','Morrison writes "Allegheny Mountain or Allegheny Front" in his own words (p.178); that is not a quoted record spelling. "Allegheny Front" is modern terminology.'],n:''},
+    1544625:{h:['Named "Patterson Creek Mountain" in Morrison\u2019s account ('+MOR+'); no older spelling is given there'],n:''},
+    1552293:{h:['Named "New Creek Mountain" in Morrison\u2019s account ('+MOR+'); he adds that the saddle in it is sometimes known as Dolls Gap (p.179)'],n:''},
+    1539711:{h:['Greenland Gap and Falls Gap lie on the North Fork of Patterson Creek (Morrison, p.178); Washington\u2019s 1784 route most likely ran by the North Fork and Greenland Gap (Morrison, pp.196-97)'],n:''},
+    1717913:{h:['Wise\u2019s Mill stood at the foot of Knobly Mountain in Short Gap, on Turners Run; Washington lodged there on 10 Oct 1770 (Morrison, p.180)'],n:''},
+    1538260:{h:['Morrison (p.179): "New Creek Mountain, sometimes known as Dolls Gap", the saddle where Mikes Run rises, with a matching gap in Knobly Mountain; Joseph Hanks\u2019s cabin stood between the two gaps. Washington\u2019s 1784 route by Dolls Gap and Mikes Run is judged unlikely by Morrison (pp.196-97).'],n:''},
     1538879:{h:[],n:''},1540515:{h:[],n:''}};
   function showLand(title,gid,modern,H){shown=null;card.textContent='';
     const h=document.createElement('b');h.textContent=title;card.append(h);

@@ -49,11 +49,12 @@ MINOR={}
 # names of these runs that also appear in the early records (Charles Morrison, "Early Land Grants and Settlers Along Patterson Creek",
 # West Virginia History 40:2, 1979, pp. 164-99, https://archive.wvculture.org/History/journal_wvh/wvh40-2.html; Hampshire County
 # Survey Books, https://historichampshire.org/records/surveys/): a note is attached only where a source names the stream
-HIST={'Mikes Run':'In a 1792 grant: "Coosicks Run" (Morrison 1979).',
- 'Staggs Run':'On Neville\'s plat: "Parkers Mill Run" (Morrison 1979).',
- 'Mill Run':'1803 grant: "Goods Mill Run"; early deeds: "Johnsons Mill Run" (Morrison 1979).',
- 'Beaver Run':'Hampshire Survey Book A 485, 5 Jan 1792 (James Watts): "Beaver Run, Pattersons Creek"; also in Morrison 1979.',
- 'Cabin Run':'Hampshire Survey Book A 475, 17 Aug 1791 (Col. Andrew Woodrow): "Cabbin Run Pattersons Creek"; also in Morrison 1979.'}
+HIST={'Mikes Run':'A 1792 grant calls a Mikes Run near Headsville "Coosicks Run" (Morrison 1979, note 41, p.179). There are two Mikes Runs in the valley; this card is for the one the map shows.',
+ 'Staggs Run':'On Neville\'s 1793 plat Staggs Run is "Parkers Mill Run" (Morrison 1979, plat note 3, p.176).',
+ 'Mill Creek':'Joins the creek at Burlington; known locally as Mill Run. The 1803 grant calls it "Goods Mill Run" (Morrison 1979, note 45, p.179). On Neville\'s 1793 plat it is "Ed. Corns Run" (plat note 3, p.176).',
+ 'Wild Meadow Run':'On Neville\'s 1793 plat it is "Hamptons Run" (Morrison 1979, plat note 3, p.176).',
+ 'Beaver Run':'Hampshire Survey Book A 485, 5 Jan 1792 (James Watts): "Beaver Run, Pattersons Creek"; also named in Morrison 1979.',
+ 'Cabin Run':'Hampshire Survey Book A 475, 17 Aug 1791 (Col. Andrew Woodrow): "Cabbin Run Pattersons Creek"; also named in Morrison 1979.'}
 for _n in ('Elliber Run','Plum Run','Rocky Run','Painter Run','Cave Run','Rosser Run','Harness Run','Elklick Run','Thorn Run','Turners Run'):
     HIST.setdefault(_n,'The name appears in Morrison 1979 among the runs of early grants.')
 for root,names in ROOTS.items():
