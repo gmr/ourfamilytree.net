@@ -14,6 +14,8 @@ const REGION3=(function(){
   const e2=(t,a,p)=>el(t,a,p||svg);
   const F=R3G.f;
   const pth=pts=>'M'+pts.map(p=>P(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join('L');
+  /* the ridges named when the map is zoomed out (GNIS feature ids): the Allegheny Front, Great North, Shenandoah and Massanutten Mountains */
+  const MAJOR=new Set([1550088,1483785,1487178,1485214]);
   let date='1830';
   if(typeof R3BD0==='string'&&R3L.dates[R3BD0])date=R3BD0;
   /* names of the counties as they were on the date: the old state of a county is Virginia (today's West Virginia counties were
@@ -31,6 +33,10 @@ const REGION3=(function(){
     const land=e2('g',{class:'r3-land'},g);
     cs.forEach(c=>{if(c.o&&c.r.length){const p=e2('path',{d:c.r.map(r=>pth(r)+'Z').join(''),class:'r3-c'},land);
       const t=e2('title',{},p);t.textContent=label(c).replace(/,.*$/,'')+' County, '+date+' (Newberry Atlas)'}});
+    /* shaded relief (USGS 3DEP, shadows only) over the county land, with the Terrain layer */
+    if(typeof R3T!=='undefined'&&(typeof showTer==='undefined'||showTer)){const[x0,y0]=P(R3T.hs.lat[1],R3T.hs.lon[0]),[x1,y1]=P(R3T.hs.lat[0],R3T.hs.lon[1]);
+      const im=e2('image',{x:x0.toFixed(1),y:y0.toFixed(1),width:(x1-x0).toFixed(1),height:(y1-y0).toFixed(1),preserveAspectRatio:'none',class:'r3-relief','pointer-events':'none'},g);
+      im.setAttributeNS('http://www.w3.org/1999/xlink','href',R3T.hs.img);im.setAttribute('href',R3T.hs.img)}
     /* county lines on the chosen date: the edges two counties share, in the same dashed brown as the other regions' 1830 lines */
     const h=e2('g',{class:'r2-1830'},g);
     if(typeof showC30==='undefined'||showC30)(R3L.cl[date]||[]).forEach(p=>e2('path',{d:pth(p),class:'r2-cl'},h));
@@ -42,6 +48,17 @@ const REGION3=(function(){
     const cn=e2('g',{class:'r3-names'},g);
     cs.forEach(c=>{const[x,y]=P(c.l[0],c.l[1]);const q=lab(x,y,'c30lab'+(c.o?'':' r3-nb'),label(c),cn);
       const ti=e2('title',{},q);ti.textContent=label(c).replace(/,.*$/,'')+' County on '+date+': this boundary from '+c.from.slice(0,10)+'. '+c.chg.replace(/\s+/g,' ').slice(0,300)+' '+c.cit});
+    /* landforms (R3T, tools/region3_terrain.py): the shaded relief, ridge names and gaps with the Terrain layer,
+       watersheds with their own layer (Map Layers > Watersheds) */
+    if(typeof R3T!=='undefined'){
+      if(typeof showWS!=='undefined'&&showWS){const w=e2('g',{},g);R3T.ws.forEach(x=>{x.r.forEach(r=>e2('path',{d:pth(r)+'Z',class:'r3-ws'},w));
+        const[a,b]=P(x.l[0],x.l[1]);const q=lab(a,b,'r3-wsl',x.n+' watershed',w);const t=e2('title',{},q);t.textContent=x.n+' (USGS watershed subbasin, HUC8 '+x.h+'), present-day'})}
+      if(typeof showTer==='undefined'||showTer){const t=e2('g',{},g),by={};R3T.gp.forEach(x=>by[x.id]=x);
+        R3T.rg.forEach(x=>{const[a,b]=P(x.p[0],x.p[1]);const q=lab(a,b,'r3-rg'+(x.c==='Summit'||x.c==='Cliff'?' r3-pk':'')+(MAJOR.has(x.id)?' r3-maj':''),x.n,t);const ti=e2('title',{},q);ti.textContent=x.n+' (USGS GNIS feature '+x.id+')'});
+        /* the Blue Ridge: GNIS gives its primary point far to the south, so the name stands on the line between two of its gaps (Manassas Gap and Thornton Gap), not on a traced crest */
+        if(by[1470040]&&by[1475667]){const[a,b]=P((by[1470040].p[0]+by[1475667].p[0])/2,(by[1470040].p[1]+by[1475667].p[1])/2);const q=lab(a,b,'r3-rg r3-maj','Blue Ridge',t);const ti=e2('title',{},q);ti.textContent='Blue Ridge (placed between Manassas Gap and Thornton Gap, which lie on its crest)'}
+        R3T.gp.forEach(x=>{const[a,b]=P(x.p[0],x.p[1]);const q=e2('g',{class:'r3-gap'+(x.m?' m':'')},t);q.style.transform=`translate(${a.toFixed(1)}px,${b.toFixed(1)}px) scale(var(--ok,1))`;
+          e2('circle',{r:3.4},q);const tx=e2('text',{x:7,y:4},q);tx.textContent=x.n;const ti=e2('title',{},q);ti.textContent=x.n+' (USGS GNIS gap '+x.id+')'})}}
     const ov=svg.querySelector(':scope > g.ovw');svg.insertBefore(g,ov?ov.nextSibling:svg.firstChild)}
   {const _d=window.draw;window.draw=function(){_d.apply(this,arguments);draw()}}
   /* ---- the boundary date buttons (shown only with the Virginia region) ---- */

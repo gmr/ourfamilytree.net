@@ -1,1 +1,1 @@
-Virginia (Hampshire) preview V1 (stage 2: county lines 1810/1830, rivers, region button; no mountains/settlements/roads/records yet; preview only)
+Virginia (Hampshire) preview V2 (landforms: shaded relief, ridges, gaps, watersheds; county lines 1810/1830; no settlements/roads/records yet; preview only)

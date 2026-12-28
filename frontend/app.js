@@ -397,7 +397,7 @@ const svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
 const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);p.appendChild(e);return e};
 /* showUnd: records without a year are shown whatever years are chosen (Record years > Include undated records; Michelle, 2 Dec 2026) */
 let showUnd=true;
-let view='all',y0=1000,y1=2100,showLbl=true,showTwp=true,showRds=false,showJL=false,showWJ=false,showTer=true,showRam=true,showCty=false,showC30=true,sel=null,layer='all',grpSet=new Set(),P;
+let view='all',y0=1000,y1=2100,showLbl=true,showTwp=true,showRds=false,showJL=false,showWJ=false,showTer=true,showWS=false,showRam=true,showCty=false,showC30=true,sel=null,layer='all',grpSet=new Set(),P;
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
@@ -1049,6 +1049,7 @@ document.getElementById('twpl').onchange=e=>{showTwp=e.target.checked;draw()};
 {const q=document.getElementById('c30l');if(q)q.onchange=e=>{showC30=e.target.checked;draw()}}
 document.getElementById('rds').onchange=e=>{showRds=e.target.checked;draw()};
 document.getElementById('ter').onchange=e=>{showTer=e.target.checked;draw()};
+{const q=document.getElementById('wsl');if(q)q.onchange=e=>{showWS=e.target.checked;draw()}}
 {const r=document.getElementById('ram');if(r)r.onchange=e=>{showRam=e.target.checked;draw()}}
 /* Property (A-Z) (was Property Names): show or hide the lettered places' name and date labels, then lay the labels out again */
 document.getElementById('pnames').onchange=e=>{document.getElementById('map').classList.toggle('pnames',e.target.checked);if(typeof declutterSoon==='function')declutterSoon()};
