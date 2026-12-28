@@ -4817,6 +4817,7 @@ const REGION3=(function(){
   const card=document.createElement('div');card.id='r3info';card.hidden=true;card.setAttribute('role','region');card.setAttribute('aria-label','County details');
   if(sw)sw.parentNode.insertBefore(card,sw.nextSibling);
   let shown=null;
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!card.hidden){card.hidden=true;shown=null}});
   function showInfo(c){shown=c.id;card.textContent='';
     const h=document.createElement('b');h.textContent=cname(c);card.append(h);
     [['County created',created(c)],['Boundary shown effective',effective(c)]].forEach(([k,v])=>{const p=document.createElement('p');const l=document.createElement('b');l.textContent=k+': ';p.append(l,document.createTextNode(v));card.append(p)});
@@ -4933,7 +4934,7 @@ const REGION3=(function(){
     const OFF=[[0,-16],[0,16],[-26,0],[26,0],[0,-34],[0,34],[-44,-16],[44,16],[-44,16],[44,-16]];
     const ha=x=>x.e.classList.contains('r3-area');
     c.forEach(x=>{let ok=!hit(x.r,ha(x)?placed.filter(o=>!o.cty):placed),r=x.r;
-      if(!ok&&x.p<=1.8&&x.e.dataset.x!==undefined){const ar=x.e.classList.contains('r3-area')?(rr=>[30,-30,60,-60,90,-90].map(t=>[t*Math.cos(rr),t*Math.sin(rr)]).concat([20,-20,40,-40].flatMap(q=>[0,30,-30,60,-60,90,-90].map(t=>[t*Math.cos(rr)-q*Math.sin(rr),t*Math.sin(rr)+q*Math.cos(rr)]))))((parseFloat(x.e.dataset.r)||0)*Math.PI/180):[];for(const[dx,dy]of ar.concat(OFF)){const q=x.r.map(o=>({l:o.l+dx,r:o.r+dx,t:o.t+dy,b:o.b+dy}));
+      if(!ok&&x.p<=1.8&&x.e.dataset.x!==undefined){const big=x.p===-1.7,ar=big?(rr=>[0,25,-25,50,-50,75,-75,100,-100,140,-140].flatMap(q=>[0,30,-30,60,-60,90,-90,120,-120,160,-160].map(t=>[t*Math.cos(rr)-q*Math.sin(rr),t*Math.sin(rr)+q*Math.cos(rr)])))((parseFloat(x.e.dataset.r)||0)*Math.PI/180):x.e.classList.contains('r3-area')?(rr=>[30,-30,60,-60,90,-90].map(t=>[t*Math.cos(rr),t*Math.sin(rr)]).concat([20,-20,40,-40].flatMap(q=>[0,30,-30,60,-60,90,-90].map(t=>[t*Math.cos(rr)-q*Math.sin(rr),t*Math.sin(rr)+q*Math.cos(rr)]))))((parseFloat(x.e.dataset.r)||0)*Math.PI/180):[];for(const[dx,dy]of ar.concat(OFF)){const q=x.r.map(o=>({l:o.l+dx,r:o.r+dx,t:o.t+dy,b:o.b+dy}));
           const bb=q.every(o=>o.l>=box.left&&o.r<=box.right&&o.t>=box.top&&o.b<=box.bottom);if(bb&&!hit(q,ha(x)?placed.filter(o=>!o.cty):placed)){TR(x.e,dx,dy);r=q;ok=true;break}}}
       if(ok)r.forEach(o=>{o.o=x.e.textContent.slice(0,20);placed.push(o)});
       else{x.e.classList.add('r3-hid');if(window.R3DBG){const b=placed.find(o=>x.r.some(r=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t));x.e.dataset.blk=b&&b.o}}})
@@ -4945,7 +4946,7 @@ const REGION3=(function(){
   /* ---- the boundary date buttons (shown only with the Virginia region) ---- */
   const bd=document.getElementById('bdsw');
   /* the sidebar wording follows the chosen boundary date */
-  function words(){const y=document.body.dataset.region==='hamp'?date:'1830';document.querySelectorAll('.bdyr').forEach(e=>{e.textContent=y})}
+  function words(){const y=document.body.dataset.region==='hamp'?date:'1830';document.querySelectorAll('.bdyr').forEach(e=>{e.textContent=y});const m=document.getElementById('map');if(m&&document.body.dataset.region==='hamp')m.setAttribute('aria-label','Map of the Virginia (Hampshire) region: counties as they stood on 1 July '+y+', with present-day rivers, mountain ridges and gaps')}
   /* the boundary-date buttons sit with the map options, under Historical county boundaries (the Boundaries group) */
   function place(){const l=document.getElementById('c30l'),lb=l&&l.closest('label'),d=document.getElementById('bdsw');if(lb&&d&&d.previousElementSibling!==lb&&lb.parentNode)lb.after(d)}
   window.R3WORDS=function(){words();place()};[0,400,1500,4000].forEach(t=>setTimeout(place,t));
@@ -5043,6 +5044,7 @@ const REGION2=(function(){
   function mark(r){if(r===cur)return;cur=r;const two=r==='susq',three=r==='hamp';
     if(two)document.body.dataset.region='susq';else if(three)document.body.dataset.region='hamp';else delete document.body.dataset.region;
     sw.querySelectorAll('button[data-r]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===r)));
+    {const m=document.getElementById('map');if(m){if(!m.dataset.al0)m.dataset.al0=m.getAttribute('aria-label')||'';if(two)m.setAttribute('aria-label','Map of the Upper Susquehanna and Southern Finger Lakes region (Pennsylvania and New York): counties and towns about 1830');else if(!three)m.setAttribute('aria-label',m.dataset.al0)}}
     if(window.R3WORDS)window.R3WORDS();
     if(typeof resNote==='function'){try{resNote()}catch(e){}}
     document.querySelectorAll('fieldset.fp-lgrp').forEach(f=>{f.hidden=three&&![...f.querySelectorAll('label.ck')].some(l=>!l.classList.contains('nj-only'))});

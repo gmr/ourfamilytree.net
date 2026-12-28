@@ -85,6 +85,7 @@ const REGION2=(function(){
   function mark(r){if(r===cur)return;cur=r;const two=r==='susq',three=r==='hamp';
     if(two)document.body.dataset.region='susq';else if(three)document.body.dataset.region='hamp';else delete document.body.dataset.region;
     sw.querySelectorAll('button[data-r]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===r)));
+    {const m=document.getElementById('map');if(m){if(!m.dataset.al0)m.dataset.al0=m.getAttribute('aria-label')||'';if(two)m.setAttribute('aria-label','Map of the Upper Susquehanna and Southern Finger Lakes region (Pennsylvania and New York): counties and towns about 1830');else if(!three)m.setAttribute('aria-label',m.dataset.al0)}}
     if(window.R3WORDS)window.R3WORDS();
     if(typeof resNote==='function'){try{resNote()}catch(e){}}
     document.querySelectorAll('fieldset.fp-lgrp').forEach(f=>{f.hidden=three&&![...f.querySelectorAll('label.ck')].some(l=>!l.classList.contains('nj-only'))});
