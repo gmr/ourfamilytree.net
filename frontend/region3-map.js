@@ -146,23 +146,20 @@ const REGION3=(function(){
     const hit=(a,b)=>a.some(r=>b.some(o=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t));
     /* priority: Patterson Creek, New Creek and the Patterson Creek area's ridges first, then big rivers, the major ridges, the ten major gaps, other ridges, other gaps, small streams, watersheds */
     const AREA=new Set(['1544625','1551667','1552293','1550088']);
-    const pr=e=>{const c=e.classList;return c.contains('r3-pc')?(c.contains('r3-w2')?-2:-1.8):c.contains('r3-area')?-1.5:c.contains('r2-rivl')?(c.contains('r3-w3')||c.contains('r3-w2')?.2:c.contains('r3-mnl')?3.6:2.4):c.contains('r3-wsl')?4:c.contains('r3-gap')?(c.contains('m')?1:c.contains('m2')?-.5:3):c.contains('r3-maj')?0:2};
-    let placed=[];C.forEach(t=>{const r=R(t);if(r)r.forEach(x=>{x.o=t.textContent;if(!/^hampshire/i.test(t.textContent.trim()))x.cty=t;placed.push(x)})});
-    const c=L.map(e=>({e,p:pr(e),r:R(e)})).filter(x=>x.r).sort((a,b)=>a.p-b.p);
+    const pr=e=>{const c=e.classList;if(c.contains('r2-rivl')&&/^(north|south) branch potomac/i.test(e.textContent.trim()))return-1.7;return c.contains('r3-pc')?(c.contains('r3-w2')?-2:-1.8):c.contains('r3-area')?-1.5:c.contains('r2-rivl')?(c.contains('r3-w3')||c.contains('r3-w2')?.2:c.contains('r3-mnl')?3.6:2.4):c.contains('r3-wsl')?4:c.contains('r3-gap')?(c.contains('m')?1:c.contains('m2')?-.5:3):c.contains('r3-maj')?0:2};
+    let placed=[];C.forEach(t=>{const r=R(t);if(r)r.forEach(x=>{x.o=t.textContent;placed.push(x)})});
+    const inb=e=>{const q=e.getBoundingClientRect();return q.left>=box.left+2&&q.right<=box.right-2&&q.top>=box.top+2&&q.bottom<=box.bottom-2};
+    const c=L.map(e=>({e,p:pr(e),r:R(e)})).filter(x=>x.r).filter(x=>{if(x.e.dataset.r&&inb(x.e)||!x.e.dataset.r&&inb(x.e))return true;if(x.p<=1.8&&x.e.dataset.x!==undefined)return true;x.e.classList.add('r3-hid');return false}).sort((a,b)=>a.p-b.p);
     /* a name that would cover another is first tried a little to the side, above or below (important names only), then hidden */
     const OFF=[[0,-16],[0,16],[-26,0],[26,0],[0,-34],[0,34],[-44,-16],[44,16],[-44,16],[44,-16]];
     const ha=x=>x.e.classList.contains('r3-area');
     c.forEach(x=>{let ok=!hit(x.r,ha(x)?placed.filter(o=>!o.cty):placed),r=x.r;
-      if(!ok&&x.p<=1.8&&x.e.dataset.x!==undefined){const ar=x.e.classList.contains('r3-area')?(rr=>[40,-40,80,-80,120,-120,160,-160,200,-200].map(t=>[t*Math.cos(rr),t*Math.sin(rr)]).concat([30,-30,60,-60,90,-90].flatMap(q=>[40,-40,80,-80,0,120,-120].map(t=>[t*Math.cos(rr)-q*Math.sin(rr),t*Math.sin(rr)+q*Math.cos(rr)]))))((parseFloat(x.e.dataset.r)||0)*Math.PI/180):[];for(const[dx,dy]of ar.concat(OFF)){const q=x.r.map(o=>({l:o.l+dx,r:o.r+dx,t:o.t+dy,b:o.b+dy}));
+      if(!ok&&x.p<=1.8&&x.e.dataset.x!==undefined){const ar=x.e.classList.contains('r3-area')?(rr=>[30,-30,60,-60,90,-90].map(t=>[t*Math.cos(rr),t*Math.sin(rr)]).concat([20,-20,40,-40].flatMap(q=>[0,30,-30,60,-60,90,-90].map(t=>[t*Math.cos(rr)-q*Math.sin(rr),t*Math.sin(rr)+q*Math.cos(rr)]))))((parseFloat(x.e.dataset.r)||0)*Math.PI/180):[];for(const[dx,dy]of ar.concat(OFF)){const q=x.r.map(o=>({l:o.l+dx,r:o.r+dx,t:o.t+dy,b:o.b+dy}));
           const bb=q.every(o=>o.l>=box.left&&o.r<=box.right&&o.t>=box.top&&o.b<=box.bottom);if(bb&&!hit(q,ha(x)?placed.filter(o=>!o.cty):placed)){TR(x.e,dx,dy);r=q;ok=true;break}}}
       if(ok)r.forEach(o=>{o.o=x.e.textContent.slice(0,20);placed.push(o)});
       else{x.e.classList.add('r3-hid');if(window.R3DBG){const b=placed.find(o=>x.r.some(r=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t));x.e.dataset.blk=b&&b.o}}})
-    /* a county name that an area ridge name now covers moves a little aside, or is hidden */
-    C.forEach(t=>{if(t.classList.contains('r3-hid')||/^hampshire/i.test(t.textContent.trim()))return;const r0=R(t);if(!r0)return;const own=placed.filter(o=>o.cty===t),oth=placed.filter(o=>!o.cty&&o.o!==undefined);
-      if(!hit(r0,oth))return;let done=false;
-      for(const[dx,dy]of OFF.concat([[0,-60],[0,60],[-70,0],[70,0],[-70,-50],[70,-50],[-70,50],[70,50],[0,-100],[0,100],[-110,0],[110,0],[-90,-90],[90,90],[-90,90],[90,-90]])){const q=r0.map(o=>({l:o.l+dx,r:o.r+dx,t:o.t+dy,b:o.b+dy}));
-        if(q.every(o=>o.l>=box.left&&o.r<=box.right&&o.t>=box.top&&o.b<=box.bottom)&&!hit(q,placed.filter(o=>o.cty!==t))){TR(t,dx,dy);const nq=q.map(o=>Object.assign(o,{cty:t,o:t.textContent}));placed=placed.filter(o=>o.cty!==t).concat(nq);done=true;break}}
-      if(!done)t.classList.add('r3-hid')});
+    /* nothing is left half cut off at the edge of the map */
+    L.concat(C).forEach(e=>{if(!e.classList.contains('r3-hid')&&!inb(e))e.classList.add('r3-hid')});
   }
   function queue(){if(!dq)dq=setTimeout(declutter,60);clearTimeout(dq2);dq2=setTimeout(declutter,500)}
   window.R3DECL=queue;
