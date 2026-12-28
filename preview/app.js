@@ -4533,7 +4533,8 @@ function resOpen2(title,people,note){const ps=resOrd(people),D=ps.filter(q=>q.cl
     (one?`<ul>${ps.map(li).join('')}</ul>`:'')+(!one&&D.length?`<h4 class="resh">Documented residence (${D.length})</h4><ul>${D.map(li).join('')}</ul>`:'')+(Pp.length?`<h4 class="resh">Probable residence (${Pp.length})</h4><ul>${Pp.map(li).join('')}</ul>`:''),popHide,'',[]);
   document.querySelectorAll('#popb button.resbtn').forEach(b=>b.addEventListener('click',()=>{const q=people.find(x=>x.no===b.dataset.no);if(q)resPersonOpen(q)}))}
 function resNote(){const n=document.getElementById('resnote');if(!n)return;const L=resList2(),on=L.filter(q=>q.lv!=='out'),out=L.filter(q=>q.lv==='out');
-  n.hidden=!resLyr;if(!L.length){n.textContent='No residents loaded yet.';return}
+  n.hidden=!resLyr;if(document.body.dataset.region==='hamp'){n.textContent='No early residents are mapped in the Virginia (Hampshire) region yet. A name appears here only when a record on this site that cites its source places a Kent or Kint there.';return}
+  if(!L.length){n.textContent='No residents loaded yet.';return}
   const np=on.filter(q=>q.cls==='P').length;n.textContent=(np?`${on.length-np} documented and ${np} probable early residents`:`${on.length} early residents`)+', shown by township once you zoom in past the county overview, with names from 500%.'+(out.length?` ${out.length} outside the mapped area: ${out.map(q=>q.n+', '+q.pl).join('; ')}.`:'')}
 window.__resExp=window.__resExp||new Set();/* 20 Dec 2026 (Michelle): every name shows by default; __resCol holds the groups the reader collapsed with "Show Less" */
 window.__resOpen=window.__resOpen||new Set();/* 20 Dec 2026 (Michelle, 05:43 UTC): compact by default; __resOpen holds the groups the reader expanded with "Show More" */
@@ -4840,15 +4841,15 @@ const REGION3=(function(){
   /* ---- label collisions: names are placed in priority order (county and river names first, then the major ridges, the
      ten major gaps, the other ridges, the other gaps, the watersheds); a name that would cover one already placed is
      hidden at this zoom only and returns when zoomed in. Nothing is removed from the data. ---- */
-  let dq=0;
+  let dq=0,dq2=0;
   function declutter(){dq=0;const g=svg.querySelector('g.r3');if(!g||document.body.dataset.region!=='hamp')return;
     const L=[...g.querySelectorAll('.r3-rg,.r3-gap,.r3-wsl')];L.forEach(e=>e.classList.remove('r3-hid'));
-    const R=e=>{const r=e.getBoundingClientRect();return r.width?{l:r.left-2,r:r.right+2,t:r.top-1,b:r.bottom+1}:null};
+    const R=e=>{const r=e.getBoundingClientRect();return r.width?{l:r.left-4,r:r.right+4,t:r.top-2,b:r.bottom+2}:null};
     const pr=e=>e.classList.contains('r3-wsl')?4:e.classList.contains('r3-gap')?(e.classList.contains('m')?1:3):e.classList.contains('r3-maj')?0:2;
     const placed=[];g.querySelectorAll('text').forEach(t=>{if(t.closest('.r3-rg,.r3-gap,.r3-wsl'))return;const r=R(t);if(r)placed.push(r)});
     const c=L.map(e=>({e,p:pr(e),r:R(e)})).filter(x=>x.r).sort((a,b)=>a.p-b.p);
     c.forEach(x=>{const r=x.r;if(placed.some(o=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t))x.e.classList.add('r3-hid');else placed.push(r)})}
-  function queue(){if(!dq)dq=setTimeout(declutter,60)}
+  function queue(){if(!dq)dq=setTimeout(declutter,60);clearTimeout(dq2);dq2=setTimeout(declutter,500)}
   window.R3DECL=queue;
   /* ---- the boundary date buttons (shown only with the Virginia region) ---- */
   const bd=document.getElementById('bdsw');
@@ -4950,6 +4951,7 @@ const REGION2=(function(){
     if(two)document.body.dataset.region='susq';else if(three)document.body.dataset.region='hamp';else delete document.body.dataset.region;
     sw.querySelectorAll('button[data-r]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===r)));
     if(window.R3WORDS)window.R3WORDS();
+    if(typeof resNote==='function'){try{resNote()}catch(e){}}
     document.querySelectorAll('fieldset.fp-lgrp').forEach(f=>{f.hidden=three&&![...f.querySelectorAll('label.ck')].some(l=>!l.classList.contains('nj-only'))});
     LB.forEach(([k,e])=>e.classList.toggle('on',k===r));
     if(ttl)ttl.textContent=three?T3.t:two?T2.t:T1.t;if(sub)sub.textContent=three?T3.s:two?T2.s:T1.s;

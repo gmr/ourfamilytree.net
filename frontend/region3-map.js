@@ -64,15 +64,15 @@ const REGION3=(function(){
   /* ---- label collisions: names are placed in priority order (county and river names first, then the major ridges, the
      ten major gaps, the other ridges, the other gaps, the watersheds); a name that would cover one already placed is
      hidden at this zoom only and returns when zoomed in. Nothing is removed from the data. ---- */
-  let dq=0;
+  let dq=0,dq2=0;
   function declutter(){dq=0;const g=svg.querySelector('g.r3');if(!g||document.body.dataset.region!=='hamp')return;
     const L=[...g.querySelectorAll('.r3-rg,.r3-gap,.r3-wsl')];L.forEach(e=>e.classList.remove('r3-hid'));
-    const R=e=>{const r=e.getBoundingClientRect();return r.width?{l:r.left-2,r:r.right+2,t:r.top-1,b:r.bottom+1}:null};
+    const R=e=>{const r=e.getBoundingClientRect();return r.width?{l:r.left-4,r:r.right+4,t:r.top-2,b:r.bottom+2}:null};
     const pr=e=>e.classList.contains('r3-wsl')?4:e.classList.contains('r3-gap')?(e.classList.contains('m')?1:3):e.classList.contains('r3-maj')?0:2;
     const placed=[];g.querySelectorAll('text').forEach(t=>{if(t.closest('.r3-rg,.r3-gap,.r3-wsl'))return;const r=R(t);if(r)placed.push(r)});
     const c=L.map(e=>({e,p:pr(e),r:R(e)})).filter(x=>x.r).sort((a,b)=>a.p-b.p);
     c.forEach(x=>{const r=x.r;if(placed.some(o=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t))x.e.classList.add('r3-hid');else placed.push(r)})}
-  function queue(){if(!dq)dq=setTimeout(declutter,60)}
+  function queue(){if(!dq)dq=setTimeout(declutter,60);clearTimeout(dq2);dq2=setTimeout(declutter,500)}
   window.R3DECL=queue;
   /* ---- the boundary date buttons (shown only with the Virginia region) ---- */
   const bd=document.getElementById('bdsw');

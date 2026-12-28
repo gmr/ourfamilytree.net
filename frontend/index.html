@@ -263,6 +263,7 @@ body[data-region="hamp"] .bdsw{display:inline-flex}
 /* Virginia (Hampshire) landforms: named ridges, gaps, watersheds (R3T) */
 #map .r3 .r3-rg text{font:italic 600 12px var(--f-serif);letter-spacing:.14em;fill:var(--sub-ink);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;stroke-linejoin:round;text-transform:uppercase;pointer-events:none}
 #map .r3 .r3-hid{display:none!important}
+#map .r3 text.zs{transform:none!important}
 #map .r3 .r3-rg:not(.r3-maj){display:none}
 #map.r2-near .r3 .r3-rg{display:inline}
 #map .r3 .r3-relief{opacity:.55;pointer-events:none}
@@ -1996,7 +1997,7 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
 <div class="frow">
     <label class="ck nj-only"><input type="checkbox" id="twpl" checked>Historical township boundaries (from 250% zoom)</label>
     <label class="ck"><input type="checkbox" id="ctyl">Present-day county boundaries</label>
-    <label class="ck"><input type="checkbox" id="c30l" checked>Historical county boundaries (<span class="bdyr">1830</span>)</label>
+    <label class="ck"><input type="checkbox" id="c30l" checked><span>Historical county boundaries (<span class="bdyr">1830</span>)</span></label>
     <label class="ck nj-only"><input type="checkbox" id="rds">Roads</label>
     <label class="ck nj-only"><input type="checkbox" id="jl">East/West Jersey division lines</label>
     <label class="ck nj-only"><input type="checkbox" id="wjs">West Jersey shading</label>

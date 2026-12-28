@@ -4480,7 +4480,8 @@ function resOpen2(title,people,note){const ps=resOrd(people),D=ps.filter(q=>q.cl
     (one?`<ul>${ps.map(li).join('')}</ul>`:'')+(!one&&D.length?`<h4 class="resh">Documented residence (${D.length})</h4><ul>${D.map(li).join('')}</ul>`:'')+(Pp.length?`<h4 class="resh">Probable residence (${Pp.length})</h4><ul>${Pp.map(li).join('')}</ul>`:''),popHide,'',[]);
   document.querySelectorAll('#popb button.resbtn').forEach(b=>b.addEventListener('click',()=>{const q=people.find(x=>x.no===b.dataset.no);if(q)resPersonOpen(q)}))}
 function resNote(){const n=document.getElementById('resnote');if(!n)return;const L=resList2(),on=L.filter(q=>q.lv!=='out'),out=L.filter(q=>q.lv==='out');
-  n.hidden=!resLyr;if(!L.length){n.textContent='No residents loaded yet.';return}
+  n.hidden=!resLyr;if(document.body.dataset.region==='hamp'){n.textContent='No early residents are mapped in the Virginia (Hampshire) region yet. A name appears here only when a record on this site that cites its source places a Kent or Kint there.';return}
+  if(!L.length){n.textContent='No residents loaded yet.';return}
   const np=on.filter(q=>q.cls==='P').length;n.textContent=(np?`${on.length-np} documented and ${np} probable early residents`:`${on.length} early residents`)+', shown by township once you zoom in past the county overview, with names from 500%.'+(out.length?` ${out.length} outside the mapped area: ${out.map(q=>q.n+', '+q.pl).join('; ')}.`:'')}
 window.__resExp=window.__resExp||new Set();/* 20 Dec 2026 (Michelle): every name shows by default; __resCol holds the groups the reader collapsed with "Show Less" */
 window.__resOpen=window.__resOpen||new Set();/* 20 Dec 2026 (Michelle, 05:43 UTC): compact by default; __resOpen holds the groups the reader expanded with "Show More" */

@@ -86,6 +86,7 @@ const REGION2=(function(){
     if(two)document.body.dataset.region='susq';else if(three)document.body.dataset.region='hamp';else delete document.body.dataset.region;
     sw.querySelectorAll('button[data-r]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===r)));
     if(window.R3WORDS)window.R3WORDS();
+    if(typeof resNote==='function'){try{resNote()}catch(e){}}
     document.querySelectorAll('fieldset.fp-lgrp').forEach(f=>{f.hidden=three&&![...f.querySelectorAll('label.ck')].some(l=>!l.classList.contains('nj-only'))});
     LB.forEach(([k,e])=>e.classList.toggle('on',k===r));
     if(ttl)ttl.textContent=three?T3.t:two?T2.t:T1.t;if(sub)sub.textContent=three?T3.s:two?T2.s:T1.s;
