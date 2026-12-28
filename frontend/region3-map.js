@@ -57,10 +57,10 @@ const REGION3=(function(){
     /* county lines on the chosen date: the edges two counties share, in the same dashed brown as the other regions' 1830 lines */
     const h=e2('g',{class:'r2-1830'},g);
     if(typeof showC30==='undefined'||showC30)(R3L.cl[date]||[]).forEach(p=>e2('path',{d:pth(p),class:'r2-cl'},h));
-    R3G.rv.forEach(r=>r.p.forEach(p=>e2('path',{d:pth(p),class:'r2-riv r2-w'+r.w},g)));
+    R3G.rv.forEach(r=>r.p.forEach(p=>e2('path',{d:pth(p),class:'r2-riv r2-w'+r.w+(/^(North Fork |Middle Fork )?Patterson Cr\.$/.test(r.n)?' r3-pcl':'')},g)));
     const nm=e2('g',{class:'r2-names'},g);
     R3G.rv.forEach(r=>{if(!r.la||r.w<2)return;const[x,y]=P(r.la[0],r.la[1]),a=P(r.la[2],r.la[3]),b=P(r.la[4],r.la[5]);
-      let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;lab(x,y,'r2-lab r2-rivl',r.n,nm,ang)});
+      let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;lab(x,y,'r2-lab r2-rivl'+(r.n==='Patterson Cr.'?' r3-pc':''),r.n==='Patterson Cr.'?'Patterson Creek':r.n,nm,ang)});
     /* county names (same style as the 1830 names of the first region); the neighbours' names are shown too */
     const cn=e2('g',{class:'r3-names'},g);
     cs.forEach(c=>{const[x,y]=P(c.l[0],c.l[1]);const q=lab(x,y,'c30lab'+(c.o?'':' r3-nb'),label(c),cn);
@@ -106,5 +106,5 @@ const REGION3=(function(){
     try{const q=new URLSearchParams(location.search);if(date==='1830')q.delete('bd');else q.set('bd',date);const s=q.toString();
       history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}});
   pressed();draw();
-  return{F,draw,date:()=>date,at:(lat,lon)=>lat<40.15&&lon<-76.9};
+  return{F,C:[39.32,-78.90],draw,date:()=>date,at:(lat,lon)=>lat<40.15&&lon<-76.9};
 })();

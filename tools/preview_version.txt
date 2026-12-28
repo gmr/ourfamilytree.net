@@ -1,1 +1,1 @@
-Virginia (Hampshire) preview V7 (same region row on all three maps; boundary-date buttons inside Map Layers > Boundaries; no sideways scroll; geometry unchanged; no settlements/roads/records yet; preview only)
+Virginia (Hampshire) preview V8 (starts at 100% on the Patterson Creek area; Reset returns there; full Patterson Creek course with label; compact controls; geometry of counties unchanged; no settlements/roads/records yet; preview only)

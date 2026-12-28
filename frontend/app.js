@@ -1243,7 +1243,9 @@ const Z=(()=>{
   /* show a lat/lon box (a region shortcut), as large as fits the map's shape */
   function goBox(lat,lon,dur){const a=P(lat[1],lon[0]),b=P(lat[0],lon[1]),[,,bw,bh]=base;let w=b[0]-a[0],h=b[1]-a[1];
     if(w/h<bw/bh)w=h*bw/bh;const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;autoAt=performance.now();set([cx-w/2,cy-w*bh/bw/2,w],dur!==0,dur||520)}
-  return{sync,focus,zoomTo,zoomToPct,goBox,detailPct,view:()=>vb||base,home:()=>base,reset:()=>{vb=null;animateTo(base,280)}};
+  /* a lat/lon centre at a given zoom % (the Virginia (Hampshire) starting view: 100%) */
+  function goPct(lat,lon,pct,dur){const[x,y]=P(lat,lon),[,,bw,bh]=base,w=bw*100/pct;autoAt=performance.now();set([x-w/2,y-w*bh/bw/2,w],dur!==0,dur||520)}
+  return{sync,focus,zoomTo,zoomToPct,goBox,goPct,detailPct,view:()=>vb||base,home:()=>base,reset:()=>{vb=null;animateTo(base,280)}};
 })();
 
 /* ---- Label declutter -------------------------------------------------------

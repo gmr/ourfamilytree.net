@@ -15,7 +15,7 @@ nhddir,out=sys.argv[1:3]
 FRAME={'lat':[38.05,39.95],'lon':[-80.55,-77.2]}    # the view the Virginia (Hampshire) button shows
 CLIP=box(-81.2,37.8,-76.6,40.2)
 RIV={'Potomac River':3,'North Branch Potomac River':2,'South Branch Potomac River':2,'South Fork South Branch Potomac River':1,
-     'North Fork South Branch Potomac River':1,'Cacapon River':2,'Patterson Creek':1,'Back Creek':1,'Opequon Creek':1,
+     'North Fork South Branch Potomac River':1,'Cacapon River':2,'Patterson Creek':2,'North Fork Patterson Creek':1,'Middle Fork Patterson Creek':1,'Patterson Creek (Pendleton Co.)':1,'Back Creek':1,'Opequon Creek':1,
      'Shenandoah River':3,'North Fork Shenandoah River':2,'South Fork Shenandoah River':2,'North River':1,'Sleepy Creek':1,
      'Wills Creek':1,'Town Creek':1,'Conococheague Creek':1,'Antietam Creek':1,'Cheat River':2,'Tygart Valley River':2,
      'Shavers Fork':1,'Dry Fork':1,'Greenbrier River':2,'Lost River':1,'Capon River':1}
@@ -30,6 +30,8 @@ for d in sorted(glob.glob(os.path.join(nhddir,'NHD_H_*_HU8_Shape'))):
     f=shapefile.Reader(os.path.join(d,'Shape','NHDFlowline'));ff=[x[0].lower() for x in f.fields[1:]];gi=ff.index('gnis_name')
     for sr in f.iterShapeRecords():
         n=sr.record[gi]
+        # a second, unrelated stream of the same name (Pendleton Co., HU8 02070005) is kept apart from the Hampshire/Mineral Co. Patterson Creek
+        if n=='Patterson Creek' and d.endswith('02070005_HU8_Shape'):n='Patterson Creek (Pendleton Co.)'
         if n in RIV:
             g=shape(sr.shape.__geo_interface__)
             if g.intersects(CLIP):LN.setdefault(n,[]).append(g)
