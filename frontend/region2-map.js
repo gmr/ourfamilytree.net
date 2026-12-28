@@ -95,7 +95,7 @@ const REGION2=(function(){
   /* one zoom scale for both regions (Phase 2, 3 Dec 2026): the switches use the zoom % shown beside the map, as in the
      first region. River and lake names from 95%; town names with the town lines from 250% (ztw, app.js) */
   window.onMapView=(v,base)=>{const[lat,lon]=unproj(v[0]+v[2]/2,v[1]+v[3]/2),pct=base?base[2]/v[2]:1;
-    svg.classList.toggle('r2-near',pct>=.95);svg.classList.toggle('r2-wide',pct<.44);
+    svg.classList.toggle('r2-near',pct>=.95);svg.classList.toggle('r3-z15',pct>=1.45);svg.classList.toggle('r2-wide',pct<.44);
     if(window.R3DECL)window.R3DECL();
     mark(typeof REGION3!=='undefined'&&REGION3&&REGION3.at(lat,lon)?'hamp':lat>F.lat[0]+.15&&lon<F.lon[1]+.15?'susq':'nj')};
   function go(r,anim){if(typeof Z==='undefined'||!Z)return;

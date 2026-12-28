@@ -1,1 +1,1 @@
-Virginia (Hampshire) preview V8 (starts at 100% on the Patterson Creek area; Reset returns there; full Patterson Creek course with label; compact controls; geometry of counties unchanged; no settlements/roads/records yet; preview only)
+Virginia (Hampshire) preview V9 (Patterson Creek surroundings: ridges turned along their line, New Creek, tributaries, gaps, historical names; softer relief; label collisions; progressive detail; geometry of counties unchanged; no settlements/roads/records yet; preview only)

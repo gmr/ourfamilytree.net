@@ -61,21 +61,34 @@ RIDGES={1550088:'Allegheny Front',1483785:'Great North Mountain',1487178:'Shenan
  1484943:'Little North Mountain',1544625:'Patterson Creek Mountain',1551667:'Knobly Mountain',1554046:'Cacapon Mountain',
  1546935:'Sleepy Creek Mountain',1555236:'North Mountain',1552967:'South Branch Mountain',1553014:'Spruce Knob',
  588826:'Backbone Mountain',1550677:'Cheat Mountain',1550130:'Back Allegheny Mountain',1551553:'Jack Mountain',
- 1552832:'Seneca Rocks',1555190:'Nathaniel Mountain',590060:'Dans Mountain',1200132:'Wills Mountain',1543330:'Mill Creek Mountain'}
+ 1552832:'Seneca Rocks',1555190:'Nathaniel Mountain',590060:'Dans Mountain',1200132:'Wills Mountain',1543330:'Mill Creek Mountain',1552293:'New Creek Mountain',1540515:'Horseshoe Mountain'}
 rg=[];seen=set()
 for s,r,la,lo in rows:
     fid=int(r['feature_id'])
     if fid in RIDGES and fid not in seen:
-        seen.add(fid);rg.append({'n':RIDGES[fid],'c':r['feature_class'],'p':[round(la,4),round(lo,4)],'id':fid})
+        seen.add(fid)
+        # direction of the ridge, from the USGS elevation data around the GNIS point (structure tensor of the slope; 0 where the
+        # direction is not clear): used only to turn the name along the ridge. Screen angle in degrees, x east, y down.
+        i=int(round((LAT[1]-la)*3600/STEP));j=int(round((lo-LON[0])*3600/STEP));k=12
+        ang=0
+        if k<=i<d.shape[0]-k and k<=j<d.shape[1]-k:
+            wx=gx[i-k:i+k+1,j-k:j+k+1];wy=gy[i-k:i+k+1,j-k:j+k+1]
+            Jxx=float((wx*wx).sum());Jyy=float((wy*wy).sum());Jxy=float((wx*wy).sum());tr=Jxx+Jyy
+            if tr>0 and ((Jxx-Jyy)**2+4*Jxy**2)**.5/tr>0.35:
+                th=.5*np.degrees(np.arctan2(2*Jxy,Jxx-Jyy))+90
+                th=(th+90)%180-90
+                ang=int(round(th)) if abs(th)<=70 else 0
+        rg.append({'n':RIDGES[fid],'c':r['feature_class'],'p':[round(la,4),round(lo,4)],'id':fid,'a':ang})
 # Michelle's review of 28 Dec 2026: these ten are shown from 100%: Ashby, Chester, Manassas, Rockfish, Snickers, Swift Run,
 # Thornton, Brocks, plus Vestal's Gap (GNIS Keys Gap, Loudoun, 1468984) and Browns Gap (Rockingham, 1463928), the two wagon-road gaps
 # she added. Every other gap (Powell, Dry, Edinburg, Wolf, Kline, both Mill Gaps, Rocky Gap ...) shows from 250% only, pending verification.
 GAPS_MAJOR={1462588,1464799,1470040,1473406,1474809,1475392,1475667,1482024,1468984,1463928}
+GAPS_150={1539711,1538879}      # Greenland Gap and Falls Gap (Patterson Creek area, Michelle 28 Dec 2026): shown from 150%
 GAP_NAMES={1468984:"Vestal's Gap (Keys Gap)"}
 gp=[];seen=set()
 for s,r,la,lo in rows:
     if r['feature_class']=='Gap' and r['feature_name'] and r['feature_id'] not in seen:
-        seen.add(r['feature_id']);gp.append({'n':GAP_NAMES.get(int(r['feature_id']),r['feature_name']),'k':r['county_name'],'s':{'Virginia':'Va.','West Virginia':'W.Va.','Maryland':'Md.'}.get(r['state_name'],''),'p':[round(la,4),round(lo,4)],'id':int(r['feature_id']),'m':1 if int(r['feature_id']) in GAPS_MAJOR else 0})
+        seen.add(r['feature_id']);gp.append({'n':GAP_NAMES.get(int(r['feature_id']),r['feature_name']),'k':r['county_name'],'s':{'Virginia':'Va.','West Virginia':'W.Va.','Maryland':'Md.'}.get(r['state_name'],''),'p':[round(la,4),round(lo,4)],'id':int(r['feature_id']),'m':1 if int(r['feature_id']) in GAPS_MAJOR else 2 if int(r['feature_id']) in GAPS_150 else 0})
 # ---- watersheds
 FRAME=box(-80.55,38.05,-77.2,39.95)
 ws=[]
