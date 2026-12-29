@@ -21,6 +21,8 @@ git -C "$ROOT" worktree add -q --detach "$WORK/base-src" "$BASE_REF"
 # the base may predate this script's preview builder changes; use this tree's builder for both
 cp "$ROOT/tools/build_preview.sh" "$WORK/base-src/tools/build_preview.sh"
 mkdir -p "$WORK/base-src/frontend/fonts"; [ -f "$WORK/base-src/frontend/favicon.svg" ] || touch "$WORK/base-src/frontend/favicon.svg"
+# files the builder lists that the base (live code) may not have yet (the Virginia region, Dec 2026): empty stand-ins, so the base builds as it was
+for f in region3.js region3-lines.js region3-terrain.js region3-map.js; do [ -f "$WORK/base-src/frontend/$f" ] || touch "$WORK/base-src/frontend/$f"; done
 build "$WORK/base-src" "$WORK/base"
 mkdir -p "$WORK/new-src/tools" && cp -r "$ROOT/frontend" "$WORK/new-src/" && cp "$ROOT/tools/build_preview.sh" "$ROOT/tools/preview_version.txt" "$WORK/new-src/tools/"
 build "$WORK/new-src" "$WORK/new"

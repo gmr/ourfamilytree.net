@@ -24,7 +24,7 @@ window.BASEMAP=(function(){
     BASEG.c.forEach(c=>fs.push({type:'Feature',properties:{id:c.s+'|'+c.n,f:c.f},
       geometry:{type:'MultiPolygon',coordinates:c.r.map(poly=>poly.map(ring=>ring.map(p=>[p[1],p[0]])))}}));
     return{type:'FeatureCollection',features:fs}}
-  function lines(){return{type:'FeatureCollection',features:BASEG.sl.map(l=>({type:'Feature',properties:{a:l.a,b:l.b},
+  function lines(){return{type:'FeatureCollection',features:BASEG.sl.filter(l=>!(l.a==='VA'&&l.b==='WV')).map(l=>({type:'Feature',properties:{a:l.a,b:l.b},
     geometry:{type:'LineString',coordinates:l.p.map(p=>[p[1],p[0]])}}))}}
   /* rivers from the USGS National Hydrography Dataset (TERG.rv, frontend/terrain.js), at every zoom and on both sides
      of the historical map's frame */

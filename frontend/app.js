@@ -12,7 +12,9 @@
    type. The stored records are not changed: this edits the page's own copy of the data after it loads, the words stay exactly as stored. */
 try{R.forEach(r=>{r.items=r.items.map(t=>{return String(t).replace(/<b>([^<]*)<\/b>/g,(m,x,i)=>i===0?m:x)})})}catch(e){}
 /* which research region the map opens on: Northern NJ & NY unless the address asks for the second region */
-try{if(new URLSearchParams(location.search).get('region')==='susq')document.body.dataset.region='susq'}catch(e){}
+let R3BD0=null;/* the third region's boundary date from the address (?bd=1810), read before the address is rewritten */
+try{R3BD0=new URLSearchParams(location.search).get('bd')}catch(e){}
+try{const rg=new URLSearchParams(location.search).get('region');if(rg==='susq'||rg==='hamp')document.body.dataset.region=rg}catch(e){}
 const EXTRA_COUNTIES={NJ:['Hudson','Hunterdon','Mercer','Middlesex','Monmouth','Somerset','Warren','Salem','Cape May','Cumberland'],NY:['Dutchess','Sullivan','Ulster','Steuben',
   /* the Upper Susquehanna & Southern Finger Lakes region (region2-map.js); Tioga is a county in both states, so its keys carry the state */
   'Broome','Tioga (NY)','Tompkins','Chemung','Schuyler','Cortland','Cayuga','Seneca','Chenango'],
@@ -395,7 +397,7 @@ const svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
 const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);p.appendChild(e);return e};
 /* showUnd: records without a year are shown whatever years are chosen (Record years > Include undated records; Michelle, 2 Dec 2026) */
 let showUnd=true;
-let view='all',y0=1000,y1=2100,showLbl=true,showTwp=true,showRds=false,showJL=false,showWJ=false,showTer=true,showRam=true,showCty=false,showC30=true,sel=null,layer='all',grpSet=new Set(),P;
+let view='all',y0=1000,y1=2100,showLbl=true,showTwp=true,showRds=false,showJL=false,showWJ=false,showTer=true,showWS=false,showRam=true,showCty=false,showC30=true,sel=null,layer='all',grpSet=new Set(),P;
 /* data: served by /data.js */
 /* data: served by /data.js */
 /* data: served by /data.js */
@@ -416,7 +418,7 @@ function unproj(x,y){const lon=x/MERC_S*360+MERC_LON0,my=y/MERC_S+MERC_Y0;return
 /* The map opens on the whole region (OVBOX, lat/lon) as an overview; the detailed historical map is drawn in the
    same projection and fades in once the view is narrower than about 1.25 times the historical map's frame. */
 /* the whole map (both research regions and the land between them), lat/lon; the map can be moved anywhere inside it */
-const WORLDLL={lat:[40.05,43.75],lon:[-78.05,-72.55]};
+const WORLDLL={lat:[37.75,43.75],lon:[-81.65,-72.55]};
 const OVBOX={lat:[40.35,41.62],lon:[-75.20,-73.10]},OVBOX_S={lat:[40.50,41.36],lon:[-74.90,-73.62]};
 /* phones get a closer overview (the collection's counties), so names stay readable */
 const ovSmall=()=>window.innerWidth<600;
@@ -1047,6 +1049,7 @@ document.getElementById('twpl').onchange=e=>{showTwp=e.target.checked;draw()};
 {const q=document.getElementById('c30l');if(q)q.onchange=e=>{showC30=e.target.checked;draw()}}
 document.getElementById('rds').onchange=e=>{showRds=e.target.checked;draw()};
 document.getElementById('ter').onchange=e=>{showTer=e.target.checked;draw()};
+{const q=document.getElementById('wsl');if(q)q.onchange=e=>{showWS=e.target.checked;draw()}}
 {const r=document.getElementById('ram');if(r)r.onchange=e=>{showRam=e.target.checked;draw()}}
 /* Property (A-Z) (was Property Names): show or hide the lettered places' name and date labels, then lay the labels out again */
 document.getElementById('pnames').onchange=e=>{document.getElementById('map').classList.toggle('pnames',e.target.checked);if(typeof declutterSoon==='function')declutterSoon()};
@@ -1221,7 +1224,7 @@ const Z=(()=>{
     if(nx)at(nx/cur,...mid(),true,240)}
   document.getElementById('zin').onclick=()=>zstep(true);
   document.getElementById('zout').onclick=()=>zstep(false);
-  document.getElementById('zreset').onclick=()=>{vb=null;animateTo(base,280)};
+  document.getElementById('zreset').onclick=()=>{if(window.regionReset&&window.regionReset(280))return;vb=null;animateTo(base,280)};
   document.getElementById('pl').onclick=()=>nudge(-.25,0);document.getElementById('pr').onclick=()=>nudge(.25,0);
   document.getElementById('pu').onclick=()=>nudge(0,-.25);document.getElementById('pd').onclick=()=>nudge(0,.25);
   svg.tabIndex=0;svg.addEventListener('keydown',e=>{const m={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];if(m){e.preventDefault();nudge(...m)}else if(e.key==='+'||e.key==='='){zstep(true)}else if(e.key==='-'){zstep(false)}});
@@ -1240,7 +1243,9 @@ const Z=(()=>{
   /* show a lat/lon box (a region shortcut), as large as fits the map's shape */
   function goBox(lat,lon,dur){const a=P(lat[1],lon[0]),b=P(lat[0],lon[1]),[,,bw,bh]=base;let w=b[0]-a[0],h=b[1]-a[1];
     if(w/h<bw/bh)w=h*bw/bh;const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;autoAt=performance.now();set([cx-w/2,cy-w*bh/bw/2,w],dur!==0,dur||520)}
-  return{sync,focus,zoomTo,zoomToPct,goBox,detailPct,view:()=>vb||base,home:()=>base,reset:()=>{vb=null;animateTo(base,280)}};
+  /* a lat/lon centre at a given zoom % (the Virginia (Hampshire) starting view: 100%) */
+  function goPct(lat,lon,pct,dur){const[x,y]=P(lat,lon),[,,bw,bh]=base,w=bw*100/pct;autoAt=performance.now();set([x-w/2,y-w*bh/bw/2,w],dur!==0,dur||520)}
+  return{sync,focus,zoomTo,zoomToPct,goBox,goPct,detailPct,view:()=>vb||base,home:()=>base,reset:()=>{vb=null;animateTo(base,280)}};
 })();
 
 /* ---- Label declutter -------------------------------------------------------
@@ -2440,6 +2445,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('.sortseg button[
    each node, which also preserves what is hidden at the current zoom. The viewBox, the
    coordinates and the data are untouched: this only photographs what is already drawn. */
 const SHOT_PROPS=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','display','visibility','font-family','font-size','font-weight','font-style','text-anchor','dominant-baseline','letter-spacing','paint-order','transform','transform-origin','transform-box'];
+/* the distance scale, drawn onto the saved picture where it sits on screen (same length, label and colours) */
+function shotScale(cx,r){const m=document.getElementById('mscale');if(!m||m.hidden)return;
+  const q=m.getBoundingClientRect(),bar=m.querySelector('.msb').getBoundingClientRect(),lab=m.querySelector('.msl'),cs=getComputedStyle(m),
+    x=q.left-r.left,y=q.top-r.top,ink=getComputedStyle(lab).color;
+  cx.save();cx.fillStyle=cs.backgroundColor;cx.fillRect(x,y,q.width,q.height);
+  cx.fillStyle=ink;cx.strokeStyle=ink;cx.font='600 '+cs.fontSize+' '+cs.fontFamily;cx.textBaseline='top';
+  cx.fillText(lab.textContent,x+6,y+3);
+  const bx=bar.left-r.left,by=bar.top-r.top;cx.lineWidth=2;cx.beginPath();cx.moveTo(bx+1,by);cx.lineTo(bx+1,by+bar.height-1);cx.lineTo(bx+bar.width-1,by+bar.height-1);cx.lineTo(bx+bar.width-1,by);cx.stroke();cx.restore()}
 function mapShot(){
   const svg=document.getElementById('map');if(!svg)return;
   const btn=document.getElementById('zshot'),was=btn?btn.querySelector('span').textContent:'';
@@ -2471,7 +2484,8 @@ function mapShot(){
     img.onload=()=>{
       const sc=Math.min(2,window.devicePixelRatio||1);
       const cv=document.createElement('canvas');cv.width=w*sc;cv.height=h*sc;
-      const cx=cv.getContext('2d');cx.scale(sc,sc);if(baseCopy){try{cx.drawImage(baseCopy,0,0,w,h)}catch(e){}}cx.drawImage(img,0,0,w,h);
+      const cx=cv.getContext('2d');cx.scale(sc,sc);if(baseCopy){try{cx.drawImage(baseCopy,0,0,w,h)}catch(e){}}const un=baseCopy&&document.getElementById('mscale')&&document.getElementById('mscale').classList.contains('under');if(un){try{shotScale(cx,r)}catch(e){}}cx.drawImage(img,0,0,w,h);
+      if(!un){try{shotScale(cx,r)}catch(e){}}
       URL.revokeObjectURL(url);
       cv.toBlob(b=>{
         if(!b){say('Could not save');setTimeout(()=>say(was),2500);return}
@@ -3355,7 +3369,7 @@ const SHELL=(function(){
     const off=TYPES.filter(([id])=>!document.getElementById(id).checked).map(([,k])=>k);if(off.length)q.set('hide',off.join(','));
     if(page==='records'&&ordMode!=='all')q.set('browse',ordMode==='year'?'area':'type');
     /* the map's second region (region2-map.js), so a link opens the region it was copied from */
-    if(document.body.dataset.region==='susq')q.set('region','susq');
+    if(document.body.dataset.region==='susq')q.set('region','susq');else if(document.body.dataset.region==='hamp'){q.set('region','hamp');try{if(REGION3&&REGION3.date()!=='1830')q.set('bd',REGION3.date())}catch(e){}}
     const s=q.toString();return s?'?'+s:''}
   function url(p,hash){return PATH_OF[p]+stateQuery()+(hash||'')}
   const H=(m,st,u)=>{try{history[m](st,'',u)}catch(e){}};
@@ -3922,9 +3936,9 @@ const sumLoc=()=>{const c=$('#mapsec .selareas .sa-chips');const t=(c&&c.textCon
 const lyr=layers.querySelector('.flist');
 /* Map options in three groups (Correction and Refinement Plan, Phase 3, 3 Dec 2026). The same checkboxes are moved, not
    copied, so their handlers, defaults and the layer count stay as they were */
-{const G=[['Boundaries',['c30l','twpl','ctyl']],['Geographic Features',['ter','ram','rds']],['Historical Features',['jl','wjs']],['Genealogical Records',['pnames','taxl','resl']],['Known Haplogroups',['hgR','hgEA','hgEB','hgO']]];
+{const G=[['Boundaries',['c30l','twpl','ctyl']],['Geographic Features',['ter','wsl','ram','rds']],['Historical Features',['jl','wjs']],['Genealogical Records',['pnames','taxl','resl']],['Known Haplogroups',['hgR','hgEA','hgEB','hgO']]];
   const lab=id=>{const i=lyr.querySelector('#'+id);return i&&i.closest('label')};const used=new Set();
-  const groups=G.map(([t,ids])=>{const f=el('fieldset',{class:'fp-lgrp'},el('legend',{},t));ids.forEach(id=>{const l=lab(id);if(l){const nt=l.nextElementSibling;f.append(l);if(nt&&nt.classList.contains('resnote'))f.append(nt);used.add(id)}});return f});
+  const groups=G.map(([t,ids])=>{const f=el('fieldset',{class:'fp-lgrp'},el('legend',{},t));ids.forEach(id=>{const l=lab(id);if(l){const nt=l.nextElementSibling;f.append(l);if(nt&&nt.classList.contains('resnote'))f.append(nt);used.add(id);if(id==='c30l'){const bdw=lyr.querySelector('#bdsw');if(bdw)f.append(bdw)}}});return f});
   const rest=[...lyr.querySelectorAll('label')];
   lyr.replaceChildren(...groups);if(rest.length)groups[groups.length-1].append(...rest)}
 const sumLyr=()=>{const on=[...lyr.querySelectorAll('input[type=checkbox]')].filter(i=>i.checked);return on.length===0?'No layers':on.length===1?on[0].closest('label').textContent.trim():`${on.length} layers`};
@@ -4477,7 +4491,8 @@ function resOpen2(title,people,note){const ps=resOrd(people),D=ps.filter(q=>q.cl
     (one?`<ul>${ps.map(li).join('')}</ul>`:'')+(!one&&D.length?`<h4 class="resh">Documented residence (${D.length})</h4><ul>${D.map(li).join('')}</ul>`:'')+(Pp.length?`<h4 class="resh">Probable residence (${Pp.length})</h4><ul>${Pp.map(li).join('')}</ul>`:''),popHide,'',[]);
   document.querySelectorAll('#popb button.resbtn').forEach(b=>b.addEventListener('click',()=>{const q=people.find(x=>x.no===b.dataset.no);if(q)resPersonOpen(q)}))}
 function resNote(){const n=document.getElementById('resnote');if(!n)return;const L=resList2(),on=L.filter(q=>q.lv!=='out'),out=L.filter(q=>q.lv==='out');
-  n.hidden=!resLyr;if(!L.length){n.textContent='No residents loaded yet.';return}
+  n.hidden=!resLyr;if(document.body.dataset.region==='hamp'){n.textContent='No early residents are mapped in the Virginia (Hampshire) region yet. A name appears here only when a record on this site that cites its source places a Kent or Kint there.';return}
+  if(!L.length){n.textContent='No residents loaded yet.';return}
   const np=on.filter(q=>q.cls==='P').length;n.textContent=(np?`${on.length-np} documented and ${np} probable early residents`:`${on.length} early residents`)+', shown by township once you zoom in past the county overview, with names from 500%.'+(out.length?` ${out.length} outside the mapped area: ${out.map(q=>q.n+', '+q.pl).join('; ')}.`:'')}
 window.__resExp=window.__resExp||new Set();/* 20 Dec 2026 (Michelle): every name shows by default; __resCol holds the groups the reader collapsed with "Show Less" */
 window.__resOpen=window.__resOpen||new Set();/* 20 Dec 2026 (Michelle, 05:43 UTC): compact by default; __resOpen holds the groups the reader expanded with "Show More" */
@@ -4639,3 +4654,33 @@ window.oftRedraw=()=>draw();
   addEventListener('scroll',soon,{passive:true});addEventListener('resize',soon);
   try{new MutationObserver(soon).observe(out,{childList:true,subtree:false})}catch(e){}
   soon()})();
+
+/* Distance scale (miles), lower-left of the map. Web Mercator: ground metres per map unit at the latitude of the view
+   centre; px per unit = on-screen width / viewBox width. Redrawn whenever the viewBox changes (zoom, move, region). */
+(function(){const svg=document.getElementById('map'),box=document.getElementById('mscale');if(!svg||!box)return;
+  const lab=box.querySelector('.msl'),bar=box.querySelector('.msb'),STEPS=[.1,.2,.5,1,2,5,10,20,50,100,200,500];let raf=0;
+  function upd(){raf=0;const vb=svg.viewBox&&svg.viewBox.baseVal,w=svg.clientWidth;if(!vb||!vb.width||!w){box.hidden=true;return}
+    const lat=unproj(vb.x+vb.width/2,vb.y+vb.height/2)[0],mPerUnit=111319.49*Math.cos(lat*Math.PI/180)*360/MERC_S,
+      miPerPx=mPerUnit*(vb.width/w)/1609.344,maxPx=w<=520?84:120;let best=STEPS[0];
+    for(const st of STEPS){if(st/miPerPx<=maxPx)best=st}
+    const px=Math.round(best/miPerPx);if(px<12){box.hidden=true;return}
+    box.hidden=false;bar.style.width=px+'px';lab.textContent=(best<1?best.toFixed(1):best)+(best===1?' mile':' miles');clearTimeout(tm);tm=setTimeout(place,300);setTimeout(place,1100)}
+  /* keep clear of labels and markers: try the corner, then higher up the left edge, then further right along the
+     bottom; the first position that covers no visible text or marker wins (nothing on the map is moved or hidden) */
+  let tm=0;const SPOTS=[[10,10],[10,38],[10,66],[10,94],[96,10],[96,38],[180,10]];
+  function place(){if(box.hidden)return;const sr=svg.getBoundingClientRect(),mr=box.offsetParent?box.offsetParent.getBoundingClientRect():sr,
+      w=box.offsetWidth,h=box.offsetHeight,small=sr.width<=520,sp=small?[[6,6],[6,32],[6,58],[6,84],[70,6],[70,32]]:SPOTS,
+      els=[];svg.querySelectorAll('text,[tabindex],circle,use,.mk,[data-mk]').forEach(e=>{const q=e.getBoundingClientRect();
+        if(q.width>0&&q.height>0&&q.right>sr.left&&q.left<sr.left+w+400&&q.bottom>sr.bottom-h-170&&q.top<sr.bottom)els.push([e,q])});
+    const vis=e=>{const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>0.05&&!e.closest('.lhide')};
+    const isMk=e=>e.tagName!=='text'&&e.closest('g.mk')||e.tagName==='text'&&e.dataset&&e.dataset.mk;
+    let pick=sp[0],best=1e9,bestMk=1e9;const all=sp.concat(small?[[6,110],[6,136],[6,162],[6,188],[130,6],[190,6],[250,6]]:[[10,122],[10,150],[10,178],[264,10],[348,10],[432,10]]);
+    for(const s of all){const x0=mr.left+s[0],y1=mr.bottom-s[1],y0=y1-h,x1=x0+w;let n=0,m=0;
+      for(const[e,q]of els){if(q.left<x1+2&&q.right>x0-2&&q.top<y1+2&&q.bottom>y0-2&&vis(e)){if(isMk(e))m++;else n+=(e.tagName==='text'?3:1)}}
+      n+=s[0]*0.002+s[1]*0.002;if(m<bestMk||m===bestMk&&n<best){bestMk=m;best=n;pick=s}if(m===0&&n<0.5)break}
+    /* never over a marker or its letter: when every spot has one, the scale goes under the markers (the map base) */
+    box.classList.toggle('under',bestMk>0)
+    box.style.left=pick[0]+'px';box.style.bottom=pick[1]+'px'}
+  const soon=()=>{if(!raf)raf=requestAnimationFrame(upd)};
+  try{new MutationObserver(soon).observe(svg,{attributes:true,attributeFilter:['viewBox']})}catch(e){}
+  addEventListener('resize',soon);soon();setTimeout(soon,600);window.mscalePlace=place})();
