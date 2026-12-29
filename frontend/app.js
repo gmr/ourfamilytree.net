@@ -4645,3 +4645,17 @@ window.oftRedraw=()=>draw();
   addEventListener('scroll',soon,{passive:true});addEventListener('resize',soon);
   try{new MutationObserver(soon).observe(out,{childList:true,subtree:false})}catch(e){}
   soon()})();
+
+/* Distance scale (miles), lower-left of the map. Web Mercator: ground metres per map unit at the latitude of the view
+   centre; px per unit = on-screen width / viewBox width. Redrawn whenever the viewBox changes (zoom, move, region). */
+(function(){const svg=document.getElementById('map'),box=document.getElementById('mscale');if(!svg||!box)return;
+  const lab=box.querySelector('.msl'),bar=box.querySelector('.msb'),STEPS=[.1,.2,.5,1,2,5,10,20,50,100,200,500];let raf=0;
+  function upd(){raf=0;const vb=svg.viewBox&&svg.viewBox.baseVal,w=svg.clientWidth;if(!vb||!vb.width||!w){box.hidden=true;return}
+    const lat=unproj(vb.x+vb.width/2,vb.y+vb.height/2)[0],mPerUnit=111319.49*Math.cos(lat*Math.PI/180)*360/MERC_S,
+      miPerPx=mPerUnit*(vb.width/w)/1609.344,maxPx=w<=520?84:120;let best=STEPS[0];
+    for(const st of STEPS){if(st/miPerPx<=maxPx)best=st}
+    const px=Math.round(best/miPerPx);if(px<12){box.hidden=true;return}
+    box.hidden=false;bar.style.width=px+'px';lab.textContent=(best<1?best.toFixed(1):best)+(best===1?' mile':' miles')}
+  const soon=()=>{if(!raf)raf=requestAnimationFrame(upd)};
+  try{new MutationObserver(soon).observe(svg,{attributes:true,attributeFilter:['viewBox']})}catch(e){}
+  addEventListener('resize',soon);soon();setTimeout(soon,600)})();

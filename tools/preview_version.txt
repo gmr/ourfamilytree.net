@@ -1,1 +1,1 @@
-Virginia (Hampshire) preview V16 (river names stay on their river; boundaries-off state; narrow date label; preview only)
+Virginia (Hampshire) preview V17 (V16 + distance scale in miles, lower-left; preview only)
