@@ -5040,7 +5040,10 @@ const REGION3=(function(){
     try{const q=new URLSearchParams(location.search);if(date==='1830')q.delete('bd');else q.set('bd',date);const s=q.toString();
       history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}});
   pressed();draw();
-  return{F,C:[39.32,-78.90],draw,date:()=>date,at:(lat,lon)=>lat<40.15&&lon<-76.9};
+  /* Start and Reset (Michelle, 29 Dec 2026): centred on historical Hampshire County at 100%. C is the middle of the bounding box of Hampshire's 1830
+     outline (Newberry Atlas: 39.089–39.648 N, 79.272–78.339 W); the same point is used for both boundary dates, so the view does not change
+     when the date is switched (the 1810 outline reaches further east, to 78.264 W, a 3 km difference in the box centre). Patterson Creek stays in view. */
+  return{F,C:[39.369,-78.806],draw,date:()=>date,at:(lat,lon)=>lat<40.15&&lon<-76.9};
 })();
 /* ---- The second research region: Upper Susquehanna & Southern Finger Lakes (plan approved by Michelle, 1 Dec 2026) ----
    One continuous map (Michelle's choice, 1 Dec 2026): the region is drawn into the same map as Northern NJ & NY (#map),
