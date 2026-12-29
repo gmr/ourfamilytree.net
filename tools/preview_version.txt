@@ -1,1 +1,1 @@
-Virginia (Hampshire) preview V18 (V17 + scale avoids labels/markers where space allows, scale in saved PNG; preview only)
+Virginia (Hampshire) preview V19 (V18 + scale never over a marker or its letter; saved-PNG scale verified; preview only)

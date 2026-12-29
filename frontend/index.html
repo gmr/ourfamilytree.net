@@ -188,7 +188,7 @@ details.lgg>summary::before{content:'\25B8';margin-right:8px;color:var(--sub-ink
    pointer says so and takes you there; it never covers the map's controls and goes once the list is on screen. */
 .mapbox>.zrec{position:absolute;left:12px;right:12px;bottom:12px;margin:0 auto;width:max-content;z-index:4;display:inline-flex;align-items:center;gap:8px;min-height:40px;max-width:calc(100% - 24px);padding:8px 16px;border:1px solid var(--m-field);border-radius:20px;background:var(--m-card);color:var(--m-burg-ink);font:600 14px/1.25 var(--m-sans);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;text-align:center}
 .mapbox>.mscale{position:absolute;left:10px;bottom:10px;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:3px 6px 4px;border-radius:4px;background:color-mix(in srgb,var(--m-card) 78%,transparent);color:var(--m-ink);font:600 12px/1.2 var(--m-sans,system-ui,sans-serif)}
-.mapbox>.mscale[hidden]{display:none}.mapbox>.mscale .msb{display:block;height:6px;border:2px solid var(--m-ink);border-top:0;box-sizing:border-box}
+.mapbox.hasbase>.mscale.under{z-index:0}.mapbox>.mscale[hidden]{display:none}.mapbox>.mscale .msb{display:block;height:6px;border:2px solid var(--m-ink);border-top:0;box-sizing:border-box}
 @media (max-width:640px){.mapbox>.mscale{left:6px;bottom:6px;font-size:11px}}
 .mapbox>.zrec[hidden]{display:none}
 .mapbox>.zrec:hover{background:var(--m-tint)}

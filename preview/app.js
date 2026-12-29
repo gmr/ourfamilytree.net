@@ -2537,8 +2537,8 @@ function mapShot(){
     img.onload=()=>{
       const sc=Math.min(2,window.devicePixelRatio||1);
       const cv=document.createElement('canvas');cv.width=w*sc;cv.height=h*sc;
-      const cx=cv.getContext('2d');cx.scale(sc,sc);if(baseCopy){try{cx.drawImage(baseCopy,0,0,w,h)}catch(e){}}cx.drawImage(img,0,0,w,h);
-      try{shotScale(cx,r)}catch(e){}
+      const cx=cv.getContext('2d');cx.scale(sc,sc);if(baseCopy){try{cx.drawImage(baseCopy,0,0,w,h)}catch(e){}}const un=baseCopy&&document.getElementById('mscale')&&document.getElementById('mscale').classList.contains('under');if(un){try{shotScale(cx,r)}catch(e){}}cx.drawImage(img,0,0,w,h);
+      if(!un){try{shotScale(cx,r)}catch(e){}}
       URL.revokeObjectURL(url);
       cv.toBlob(b=>{
         if(!b){say('Could not save');setTimeout(()=>say(was),2500);return}
@@ -4726,10 +4726,13 @@ window.oftRedraw=()=>draw();
       els=[];svg.querySelectorAll('text,[tabindex],circle,use,.mk,[data-mk]').forEach(e=>{const q=e.getBoundingClientRect();
         if(q.width>0&&q.height>0&&q.right>sr.left&&q.left<sr.left+w+400&&q.bottom>sr.bottom-h-170&&q.top<sr.bottom)els.push([e,q])});
     const vis=e=>{const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>0.05&&!e.closest('.lhide')};
-    let pick=sp[0],best=1e9;const all=sp.concat(small?[[6,110],[6,136],[130,6],[190,6]]:[[10,122],[10,150],[264,10],[348,10]]);
-    for(const s of all){const x0=mr.left+s[0],y1=mr.bottom-s[1],y0=y1-h,x1=x0+w;let n=0;
-      for(const[e,q]of els){if(q.left<x1+2&&q.right>x0-2&&q.top<y1+2&&q.bottom>y0-2&&vis(e))n+=(e.tagName==='text'?3:1)}
-      n+=s[0]*0.002+s[1]*0.002;if(n<best){best=n;pick=s}if(n<0.5)break}
+    const isMk=e=>e.tagName!=='text'&&e.closest('g.mk')||e.tagName==='text'&&e.dataset&&e.dataset.mk;
+    let pick=sp[0],best=1e9,bestMk=1e9;const all=sp.concat(small?[[6,110],[6,136],[6,162],[6,188],[130,6],[190,6],[250,6]]:[[10,122],[10,150],[10,178],[264,10],[348,10],[432,10]]);
+    for(const s of all){const x0=mr.left+s[0],y1=mr.bottom-s[1],y0=y1-h,x1=x0+w;let n=0,m=0;
+      for(const[e,q]of els){if(q.left<x1+2&&q.right>x0-2&&q.top<y1+2&&q.bottom>y0-2&&vis(e)){if(isMk(e))m++;else n+=(e.tagName==='text'?3:1)}}
+      n+=s[0]*0.002+s[1]*0.002;if(m<bestMk||m===bestMk&&n<best){bestMk=m;best=n;pick=s}if(m===0&&n<0.5)break}
+    /* never over a marker or its letter: when every spot has one, the scale goes under the markers (the map base) */
+    box.classList.toggle('under',bestMk>0)
     box.style.left=pick[0]+'px';box.style.bottom=pick[1]+'px'}
   const soon=()=>{if(!raf)raf=requestAnimationFrame(upd)};
   try{new MutationObserver(soon).observe(svg,{attributes:true,attributeFilter:['viewBox']})}catch(e){}
