@@ -2445,6 +2445,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('.sortseg button[
    each node, which also preserves what is hidden at the current zoom. The viewBox, the
    coordinates and the data are untouched: this only photographs what is already drawn. */
 const SHOT_PROPS=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','display','visibility','font-family','font-size','font-weight','font-style','text-anchor','dominant-baseline','letter-spacing','paint-order','transform','transform-origin','transform-box'];
+/* the distance scale, drawn onto the saved picture where it sits on screen (same length, label and colours) */
+function shotScale(cx,r){const m=document.getElementById('mscale');if(!m||m.hidden)return;
+  const q=m.getBoundingClientRect(),bar=m.querySelector('.msb').getBoundingClientRect(),lab=m.querySelector('.msl'),cs=getComputedStyle(m),
+    x=q.left-r.left,y=q.top-r.top,ink=getComputedStyle(lab).color;
+  cx.save();cx.fillStyle=cs.backgroundColor;cx.fillRect(x,y,q.width,q.height);
+  cx.fillStyle=ink;cx.strokeStyle=ink;cx.font='600 '+cs.fontSize+' '+cs.fontFamily;cx.textBaseline='top';
+  cx.fillText(lab.textContent,x+6,y+3);
+  const bx=bar.left-r.left,by=bar.top-r.top;cx.lineWidth=2;cx.beginPath();cx.moveTo(bx+1,by);cx.lineTo(bx+1,by+bar.height-1);cx.lineTo(bx+bar.width-1,by+bar.height-1);cx.lineTo(bx+bar.width-1,by);cx.stroke();cx.restore()}
 function mapShot(){
   const svg=document.getElementById('map');if(!svg)return;
   const btn=document.getElementById('zshot'),was=btn?btn.querySelector('span').textContent:'';
@@ -2477,6 +2485,7 @@ function mapShot(){
       const sc=Math.min(2,window.devicePixelRatio||1);
       const cv=document.createElement('canvas');cv.width=w*sc;cv.height=h*sc;
       const cx=cv.getContext('2d');cx.scale(sc,sc);if(baseCopy){try{cx.drawImage(baseCopy,0,0,w,h)}catch(e){}}cx.drawImage(img,0,0,w,h);
+      try{shotScale(cx,r)}catch(e){}
       URL.revokeObjectURL(url);
       cv.toBlob(b=>{
         if(!b){say('Could not save');setTimeout(()=>say(was),2500);return}
@@ -4655,7 +4664,20 @@ window.oftRedraw=()=>draw();
       miPerPx=mPerUnit*(vb.width/w)/1609.344,maxPx=w<=520?84:120;let best=STEPS[0];
     for(const st of STEPS){if(st/miPerPx<=maxPx)best=st}
     const px=Math.round(best/miPerPx);if(px<12){box.hidden=true;return}
-    box.hidden=false;bar.style.width=px+'px';lab.textContent=(best<1?best.toFixed(1):best)+(best===1?' mile':' miles')}
+    box.hidden=false;bar.style.width=px+'px';lab.textContent=(best<1?best.toFixed(1):best)+(best===1?' mile':' miles');clearTimeout(tm);tm=setTimeout(place,300);setTimeout(place,1100)}
+  /* keep clear of labels and markers: try the corner, then higher up the left edge, then further right along the
+     bottom; the first position that covers no visible text or marker wins (nothing on the map is moved or hidden) */
+  let tm=0;const SPOTS=[[10,10],[10,38],[10,66],[10,94],[96,10],[96,38],[180,10]];
+  function place(){if(box.hidden)return;const sr=svg.getBoundingClientRect(),mr=box.offsetParent?box.offsetParent.getBoundingClientRect():sr,
+      w=box.offsetWidth,h=box.offsetHeight,small=sr.width<=520,sp=small?[[6,6],[6,32],[6,58],[6,84],[70,6],[70,32]]:SPOTS,
+      els=[];svg.querySelectorAll('text,[tabindex],circle,use,.mk,[data-mk]').forEach(e=>{const q=e.getBoundingClientRect();
+        if(q.width>0&&q.height>0&&q.right>sr.left&&q.left<sr.left+w+400&&q.bottom>sr.bottom-h-170&&q.top<sr.bottom)els.push([e,q])});
+    const vis=e=>{const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>0.05&&!e.closest('.lhide')};
+    let pick=sp[0],best=1e9;const all=sp.concat(small?[[6,110],[6,136],[130,6],[190,6]]:[[10,122],[10,150],[264,10],[348,10]]);
+    for(const s of all){const x0=mr.left+s[0],y1=mr.bottom-s[1],y0=y1-h,x1=x0+w;let n=0;
+      for(const[e,q]of els){if(q.left<x1+2&&q.right>x0-2&&q.top<y1+2&&q.bottom>y0-2&&vis(e))n+=(e.tagName==='text'?3:1)}
+      n+=s[0]*0.002+s[1]*0.002;if(n<best){best=n;pick=s}if(n<0.5)break}
+    box.style.left=pick[0]+'px';box.style.bottom=pick[1]+'px'}
   const soon=()=>{if(!raf)raf=requestAnimationFrame(upd)};
   try{new MutationObserver(soon).observe(svg,{attributes:true,attributeFilter:['viewBox']})}catch(e){}
-  addEventListener('resize',soon);soon();setTimeout(soon,600)})();
+  addEventListener('resize',soon);soon();setTimeout(soon,600);window.mscalePlace=place})();

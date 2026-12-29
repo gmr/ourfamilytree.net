@@ -1,1 +1,1 @@
-Virginia (Hampshire) preview V17 (V16 + distance scale in miles, lower-left; preview only)
+Virginia (Hampshire) preview V18 (V17 + scale avoids labels/markers where space allows, scale in saved PNG; preview only)
