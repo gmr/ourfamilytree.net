@@ -298,6 +298,17 @@ body[data-region="hamp"] #r3info:not([hidden]){display:block}
 #map .r3 .r3-gap circle{fill:var(--paper);stroke:var(--sub-ink);stroke-width:1.6px;vector-effect:non-scaling-stroke}
 #map .r3 .r3-gap text{font:italic 500 11px var(--f-serif);fill:var(--sub-ink);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;stroke-linejoin:round;pointer-events:none}
 #map .r3 .r3-gap{display:none}
+#map .r3 .r3-ft{cursor:pointer}
+#map .r3 .r3-ft{display:none}
+#map.r2-near .r3 .r3-ft,#map.ztw .r3 .r3-ft{display:inline}
+#map:not(.r3-z15):not(.ztw) .r3 .r3-ft text{display:none}
+#map .r3 .r3-ft.ft-t text{display:none}
+#map.r3-z15 .r3 .r3-ft.ft-t text,#map.ztw .r3 .r3-ft.ft-t text{display:inline}
+#map .r3 .r3-ft rect{fill:var(--paper);stroke:var(--m-burg-ink,#7a1f2b);stroke-width:2px;vector-effect:non-scaling-stroke}
+#map .r3 .r3-ft circle{fill:var(--m-burg-ink,#7a1f2b);stroke:var(--paper);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+#map .r3 .r3-ft text{font:italic 600 11.5px var(--f-serif);fill:var(--m-burg-ink,#7a1f2b);stroke:var(--ov-land);stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+#map .r3 .r3-ft:focus-visible{outline:3px solid var(--m-focus,#1a5fb4);outline-offset:3px}
+
 #map.r2-near .r3 .r3-gap.m{display:inline}
 #map.ztw .r3 .r3-gap{display:inline}
 #map .r3 .r3-ws{fill:none;stroke:var(--ov-river);stroke-width:1.6px;stroke-dasharray:1 5;stroke-linecap:round;stroke-opacity:.9;vector-effect:non-scaling-stroke;pointer-events:none}
@@ -2030,6 +2041,7 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
     <details class="srcdet"><summary>Map Sources &amp; Historical Accuracy</summary>
     <p class="mapsrc">Base map: present-day state lines (and present-day county lines, with <b>Present-day county boundaries</b> on) from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" rel="noopener">U.S. Census Bureau (2020)</a>. Historical counties come from the <a href="https://digital.newberry.org/ahcb/" rel="noopener">Newberry Library Atlas of Historical County Boundaries</a>, drawn at about 1:500,000, so they are approximate. Choose the boundary date under Map Layers &gt; Boundaries. Click a county name for the date it was created and the date its boundary is shown from; those notes are the Atlas&rsquo;s own wording.</p>
     <p class="mapsrc">Rivers and creeks are from the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset" rel="noopener">USGS National Hydrography Dataset</a>, mountain and gap names from the USGS place-name database (GNIS), and the shading from USGS elevation data. These are modern names and courses. Click a stream, ridge or gap to see older names found in the sources read, marked where the source is secondary. Zoom in for smaller streams and gaps.</p>
+    <p class="mapsrc"><b>Forts and towns</b> (Map Layers &gt; Forts and towns) are shown only where the sources read give both a date and a place: Fort Ashby (1755), Fort Pearsall (1756), Fort Cumberland (1754–55) and Romney (1762). A square is a fort and a dot is a town; each stands at today&rsquo;s marked site, not at a surveyed point, and its card lists the sources and what is unsettled. Not drawn, because the evidence read is not yet enough: Fort Cocke, Fort Edwards, roads, ferries and river crossings, and any outline of the Patterson Creek Settlement or Manor (the two are kept separate).</p>
     </details></div>
     <div id="cmbar" class="cmbar" role="group" aria-label="County-level records"></div>
     <div class="lstrip" aria-hidden="true"><span><i class="dot" style="background:var(--accent)"></i>Place named in the record</span><span><i class="dot" style="background:var(--tag)"></i>Approximate locality</span><span><i class="dot" style="background:var(--twp)"></i>Historical township only</span><span><i class="ring"></i>Township, with record count</span><span><i class="sqk"></i>Tax ratables &amp; lists (Tax Ratables layer)</span></div>
@@ -2045,6 +2057,7 @@ svg#map .ovw .ov-cn.ov-later .ov-sub{font-size:calc(10.5px * var(--upx,1));lette
     <label class="ck nj-only"><input type="checkbox" id="wjs">West Jersey shading</label>
     <label class="ck"><input type="checkbox" id="ter" checked>Terrain</label>
     <label class="ck va-only"><input type="checkbox" id="wsl">Watersheds</label>
+    <label class="ck va-only"><input type="checkbox" id="r3ft" checked>Forts and towns</label>
     <label class="ck nj-only"><input type="checkbox" id="ram" checked>Ramapo Mountains, Valley and River</label>
     <label class="ck"><input type="checkbox" id="pnames" checked>Properties &amp; Landmarks</label>
     <label class="ck"><input type="checkbox" id="taxl">Tax Ratables</label>

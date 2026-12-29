@@ -4892,6 +4892,35 @@ const REGION3=(function(){
     const x=document.createElement('button');x.type='button';x.textContent='Close';x.addEventListener('click',()=>{card.hidden=true;shown=null});card.append(x);card.hidden=false}
   function clickable(q,title,gid,modern,H){q.classList.add('r3-clk');q.setAttribute('tabindex','0');q.setAttribute('role','button');q.setAttribute('aria-label',title+', details');
     q.addEventListener('click',()=>showLand(title,gid,modern,H));q.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showLand(title,gid,modern,H)}})}
+
+  /* Forts and towns (Michelle, 29 Dec 2026): only features whose date AND place rest on sources read; each card lists them and what is
+     unsettled. Points are the marked or registered sites of today, not surveyed to a lot. Not drawn: Fort Cocke, Fort Edwards (build date
+     not found), roads, ferries and crossings, and any Settlement or Manor outline (see Map Sources & Historical Accuracy). */
+  const FT=[
+   {k:'f',n:'Fort Ashby',y:'1755',p:[39.5054,-78.7653],d:'Ordered by Col. George Washington on 26 October 1755 and built by Capt. John Ashby\u2019s company of the Virginia Regiment; finished within about six weeks (by early December 1755). Not in use at either boundary date.',
+    w:'Today\u2019s marked site, Fort Ashby Museum grounds, Fort Ashby, Mineral County, W.Va. The point is the historical-marker position (39.5054, \u221278.7653); the USGS GNIS point is about 0.4 km away; the site is on the National Register of Historic Places (no. 70000657, listed 18 December 1970).',
+    c:'Washington\u2019s letters of 23 and about 27 October 1755 name the plantations where the forts were to stand (a Sellers plantation; George Parker\u2019s plantation, Lot 1). Morrison (1979) identifies Fort Ashby with Lot 16 of the Settlement. These have not been reconciled with the marked site, and no one is assumed to be the same as another person of a similar name (Keller, Sellers, Sellars).',
+    s:[['Washington Papers, 23 Oct 1755 (Founders Online)','https://founders.archives.gov/documents/Washington/02-02-02-0134'],['Washington Papers, about 27 Oct 1755 (Founders Online)','https://founders.archives.gov/documents/Washington/02-02-02-0144'],['Historical Marker Database, Welcome to Ashby\u2019s Fort','https://www.hmdb.org/m.asp?m=215882'],['West Virginia Encyclopedia, Fort Ashby (secondary)','https://www.wvencyclopedia.org/entries/1980'],['USGS GNIS, Fort Ashby (feature 1539152)','https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1539152']]},
+   {k:'f',n:'Fort Pearsall',y:'1756',p:[39.343,-78.767],d:'Garrisoned by the Virginia Regiment from May 1756 (marker: 14 May 1756). The build date is disputed: one marker says 1754, another 1756; a secondary history argues 1755 and rejects an older tradition of 1738.',
+    w:'The marker in Indian Mound Cemetery, Romney, reads \u201cFort Pearsall was on or in view of this site\u201d (39.343, \u221278.767; the USGS GNIS \u201chistorical\u201d point is the same). The exact site has not been verified; a pile of stones near the marker is only \u201cthought to be\u201d the fort.',
+    c:'Build year differs between sources (1754, 1755, 1756). Not in use at either boundary date.',
+    s:[['Historical Marker Database, Fort Pearsall 1754','https://www.hmdb.org/m.asp?m=159299'],['Historical Marker Database, Romney / Early Memorial','https://www.hmdb.org/m.asp?m=2101'],['Wikipedia, Fort Pearsall (secondary; cites Ansel and Frazier 2004)','https://en.wikipedia.org/wiki/Fort_Pearsall'],['USGS GNIS, Fort Pearsall (historical) (feature 1718638)','https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1718638']]},
+   {k:'f',n:'Fort Cumberland',y:'1754\u201355',p:[39.6503,-78.7656],d:'A fort on Wills Creek at the Potomac, begun in 1754 by Maryland militia (Wikipedia) and the base for Braddock and Washington in 1755; one source dates it 1755. Not in use at either boundary date.',
+    w:'Prospect Square, Cumberland, Allegany County, Md., where Emmanuel Episcopal Church stands on the fort site (marker position 39.6503, \u221278.7656). The DAR page gives another point (39.6498, \u221278.7844) in a map link, about 1.6 km west, so the position is approximate.',
+    c:'Build date (1754 or 1755) and the exact point differ between sources.',
+    s:[['Historical Marker Database, Fort Cumberland Trail','https://hmdb.org/m.asp?m=17683'],['Daughters of the American Revolution, Old Fort Cumberland','https://www.dar.org/national-society/historic-sites-and-properties/old-fort-cumberland-and-george-washington%E2%80%99s'],['Wikipedia, Fort Cumberland (Maryland) (secondary)','https://en.wikipedia.org/wiki/Fort_Cumberland,_Maryland']]},
+   {k:'t',n:'Romney',y:'1762',L:1,p:[39.342,-78.7563],d:'Incorporated as a town in 1762 and laid out by Lord Fairfax (marker text). The act itself has not been read here. Existed at both boundary dates.',
+    w:'Marker at East Main Street and High Street, Romney, Hampshire County (39.342, \u221278.7563), taken as the town\u2019s position, not a surveyed town plan.',
+    c:'Secondary (marker) evidence for the year; the act of the Virginia assembly has not been checked.',
+    s:[['Historical Marker Database, Romney / Early Memorial','https://www.hmdb.org/m.asp?m=2101']]}];
+  function showFt(f){shown=null;card.textContent='';
+    const h=document.createElement('b');h.textContent=f.n+' ('+f.y+')';card.append(h);
+    const row=(k,v)=>{const p=document.createElement('p');const l=document.createElement('b');l.textContent=k+': ';p.append(l,document.createTextNode(v));card.append(p)};
+    row('Kind',f.k==='f'?'Fort (French and Indian War)':'Town');row('Dates',f.d);row('Place',f.w);row('Unsettled',f.c);
+    const p=document.createElement('p');p.className='r3i-src';p.append('Sources: ');
+    f.s.forEach((x,i)=>{if(i)p.append('; ');if(/^https:\/\//.test(x[1])){const a=document.createElement('a');a.href=x[1];a.target='_blank';a.rel='noopener';a.textContent=x[0];p.append(a)}else p.append(x[0])});card.append(p);
+    const x=document.createElement('button');x.type='button';x.textContent='Close';x.addEventListener('click',()=>{card.hidden=true;shown=null});card.append(x);card.hidden=false}
+  let showFT=true;{const cb=document.getElementById('r3ft');if(cb)cb.addEventListener('change',()=>{showFT=cb.checked;draw();queue()})}
   function draw(){if(!P)return;const old=svg.querySelector(':scope > g.r3');if(old)old.remove();
     const g=e2('g',{class:'r3'}),cs=R3L.c[date]||[];
     /* the region's own counties as land; the base map draws everything else */
@@ -4932,13 +4961,29 @@ const REGION3=(function(){
         if(by[1470040]&&by[1475667]){const[a,b]=P((by[1470040].p[0]+by[1475667].p[0])/2,(by[1470040].p[1]+by[1475667].p[1])/2);const q=lab(a,b,'r3-rg r3-maj','Blue Ridge',t);const ti=e2('title',{},q);ti.textContent='Blue Ridge (placed between Manassas Gap and Thornton Gap, which lie on its crest)'}
         R3T.gp.forEach(x=>{const[a,b]=P(x.p[0],x.p[1]);const q=e2('g',{class:'r3-gap'+(x.m===1?' m':x.m===2?' m2':''),'data-p':x.m===1?1:x.m===2?2:3},t);q.style.transform=`translate(${a.toFixed(1)}px,${b.toFixed(1)}px) scale(var(--ok,1))`;
           e2('circle',{r:3.4},q);const tx=e2('text',{x:7,y:4},q);tx.textContent=x.n+(DUP[x.n]>1&&x.k?' ('+x.k+' Co., '+x.s+')':'');const ti=e2('title',{},q);ti.textContent=x.n+(x.k?', '+x.k+' County, '+x.s:'')+' (USGS GNIS gap '+x.id+')';if(HN[x.id])clickable(q,x.n+' ('+x.k+' Co., '+x.s+')',x.id,x.n,HN[x.id])})}}
+    if(showFT){const t=e2('g',{class:'r3-fts'},g);FT.forEach(f=>{const[a,b]=P(f.p[0],f.p[1]);const q=e2('g',{class:'r3-ft '+(f.k==='f'?'ft-f':'ft-t'),'data-p':2},t);q.style.transform=`translate(${a.toFixed(1)}px,${b.toFixed(1)}px) scale(var(--ok,1))`;
+      if(f.k==='f')e2('rect',{x:-4,y:-4,width:8,height:8},q);else e2('circle',{r:4.2},q);
+      const tx=e2('text',f.L?{x:-8,y:4,'text-anchor':'end'}:{x:8,y:4},q);tx.textContent=f.n+' ('+f.y+')';const ti=e2('title',{},q);ti.textContent=f.n+' ('+f.y+'), '+(f.k==='f'?'fort':'town')+'. Click for dates, place and sources.';
+      q.classList.add('r3-clk');q.setAttribute('tabindex','0');q.setAttribute('role','button');q.setAttribute('aria-label',f.n+', details');
+      q.addEventListener('click',()=>showFt(f));q.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showFt(f)}})})}
     const ov=svg.querySelector(':scope > g.ovw');svg.insertBefore(g,ov?ov.nextSibling:svg.firstChild)}
   {const _d=window.draw;window.draw=function(){_d.apply(this,arguments);draw();words();queue()}}
   /* ---- label collisions: names are placed in priority order (county and river names first, then the major ridges, the
      ten major gaps, the other ridges, the other gaps, the watersheds); a name that would cover one already placed is
      hidden at this zoom only and returns when zoomed in. Nothing is removed from the data. ---- */
   let dq=0,dq2=0;
-  function declutter(){dq=0;const g=svg.querySelector('g.r3');if(!g||document.body.dataset.region!=='hamp')return;
+  /* a fort or town name that would run off the edge of the map flips to the other side of its point */
+  function flipFt(){const m=svg.getBoundingClientRect(),others=[],R=window.R3R;if(!R)return;
+    svg.querySelectorAll('.r3 g[data-x]').forEach(g=>{if(g.classList.contains('r3-hid')||getComputedStyle(g).display==='none')return;const rr=R(g);if(rr)rr.forEach(x=>others.push(x))});
+    const bx=r=>({l:r.left,r:r.right,t:r.top,b:r.bottom}),hit=(r,list)=>list.some(o=>r.l<o.r+2&&r.r>o.l-2&&r.t<o.b+1&&r.b>o.t-1);
+    const SP=[[8,4,'start'],[-8,4,'end'],[8,-8,'start'],[-8,-8,'end'],[8,16,'start'],[-8,16,'end']],placed=[];
+    svg.querySelectorAll('.r3-ft').forEach(q=>{const t=q.querySelector('text');if(!t)return;t.removeAttribute('visibility');const f=FT.find(x=>q.textContent.indexOf(x.n)===0);if(!f)return;
+      t.setAttribute('x',8);t.setAttribute('y',4);t.setAttribute('text-anchor','start');if(!t.getBoundingClientRect().width)return;
+      const order=f.L?[SP[1],SP[3],SP[0],SP[2],SP[5],SP[4]]:SP;let ok=false;
+      for(const c of order){t.setAttribute('x',c[0]);t.setAttribute('y',c[1]);t.setAttribute('text-anchor',c[2]);const r=bx(t.getBoundingClientRect());
+        if(r.l>=m.left+4&&r.r<=m.right-4&&r.t>=m.top+2&&r.b<=m.bottom-2&&!hit(r,others)&&!hit(r,placed)){placed.push(r);ok=true;break}}
+      if(!ok)t.setAttribute('visibility','hidden')})}
+  function declutter(){dq=0;setTimeout(flipFt,30);const g=svg.querySelector('g.r3');if(!g||document.body.dataset.region!=='hamp')return;
     const L=[...g.querySelectorAll('.r3-rg,.r3-gap,.r3-wsl,.r2-rivl')],C=[...g.querySelectorAll('.c30lab')];
     L.concat(C).forEach(e=>e.classList.remove('r3-hid'));
     const TR=(e,dx,dy)=>{const k=parseFloat(svg.style.getPropertyValue('--ok'))||1;e.style.transform=`translate(${(+e.dataset.x+dx*k).toFixed(1)}px,${(+e.dataset.y+dy*k).toFixed(1)}px) scale(var(--ok,1))`+(e.dataset.r?` rotate(${e.dataset.r}deg)`:'')};
@@ -4961,12 +5006,12 @@ const REGION3=(function(){
       if(th<.12)return [bx(r.left,r.top,r.right,r.bottom)];
       const h=Math.min(16,r.height/2),cs=Math.cos(th),sn=Math.sin(th),len=Math.max(h,(r.width-h*sn)/Math.max(cs,.2)),n=Math.max(1,Math.ceil(len/h)),sg=parseFloat(e.dataset.r)>0?1:-1;
       const cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2,o=[];
-      for(let k=0;k<n;k++){const u=(-len/2+h/2+k*(len-h)/Math.max(1,n-1)),x=cx+u*cs,y=cy+u*sn*sg;o.push(bx(x-h/2,y-h/2,x+h/2,y+h/2))}return o};
+      for(let k=0;k<n;k++){const u=(-len/2+h/2+k*(len-h)/Math.max(1,n-1)),x=cx+u*cs,y=cy+u*sn*sg;o.push(bx(x-h/2,y-h/2,x+h/2,y+h/2))}return o};window.R3R=R;
     const hit=(a,b)=>a.some(r=>b.some(o=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t));
     /* priority: Patterson Creek, New Creek and the Patterson Creek area's ridges first, then big rivers, the major ridges, the ten major gaps, other ridges, other gaps, small streams, watersheds */
     const AREA=new Set(['1544625','1551667','1552293','1550088']);
     const pr=e=>{const c=e.classList;if(c.contains('r2-rivl')&&/^(north|south) branch potomac/i.test(e.textContent.trim()))return-2.6;return c.contains('r3-pc')?(c.contains('r3-w2')?-2:-1.8):c.contains('r3-area')?-1.5:c.contains('r2-rivl')?(c.contains('r3-w3')||c.contains('r3-w2')?.2:c.contains('r3-mnl')?3.6:2.4):c.contains('r3-wsl')?4:c.contains('r3-gap')?(c.contains('m')?1:c.contains('m2')?-.5:3):c.contains('r3-maj')?0:2};
-    const PROT=/^(hampshire|hardy)/i;let placed=[];C.forEach(t=>{if(PROT.test(t.textContent.trim()))return;const r=R(t);if(r)r.forEach(x=>{x.o=t.textContent;placed.push(x)})});
+    const PROT=/^(hampshire|hardy)/i;let placed=[];C.forEach(t=>{if(PROT.test(t.textContent.trim()))return;const r=R(t);if(r)r.forEach(x=>{x.o=t.textContent;placed.push(x)})});svg.querySelectorAll('.r3-ft rect,.r3-ft circle').forEach(e=>{const q=e.getBoundingClientRect();if(q.width)placed.push({l:q.left,r:q.right,t:q.top,b:q.bottom,o:'fort/town marker'})});
     const inb=e=>{const q=e.getBoundingClientRect();return q.left>=box.left+2&&q.right<=box.right-2&&q.top>=box.top+2&&q.bottom<=box.bottom-2};
     const c=L.concat(C.filter(t=>PROT.test(t.textContent.trim()))).map(e=>({e,p:C.includes(e)?-1.9:pr(e),r:R(e)})).filter(x=>x.r).filter(x=>{if(x.e.dataset.r&&inb(x.e)||!x.e.dataset.r&&inb(x.e))return true;if(x.p<=1.8&&x.e.dataset.x!==undefined)return true;x.e.classList.add('r3-hid');return false}).sort((a,b)=>a.p-b.p);
     /* a name that would cover another is first tried a little to the side, above or below (important names only), then hidden */
